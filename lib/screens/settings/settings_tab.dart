@@ -26,8 +26,6 @@ import 'package:mornye/screens/settings/extensions_page.dart';
 import 'package:mornye/screens/settings/files_settings_page.dart';
 import 'package:mornye/screens/settings/keyboard_shortcuts_page.dart';
 import 'package:mornye/screens/settings/library_settings_page.dart';
-import 'package:mornye/screens/settings/link_desktop_settings_page.dart';
-import 'package:mornye/screens/settings/link_settings_page.dart';
 import 'package:mornye/screens/network_storage_screen.dart';
 import 'package:mornye/screens/settings/log_screen.dart';
 import 'package:mornye/screens/settings/lyrics_settings_page.dart';
@@ -36,8 +34,6 @@ import 'package:mornye/screens/settings/metadata_settings_page.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/services/app_remote_config_service.dart';
-import 'package:mornye/services/link/client/link_client_controller.dart';
-import 'package:mornye/services/link/desktop/link_desktop_host.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
@@ -51,26 +47,11 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/app_search_field.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/beta_badge.dart';
 import 'package:mornye/widgets/mornye_page_sheet.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart';
 import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/profile_avatar.dart';
-
-/// Whether Link is set up on this device: a device is paired, or this one
-/// is shared. With an external player the Link page is listed only then.
-final settingsLinkInUseProvider = Provider.autoDispose<bool>((ref) {
-  final phone = ref.watch(linkClientSupportedProvider);
-  if (!phone && !isDesktopPlatform) return false;
-  if (ref.watch(linkDesktopHostProvider.select((host) => host.enabled))) {
-    return true;
-  }
-  return phone &&
-      ref.watch(
-        linkClientControllerProvider.select((s) => s.servers.isNotEmpty),
-      );
-});
 
 /// Names a Settings page, so the open one stays open when the list changes.
 enum _Page {
@@ -81,8 +62,6 @@ enum _Page {
   spoken,
   library,
   networkStorage,
-  link,
-  linkDesktop,
   download,
   extensions,
   files,
@@ -106,7 +85,6 @@ class _Destination {
     this.keywords = const [],
     this.searchEntries = const [],
     this.showDonationProgress = false,
-    this.beta = false,
   });
 
   final _Page id;
@@ -119,7 +97,6 @@ class _Destination {
 
   /// Marks the entry with a Beta tag in the phone list. The desktop category
   /// column is too narrow for it, so those pages show the tag themselves.
-  final bool beta;
 
   /// Extra search terms for things the title does not spell out (e.g. "SAF"
   /// for the Files page), so a user can find a page by what it does.
@@ -172,7 +149,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   AppLocalizations? _cachedLocalizations;
   bool? _cachedBuiltInPlayer;
   bool? _cachedShowsRadioTab;
-  bool? _cachedLinkListed;
   List<_Group>? _cachedGroups;
   String _query = '';
   bool _hasRequestedDonationGoal = false;
@@ -191,7 +167,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   var _detailNavigatorKey = GlobalKey<NavigatorState>();
   static const int _profileSelection = -1;
 
-  /// The open category after it left the list (Link turned off while another
+  /// The open category after it left the list (an external player while another
   /// app plays): its page stays open and no category is marked.
   static const int _unlistedSelection = -2;
   _Destination? _unlisted;
@@ -256,12 +232,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final l10n = context.l10n;
     final settings = ref.read(settingsProvider);
     final builtInPlayer = settings.usesBuiltInPlayer;
-    // A download-focused app lists Link only once it is set up.
-    final linkListed = builtInPlayer || ref.read(settingsLinkInUseProvider);
     if (identical(_cachedLocalizations, l10n) &&
         _cachedBuiltInPlayer == builtInPlayer &&
         _cachedShowsRadioTab == settings.showsRadioTab &&
-        _cachedLinkListed == linkListed &&
         _cachedGroups != null) {
       return _cachedGroups!;
     }
@@ -353,49 +326,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       keywords: const ['nas', 'server', 'network', 'smb', 'webdav', 'http'],
       pageBuilder: () => const NetworkStorageScreen(),
     );
-    final link = linkListed && (Platform.isAndroid || Platform.isIOS)
-        ? _Destination(
-            id: _Page.link,
-            icon: Icons.devices,
-            iconColor: Colors.deepPurple,
-            title: l10n.linkSettingsTitle,
-            subtitle: l10n.linkSettingsSubtitle,
-            keywords: const [
-              'computer',
-              'desktop',
-              'pc',
-              'mac',
-              'phone',
-              'device',
-              'pair',
-              'link',
-              'komputer',
-              'ponsel',
-              'perangkat',
-            ],
-            pageBuilder: () => const LinkSettingsPage(),
-            beta: true,
-          )
-        : null;
-    final linkDesktop = linkListed && isDesktopPlatform
-        ? _Destination(
-            id: _Page.linkDesktop,
-            icon: Icons.phone_android,
-            iconColor: Colors.lightBlue,
-            title: l10n.linkDesktopSettingsTitle,
-            subtitle: l10n.linkDesktopSettingsSubtitle,
-            keywords: const [
-              'phone',
-              'mobile',
-              'pair',
-              'remote',
-              'handoff',
-              'subsonic',
-              'ponsel',
-            ],
-            pageBuilder: () => const LinkDesktopSettingsPage(),
-          )
-        : null;
     final download = _Destination(
       id: _Page.download,
       icon: Icons.download_outlined,
@@ -512,9 +442,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       searchEntries: searchCatalog.about,
       pageBuilder: () => const AboutPage(),
     );
-    final sources = _Group(
-      destinations: [library, networkStorage, ?link, ?linkDesktop],
-    );
+    final sources = _Group(destinations: [library, networkStorage]);
     final groups = [
       // On its own at the top, so its progress reads as the app's status.
       _Group(destinations: [donate]),
@@ -553,7 +481,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     _cachedLocalizations = l10n;
     _cachedBuiltInPlayer = builtInPlayer;
     _cachedShowsRadioTab = settings.showsRadioTab;
-    _cachedLinkListed = linkListed;
     _cachedGroups = groups;
     return groups;
   }
@@ -646,7 +573,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       iconColor: _iconColorFor(destination),
       showIconInMornye: true,
       title: destination.title,
-      titleTrailing: destination.beta ? const BetaBadge() : null,
       subtitle: context.isMornye ? null : destination.subtitle,
       footer: destination.showDonationProgress && goal?.isVisible == true
           ? _DonationGoalProgress(goal: goal!)
@@ -690,11 +616,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   Widget build(BuildContext context) {
     // The list and its search leave out built-in player settings while
     // another app plays the music.
-    final builtInPlayer = ref.watch(
-      settingsProvider.select((s) => s.usesBuiltInPlayer),
-    );
+    ref.watch(settingsProvider.select((s) => s.usesBuiltInPlayer));
     ref.watch(settingsProvider.select((s) => s.showsRadioTab));
-    if (!builtInPlayer) ref.watch(settingsLinkInUseProvider);
     // Settings keeps the desktop scrollbar: without a wheel, a mouse has no
     // other way to reach the lower categories and rows.
     if (!_supportsListDetail) return _buildList(context);

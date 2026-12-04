@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/network_download_staging.dart';
 import 'package:mornye/services/network_storage_service.dart';
 
@@ -99,6 +100,8 @@ class _Dav {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
   // These integration tests use an authenticated in-process WebDAV server.
   HttpOverrides.global = null;

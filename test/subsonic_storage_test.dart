@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/network_certificate.dart';
 import 'package:mornye/services/network_library_scanner.dart';
 import 'package:mornye/services/network_metadata_service.dart';
@@ -15,6 +16,8 @@ import 'support/subsonic_fixture.dart';
 import 'support/network_scan_output.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = null;
   late SubsonicFixture server;

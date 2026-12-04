@@ -108,7 +108,6 @@
 	<string>Listen to music playing nearby to identify the song. Only a sound fingerprint leaves your device.</string>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_mornye._tcp</string>
 		<string>_googlecast._tcp</string>
 		<string>_fcast._tcp</string>
 	</array>

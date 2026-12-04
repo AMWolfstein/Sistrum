@@ -10,8 +10,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:html/parser.dart' as html;
-import 'package:mornye/services/link/link_protocol.dart'
-    show isLinkPhoneSourceId;
+import 'package:mornye/services/legacy_link_compat.dart';
 import 'package:mornye/services/local_network_access.dart';
 import 'package:mornye/services/network_certificate.dart';
 import 'package:mornye/services/network_smb_client.dart';
@@ -281,7 +280,7 @@ typedef NetworkVirtualSong = ({
 });
 
 /// `network://` hosts that are not saved connections, such as a paired
-/// phone's songs on the Mornye Link desktop. Their owner installs them as
+/// phone's songs on a desktop. Their owner installs them as
 /// [NetworkStorageService.virtualSources]; Library scans, playback and tag
 /// reads of a host they own go to them. Saved connection lists never show
 /// them.
@@ -304,7 +303,7 @@ abstract interface class NetworkVirtualSources {
 }
 
 /// [NetworkVirtualSources] that keep local copies of the songs they play,
-/// such as the songs paired phones sent the Mornye Link desktop, and fetch
+/// such as the songs paired phones sent the desktop, and fetch
 /// one again once it is gone.
 abstract interface class NetworkLocalCopies implements NetworkVirtualSources {
   /// What plays in place of the local file [path] when it is one of these
@@ -337,10 +336,12 @@ class NetworkStorageService {
     Future<void> Function(String)? write,
     Future<void> Function(Uri)? ensureAccess,
     NetworkSmbSessions? smbSessions,
+    Future<LegacyLinkCompat> Function()? legacyCompat,
   }) : _read = read ?? (() => _storage.read(key: _key)),
        _write = write ?? ((value) => _storage.write(key: _key, value: value)),
        _ensureAccess = ensureAccess ?? LocalNetworkAccess.instance.ensureAccess,
-       _smbSessions = smbSessions ?? NetworkSmbSessions(idle: timeout);
+       _smbSessions = smbSessions ?? NetworkSmbSessions(idle: timeout),
+       _legacyCompat = legacyCompat ?? readLegacyLinkCompat;
   static final instance = NetworkStorageService();
   static const _storage = FlutterSecureStorage(
     aOptions: secureStorageAndroidOptions,
@@ -351,6 +352,7 @@ class NetworkStorageService {
   final Future<void> Function(String) _write;
   final Future<void> Function(Uri) _ensureAccess;
   final NetworkSmbSessions _smbSessions;
+  final Future<LegacyLinkCompat> Function() _legacyCompat;
 
   /// Owners stop scans before removing the connection finishes.
   final connectionRemovals = SourceDeletionEvents();
@@ -397,7 +399,26 @@ class NetworkStorageService {
   @visibleForTesting
   static Duration? debugUploadResponseTimeoutOverride;
   Future<List<NetworkConnection>>? _loading;
+  Future<List<NetworkConnection>>? _storedLoading;
   List<NetworkConnection>? _connections;
+  List<NetworkConnection>? _stored;
+
+  /// Whether the pairing store has not been read yet; [connections] stays
+  /// empty until it is known.
+  bool _legacyUnknown = false;
+  bool _legacyRetryArmed = false;
+  int _legacyRetryAttempts = 0;
+  final _connectionChanges = StreamController<void>.broadcast();
+
+  /// Fires when a list held back by an unreadable pairing store becomes
+  /// available after a later successful read.
+  Stream<void> get connectionChanges => _connectionChanges.stream;
+
+  /// Whether the last attempt to tell active connections from the removed
+  /// Link feature's records failed. The list is then withheld (empty) rather
+  /// than guessed; a screen must show a failure with a retry, not an empty
+  /// list, until a read succeeds.
+  bool get connectionsUnavailable => _legacyUnknown;
   Future<HttpServer>? _server;
   Future<void> _mutation = Future.value();
   final _routes = <String, ({String id, String path})>{};
@@ -433,6 +454,84 @@ class NetworkStorageService {
     if (_connections != null) return _connections!;
     return _loading ??= () async {
       try {
+        await _readStored();
+        final legacy = await _legacyCompat();
+        // A write may have replaced the stored list while compatibility was
+        // being read; build from the newest records, never the older copy.
+        final latest = _stored ?? const <NetworkConnection>[];
+        if (!legacy.known) {
+          _legacyUnknown = true;
+          _connections = null;
+          _scheduleLegacyRetry();
+          // Unknown is not "nothing paired": exposing the records now would
+          // offer a paired computer for editing or removal.
+          return const <NetworkConnection>[];
+        }
+        final result = List<NetworkConnection>.unmodifiable(
+          _activeConnections(latest, legacy.connectionIds),
+        );
+        _connections = result;
+        _legacyRetryAttempts = 0;
+        if (_legacyUnknown) {
+          _legacyUnknown = false;
+          _connectionChanges.add(null);
+        }
+        return result;
+      } finally {
+        _loading = null;
+      }
+    }();
+  }
+
+  void _scheduleLegacyRetry() {
+    if (_legacyRetryArmed || _legacyRetryAttempts >= 3) return;
+    _legacyRetryArmed = true;
+    Future<void>.delayed(const Duration(milliseconds: 400), () async {
+      _legacyRetryArmed = false;
+      _legacyRetryAttempts++;
+      if (!_legacyUnknown) return;
+      try {
+        await connections();
+      } on Object {
+        // The next screen read or retry tries again.
+      }
+    });
+  }
+
+  static List<NetworkConnection> _activeConnections(
+    List<NetworkConnection> stored,
+    Set<String> hidden,
+  ) => [
+    for (final connection in stored)
+      if (!hidden.contains(connection.id)) connection,
+  ];
+
+  Future<void> _cacheAfterWrite(List<NetworkConnection> stored) async {
+    final latest = List<NetworkConnection>.unmodifiable(stored);
+    _stored = latest;
+    final legacy = await _legacyCompat();
+    if (legacy.known) {
+      _connections = List.unmodifiable(
+        _activeConnections(latest, legacy.connectionIds),
+      );
+      _legacyRetryAttempts = 0;
+      if (_legacyUnknown) {
+        _legacyUnknown = false;
+        _connectionChanges.add(null);
+      }
+    } else {
+      // Keep retrying instead of pinning a list built without knowing which
+      // records are the removed Link feature's.
+      _legacyUnknown = true;
+      _connections = null;
+      _scheduleLegacyRetry();
+    }
+  }
+
+  Future<List<NetworkConnection>> _readStored() async {
+    if (_stored != null) return _stored!;
+    return _storedLoading ??= () async {
+      try {
         final raw = await _read();
         final result = raw == null
             ? <NetworkConnection>[]
@@ -442,28 +541,28 @@ class NetworkStorageService {
                     Map<String, dynamic>.from(row as Map),
                   ),
               ];
-        _connections = List<NetworkConnection>.unmodifiable(result);
-        return _connections!;
+        _stored = List<NetworkConnection>.unmodifiable(result);
+        return _stored!;
       } finally {
-        _loading = null;
+        _storedLoading = null;
       }
     }();
   }
 
   Future<void> save(NetworkConnection connection) => _mutate(() async {
     connection.validate();
-    final next = [...await connections()]
+    final next = [...await _readStored()]
       ..removeWhere((c) => c.id == connection.id);
     next.add(connection);
     await _write(jsonEncode(next.map((c) => c.toJson()).toList()));
-    _connections = List.unmodifiable(next);
+    await _cacheAfterWrite(next);
     _closeReadClients(connection.id);
   });
 
   Future<void> remove(String id) => _mutate(() async {
-    final next = [...await connections()]..removeWhere((c) => c.id == id);
+    final next = [...await _readStored()]..removeWhere((c) => c.id == id);
     await _write(jsonEncode(next.map((c) => c.toJson()).toList()));
-    _connections = List.unmodifiable(next);
+    await _cacheAfterWrite(next);
     _routes.removeWhere((_, route) => route.id == id);
     _closeReadClients(id, force: true);
     await connectionRemovals.publish(id);
@@ -737,7 +836,7 @@ class NetworkStorageService {
     }
   }
 
-  /// Marks connection [id] out of reach, as a paired Mornye Link desktop
+  /// Marks connection [id] out of reach, as a paired desktop
   /// whose session cannot connect, or reachable again. Songs of a marked
   /// connection check its server briefly before playing instead of
   /// waiting [timeout] for it.

@@ -1,10 +1,13 @@
 import 'package:dart_smb2/dart_smb2.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/network_storage_service.dart';
 
 import 'support/smb_listing_benchmark.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final count in [0, 1, 32, 256, 4095, 4096, 10000]) {
     test(
       'SMB adapter retains original order and values for $count entries',

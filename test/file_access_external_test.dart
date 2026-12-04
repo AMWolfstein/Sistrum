@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/utils/file_access.dart';
 
@@ -24,6 +25,8 @@ class _LinkSources implements NetworkVirtualSources {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = null;
   const channel = MethodChannel('com.zarz.mornye/backend');

@@ -14,7 +14,6 @@ import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_media_identity.dart';
 import 'package:mornye/services/library_mixes.dart' show LibraryMixKind;
 import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/remote_playback.dart';
 import 'package:mornye/utils/artist_utils.dart';
 
 export 'package:mornye/services/playable_media.dart'
@@ -24,38 +23,13 @@ final musicPlayerRuntimeProvider = Provider<MusicPlayerRuntime>(
   (ref) => musicPlayerRuntime,
 );
 
-/// The device that plays in this one's place, or null while this one plays.
-/// The app root overrides it with Mornye Link's paired desktop.
-final activeRemotePlaybackProvider = Provider<RemotePlayback?>((ref) => null);
-
-/// Whether this device sounds too while [activeRemotePlaybackProvider]
-/// plays, so its volume controls set its own volume. The app root overrides
-/// it with Mornye Link's Play together.
-final soundsBesideRemoteProvider = Provider<bool>((ref) => false);
-
-/// External apps own playback on this device. A remote Mornye player keeps
-/// its controls while this device is only controlling it.
+/// External apps own playback on this device.
 final playerUiEnabledProvider = Provider<bool>(
   (ref) =>
-      ref.watch(settingsProvider.select((s) => s.playerMode == 'internal')) ||
-      ref.watch(activeRemotePlaybackProvider) != null,
+      ref.watch(settingsProvider.select((s) => s.playerMode == 'internal')),
 );
 
-/// The active remote device's volume, 0 to 1; no value while this device
-/// plays.
-final activeRemoteVolumeProvider = StreamProvider<double>(
-  (ref) =>
-      ref.watch(activeRemotePlaybackProvider)?.volumes ?? const Stream.empty(),
-);
-
-/// The song file on its way to the active remote device, or null.
-final activeRemoteTransferProvider = StreamProvider<RemoteTransfer?>(
-  (ref) =>
-      ref.watch(activeRemotePlaybackProvider)?.transfers ?? Stream.value(null),
-);
-
-/// What the player screens show: the active remote device's track, else the
-/// local player's.
+/// What the player screens show: the local player's track.
 final currentMediaItemProvider =
     StreamNotifierProvider<CurrentMediaItemNotifier, MediaItem?>(
       CurrentMediaItemNotifier.new,
@@ -65,8 +39,7 @@ class CurrentMediaItemNotifier extends StreamNotifier<MediaItem?> {
   @override
   Stream<MediaItem?> build() {
     if (!ref.watch(playerUiEnabledProvider)) return Stream.value(null);
-    return ref.watch(activeRemotePlaybackProvider)?.mediaItems ??
-        ref.watch(musicPlayerRuntimeProvider).mediaItemEvents();
+    return ref.watch(musicPlayerRuntimeProvider).mediaItemEvents();
   }
 
   @override
@@ -83,8 +56,7 @@ class CurrentMediaItemNotifier extends StreamNotifier<MediaItem?> {
   }
 }
 
-/// The local player's track, also while a remote device plays in its place:
-/// what this device's media notification shows.
+/// The local player's track: what this device's media notification shows.
 final localMediaItemProvider =
     StreamNotifierProvider<LocalMediaItemNotifier, MediaItem?>(
       LocalMediaItemNotifier.new,
@@ -111,7 +83,7 @@ final playbackResumeProvider = FutureProvider<PlaybackResumePreview?>((
   final hasCurrent = ref.watch(
     currentMediaItemProvider.select((state) => state.value != null),
   );
-  if (hasCurrent || ref.watch(activeRemotePlaybackProvider) != null) {
+  if (hasCurrent) {
     return null;
   }
   final runtime = ref.watch(musicPlayerRuntimeProvider);
@@ -173,8 +145,7 @@ final playerCollectionTrackProvider = FutureProvider.autoDispose
 
 final playbackStateProvider = StreamProvider<PlaybackState>((ref) {
   if (!ref.watch(playerUiEnabledProvider)) return Stream.value(PlaybackState());
-  return ref.watch(activeRemotePlaybackProvider)?.playbackStates ??
-      ref.watch(musicPlayerRuntimeProvider).playbackStateEvents();
+  return ref.watch(musicPlayerRuntimeProvider).playbackStateEvents();
 });
 
 /// Small derived providers keep position ticks from rebuilding widgets that
@@ -381,8 +352,7 @@ final catalogTrackPlaybackUiProvider = Provider.autoDispose
 
 final playQueueProvider = StreamProvider<List<MediaItem>>((ref) {
   if (!ref.watch(playerUiEnabledProvider)) return Stream.value(const []);
-  return ref.watch(activeRemotePlaybackProvider)?.queues ??
-      ref.watch(musicPlayerRuntimeProvider).queueEvents();
+  return ref.watch(musicPlayerRuntimeProvider).queueEvents();
 });
 
 /// Prefers the reported queue index while it still names the current item.
@@ -413,21 +383,12 @@ final nextQueueArtUriProvider = Provider<String?>(
   (ref) => ref.watch(nextQueueItemProvider)?.artUri?.toString(),
 );
 
-/// Drives the player the screens show: the local one, or [remote] while
-/// another device plays in its place.
+/// Drives the local player the screens show.
 class MusicPlayerController {
-  MusicPlayerController({
-    MusicPlayerRuntime? runtime,
-    RemotePlayback? Function()? remote,
-  }) : _runtime = runtime ?? musicPlayerRuntime,
-       _remote = remote;
+  MusicPlayerController({MusicPlayerRuntime? runtime})
+    : _runtime = runtime ?? musicPlayerRuntime;
 
   final MusicPlayerRuntime _runtime;
-  final RemotePlayback? Function()? _remote;
-
-  /// The device playing in this one's place at the moment, or null. Read on
-  /// each call, so a button built before a switch drives the new device.
-  RemotePlayback? get remote => _remote?.call();
 
   MusicPlayerHandler? get _handler => _runtime.handler;
 
@@ -459,14 +420,6 @@ class MusicPlayerController {
     int initialIndex = 0,
     Duration? initialPosition,
   }) async {
-    // A remote device sends on songs only and plays a station, episode or
-    // audiobook file picked first on this device.
-    if (remote case final remote?) {
-      await remote.playAll(items, initialIndex: initialIndex);
-      // The remote cannot take a start; seek wherever the item now plays.
-      if (initialPosition != null) await seek(initialPosition);
-      return;
-    }
     final handler = await ensureInitialized();
     await handler?.setQueueAndPlay(
       items,
@@ -482,9 +435,6 @@ class MusicPlayerController {
     List<PlayableMedia> items, {
     int initialIndex = 0,
   }) async {
-    if (remote case final remote?) {
-      return remote.playAll(items, initialIndex: initialIndex);
-    }
     final handler = await ensureInitialized();
     if (handler == null || items.isEmpty) return;
     final since = DateTime.now();
@@ -530,11 +480,6 @@ class MusicPlayerController {
       ];
     }
     if (media.isEmpty) return false;
-    if (remote case final remote?) {
-      await remote.setShuffle(true);
-      await remote.playAll(media, initialIndex: Random().nextInt(media.length));
-      return true;
-    }
     final handler = await _runtime.initialize();
     await handler.setShuffleMode(AudioServiceShuffleMode.all);
     await handler.setQueueAndPlay(
@@ -544,15 +489,12 @@ class MusicPlayerController {
     return true;
   }
 
-  Future<void> seek(Duration position) async =>
-      remote?.seek(position) ?? _handler?.seek(position);
-  Future<void> next() async => remote?.next() ?? _handler?.skipToNext();
-  Future<void> previous() async =>
-      remote?.previous() ?? _handler?.skipToPrevious();
+  Future<void> seek(Duration position) async => _handler?.seek(position);
+  Future<void> next() async => _handler?.skipToNext();
+  Future<void> previous() async => _handler?.skipToPrevious();
 
   /// Hides a paused player, retaining its queue and position for Home's Resume.
   Future<void> dismiss() async {
-    if (remote != null) return;
     final handler = _handler;
     if (handler == null) return;
     final state = handler.playbackState.value;
@@ -575,7 +517,7 @@ class MusicPlayerController {
   }
 
   Future<bool> _resumeSavedSession() async {
-    if (remote != null || _runtime.settings.playerMode != 'internal') {
+    if (_runtime.settings.playerMode != 'internal') {
       return false;
     }
     final handler = await ensureInitialized();
@@ -605,17 +547,11 @@ class MusicPlayerController {
 
   /// Skips forward or back by the spoken-item skip settings; a song keeps
   /// the system interval and a station does nothing. Local player only.
-  Future<void> skipForward() async {
-    if (remote == null) await _handler?.fastForward();
-  }
+  Future<void> skipForward() async => _handler?.fastForward();
 
-  Future<void> skipBack() async {
-    if (remote == null) await _handler?.rewind();
-  }
+  Future<void> skipBack() async => _handler?.rewind();
 
-  Future<void> skipToChapter(int index) async {
-    if (remote == null) await _handler?.skipToChapter(index);
-  }
+  Future<void> skipToChapter(int index) async => _handler?.skipToChapter(index);
 
   /// Plays the current show or book at [speed] and keeps it for that show
   /// or book; null returns it to the app's speed.
@@ -625,9 +561,6 @@ class MusicPlayerController {
   void cancelSleepTimer() => _handler?.cancelSleepTimer();
 
   Future<void> togglePlayPause(bool isPlaying) async {
-    if (remote case final remote?) {
-      return isPlaying ? remote.pause() : remote.play();
-    }
     final handler = _handler;
     if (handler == null) return;
     final processingState = handler.playbackState.value.processingState;
@@ -643,7 +576,6 @@ class MusicPlayerController {
   }
 
   Future<void> setShuffle(bool enabled) async {
-    if (remote case final remote?) return remote.setShuffle(enabled);
     // A Shuffle button can be the first thing that starts the player. A
     // player that has not started has no shuffle to turn off.
     final handler = enabled ? await ensureInitialized() : _handler;
@@ -653,17 +585,13 @@ class MusicPlayerController {
   }
 
   Future<void> setRepeatMode(AudioServiceRepeatMode mode) async =>
-      remote?.setRepeatMode(mode) ?? _handler?.setRepeatMode(mode);
+      _handler?.setRepeatMode(mode);
 
   Future<void> playNext(PlayableMedia item) async {
-    if (remote case final remote?) {
-      return remote.enqueue([item], playNext: true);
-    }
     await (await ensureInitialized())?.enqueue(item, playNext: true);
   }
 
   Future<void> addToQueue(PlayableMedia item) async {
-    if (remote case final remote?) return remote.enqueue([item]);
     await (await ensureInitialized())?.enqueue(item);
   }
 
@@ -686,9 +614,6 @@ class MusicPlayerController {
     bool playNext = false,
   }) async {
     if (media.isEmpty) return;
-    if (remote case final remote?) {
-      return remote.enqueue(media, playNext: playNext);
-    }
     await (await ensureInitialized())?.enqueueAll(media, playNext: playNext);
   }
 
@@ -704,51 +629,26 @@ class MusicPlayerController {
   Future<void> addToQueueLocal(LocalLibraryItem item) async =>
       addToQueue(playableFromLocal(item));
 
-  Future<void> jumpTo(int index) async =>
-      remote?.jumpTo(index) ?? _handler?.skipToQueueItem(index);
+  Future<void> jumpTo(int index) async => _handler?.skipToQueueItem(index);
 
   /// Queues a copy of [item], an entry of the local queue other than the
   /// current one, right after the current song. False when nothing was
-  /// queued: the entry left the queue, or another device plays.
-  Future<bool> playQueuedItemNext(MediaItem item) async {
-    if (remote != null) return false;
-    return await _handler?.playQueuedItemNext(item) ?? false;
-  }
+  /// queued: the entry left the queue.
+  Future<bool> playQueuedItemNext(MediaItem item) async =>
+      await _handler?.playQueuedItemNext(item) ?? false;
 
-  void moveQueueItem(int oldIndex, int newIndex) {
-    if (remote case final remote?) {
-      unawaited(remote.moveQueueItem(oldIndex, newIndex));
-    } else {
+  void moveQueueItem(int oldIndex, int newIndex) =>
       _handler?.moveQueueItem(oldIndex, newIndex);
-    }
-  }
 
-  void removeQueuedItem(MediaItem item) {
-    if (remote case final remote?) {
-      unawaited(remote.removeQueueItem(item));
-    } else {
-      _handler?.removeQueuedItem(item);
-    }
-  }
+  void removeQueuedItem(MediaItem item) => _handler?.removeQueuedItem(item);
 
   /// Removes [items], such as every song after the current one, at once.
-  void removeQueuedItems(List<MediaItem> items) {
-    if (remote case final remote?) {
-      for (final item in items) {
-        unawaited(remote.removeQueueItem(item));
-      }
-    } else {
+  void removeQueuedItems(List<MediaItem> items) =>
       _handler?.removeQueuedItems(items);
-    }
-  }
 }
 
-/// The controller the player screens use: it follows the active remote
-/// device. Features that drive this device's own player build a
-/// [MusicPlayerController] without one.
+/// The controller the player screens use.
 final musicPlayerControllerProvider = Provider<MusicPlayerController>(
-  (ref) => MusicPlayerController(
-    runtime: ref.watch(musicPlayerRuntimeProvider),
-    remote: () => ref.read(activeRemotePlaybackProvider),
-  ),
+  (ref) =>
+      MusicPlayerController(runtime: ref.watch(musicPlayerRuntimeProvider)),
 );

@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/network_library_scanner.dart';
 import 'package:mornye/services/network_smb_client.dart';
 import 'package:mornye/services/network_storage_service.dart';
@@ -17,6 +18,7 @@ Future<int> _smbWorkers(Uri service) async {
 
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
   final service = (await developer.Service.getInfo()).serverUri;
   final address = Platform.environment['TEST_SMB_ADDRESS'];
   test(

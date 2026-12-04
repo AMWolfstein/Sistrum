@@ -1,12 +1,11 @@
+import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/network_upload_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/link/link_source_names.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/network_storage_error.dart';
@@ -29,8 +28,6 @@ import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/discard_changes_dialog.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_icon_button.dart';
-import 'package:mornye/widgets/link/link_transfer_tile.dart';
-import 'package:mornye/widgets/network_upload_actions.dart';
 import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
@@ -41,16 +38,11 @@ class NetworkStorageScreen extends ConsumerStatefulWidget {
     this.path = '',
     this.service,
     this.displayName,
-    this.pickUploadFolder = false,
   });
   final NetworkConnection? connection;
   final String path;
   final NetworkStorageService? service;
   final String? displayName;
-
-  /// Browses folders only and pops with the source of the folder chosen to
-  /// upload into ([browseNetworkUploadFolder]).
-  final bool pickUploadFolder;
 
   @override
   ConsumerState<NetworkStorageScreen> createState() =>
@@ -71,6 +63,7 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
   bool _selectingDestination = false;
   int _loadGeneration = 0;
   final _search = TextEditingController();
+  StreamSubscription<void>? _connectionChanges;
 
   /// Whether [_entries] are search results rather than a folder.
   bool _searched = false;
@@ -78,6 +71,7 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
 
   @override
   void dispose() {
+    _connectionChanges?.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -118,25 +112,25 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
     }
   }
 
-  Future<void> _chooseUploadFolder() async {
-    final connection = widget.connection;
-    if (connection == null || _selectingDestination) return;
-    setState(() => _selectingDestination = true);
-    try {
-      final source = NetworkStorageService.source(connection.id, widget.path);
-      await service.checkUploadAccess(source);
-      if (mounted) Navigator.of(context).pop(source);
-    } catch (error) {
-      if (mounted) {
-        showAppSnackBar(
-          context,
-          content: Text(
-            '${context.l10n.networkDownloadAccessFailed} ${_networkErrorMessage(context, classifyNetworkStorageError(error), protocol: connection.protocol)}',
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _selectingDestination = false);
+  @override
+  void initState() {
+    super.initState();
+    // A pairing-store read that failed first and succeeded later replaces
+    // the empty list once the connection records can be trusted.
+    _connectionChanges = service.connectionChanges.listen((_) {
+      if (mounted && !_loading) _load();
+    });
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant NetworkStorageScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.connection != widget.connection ||
+        oldWidget.path != widget.path ||
+        oldWidget.service != widget.service) {
+      _added = false;
+      _load();
     }
   }
 
@@ -185,23 +179,6 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
     }
   }
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  @override
-  void didUpdateWidget(covariant NetworkStorageScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.connection != widget.connection ||
-        oldWidget.path != widget.path ||
-        oldWidget.service != widget.service) {
-      _added = false;
-      _load();
-    }
-  }
-
   Future<void> _load() async {
     final generation = ++_loadGeneration;
     bool isCurrent() => mounted && generation == _loadGeneration;
@@ -213,6 +190,11 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
       final connection = widget.connection;
       if (connection == null) {
         final connections = await service.connections();
+        if (service.connectionsUnavailable) {
+          // An empty list here would hide saved connections without a word;
+          // report a failure so the retry button is offered.
+          throw StateError('Saved network connections cannot be read yet');
+        }
         if (isCurrent()) _connections = connections;
       } else {
         final searching = _subsonic && _search.text.trim().isNotEmpty;
@@ -242,7 +224,6 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
       ),
     );
     if (!mounted) return;
-    ref.invalidate(networkUploadConnectionsProvider);
     await _load();
   }
 
@@ -258,7 +239,6 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
           path: path,
           service: service,
           displayName: displayName,
-          pickUploadFolder: widget.pickUploadFolder,
         ),
       ),
     );
@@ -380,12 +360,7 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
         ? connection.name
         : widget.displayName ??
               widget.path.split('/').where((p) => p.isNotEmpty).last;
-    // Paired computers are served over Subsonic but are Mornye Link, which
-    // manages them, so they show as that and are not edited here.
-    final links = ref.watch(linkSourceNamesProvider);
-    final visible = _entries
-        .where((e) => e.directory || (e.audio && !widget.pickUploadFolder))
-        .toList();
+    final visible = _entries.where((e) => e.directory || e.audio).toList();
     return MornyeSettingsTheme(
       child: Scaffold(
         body: CustomScrollView(
@@ -432,44 +407,10 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
                         ),
                       ),
                     ),
-                  if (connection == null && !widget.pickUploadFolder)
-                    const SliverToBoxAdapter(child: _NetworkUploadStatus()),
                   if (_loading || _starting)
                     SliverToBoxAdapter(child: _NetworkProgress()),
                   if (!_loading &&
                       !_failed &&
-                      widget.pickUploadFolder &&
-                      connection != null &&
-                      connection.writable)
-                    SliverToBoxAdapter(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            AppActionButton(
-                              onPressed: _selectingDestination
-                                  ? null
-                                  : _chooseUploadFolder,
-                              icon: const AppIcon.adaptive(
-                                Icons.cloud_upload_outlined,
-                              ),
-                              label: Text(context.l10n.networkUploadHere),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              context.l10n.networkUploadDescription,
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                            if (_selectingDestination)
-                              const AppProgressIndicator.linear(),
-                          ],
-                        ),
-                      ),
-                    ),
-                  if (!_loading &&
-                      !_failed &&
-                      !widget.pickUploadFolder &&
                       connection != null &&
                       connection.protocol != NetworkProtocol.http &&
                       (!_subsonic || widget.path.isEmpty))
@@ -590,31 +531,21 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
                             for (final (index, c) in _connections.indexed)
                               SettingsItem(
                                 key: ValueKey('network-connection:${c.id}'),
-                                icon: switch ((
-                                  links.containsKey(c.id),
-                                  context.isMornye,
-                                )) {
-                                  (true, true) =>
-                                    CupertinoIcons.desktopcomputer,
-                                  (true, false) => Icons.computer,
-                                  (false, true) => CupertinoIcons.cloud,
-                                  (false, false) => Icons.dns_outlined,
-                                },
+                                icon: context.isMornye
+                                    ? CupertinoIcons.cloud
+                                    : Icons.dns_outlined,
                                 showIconInMornye: true,
                                 title: c.name,
                                 subtitle:
-                                    '${_kindLabel(c, links)} · ${c.root.host}',
+                                    '${_protocolLabel(c.protocol)} · ${c.root.host}',
                                 onTap: () => _open(c),
                                 showDivider: index < _connections.length - 1,
-                                trailing: links.containsKey(c.id)
-                                    ? null
-                                    : _NetworkIconAction(
-                                        tooltip:
-                                            context.l10n.networkEditConnection,
-                                        onPressed: () => _edit(c),
-                                        icon: Icons.edit_outlined,
-                                        cupertinoIcon: CupertinoIcons.pencil,
-                                      ),
+                                trailing: _NetworkIconAction(
+                                  tooltip: context.l10n.networkEditConnection,
+                                  onPressed: () => _edit(c),
+                                  icon: Icons.edit_outlined,
+                                  cupertinoIcon: CupertinoIcons.pencil,
+                                ),
                               ),
                           ],
                         ),
@@ -625,7 +556,7 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(24, 4, 24, 20),
                         child: Text(
-                          '${_kindLabel(connection, links)} · ${connection.root.host}'
+                          '${_protocolLabel(connection.protocol)} · ${connection.root.host}'
                           '${_subsonic ? '' : '\n/${widget.path}'}',
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
@@ -647,8 +578,6 @@ class _NetworkStorageScreenState extends ConsumerState<NetworkStorageScreen> {
                           },
                           message: _searched
                               ? context.l10n.searchNoResults
-                              : widget.pickUploadFolder
-                              ? context.l10n.networkUploadNoFolders
                               : context.l10n.networkNoFiles,
                         ),
                       ),
@@ -1234,35 +1163,12 @@ class _NetworkConnectionFormState extends State<_NetworkConnectionForm> {
   );
 }
 
-/// Browses [connection] for a folder to upload into: the folder's
-/// `network://` source, or null when the person goes back.
-Future<String?> browseNetworkUploadFolder(
-  BuildContext context,
-  NetworkConnection connection, {
-  NetworkStorageService? service,
-}) => Navigator.of(context).push(
-  SteadyPageRoute<String>(
-    builder: (_) => NetworkStorageScreen(
-      connection: connection,
-      service: service,
-      pickUploadFolder: true,
-    ),
-  ),
-);
-
 String _protocolLabel(NetworkProtocol protocol) => switch (protocol) {
   NetworkProtocol.smb => 'SMB',
   NetworkProtocol.webdav => 'WebDAV',
   NetworkProtocol.http => 'HTTP / HTTPS',
   NetworkProtocol.subsonic => 'Subsonic',
 };
-
-/// What [connection] is: Mornye Link for a paired computer ([links]), else
-/// its protocol.
-String _kindLabel(NetworkConnection connection, Map<String, String> links) =>
-    links.containsKey(connection.id)
-    ? 'Mornye Link'
-    : _protocolLabel(connection.protocol);
 
 /// Why [error] happened. Only SMB has a domain, so only its sign-in error
 /// mentions one.
@@ -1331,60 +1237,6 @@ class _NetworkIconAction extends StatelessWidget {
           tooltip: tooltip,
           onPressed: onPressed,
         );
-}
-
-/// The running upload of Library songs with its progress, which opens the
-/// progress sheet again, or how the last one ended until it is cleared.
-class _NetworkUploadStatus extends ConsumerWidget {
-  const _NetworkUploadStatus();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final status = ref.watch(networkUploadProvider);
-    if (status == null) return const SizedBox.shrink();
-    final l10n = context.l10n;
-    final progress = status.progress;
-    final result = status.result;
-    final failed = !status.running && (result == null || result.failed > 0);
-    return SettingsGroup(
-      children: [
-        SettingsItem(
-          key: const ValueKey('network-upload-status'),
-          icon: status.running || (result?.cancelled ?? false)
-              ? Icons.cloud_upload_outlined
-              : failed
-              ? Icons.error_outline
-              : Icons.check_circle_outline,
-          iconColor: failed ? Theme.of(context).colorScheme.error : null,
-          showIconInMornye: true,
-          title: status.running
-              ? l10n.networkUploading
-              : l10n.networkUploadLast,
-          subtitle: status.running
-              ? [
-                  '${progress.done} / ${progress.total}',
-                  if (progress.title.isNotEmpty) progress.title,
-                ].join(' · ')
-              : networkUploadOutcome(l10n, result: result, error: status.error),
-          footer: status.running
-              ? LinkTransferProgressBar(value: progress.fraction)
-              : null,
-          onTap: status.running
-              ? () => showNetworkUploadProgress(context)
-              : null,
-          trailing: status.running
-              ? null
-              : _NetworkIconAction(
-                  tooltip: l10n.dialogClear,
-                  onPressed: ref.read(networkUploadProvider.notifier).clear,
-                  icon: Icons.close,
-                  cupertinoIcon: CupertinoIcons.xmark,
-                ),
-          showDivider: false,
-        ),
-      ],
-    );
-  }
 }
 
 class _NetworkProgress extends StatelessWidget {

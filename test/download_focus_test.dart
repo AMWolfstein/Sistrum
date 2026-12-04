@@ -83,10 +83,10 @@ void main() {
         HomeShortcut.resolve([
           'loved',
           'equalizer',
-          'link',
+          'wishlist',
           'shuffle',
         ], player: false).take(2),
-        [HomeShortcut.loved, HomeShortcut.link],
+        [HomeShortcut.loved, HomeShortcut.wishlist],
       );
     });
   });

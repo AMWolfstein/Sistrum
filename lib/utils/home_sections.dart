@@ -15,7 +15,6 @@ String homeSectionName(AppLocalizations l10n, HomeSection section) =>
       HomeSection.quickPlay => l10n.homeQuickPlay,
       HomeSection.shortcuts => l10n.homeShortcuts,
       HomeSection.pins => l10n.homePinned,
-      HomeSection.link => l10n.homeSectionLink,
       HomeSection.hiRes => l10n.homeHiResInYourLibrary,
       HomeSection.mixes => l10n.homeMixesForYou,
       HomeSection.recentlyAdded => l10n.homeRecentlyAdded,
@@ -45,7 +44,6 @@ String homeSectionAbout(
         ? l10n.homeSectionAboutShortcutsNoPins
         : l10n.homeSectionAboutShortcuts,
   HomeSection.pins => l10n.homeSectionAboutPins,
-  HomeSection.link => l10n.homeSectionAboutLink,
   HomeSection.hiRes => l10n.homeSectionAboutHiRes,
   HomeSection.mixes => l10n.homeSectionAboutMixes,
   HomeSection.recentlyAdded => l10n.homeSectionAboutRecentlyAdded,
@@ -66,7 +64,6 @@ IconData homeSectionIcon(HomeSection section) => switch (section) {
   HomeSection.quickPlay => Icons.grid_view,
   HomeSection.shortcuts => Icons.apps,
   HomeSection.pins => Icons.push_pin_outlined,
-  HomeSection.link => Icons.devices_outlined,
   HomeSection.hiRes => Icons.high_quality_outlined,
   HomeSection.mixes => Icons.queue_music,
   HomeSection.recentlyAdded => Icons.library_add_outlined,

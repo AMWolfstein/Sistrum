@@ -9,7 +9,6 @@ import 'package:sqflite/sqflite.dart';
 import 'package:mornye/models/library_collections.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/services/collection_restore_codec.dart';
-import 'package:mornye/services/link/sync/link_collection_sync_schema.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/collection_track_batch.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
@@ -20,7 +19,7 @@ final _log = AppLogger('LibraryCollectionsDb');
 
 const _dbFileName = 'library_collections.db';
 
-/// v3 adds Mornye Link change tracking (tables and triggers) beside the
+/// v3 added change tracking (tables and triggers) beside the
 /// unchanged collection tables.
 const _dbVersion = 3;
 
@@ -179,6 +178,7 @@ class LibraryCollectionsDatabase {
   }
 
   static Future<void> _onOpenDb(Database db) async {
+    await _dropLegacyLinkTriggers(db);
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_${_tablePlaylistTracks}_playlist_added '
       'ON $_tablePlaylistTracks(playlist_id, added_at)',
@@ -195,7 +195,6 @@ class LibraryCollectionsDatabase {
   static Future<void> _createDb(Database db, int version) async {
     _log.i('Creating collections database schema v$version');
     await _createCollectionTables(db);
-    await createLinkCollectionSyncSchema(db);
   }
 
   /// The collection tables alone, as native jobs expect them (v2).
@@ -271,7 +270,25 @@ class LibraryCollectionsDatabase {
       await _createFavoriteArtistsTable(db);
     }
     if (oldVersion < 3) {
-      await createLinkCollectionSyncSchema(db);
+      // Link's change-tracking tables and rows stay for compatibility, but
+      // its triggers no longer run.
+      await _dropLegacyLinkTriggers(db);
+    }
+  }
+
+  /// Link's sync triggers only wrote its change tables. Drop them so old
+  /// installs keep their data without running removed code.
+  static Future<void> _dropLegacyLinkTriggers(DatabaseExecutor db) async {
+    for (final table in const [
+      'playlists',
+      'playlist_tracks',
+      'loved_tracks',
+      'wishlist_tracks',
+      'favorite_artists',
+    ]) {
+      for (final event in const ['insert', 'delete', 'rekey', 'update']) {
+        await db.execute('DROP TRIGGER IF EXISTS link_sync_${table}_$event');
+      }
     }
   }
 
@@ -1123,8 +1140,8 @@ class LibraryCollectionsDatabase {
     });
   }
 
-  /// Playlist order is the `added_at` order, which Link sync also carries,
-  /// so a reorder rewrites those stamps instead of adding a position column.
+  /// Playlist order is the `added_at` order, so a reorder rewrites those
+  /// stamps instead of adding a position column.
   Future<void> reorderPlaylistTracks({
     required String playlistId,
     required Map<String, String> addedAtByKey,
@@ -1159,7 +1176,6 @@ class LibraryCollectionsDatabase {
   }
 
   /// Updates only ordering stamps, retaining membership and track metadata.
-  /// The existing collection triggers publish the change to Link atomically.
   Future<void> reorderSavedTracks({
     required LibraryTracksFolderMode mode,
     required Map<String, String> addedAtByKey,

@@ -543,7 +543,7 @@ void main() {
     });
   }
 
-  testWidgets('a song from a paired device shows where it plays from', (
+  testWidgets('a song from network storage shows where it plays from', (
     tester,
   ) async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -566,11 +566,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () => showAudioInfoSheet(
-              context,
-              metadata: metadata,
-              linkSources: const {'desk': 'Studio Mac'},
-            ),
+            onPressed: () => showAudioInfoSheet(context, metadata: metadata),
             child: const Text('open'),
           ),
         ),
@@ -579,8 +575,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Studio Mac via Mornye Link'), findsOneWidget);
-    expect(find.text('Network storage'), findsNothing);
+    expect(find.text('Network storage'), findsOneWidget);
   });
 
   for (final mornye in [false, true]) {

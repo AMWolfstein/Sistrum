@@ -51,9 +51,6 @@ import 'package:mornye/widgets/album_track_tile.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/library_track_selection_bar.dart';
 import 'package:mornye/widgets/library_selection_playback_actions.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
-import 'package:mornye/widgets/network_offline_actions.dart';
-import 'package:mornye/widgets/network_upload_actions.dart';
 import 'package:mornye/widgets/disc_separator_chip.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
@@ -511,21 +508,13 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
                     songs: [for (final track in tracks) track.trackName],
                   )
                 : null,
-            actions: (context, ref) {
-              final items = albumItems();
-              return [
-                ?networkOfflineItemsAction(context, ref, items),
-                ?networkUploadAction(context, ref, items),
-                ...linkTransferActions(context, ref, items),
-              ];
-            },
+            actions: (context, ref) => const [],
           )
         else if (tracks.isNotEmpty)
           // Share stays a button; Sort and the album's other actions share
           // More.
           Consumer(
             builder: (toolbar, ref, _) {
-              final transfers = linkTransferActions(toolbar, ref, albumItems());
               return HeaderShareMore(
                 onShare: () => showSongShare(
                   context,
@@ -554,7 +543,6 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
                         artist: widget.artistName,
                       ),
                     ),
-                    transfers,
                   ],
                 ),
               );

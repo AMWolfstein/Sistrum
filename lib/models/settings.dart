@@ -566,10 +566,6 @@ class AppSettings {
   final String
   localLibraryAutoScan; // Auto-scan mode: 'off', 'on_open', 'daily', 'weekly'
 
-  /// Hide a Mornye Link device's songs from the Library while it is not
-  /// connected: a phone's on the desktop, a computer's on a phone.
-  final bool linkHideDisconnectedSongs;
-
   final bool hasCompletedTutorial;
 
   final List<String> lyricsProviders;
@@ -826,7 +822,6 @@ class AppSettings {
     this.localLibraryBookmark = '',
     this.localLibraryShowDuplicates = true,
     this.localLibraryAutoScan = 'off',
-    this.linkHideDisconnectedSongs = true,
     this.hasCompletedTutorial = false,
     this.lyricsProviders = const [
       'apple_music',
@@ -1063,7 +1058,6 @@ class AppSettings {
     String? localLibraryBookmark,
     bool? localLibraryShowDuplicates,
     String? localLibraryAutoScan,
-    bool? linkHideDisconnectedSongs,
     bool? hasCompletedTutorial,
     List<String>? lyricsProviders,
     bool? lyricsPreferBestTiming,
@@ -1307,8 +1301,6 @@ class AppSettings {
       localLibraryShowDuplicates:
           localLibraryShowDuplicates ?? this.localLibraryShowDuplicates,
       localLibraryAutoScan: localLibraryAutoScan ?? this.localLibraryAutoScan,
-      linkHideDisconnectedSongs:
-          linkHideDisconnectedSongs ?? this.linkHideDisconnectedSongs,
       hasCompletedTutorial: hasCompletedTutorial ?? this.hasCompletedTutorial,
       lyricsProviders: lyricsProviders ?? this.lyricsProviders,
       lyricsPreferBestTiming:

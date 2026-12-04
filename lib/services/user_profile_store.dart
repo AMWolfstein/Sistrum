@@ -20,7 +20,7 @@ class UserProfile {
   final String? photoPath;
 
   /// When the name and the photo were last set or removed, in Unix
-  /// milliseconds, where known. Mornye Link dates an edit by them.
+  /// milliseconds, where known. Sync dates an edit by them.
   final int? nameEditedMs;
   final int? photoEditedMs;
 }
@@ -84,7 +84,7 @@ class UserProfileStore {
   }
 
   /// [nameEditedMs] and [photoEditedMs] date a value that was set elsewhere
-  /// (Mornye Link); without them a changed value is dated now.
+  /// (sync); without them a changed value is dated now.
   Future<UserProfile> save({
     required String name,
     Uint8List? photo,

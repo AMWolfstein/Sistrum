@@ -154,7 +154,7 @@ typedef LocalLibraryAvailabilityProbe =
     Future<bool?> Function(String path, {String? bookmark});
 
 /// Whether the songs of the `network://` source [source] (its host) show:
-/// true or false, or null to keep them as they are. Mornye Link decides it,
+/// true or false, or null to keep them as they are.
 /// so a paired device's songs hide while it is not connected.
 typedef NetworkSourceAvailability = bool? Function(String source);
 

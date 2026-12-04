@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/network_storage_service.dart';
 
 String _listing(String body) =>
@@ -18,6 +19,8 @@ String _entry(
     '<d:status>HTTP/1.1 $status</d:status></d:propstat></d:response>';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = null;
 

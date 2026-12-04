@@ -13,10 +13,10 @@ void main() {
 
     test('keeps a saved choice in its order', () {
       expect(
-        HomeShortcut.resolve(['loved', 'link', 'shuffle', 'newReleases']),
+        HomeShortcut.resolve(['loved', 'wishlist', 'shuffle', 'newReleases']),
         [
           HomeShortcut.loved,
-          HomeShortcut.link,
+          HomeShortcut.wishlist,
           HomeShortcut.shuffle,
           HomeShortcut.newReleases,
         ],
@@ -85,7 +85,7 @@ void main() {
     test('round trips through resolve', () {
       for (final shortcuts in [
         <HomeShortcut>[],
-        [HomeShortcut.link, HomeShortcut.shuffle],
+        [HomeShortcut.wishlist, HomeShortcut.shuffle],
         HomeShortcut.defaults,
       ]) {
         expect(HomeShortcut.resolve(HomeShortcut.names(shortcuts)), shortcuts);

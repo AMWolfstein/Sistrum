@@ -17,7 +17,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <!-- Mornye Link finds the desktop app over mDNS (multicast lock). -->
+    <!-- Cast discovery uses mDNS (multicast lock). -->
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" 
         android:maxSdkVersion="29" />
@@ -182,12 +182,6 @@
             android:name=".BackgroundWorkService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
-
-        <service
-            android:name=".LinkConnectionService"
-            android:exported="false"
-            android:stopWithTask="true"
-            android:foregroundServiceType="connectedDevice" />
 
         <receiver
             android:name=".DownloadQueueWidgetProvider"

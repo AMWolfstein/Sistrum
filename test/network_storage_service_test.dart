@@ -5,7 +5,9 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/network_storage_service.dart';
+import 'package:mornye/services/legacy_link_compat.dart';
 import 'package:mornye/services/network_storage_error.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 NetworkConnection connection(
   String url, {
@@ -48,6 +50,7 @@ void main() {
   // Listing now crosses a method channel before the isolated host fallback.
   // Keep the in-process transport fixtures on real HTTP clients.
   HttpOverrides.global = null;
+  setUp(() => SharedPreferences.setMockInitialValues({}));
 
   test('paths retain literal percent, spaces, Unicode, plus and hash', () {
     final c = connection('https://example.test/Music%20Library/');
@@ -216,6 +219,7 @@ void main() {
       final restored = NetworkStorageService(
         read: () async => stored,
         write: (_) async {},
+        legacyCompat: () async => const LegacyLinkCompat.known({}),
       );
       final loaded = await restored.connections();
       expect(await restored.connections(), same(loaded));
@@ -274,17 +278,235 @@ void main() {
     expect(await service.isOrphanedSource('network://gone/a.flac'), isTrue);
     expect(await service.isOrphanedSource('/music/a.flac'), isFalse);
 
-    // A paired phone's songs stay while Link is off.
-    service.virtualSources = null;
+    await service.remove('nas');
+    expect(await service.isOrphanedSource('network://nas/a.flac'), isTrue);
+  });
+
+  test('a paired desktop is inactive but its songs are not orphans', () async {
+    SharedPreferences.setMockInitialValues({
+      'link_client_servers': jsonEncode([
+        {
+          'serverId': 'desk',
+          'name': 'Studio',
+          'connectionId': 'desk',
+          'address': 'https://desk.test/',
+        },
+      ]),
+    });
+    String? stored = jsonEncode([
+      connection(
+        'https://desk.test/',
+        id: 'desk',
+        protocol: NetworkProtocol.subsonic,
+      ).toJson(),
+      connection('https://music.example.com', id: 'nas').toJson(),
+    ]);
+    final service = NetworkStorageService(
+      read: () async => stored,
+      write: (value) async => stored = value,
+    );
+    expect((await service.connections()).map((c) => c.id), ['nas']);
+    expect(await service.isOrphanedSource('network://desk/a.flac'), isFalse);
     expect(
       await service.isOrphanedSource(
         'network://link-phone-0123456789abcdef/a.flac',
       ),
       isFalse,
     );
+    expect(await service.isOrphanedSource('network://nas/a.flac'), isFalse);
+    expect(await service.isOrphanedSource('network://gone/a.flac'), isTrue);
+  });
 
+  test(
+    'saving or removing a normal connection keeps the hidden record',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'link_client_servers': jsonEncode([
+          {'serverId': 'desk', 'connectionId': 'desk', 'name': 'Studio'},
+        ]),
+      });
+      String? stored = jsonEncode([
+        connection(
+          'https://desk.test/',
+          id: 'desk',
+          protocol: NetworkProtocol.subsonic,
+        ).toJson(),
+        connection('https://music.example.com', id: 'nas').toJson(),
+      ]);
+      List<Map<String, dynamic>> rows() => [
+        for (final row in jsonDecode(stored!) as List)
+          row as Map<String, dynamic>,
+      ];
+      final service = NetworkStorageService(
+        read: () async => stored,
+        write: (value) async => stored = value,
+      );
+
+      await service.save(
+        connection(
+          'https://nas2.test/',
+          id: 'nas',
+          protocol: NetworkProtocol.webdav,
+        ),
+      );
+      expect(rows().map((row) => row['id']), containsAll(['desk', 'nas']));
+      expect(
+        (await NetworkStorageService(
+          read: () async => stored,
+          write: (value) async => stored = value,
+        ).connections()).map((c) => c.id),
+        ['nas'],
+      );
+
+      await service.remove('nas');
+      expect(rows().map((row) => row['id']), ['desk']);
+      expect(
+        (await NetworkStorageService(
+          read: () async => stored,
+          write: (value) async => stored = value,
+        ).connections()),
+        isEmpty,
+      );
+    },
+  );
+
+  test(
+    'a delayed pairing read hides the old computer when it succeeds',
+    () async {
+      final gate = Completer<LegacyLinkCompat>();
+      String? stored = jsonEncode([
+        connection(
+          'https://desk.test/',
+          id: 'desk',
+          protocol: NetworkProtocol.subsonic,
+        ).toJson(),
+        connection('https://music.example.com', id: 'nas').toJson(),
+      ]);
+      final service = NetworkStorageService(
+        read: () async => stored,
+        write: (value) async => stored = value,
+        legacyCompat: () => gate.future,
+      );
+      final pending = service.connections();
+      gate.complete(const LegacyLinkCompat.known({'desk'}));
+      expect((await pending).map((c) => c.id), ['nas']);
+      expect((await service.connections()).map((c) => c.id), ['nas']);
+    },
+  );
+
+  test('an unknown pairing read is retried and never cached', () async {
+    final readiness = Completer<LegacyLinkCompat>();
+    var calls = 0;
+    String? stored = jsonEncode([
+      connection(
+        'https://desk.test/',
+        id: 'desk',
+        protocol: NetworkProtocol.subsonic,
+      ).toJson(),
+      connection('https://music.example.com', id: 'nas').toJson(),
+    ]);
+    final service = NetworkStorageService(
+      read: () async => stored,
+      write: (value) async => stored = value,
+      legacyCompat: () {
+        calls++;
+        return calls == 1
+            ? Future.value(const LegacyLinkCompat.unknown())
+            : readiness.future;
+      },
+    );
+    // Unknown pairing: no record is exposed, and the next call retries.
+    expect(await service.connections(), isEmpty);
+    final pending = service.connections();
+    readiness.complete(const LegacyLinkCompat.known({'desk'}));
+    expect((await pending).map((c) => c.id), ['nas']);
+    expect((await service.connections()).map((c) => c.id), ['nas']);
+    expect(calls, greaterThanOrEqualTo(2));
+  });
+
+  test(
+    'a write during a pairing read is not overwritten by the old list',
+    () async {
+      final first = Completer<LegacyLinkCompat>();
+      var calls = 0;
+      String? stored = jsonEncode([
+        connection(
+          'https://desk.test/',
+          id: 'desk',
+          protocol: NetworkProtocol.subsonic,
+        ).toJson(),
+        connection('https://music.example.com', id: 'nas').toJson(),
+      ]);
+      final service = NetworkStorageService(
+        read: () async => stored,
+        write: (value) async => stored = value,
+        legacyCompat: () {
+          calls++;
+          return calls == 1
+              ? first.future
+              : Future.value(const LegacyLinkCompat.known({}));
+        },
+      );
+      final pending = service.connections();
+      await service.save(connection('https://web.test/', id: 'web'));
+      first.complete(const LegacyLinkCompat.known({}));
+      await pending;
+      expect(
+        (await service.connections()).map((c) => c.id),
+        containsAll(['desk', 'nas', 'web']),
+      );
+    },
+  );
+
+  test('a removal during a pairing read stays removed', () async {
+    final first = Completer<LegacyLinkCompat>();
+    var calls = 0;
+    String? stored = jsonEncode([
+      connection(
+        'https://desk.test/',
+        id: 'desk',
+        protocol: NetworkProtocol.subsonic,
+      ).toJson(),
+      connection('https://music.example.com', id: 'nas').toJson(),
+    ]);
+    final service = NetworkStorageService(
+      read: () async => stored,
+      write: (value) async => stored = value,
+      legacyCompat: () {
+        calls++;
+        return calls == 1
+            ? first.future
+            : Future.value(const LegacyLinkCompat.known({}));
+      },
+    );
+    final pending = service.connections();
     await service.remove('nas');
-    expect(await service.isOrphanedSource('network://nas/a.flac'), isTrue);
+    first.complete(const LegacyLinkCompat.known({}));
+    await pending;
+    expect((await service.connections()).map((c) => c.id), ['desk']);
+  });
+
+  test('paired phone ids require the baseline 16 hex characters', () {
+    expect(isLegacyLinkPhoneHost('link-phone-0123456789abcdef'), isTrue);
+    for (final bad in [
+      'link-phone-0123456789abcde',
+      'link-phone-0123456789abcdef0',
+      'link-phone-0123456789ABCDEF',
+      'link-phone-0123456789abcdeg',
+      'link-phone-',
+      'phone-0123456789abcdef',
+    ]) {
+      expect(isLegacyLinkPhoneHost(bad), isFalse, reason: bad);
+    }
+  });
+
+  test('an unknown pairing read keeps a legacy desktop song', () async {
+    final service = NetworkStorageService(
+      read: () async => null,
+      write: (_) async {},
+      legacyCompat: () async => const LegacyLinkCompat.unknown(),
+    );
+    expect(await service.isOrphanedSource('network://desk/a.flac'), isFalse);
   });
 
   test('an unreadable connection list orphans no song', () async {
@@ -1323,6 +1545,31 @@ void main() {
       await service.dispose();
     }
   }, skip: Platform.environment['TEST_SMB_GUEST_PORT'] == null);
+
+  test(
+    'an orphan decision uses one pairing read and the stored records',
+    () async {
+      var reads = 0;
+      String? stored = jsonEncode([
+        const NetworkConnection(
+          id: 'nas',
+          name: 'My NAS',
+          protocol: NetworkProtocol.webdav,
+          address: 'https://nas.test/',
+        ).toJson(),
+      ]);
+      final service = NetworkStorageService(
+        read: () async => stored,
+        write: (value) async => stored = value,
+        // The first read succeeds, every later one fails.
+        legacyCompat: () async => ++reads == 1
+            ? const LegacyLinkCompat.known({})
+            : const LegacyLinkCompat.unknown(),
+      );
+      expect(await service.isOrphanedSource('network://nas/a.flac'), isFalse);
+      expect(reads, 1);
+    },
+  );
 }
 
 class _FakeHttpHeaders extends Fake implements HttpHeaders {

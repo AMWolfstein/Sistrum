@@ -4,8 +4,7 @@
 //! argument shapes, a worker pool per call, pushed event streams, and an
 //! FFmpeg command pump that runs the bundled `ffmpeg` executable. Desktop OS
 //! services live here too: keep-awake during downloads, library folder
-//! watching, a panic log, the Mornye Link server for the phone app, and
-//! Google Cast output.
+//! watching, a panic log, and Google Cast output.
 
 mod backend;
 mod call;
@@ -17,7 +16,6 @@ mod events;
 mod ffi;
 mod ffmpeg;
 mod keep_awake;
-mod link;
 mod paths;
 mod pool;
 mod runtime;

@@ -22,7 +22,6 @@ import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/media_kinds_wiring.dart';
-import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/theme_provider.dart';
@@ -40,13 +39,6 @@ import 'package:mornye/services/desktop_deep_links.dart';
 import 'package:mornye/services/desktop_diagnostics.dart';
 import 'package:mornye/services/desktop_library_watcher.dart';
 import 'package:mornye/services/media_kit_playback_deck.dart';
-import 'package:mornye/services/link/desktop/link_desktop_host.dart';
-import 'package:mornye/services/link/desktop/link_phone_playback.dart';
-import 'package:mornye/services/link/features/link_phone_features.dart';
-import 'package:mornye/services/link/features/link_remote_playback.dart';
-import 'package:mornye/services/link/link_client_api.dart';
-import 'package:mornye/services/link/link_source_presence.dart';
-import 'package:mornye/services/link/together/link_together_controller.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/services/player_widget_service.dart';
@@ -267,32 +259,6 @@ void main() {
             ),
             initialThemeSettingsProvider.overrideWithValue(bootstrapTheme),
             initialDynamicColorsProvider.overrideWithValue(dynamicColors),
-            // While the paired desktop plays in the phone's place, the
-            // player screens show and drive it; on the desktop, the phone
-            // it follows.
-            activeRemotePlaybackProvider.overrideWith(
-              (ref) =>
-                  ref.watch(linkRemotePlaybackProvider) ??
-                  ref.watch(linkFollowedPhonePlaybackProvider),
-            ),
-            // Playing together, this phone sounds while its screens show
-            // the computer: its volume controls stay its own.
-            soundsBesideRemoteProvider.overrideWith(
-              (ref) => ref.watch(
-                linkPlayTogetherProvider.select((state) => state.active),
-              ),
-            ),
-            // Also while songs transfer, so the computer can still ask for
-            // this phone's files and hear how a transfer stands, and while
-            // the two play together.
-            linkKeepConnectedProvider.overrideWith(
-              (ref) =>
-                  ref.watch(linkRemotePlaybackProvider) != null ||
-                  ref.watch(linkPhoneTransfersActiveProvider) ||
-                  ref.watch(
-                    linkPlayTogetherProvider.select((state) => state.active),
-                  ),
-            ),
           ],
           child: EagerInitialization(
             child: MornyeApp(
@@ -672,10 +638,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
         _desktopDeepLinks = DesktopDeepLinks()..start();
         listenDesktopWindowFullScreen();
         bindDesktopFullScreenLyrics();
-        // Starts the Mornye Link server when the owner turned it on.
-        ref.read(linkDesktopHostProvider);
-        // Hides a phone's songs while it is not connected.
-        ref.read(linkSourcePresenceProvider);
       }
       _initializeAppServices();
       _initializeExtensions();

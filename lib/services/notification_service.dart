@@ -43,7 +43,6 @@ class NotificationService {
 
   static const String libraryScanWorkKind = 'library_scan';
   static const String updateDownloadWorkKind = 'app_update';
-  int _linkTransferSequence = 0;
   int _networkEditSequence = 0;
 
   // Kinds whose progress the Android foreground-service notification shows,
@@ -79,25 +78,6 @@ class NotificationService {
     libraryScanWorkKind,
     title: _l10n?.notifScanningLibrary ?? 'Scanning local library',
   );
-
-  /// Each upload owns its lease, so finishing one cannot stop another.
-  Future<Future<void> Function()> acquireLinkTransferWork(
-    String desktopName,
-  ) async {
-    final kind = 'link_transfer_${_linkTransferSequence++}';
-    await beginBackgroundWork(
-      kind,
-      title:
-          _l10n?.linkHandoffSending(desktopName) ??
-          'Sending this song to $desktopName...',
-    );
-    var released = false;
-    return () async {
-      if (released) return;
-      released = true;
-      await endBackgroundWork(kind);
-    };
-  }
 
   /// Keeps one save to network storage running with the screen off. Each
   /// save owns its lease, so finishing one cannot stop another.

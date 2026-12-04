@@ -2,6 +2,7 @@ import 'dart:developer' as developer;
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/network_library_scanner.dart';
 import 'package:mornye/services/network_storage_service.dart';
 
@@ -46,6 +47,7 @@ class _TransientListingStorage extends NetworkStorageService {
 
 Future<void> main() async {
   TestWidgetsFlutterBinding.ensureInitialized();
+  SharedPreferences.setMockInitialValues({});
   final service = (await developer.Service.getInfo()).serverUri;
   for (final protocol in [NetworkProtocol.smb, NetworkProtocol.webdav]) {
     test(

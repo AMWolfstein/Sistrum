@@ -132,14 +132,6 @@ void main() {
     expect(clamped.playbackPitch, -maxPlaybackPitch);
   });
 
-  test('Link hides disconnected devices by default and remembers off', () {
-    expect(const AppSettings().linkHideDisconnectedSongs, isTrue);
-    expect(AppSettings.fromJson({}).linkHideDisconnectedSongs, isTrue);
-    final off = const AppSettings().copyWith(linkHideDisconnectedSongs: false);
-    expect(AppSettings.fromJson(off.toJson()).linkHideDisconnectedSongs, false);
-    expect(off.copyWith(locale: 'id').linkHideDisconnectedSongs, isFalse);
-  });
-
   test('Dolby Atmos through Windows is on by default and remembers off', () {
     expect(const AppSettings().windowsDolbyEngine, isTrue);
     expect(AppSettings.fromJson({}).windowsDolbyEngine, isTrue);

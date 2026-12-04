@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:cupertino_ui/cupertino_ui.dart';
@@ -11,22 +12,19 @@ import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/network_upload_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/network_storage_screen.dart';
-import 'package:mornye/services/link/features/link_save_offline.dart';
-import 'package:mornye/services/link/link_source_names.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mornye/services/legacy_link_compat.dart';
 import 'package:mornye/services/local_network_access.dart';
 import 'package:mornye/services/network_certificate.dart';
-import 'package:mornye/services/network_library_upload.dart';
 import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/music_player_service.dart'
     show MusicPlayerHandler;
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/widgets/settings_group.dart';
 
 import 'support/tooltip_finder.dart';
 
@@ -41,6 +39,98 @@ Future<void> _reveal(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('a failed pairing read hides records until it succeeds', (
+    tester,
+  ) async {
+    var calls = 0;
+    String? stored = jsonEncode([
+      const NetworkConnection(
+        id: 'desk',
+        name: 'Studio',
+        protocol: NetworkProtocol.subsonic,
+        address: 'https://desk.test/',
+      ).toJson(),
+      const NetworkConnection(
+        id: 'nas',
+        name: 'My NAS',
+        protocol: NetworkProtocol.webdav,
+        address: 'https://nas.test/',
+      ).toJson(),
+    ]);
+    final service = NetworkStorageService(
+      read: () async => stored,
+      write: (value) async => stored = value,
+      legacyCompat: () {
+        calls++;
+        return Future.value(
+          calls == 1
+              ? const LegacyLinkCompat.unknown()
+              : const LegacyLinkCompat.known({'desk'}),
+        );
+      },
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: NetworkStorageScreen(service: service),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('My NAS'), findsNothing);
+    expect(find.text('Studio'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(find.text('My NAS'), findsOneWidget);
+    expect(find.text('Studio'), findsNothing);
+  });
+
+  testWidgets(
+    'exhausted pairing reads show a failure with retry, not an empty list',
+    (tester) async {
+      var readable = false;
+      String? stored = jsonEncode([
+        const NetworkConnection(
+          id: 'nas',
+          name: 'My NAS',
+          protocol: NetworkProtocol.webdav,
+          address: 'https://nas.test/',
+        ).toJson(),
+      ]);
+      final service = NetworkStorageService(
+        read: () async => stored,
+        write: (value) async => stored = value,
+        legacyCompat: () async => readable
+            ? const LegacyLinkCompat.known({})
+            : const LegacyLinkCompat.unknown(),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: NetworkStorageScreen(service: service),
+        ),
+      );
+      // The automatic retries (three, 400 ms apart) all fail.
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 450));
+      }
+      await tester.pumpAndSettle();
+      final context = tester.element(find.byType(NetworkStorageScreen));
+      expect(find.text('My NAS'), findsNothing);
+      expect(find.text(context.l10n.dialogRetry), findsOneWidget);
+      expect(find.text(context.l10n.networkAddConnection), findsNothing);
+
+      readable = true;
+      await tester.tap(find.text(context.l10n.dialogRetry));
+      await tester.pumpAndSettle();
+      expect(find.text('My NAS'), findsOneWidget);
+      expect(find.text(context.l10n.dialogRetry), findsNothing);
+    },
+  );
+
   testWidgets('network browser honors external player mode', (tester) async {
     final opened = <String>[];
     final played = <PlayableMedia>[];
@@ -394,36 +484,6 @@ void main() {
       await tester.pumpAndSettle(const Duration(seconds: 5));
       expect(tester.takeException(), isNull);
     });
-    testWidgets('a folder without folders says so while picking an upload '
-        'folder (Mornye: $mornye)', (tester) async {
-      await tester.pumpWidget(
-        ProviderScope(
-          child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
-                : ThemeData(useMaterial3: true),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: NetworkStorageScreen(
-              service: _CoverFolder(),
-              path: 'Album',
-              pickUploadFolder: true,
-              connection: const NetworkConnection(
-                id: 'nas',
-                name: 'NAS',
-                protocol: NetworkProtocol.webdav,
-                address: 'https://nas.test/music/',
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.textContaining('No folders inside this one'), findsOneWidget);
-      expect(find.textContaining('No supported music files'), findsNothing);
-      expect(find.text('Upload to this folder'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
     testWidgets(
       'back asks before losing a typed connection (Mornye: $mornye)',
       (tester) async {
@@ -677,112 +737,6 @@ void main() {
       expect(await service.connections(), isEmpty);
       expect(tester.takeException(), isNull);
     });
-    testWidgets('the upload stays reachable here (Mornye: $mornye)', (
-      tester,
-    ) async {
-      final upload = _Uploading(
-        const NetworkUploadStatus(
-          LinkOfflineProgress(done: 1, total: 3, title: 'Second song'),
-        ),
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [networkUploadProvider.overrideWith(() => upload)],
-          child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
-                : ThemeData(useMaterial3: true),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: NetworkStorageScreen(service: _NetworkFixture()),
-          ),
-        ),
-      );
-      // The Material progress bar waves without end; pump, never settle.
-      Future<void> settle() async {
-        for (var frame = 0; frame < 10; frame++) {
-          await tester.pump(const Duration(milliseconds: 100));
-        }
-      }
-
-      await settle();
-      expect(find.text('Uploading to network storage'), findsOneWidget);
-      await tester.tap(find.text('1 / 3 · Second song'));
-      await settle();
-      // The progress sheet again, with its Cancel.
-      expect(find.text('1 / 3'), findsOneWidget);
-      expect(find.text('Cancel'), findsOneWidget);
-
-      upload.finish(
-        const NetworkUploadResult(
-          saved: 2,
-          skipped: 1,
-          failed: 0,
-          cancelled: false,
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Cancel'), findsNothing);
-      expect(find.text('Last upload'), findsOneWidget);
-      expect(
-        find.text('Uploaded 2, already there 1, failed 0'),
-        findsOneWidget,
-      );
-      await tester.tap(findByTooltip('Clear'));
-      await tester.pumpAndSettle();
-      expect(find.text('Last upload'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-    testWidgets('a paired computer shows as Mornye Link (Mornye: $mornye)', (
-      tester,
-    ) async {
-      final service = _NetworkFixture();
-      await service.save(
-        const NetworkConnection(
-          id: 'desk',
-          name: 'Studio Mac',
-          protocol: NetworkProtocol.subsonic,
-          address: 'https://192.168.1.20:4533/',
-        ),
-      );
-      await service.save(
-        const NetworkConnection(
-          id: 'nas',
-          name: 'My NAS',
-          protocol: NetworkProtocol.subsonic,
-          address: 'https://nas.test/',
-        ),
-      );
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            linkSourceNamesProvider.overrideWithValue(const {
-              'desk': 'Studio Mac',
-            }),
-          ],
-          child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
-                : ThemeData(useMaterial3: true),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: NetworkStorageScreen(service: service),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Mornye Link · 192.168.1.20'), findsOneWidget);
-      expect(find.text('Subsonic · nas.test'), findsOneWidget);
-      // The connections are rows of one group, not a card each.
-      final group = find.ancestor(
-        of: find.text('My NAS'),
-        matching: find.byType(SettingsGroup),
-      );
-      expect(tester.widget<SettingsGroup>(group).children, hasLength(2));
-      // Link manages the computer, so only the NAS can be edited here.
-      expect(findByTooltip('Edit connection'), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
     testWidgets(
       'connection form saves in the selected theme (Mornye: $mornye)',
       (tester) async {
@@ -890,17 +844,6 @@ class _PlayedController extends MusicPlayerController {
     int initialIndex = 0,
     Duration? initialPosition,
   }) async => played.addAll(items);
-}
-
-class _Uploading extends NetworkUploadNotifier {
-  _Uploading(this.initial);
-  final NetworkUploadStatus initial;
-
-  @override
-  NetworkUploadStatus? build() => initial;
-
-  void finish(NetworkUploadResult result) =>
-      state = NetworkUploadStatus(state!.progress, result: result);
 }
 
 class _NetworkFixture extends NetworkStorageService {

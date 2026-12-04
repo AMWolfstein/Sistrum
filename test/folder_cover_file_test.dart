@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/folder_cover_file.dart';
 import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/song_folder_file.dart';
@@ -12,6 +13,8 @@ const _webp = [0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50];
 const _url = 'https://example.test/cover';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   late Directory root;
   late Directory album;
   final requests = <String>[];

@@ -79,7 +79,6 @@
 	</dict>
 	<key>NSBonjourServices</key>
 	<array>
-		<string>_mornye._tcp</string>
 		<string>_googlecast._tcp</string>
 		<string>_fcast._tcp</string>
 	</array>

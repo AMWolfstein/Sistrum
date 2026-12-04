@@ -41,9 +41,6 @@ import 'package:mornye/widgets/audio_output_button.dart';
 import 'package:mornye/widgets/desktop/desktop_commands.dart'
     show DesktopCommand, desktopTooltip;
 import 'package:mornye/widgets/desktop/desktop_inspector.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
-import 'package:mornye/widgets/network_offline_actions.dart';
-import 'package:mornye/widgets/link/link_devices_sheet.dart';
 import 'package:mornye/widgets/playback_route_label.dart';
 import 'package:mornye/widgets/playback_source_label.dart';
 import 'package:mornye/widgets/playback_tempo_sheet.dart';
@@ -768,7 +765,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           actions: mornye
               ? null
               : [
-                  LinkDevicesButton(color: overCover ? Colors.white : null),
                   AppIconButton(
                     tooltip: context.l10n.nowPlayingUpNext,
                     color: overCover ? Colors.white : null,
@@ -939,10 +935,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                   if (!open) _coverControls.restart();
                                 },
                               ),
-                              // The row spreads its buttons apart, so the
-                              // Devices entry only takes a slot when paired.
-                              if (ref.watch(linkPhoneClientProvider) != null)
-                                const LinkDevicesButton(color: Colors.white),
                               IconButton(
                                 tooltip: context.l10n.nowPlayingUpNext,
                                 color: Colors.white,
@@ -1014,40 +1006,40 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                             ],
                           ),
                         ),
-                      // Landscape has no row to spare; the toolbar's devices
-                      // button shows the device there. Short phones' lyrics
+                      // Landscape has no row to spare. Short phones' lyrics
                       // keep the room an empty row would take.
                       if (!_twoPane) ...[
                         if (!reservesPlayingOnRow) ...[
-                          LinkPlayingOnLabel(
-                            color: mornye ? Colors.white : null,
+                          PlaybackRouteLabel(
+                            color: playingOnColor,
+                            style: playingOnStyle,
+                            glyphSize: mornye ? 13 : 16,
+                            idle: PlaybackSourceLabel(
+                              item: mediaItem,
+                              color: playingOnColor,
+                              style: playingOnStyle,
+                              padding: EdgeInsets.zero,
+                            ),
                           ),
                           const SizedBox(height: 8),
                         ] else
                           SizedBox(
-                            key: const ValueKey('link-playing-on-row'),
+                            key: const ValueKey('playing-on-row'),
                             height: _playingOnRowHeight,
                             child: Center(
-                              child: LinkPlayingOnLabel(
-                                color: mornye ? Colors.white : null,
-                                height: _playingOnRowHeight,
-                                // Where the music plays and where it comes
-                                // from read from one place: a receiver or
-                                // a wireless speaker first, then the source.
-                                idle: Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                  ),
-                                  child: PlaybackRouteLabel(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                ),
+                                child: PlaybackRouteLabel(
+                                  color: playingOnColor,
+                                  style: playingOnStyle,
+                                  glyphSize: mornye ? 13 : 16,
+                                  idle: PlaybackSourceLabel(
+                                    item: mediaItem,
                                     color: playingOnColor,
                                     style: playingOnStyle,
-                                    glyphSize: mornye ? 13 : 16,
-                                    idle: PlaybackSourceLabel(
-                                      item: mediaItem,
-                                      color: playingOnColor,
-                                      style: playingOnStyle,
-                                      padding: EdgeInsets.zero,
-                                    ),
+                                    padding: EdgeInsets.zero,
                                   ),
                                 ),
                               ),
@@ -1759,21 +1751,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             settings,
             support: playbackTempoSupport.value,
           );
-    final linkClient = ref.read(linkPhoneClientProvider);
-    // Only songs move between paired devices.
-    final transfer = kind.isSong
-        ? await linkTransferSongsOfPlaying(
-            ref,
-            mediaId: mediaItem.id,
-            source: source,
-          )
-        : null;
     if (!mounted || !context.mounted) return;
-    final sendToDesktop =
-        transfer == null || transfer.phone.isEmpty || linkClient == null
-        ? null
-        : linkDesktopName(linkClient);
-    final saveToPhone = transfer?.desktop.isNotEmpty ?? false;
     final action = context.isMornye
         ? await showMornyeContextMenu<String>(
             context: context,
@@ -1785,9 +1763,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
               sleepTimerSubtitle: sleepTimerSubtitle,
               tempoSubtitle: tempoSubtitle,
               volumeShown: volumeShown,
-              sendToDesktop: sendToDesktop,
-              sendToPhoneHost: linkClient?.server.isPhone ?? false,
-              saveToPhone: saveToPhone,
             ),
           )
         : await showAppBottomSheet<String>(
@@ -1835,34 +1810,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                           onTap: () =>
                               Navigator.of(sheetContext).pop('shareLyrics'),
                         ),
-                        if (sendToDesktop != null && linkClient != null)
-                          SettingsItem(
-                            icon: linkSendToHostIcon(linkClient),
-                            title: sheetContext.l10n.linkSendToDesktop(
-                              sendToDesktop,
-                            ),
-                            // Acts at once and opens nothing: no page arrow.
-                            trailing: const SizedBox.shrink(),
-                            onTap: () =>
-                                Navigator.of(sheetContext).pop('linkSend'),
-                          ),
-                        if (saveToPhone)
-                          SettingsItem(
-                            icon: Icons.phone_android,
-                            title: sheetContext.l10n.linkSaveToPhone,
-                            trailing: const SizedBox.shrink(),
-                            onTap: () =>
-                                Navigator.of(sheetContext).pop('linkSave'),
-                          ),
-                        if (!saveToPhone && canSaveNetworkOfflineSource(source))
-                          SettingsItem(
-                            icon: Icons.download_for_offline_outlined,
-                            title: sheetContext.l10n.offlineSave,
-                            trailing: const SizedBox.shrink(),
-                            onTap: () => Navigator.of(
-                              sheetContext,
-                            ).pop('networkOffline'),
-                          ),
                         SettingsItem(
                           icon: Icons.bedtime_outlined,
                           title: sheetContext.l10n.nowPlayingSleepTimer,
@@ -1949,19 +1896,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         break;
       case 'shareLyrics':
         await _shareLyrics();
-        break;
-      case 'linkSend':
-        if (transfer != null) {
-          await linkSendSongsToDesktop(context, ref, transfer.phone);
-        }
-        break;
-      case 'linkSave':
-        if (transfer != null) {
-          linkSaveSongsToPhone(context, ref, transfer.desktop);
-        }
-        break;
-      case 'networkOffline':
-        await savePlayingNetworkOffline(context, ref, mediaItem);
         break;
       case 'details':
         unawaited(

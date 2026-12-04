@@ -42,13 +42,23 @@ extension NetworkStorageDelete on NetworkStorageService {
     if (uri == null || uri.scheme != 'network' || uri.host.isEmpty) {
       return false;
     }
-    // A paired phone's songs have no saved connection either, and with Link
-    // off no virtual source: they come back when the phone does.
-    if (virtualFor(uri.host) != null || isLinkPhoneSourceId(uri.host)) {
+    if (virtualFor(uri.host) != null) {
+      return false;
+    }
+    // Paired phones and desktops from the removed Link feature keep their
+    // songs: deleting them would lose the only copy. An unreadable pairing
+    // store is unknown, not "nothing paired", so keep the song too.
+    final legacy = await _legacyCompat();
+    if (isLegacyLinkPhoneHost(uri.host) ||
+        !legacy.known ||
+        legacy.connectionIds.contains(uri.host)) {
       return false;
     }
     try {
-      return !(await connections()).any((c) => c.id == uri.host);
+      // Decide from the full stored records and the single compatibility
+      // read above: `connections()` reads compatibility again and may be
+      // empty if that second read fails, which would drop a live source.
+      return !(await _readStored()).any((c) => c.id == uri.host);
     } catch (error) {
       NetworkStorageService._log.w(
         'Could not read network connections: $error',

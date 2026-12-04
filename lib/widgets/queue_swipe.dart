@@ -57,9 +57,7 @@ final queueSwipeEnabledProvider = Provider<bool>(
 /// Shared derived provider for whether play-queue rows accept the play-next
 /// swipe.
 final queueEntrySwipeEnabledProvider = Provider<bool>(
-  (ref) =>
-      ref.watch(queueSwipeEnabledProvider) &&
-      ref.watch(activeRemotePlaybackProvider) == null,
+  (ref) => ref.watch(queueSwipeEnabledProvider),
 );
 
 /// Whether song rows take the queue swipe: where it is offered, with the

@@ -58,7 +58,7 @@ void main() {
   for (final source in [
     'https://audio.example/song.mp3',
     'http://audio.example/song.mp3',
-    'link-phone:example/song.flac',
+    'paired:example/song.flac',
     'relative/song.mp3',
     '',
   ]) {

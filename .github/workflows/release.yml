@@ -344,10 +344,6 @@ jobs:
       - name: Audit Rust iOS archive before packaging
         run: |
           app="ios/build/Runner.xcarchive/Products/Applications/Runner.app"
-          test -s "$app/Extensions/LinkNowPlaying.appex/LinkNowPlaying" || {
-            echo "Required file missing or empty: $app/Extensions/LinkNowPlaying.appex/LinkNowPlaying" >&2
-            exit 1
-          }
           python3 -m unittest discover -s scripts -p 'test_check_backend_ios.py'
           python3 scripts/check_backend_ios.py \
             ios/build/Runner.xcarchive/Products/Applications/Runner.app \

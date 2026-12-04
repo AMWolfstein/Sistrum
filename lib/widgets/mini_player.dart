@@ -26,14 +26,12 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
-import 'package:mornye/services/link/features/link_phone_client.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/audio_quality_badges.dart';
 import 'package:mornye/widgets/expressive_playback_transport.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/decorative_phase.dart';
-import 'package:mornye/widgets/link/link_devices_sheet.dart';
 import 'package:mornye/widgets/overflow_marquee.dart';
 import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
@@ -240,7 +238,6 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     final mediaItem = ref.read(currentMediaItemProvider).value;
     final isPlaying = ref.read(playbackPlayingProvider);
     final isLoading = ref.read(playbackLoadingProvider);
-    final remote = ref.read(activeRemotePlaybackProvider) != null;
     final colorScheme = Theme.of(context).colorScheme;
     final expressive = materialExpressiveEnabled(context);
     final coverSize = context.tokens.coverMini;
@@ -266,7 +263,6 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     coverSize: coverSize,
                     isPlaying: isPlaying,
                     isLoading: isLoading,
-                    remote: remote,
                     expressive: expressive,
                   ),
       // The Material player is the mini player expanded: it grows out of
@@ -287,15 +283,10 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     required double coverSize,
     required bool isPlaying,
     required bool isLoading,
-    required bool remote,
     required bool expressive,
     bool includeArtwork = false,
   }) {
-    final subtitle = remote
-        ? context.l10n.linkPlayingOn(
-            ref.read(activeRemotePlaybackProvider)?.name ?? '',
-          )
-        : playerSubtitle(context, ref, mediaItem);
+    final subtitle = playerSubtitle(context, ref, mediaItem);
     return Material(
       type: MaterialType.transparency,
       child: Padding(
@@ -340,9 +331,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                   Text(
                     subtitle,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: remote
-                          ? colorScheme.primary
-                          : colorScheme.onSurfaceVariant,
+                      color: colorScheme.onSurfaceVariant,
                     ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -399,14 +388,9 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     final colorScheme = Theme.of(context).colorScheme;
     final isPlaying = ref.read(playbackPlayingProvider);
     final isLoading = ref.read(playbackLoadingProvider);
-    final remote = ref.read(activeRemotePlaybackProvider) != null;
     final expressive = materialExpressiveEnabled(context);
     final coverSize = context.tokens.coverMini;
-    final subtitle = remote
-        ? context.l10n.linkPlayingOn(
-            ref.read(activeRemotePlaybackProvider)?.name ?? '',
-          )
-        : playerSubtitle(context, ref, mediaItem);
+    final subtitle = playerSubtitle(context, ref, mediaItem);
     final artSource = mediaItem.artUri?.toString();
     final mornyeGradient = mornye
         ? mornyePlayerGradient(
@@ -459,7 +443,6 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                                       coverSize: coverSize,
                                       isPlaying: isPlaying,
                                       isLoading: isLoading,
-                                      remote: remote,
                                       expressive: expressive,
                                       includeArtwork: true,
                                     ),
@@ -693,8 +676,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     }
     final direction = velocity.abs() >= 550 ? velocity : travel;
     final controller = ref.read(musicPlayerControllerProvider);
-    if (!ref.read(playbackPlayingProvider) &&
-        ref.read(activeRemotePlaybackProvider) == null) {
+    if (!ref.read(playbackPlayingProvider)) {
       if (!ref.read(playbackLoadingProvider)) unawaited(controller.dismiss());
       return;
     }
@@ -708,7 +690,6 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
   Widget _titles(
     BuildContext context,
     MediaItem mediaItem, {
-    required bool remote,
     required int? marqueeCycles,
     required bool playing,
   }) {
@@ -732,36 +713,26 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
             overflow: TextOverflow.ellipsis,
           ),
         ),
-        // Where the music plays while the paired desktop plays in this
-        // phone's place.
-        if (remote)
-          LinkPlayingOnText(
-            key: const ValueKey('mini-player-playing-on'),
-            color: colorScheme.primary,
-            style: Theme.of(context).textTheme.bodySmall,
-            glyphSize: 14,
-          )
-        else
-          OverflowMarquee(
-            resetKey: (mediaItem.id, mediaItem.artist),
-            maxCycles: marqueeCycles,
-            playing: playing,
-            // A station's line is what is on air.
-            child: Text(
-              playerSubtitle(context, ref, mediaItem),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: mornye
-                    ? Color.lerp(
-                        colorScheme.onSurfaceVariant,
-                        colorScheme.onSurface,
-                        colorScheme.brightness == Brightness.dark ? 0.7 : 0.6,
-                      )
-                    : colorScheme.onSurfaceVariant,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+        OverflowMarquee(
+          resetKey: (mediaItem.id, mediaItem.artist),
+          maxCycles: marqueeCycles,
+          playing: playing,
+          // A station's line is what is on air.
+          child: Text(
+            playerSubtitle(context, ref, mediaItem),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: mornye
+                  ? Color.lerp(
+                      colorScheme.onSurfaceVariant,
+                      colorScheme.onSurface,
+                      colorScheme.brightness == Brightness.dark ? 0.7 : 0.6,
+                    )
+                  : colorScheme.onSurfaceVariant,
             ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
+        ),
       ],
     );
   }
@@ -773,9 +744,6 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
 
     final isPlaying = ref.watch(playbackPlayingProvider);
     final isLoading = ref.watch(playbackLoadingProvider);
-    final remote = ref.watch(
-      activeRemotePlaybackProvider.select((remote) => remote != null),
-    );
 
     final controller = ref.read(musicPlayerControllerProvider);
     final colorScheme = Theme.of(context).colorScheme;
@@ -891,17 +859,12 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                           builder: (mediaItem) => _titles(
                             context,
                             mediaItem,
-                            remote: remote,
                             marqueeCycles: marqueeCycles,
                             playing: isPlaying,
                           ),
                         ),
                       ),
                     ),
-                    if (!compact && ref.watch(linkPhoneClientProvider) != null)
-                      LinkDevicesButton(
-                        color: mornye ? colorScheme.onSurface : null,
-                      ),
                     if (expressive) ...[
                       const SizedBox(width: 8),
                       // The full player's transport, collapsed to play-pause

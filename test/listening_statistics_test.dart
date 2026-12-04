@@ -5,7 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/models/album_track_order.dart';
 import 'package:mornye/services/listening_statistics.dart';
 
-import 'support/link_sync_support.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
 import 'support/sqlite_process_database.dart';
 
 const _one = ListeningTrack(
@@ -477,10 +478,12 @@ void main() {
   );
 
   test('a later play replaces a broken cover; one without keeps it', () async {
-    final db = await openLinkListeningDatabase(
-      await linkSyncTempDirectory(),
-      'covers',
+    sqfliteFfiInit();
+    final db = await ListeningStatisticsStore.openWithFactory(
+      databaseFactoryFfi,
+      inMemoryDatabasePath,
     );
+    addTearDown(db.close);
     const reference = 'network://nas/Album/cover.jpg';
     ListeningDelta play(String? artwork, {String day = '2026-10-20'}) =>
         ListeningDelta(

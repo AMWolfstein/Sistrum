@@ -22,13 +22,11 @@ final playerMediaKindProvider = Provider<MediaKind>(
 );
 
 /// [select]'s value on this device's player, followed while it changes.
-/// Another device playing in this one's place reports none of these.
 T _handlerValue<T>(
   Ref ref,
   ValueListenable<T> Function(MusicPlayerHandler handler) select,
   T fallback,
 ) {
-  if (ref.watch(activeRemotePlaybackProvider) != null) return fallback;
   // The handler exists once an item is current; it starts no stream of its
   // own for these values.
   ref.watch(currentMediaItemProvider.select((state) => state.value?.id));

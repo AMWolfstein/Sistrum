@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:dart_smb2/dart_smb2.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/controllers/local_track_batch_actions.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/batch_metadata_re_enrich.dart';
@@ -14,6 +15,7 @@ import 'package:mornye/services/network_storage_service.dart';
 import 'support/network_edit_fixture.dart';
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = null;
   for (final protocol in [NetworkProtocol.smb, NetworkProtocol.webdav]) {

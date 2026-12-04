@@ -15,8 +15,6 @@ mod filename;
 mod hires;
 #[cfg(feature = "uniffi")]
 mod library_metadata;
-#[cfg(feature = "uniffi")]
-mod link;
 mod logging;
 mod lyrics;
 mod manager;

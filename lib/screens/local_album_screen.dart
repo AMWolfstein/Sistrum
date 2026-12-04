@@ -46,8 +46,6 @@ import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/desktop/detail_header.dart';
 import 'package:mornye/widgets/desktop/library_track_menu.dart';
-import 'package:mornye/widgets/link/link_library_actions.dart';
-import 'package:mornye/services/link/link_library_jobs.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -57,9 +55,6 @@ import 'package:mornye/widgets/loaded_sliver_fade_in.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/library_track_selection_bar.dart';
-import 'package:mornye/widgets/link/link_actions.dart';
-import 'package:mornye/widgets/network_offline_actions.dart';
-import 'package:mornye/widgets/network_upload_actions.dart';
 import 'package:mornye/widgets/library_selection_playback_actions.dart';
 import 'package:mornye/widgets/local_library_artwork_builder.dart';
 import 'package:mornye/widgets/disc_separator_chip.dart';
@@ -179,19 +174,6 @@ class _LocalAlbumScreenState extends ConsumerState<LocalAlbumScreen>
 
   Future<void> _deleteSelected(List<LocalLibraryItem> currentTracks) async {
     final container = ProviderScope.containerOf(context, listen: false);
-    final selected = _selectedUnifiedItems(currentTracks);
-    if (hasLinkLibrarySongs(container, selected)) {
-      await runLinkLibraryAction(
-        context,
-        container,
-        selected,
-        LinkLibraryAction.delete,
-        onAccepted: () {
-          if (mounted) exitSelectionMode();
-        },
-      );
-      return;
-    }
     final libraryNotifier = ref.read(localLibraryProvider.notifier);
     final tracksById = {for (final track in currentTracks) track.id: track};
     var deletedIds = const <String>[];
@@ -558,25 +540,13 @@ class _LocalAlbumScreenState extends ConsumerState<LocalAlbumScreen>
               albumKey: _sortKey,
               songs: [for (final track in _sortedTracksCache) track.trackName],
             ),
-            actions: (context, ref) {
-              final items = _albumItems();
-              return [
-                ?networkOfflineItemsAction(context, ref, items),
-                ?networkUploadAction(context, ref, items),
-                ...linkTransferActions(context, ref, items),
-              ];
-            },
+            actions: (context, ref) => const [],
           )
         else
           // Share stays a button; Sort and the album's other actions share
           // More.
           Consumer(
             builder: (toolbar, ref, _) {
-              final transfers = linkTransferActions(
-                toolbar,
-                ref,
-                _albumItems(),
-              );
               return HeaderShareMore(
                 onShare: () => showSongShare(
                   context,
@@ -600,7 +570,6 @@ class _LocalAlbumScreenState extends ConsumerState<LocalAlbumScreen>
                     ],
                     // Play is the header's own button.
                     ...menuGroups(play: false),
-                    transfers,
                   ],
                 ),
               );

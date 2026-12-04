@@ -778,36 +778,17 @@ extension _QueueTabItemWidgets on _QueueTabState {
     double? size,
   ]) {
     final isDownloaded = item.source == LibraryItemSource.downloaded;
-    // Grid badges line up with the card's other corner overlays.
-    final badgeInset = size == null ? 4.0 : 0.0;
 
     // Scanned SAF tracks also recover artwork after a transient provider error.
     if (isDownloaded || item.filePath.startsWith('content://')) {
-      return OfflineAvailabilityCover(
-        item: item,
-        inset: badgeInset,
-        child: ValueListenableBuilder<int>(
-          valueListenable: _embeddedCoverListenable(item.filePath),
-          builder: (context, _, child) => _buildUnifiedCoverImageInner(
-            item,
-            colorScheme,
-            isDownloaded,
-            size,
-          ),
-        ),
+      return ValueListenableBuilder<int>(
+        valueListenable: _embeddedCoverListenable(item.filePath),
+        builder: (context, _, child) =>
+            _buildUnifiedCoverImageInner(item, colorScheme, isDownloaded, size),
       );
     }
 
-    return OfflineAvailabilityCover(
-      item: item,
-      inset: badgeInset,
-      child: _buildUnifiedCoverImageInner(
-        item,
-        colorScheme,
-        isDownloaded,
-        size,
-      ),
-    );
+    return _buildUnifiedCoverImageInner(item, colorScheme, isDownloaded, size);
   }
 
   Widget _buildUnifiedCoverImageInner(
@@ -1345,18 +1326,6 @@ extension _QueueTabItemWidgets on _QueueTabState {
                     colorScheme,
                     quality,
                     listStyle: true,
-                  ),
-                ],
-                if (offlineAvailabilityLabel(context, item)
-                    case final status?) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      status,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall,
-                    ),
                   ),
                 ],
               ],

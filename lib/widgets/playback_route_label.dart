@@ -64,7 +64,7 @@ class PlaybackRouteLabel extends ConsumerWidget {
             SizedBox(width: glyphSize * 0.375),
             Flexible(
               child: Text(
-                context.l10n.linkPlayingOn(name),
+                context.l10n.playingOn(name),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: style?.copyWith(color: color) ?? TextStyle(color: color),

@@ -8,8 +8,7 @@ enum HomeShortcut {
   loved,
   wishlist,
   favoriteArtists,
-  newReleases,
-  link;
+  newReleases;
 
   /// The most shortcuts Home shows: two rows of two on phones and the four
   /// rows beside Continue listening on desktop.

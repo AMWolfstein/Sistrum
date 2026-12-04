@@ -123,9 +123,7 @@ String? spokenTempoSummary(
 
 /// True while an episode or book plays here: it keeps its own speed and
 /// its voices their own pitch.
-bool _spokenTempo(WidgetRef ref) =>
-    ref.watch(playerMediaKindProvider).isSpoken &&
-    ref.watch(activeRemotePlaybackProvider) == null;
+bool _spokenTempo(WidgetRef ref) => ref.watch(playerMediaKindProvider).isSpoken;
 
 /// Opens the Speed and pitch controls: a sheet on phones, a compact dialog
 /// on desktop. An episode or book has only a speed, so the title says Speed.

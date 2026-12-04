@@ -930,7 +930,7 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
     _invalidatePlaylistPickerSummaries();
   });
 
-  /// Reloads every collection after another writer (Mornye Link sync)
+  /// Reloads every collection after another writer (sync)
   /// changed the database. Queued behind pending mutations.
   Future<void> reloadFromDatabase() => _mutate(() async {
     await _load();

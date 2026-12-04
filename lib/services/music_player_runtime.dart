@@ -47,8 +47,6 @@ import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/services/playback_output_volume.dart';
 import 'package:mornye/services/player_widget_service.dart';
-import 'package:mornye/services/remote_media_session.dart';
-import 'package:mornye/services/remote_playback.dart';
 import 'package:mornye/services/scrobbling/scrobbler.dart';
 import 'package:mornye/services/song_analysis.dart';
 import 'package:mornye/services/source_deletion_events.dart';
@@ -61,10 +59,6 @@ import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/file_access.dart' show fileExists;
 
 final _log = AppLogger('MusicPlayerRuntime');
-
-/// The handler the system media session talks to, and the player it shows
-/// unless a remote device plays in its place.
-({SwitchAudioHandler session, MusicPlayerHandler local})? _systemSession;
 
 /// A song the player could not play because of its [format]; [skipped]
 /// when the next song plays in its place.
@@ -358,9 +352,8 @@ class PlaybackDependencies {
     installMediaSessionFilter();
     late final MusicPlayerHandler handler;
     final skips = _skipIntervals;
-    final session = await AudioService.init(
-      // The switch lets a remote device take over the system session.
-      builder: () => SwitchAudioHandler(handler = builder()),
+    await AudioService.init(
+      builder: () => handler = builder(),
       cacheManager: mediaSessionArtCache(),
       config: AudioServiceConfig(
         // iOS labels its skip buttons with these once, at start; a later
@@ -379,7 +372,6 @@ class PlaybackDependencies {
         androidBrowsableRootExtras: MediaLibraryBrowser.rootExtras,
       ),
     );
-    _systemSession = (session: session, local: handler);
     return handler;
   }
 }
@@ -452,9 +444,6 @@ class MusicPlayerRuntime {
   Future<bool> Function(MediaItem)? _toggleFavorite;
   StreamSubscription<MediaItem?>? _backgroundFavorites;
   Future<void> Function()? exclusiveAudioHook;
-  RemotePlayback? _remote;
-  RemoteMediaSession? _remoteSession;
-  bool _soundsBesideRemote = false;
   final _arriving = <String, ({String url, Future<void> done})>{};
   bool _coversPrepared = false;
   static const _coverTrimDelay = Duration(minutes: 2);
@@ -562,7 +551,7 @@ class MusicPlayerRuntime {
 
   /// Plays with [override] applied to every settings snapshot until it is
   /// cleared with null, without saving anything: a crash or restart forgets
-  /// it. Mornye Link Play together switches off what cannot stay in step.
+  /// it. Play together switches off what cannot stay in step.
   void overrideSettings(AppSettings Function(AppSettings settings)? override) {
     _override = override;
     configure(_requested ?? _settings);
@@ -848,50 +837,6 @@ class MusicPlayerRuntime {
   bool streamsArrivingFile(String url) =>
       _arriving.values.any((entry) => entry.url == url);
 
-  /// Hands the system media session (notification, lock screen, headset and
-  /// car buttons) to [remote] while it plays in this device's place, and
-  /// back to this device's player when null. A Library song picked in the
-  /// car plays here and takes the session back.
-  Future<void> showRemote(RemotePlayback? remote) async {
-    if (identical(remote, _remote)) return;
-    _remote = remote;
-    _handler?.refreshPlaybackOutput();
-    if (remote != null) {
-      try {
-        await initialize();
-      } on Object {
-        return;
-      }
-    }
-    if (identical(remote, _remote) && !_disposed) _showSession(remote);
-  }
-
-  void _showSession(RemotePlayback? remote) {
-    final system = _systemSession;
-    if (system == null || !identical(system.local, _handler)) return;
-    _remoteSession?.dispose();
-    _remoteSession = null;
-    system.session.inner = remote == null
-        ? system.local
-        : _remoteSession = RemoteMediaSession(
-            remote,
-            local: system.local,
-            onLocal: () => _showSession(null),
-            ownVolume: _soundsBesideRemote,
-          );
-  }
-
-  /// Whether this device sounds too while a remote one is shown, as when
-  /// the two play together: the system volume keys then stay on this device.
-  set soundsBesideRemote(bool value) {
-    _soundsBesideRemote = value;
-    _remoteSession?.ownVolume = value;
-    _handler?.refreshPlaybackOutput();
-  }
-
-  /// Whether a remote device plays in this one's place.
-  bool get playsElsewhere => _remote != null && !_soundsBesideRemote;
-
   /// The default runtime lives for the app lifetime. Scoped runtimes close
   /// subscriptions and reject new initialization when their owner disposes.
   Future<void> dispose() => _disposeFuture ??= _dispose();
@@ -902,8 +847,6 @@ class MusicPlayerRuntime {
     unawaited(_backgroundFavorites?.cancel());
     _backgroundFavorites = null;
     exclusiveAudioHook = null;
-    _remoteSession?.dispose();
-    _remoteSession = null;
     await _handler?.dispose();
     await Future.wait([
       for (final scrobbler in _createdScrobblers)

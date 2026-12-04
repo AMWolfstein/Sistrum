@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/models/library_collections.dart';
 import 'package:mornye/models/settings.dart';
@@ -29,15 +30,6 @@ import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_mixes.dart' show LibraryMixKind;
 import 'package:mornye/services/library_search.dart';
 import 'package:mornye/services/listening_statistics.dart';
-import 'package:mornye/services/link/desktop/link_player.dart';
-import 'package:mornye/services/link/features/link_desktop_remote.dart';
-import 'package:mornye/services/link/features/link_handoff.dart';
-import 'package:mornye/services/link/features/link_phone_client.dart';
-import 'package:mornye/services/link/features/link_phone_player.dart';
-import 'package:mornye/services/link/features/link_remote_playback.dart';
-import 'package:mornye/services/link/features/link_track_refs.dart';
-import 'package:mornye/services/link/features/link_track_resolver.dart';
-import 'package:mornye/services/link/link_protocol.dart';
 import 'package:mornye/services/direct_usb_handover.dart';
 import 'package:mornye/services/media_library_browser.dart';
 import 'package:mornye/services/music_playback_deck.dart'
@@ -49,7 +41,6 @@ import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_notification.dart';
-import 'package:mornye/services/remote_playback.dart';
 import 'package:mornye/services/source_deletion_events.dart';
 import 'package:mornye/services/source_metadata_events.dart';
 import 'package:mornye/services/suggestion_outcomes.dart';
@@ -62,7 +53,6 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart'
     show databaseFactoryFfi, sqfliteFfiInit;
 
 import 'support/fixed_settings.dart';
-import 'support/link_fakes.dart';
 import 'support/virtual_time.dart';
 
 /// A NAS download of a three-byte song, held until [release] completes.
@@ -335,37 +325,6 @@ class _DurationDeck extends _Deck {
     await super.dispose();
   }
 }
-
-class _HandoffDeck extends _TickingDeck {
-  final preparing = Completer<void>();
-  final prepared = Completer<void>();
-  final resumedPositions = <Duration>[];
-
-  @override
-  Future<void> setFileSource(
-    String path, {
-    bool preferBitPerfect = false,
-    bool directUsb = false,
-    bool allowDop = false,
-    bool requiresDsd = false,
-    bool allowFixedVolume = false,
-    bool dapExclusive = false,
-    int usbMaxSampleRate = 0,
-    bool usbDitherHighPass = false,
-  }) async {
-    await super.setFileSource(path);
-    preparing.complete();
-    await prepared.future;
-  }
-
-  @override
-  Future<void> resume() async {
-    resumedPositions.add(position);
-    await super.resume();
-  }
-}
-
-class _FakeRemote extends Fake implements RemotePlayback {}
 
 class _Session implements AudioSession {
   int configurations = 0;
@@ -881,6 +840,8 @@ const _track = PlayableMedia(
 );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('exclusive gapless advances metadata on one continuous deck', () async {
@@ -1648,7 +1609,6 @@ void main() {
       expect(decks.first.sources, sources);
       expect(decks.first.position, position);
       expect(handler.playbackState.value.playing, isFalse);
-      expect(RuntimeLinkPlayerPort(runtime).snapshot().current!.title, title);
       await runtime.dispose();
       await events.publish(_track.source);
     },
@@ -1717,28 +1677,6 @@ void main() {
     expect(handler.androidPlaybackInfo.value, isA<LocalAndroidPlaybackInfo>());
   });
 
-  test(
-    'Link adopts repeat before either player has been initialized',
-    () async {
-      final desktop = _runtime();
-      await RuntimeLinkPlayerPort(desktop).setRepeat(LinkRepeatMode.one);
-      expect(
-        desktop.handler!.playbackState.value.repeatMode,
-        AudioServiceRepeatMode.one,
-      );
-      final phone = _runtime();
-      await LinkMusicPhonePlayer(
-        runtime: phone,
-        controller: MusicPlayerController(runtime: phone),
-        writeVolume: (_) async {},
-      ).setRepeat(LinkRepeatMode.all);
-      expect(
-        phone.handler!.playbackState.value.repeatMode,
-        AudioServiceRepeatMode.all,
-      );
-    },
-  );
-
   test('Shuffle turns on before the player has been initialized', () async {
     final runtime = _runtime();
     await MusicPlayerController(runtime: runtime).setShuffle(true);
@@ -1747,44 +1685,6 @@ void main() {
       AudioServiceShuffleMode.all,
     );
   });
-
-  for (final desktop in [false, true]) {
-    test('Link handoff starts at its position on desktop=$desktop', () async {
-      final deck = _HandoffDeck();
-      final runtime = _runtime(createDeck: (_) => deck);
-      final handler = await runtime.initialize();
-      const target = Duration(seconds: 42);
-      final positions = <Duration>[];
-      final subscription = handler.playbackState.listen((state) {
-        if (handler.mediaItem.value?.id == _track.id) {
-          positions.add(state.updatePosition);
-        }
-      });
-      addTearDown(subscription.cancel);
-      final playing = desktop
-          ? RuntimeLinkPlayerPort(
-              runtime,
-            ).playQueue([_track], index: 0, position: target, playing: true)
-          : LinkMusicPhonePlayer(
-              runtime: runtime,
-              controller: MusicPlayerController(runtime: runtime),
-              writeVolume: (_) async {},
-            ).playQueue([_track], index: 0, position: target, playing: true);
-      try {
-        await deck.preparing.future;
-        deck.positionEvents.add(Duration.zero);
-        await _settle();
-        expect(handler.playbackState.value.updatePosition, target);
-        expect(positions, isNotEmpty);
-        expect(positions, everyElement(target));
-      } finally {
-        deck.prepared.complete();
-        await playing;
-      }
-      expect(deck.resumedPositions, [target]);
-      expect(positions, everyElement(target));
-    });
-  }
 
   test(
     'a handed-off shuffled queue keeps its order and current song',
@@ -3089,8 +2989,7 @@ void main() {
     final decks = <_Deck>[];
     final runtime = _runtime(
       decks: decks,
-      recoverMissingFile: (_) async =>
-          throw const LinkException('unavailable', 'No phone is connected'),
+      recoverMissingFile: (_) async => throw Exception('No phone is connected'),
     );
     final handler = await runtime.initialize();
     await handler.setQueueAndPlay([_track]);
@@ -3135,14 +3034,6 @@ void main() {
     session.route({speaker});
     await _settle();
     await _settle();
-    expect(learning.output, AutoplayOutput.speaker);
-    // A remote device playing in this one's place.
-    await runtime.showRemote(_FakeRemote());
-    expect(learning.output, AutoplayOutput.remote);
-    runtime.soundsBesideRemote = true;
-    expect(learning.output, AutoplayOutput.speaker);
-    runtime.soundsBesideRemote = false;
-    await runtime.showRemote(null);
     expect(learning.output, AutoplayOutput.speaker);
     // Learning off: the outputs are no longer read.
     runtime.configure(
@@ -5922,116 +5813,6 @@ void main() {
         covers.indexedFile(CoverStore.songCoverReference(other.source)),
       );
     });
-
-    test(
-      "a desktop song played on the phone shows the desktop's new cover",
-      () async {
-        // A desktop song as Link resolves it, with the server's cover.
-        final source = linkDesktopSongSource(linkTestServer, 's0');
-        final reference = linkDesktopCoverSource(linkTestServer, 's0');
-        final desktopSong = PlayableMedia(
-          id: 'desktop-s0',
-          source: source,
-          title: 'Song s0',
-          artist: 'Artist',
-          networkArtworkSource: reference,
-        );
-        // Its tags come with that same cover, read to a temporary file.
-        final temporary = await Directory.systemTemp.createTemp('link-tags-');
-        addTearDown(() => temporary.delete(recursive: true));
-        final served =
-            File(p.join(temporary.path, 'network_metadata', 'subsonic.image'))
-              ..createSync(recursive: true)
-              ..writeAsBytesSync([0xFF, 0xD8, 0xFF, 0]);
-        final recorder = _Recorder(
-          write: (_) async {},
-          elapsed: () => Duration.zero,
-          now: () => DateTime(2026),
-        );
-        final handler = await _runtime(
-          coverStore: covers,
-          recorder: recorder,
-          resolveNetworkSource: resolve,
-          readNetworkMetadata: (_) async => {
-            'title': 'Played',
-            'cover_path': served.path,
-          },
-        ).initialize();
-        await handler.setQueueAndPlay([desktopSong]);
-        await until(
-          () =>
-              handler.mediaItem.value?.title == 'Played' &&
-              handler.mediaItem.value?.artUri ==
-                  Uri.file(covers.indexedFile(reference) ?? ''),
-        );
-        // Stored once, under the reference the desktop keeps fresh.
-        expect(covers.songCover(source), isNull);
-        await _settle();
-        expect(recorder.latestTrack?.artwork, reference);
-
-        // The phone's remote view of the desktop playing it.
-        final client = FakeLinkClient(
-          onGet: (_, _) => null,
-          onPost: (_, _) => {'resolved': 1, 'missing': <int>[]},
-        );
-        final container = ProviderContainer(
-          overrides: [linkPhoneClientProvider.overrideWithValue(client)],
-        );
-        addTearDown(container.dispose);
-        final lookup = FakeLibraryLookup();
-        final playback = LinkRemotePlayback(
-          name: 'Studio PC',
-          remote: container.read(linkDesktopRemoteProvider.notifier),
-          handoff: LinkHandoff(
-            client: client,
-            player: FakePhonePlayer(),
-            refs: LinkTrackRefCache(lookup: lookup, server: client.server),
-            resolver: LinkTrackResolver(lookup: lookup, server: client.server),
-          ),
-          covers: covers,
-          extractArtwork: (_) async => null,
-          tick: const Duration(milliseconds: 10),
-        );
-        addTearDown(playback.dispose);
-        container.listen(linkDesktopRemoteProvider, (_, next) {
-          playback.update(next);
-        });
-        // The remote's first state request answers before the push.
-        await Future<void>.delayed(Duration.zero);
-        final track = TrackRef(
-          title: 'Song s0',
-          artist: 'Artist',
-          durationMs: 200000,
-          songId: 's0',
-          serverId: linkTestServer.serverId,
-        );
-        client.push({
-          'type': LinkMessageTypes.playerState,
-          'state': LinkPlayerState(
-            track: track,
-            playing: true,
-            durationMs: 200000,
-            updatedMs: 1,
-            queue: [track],
-            index: 0,
-          ).toJson(),
-        });
-        final before = await playback.mediaItems
-            .firstWhere((item) => item?.artUri != null)
-            .timeout(const Duration(seconds: 5));
-        expect(before!.artUri, handler.mediaItem.value!.artUri);
-
-        // The desktop changes the cover.
-        version = 1;
-        playback.refreshCover(reference);
-        final after = await playback.mediaItems
-            .firstWhere((item) => item?.artUri != before.artUri)
-            .timeout(const Duration(seconds: 5));
-        expect(after!.artUri!.toFilePath(), covers.indexedFile(reference));
-        expect(File(after.artUri!.toFilePath()).readAsBytesSync()[3], 1);
-        await until(() => handler.mediaItem.value!.artUri == after.artUri);
-      },
-    );
 
     test(
       'a restored session shows its stored cover from the first item',

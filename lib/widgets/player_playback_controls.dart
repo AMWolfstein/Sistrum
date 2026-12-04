@@ -8,7 +8,6 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/link/link_source_names.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/material_expressive.dart';
@@ -1011,14 +1010,7 @@ class _QualityBadge extends ConsumerWidget {
           type: MaterialType.transparency,
           child: InkWell(
             borderRadius: radius,
-            onTap: () => showAudioInfoSheet(
-              context,
-              metadata: metadata,
-              linkSources: ProviderScope.containerOf(
-                context,
-                listen: false,
-              ).read(linkSourceNamesProvider),
-            ),
+            onTap: () => showAudioInfoSheet(context, metadata: metadata),
             // A pointer needs no 44 pt band; the plain label stays on its line.
             child: plain ? badge : PlayerTimelinePillBox(child: badge),
           ),

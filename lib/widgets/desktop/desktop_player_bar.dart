@@ -19,7 +19,6 @@ import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/services/cast_output.dart';
-import 'package:mornye/services/link/desktop/link_desktop_host.dart';
 import 'package:mornye/services/playback_deck.dart' show playbackOutputVolume;
 import 'package:mornye/utils/audio_quality_badge_policy.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
@@ -37,7 +36,6 @@ import 'package:mornye/widgets/desktop/desktop_downloads_button.dart';
 import 'package:mornye/widgets/desktop/desktop_inspector.dart';
 import 'package:mornye/widgets/desktop/desktop_now_playing.dart'
     show DesktopPlayerMenuExtra, showDesktopPlayerMoreMenu;
-import 'package:mornye/widgets/desktop/desktop_link_devices_button.dart';
 import 'package:mornye/widgets/desktop/desktop_row_ink.dart';
 import 'package:mornye/widgets/desktop/track_table.dart'
     show LibraryExplicitBadge;
@@ -45,7 +43,6 @@ import 'package:mornye/widgets/desktop/desktop_window.dart';
 import 'package:mornye/widgets/desktop/desktop_volume_scroll.dart';
 import 'package:mornye/widgets/connected_icon_buttons.dart';
 import 'package:mornye/widgets/expressive_playback_transport.dart';
-import 'package:mornye/widgets/link/link_devices_sheet.dart';
 import 'package:mornye/widgets/lossless_mark.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart' show mornyeMenuAnchor;
@@ -161,7 +158,7 @@ void _toggleNowPlaying() =>
 class _MaterialPlayerBar extends StatelessWidget {
   const _MaterialPlayerBar({required this.mediaItem, required this.appTheme});
 
-  // Lyrics, queue, mini player, Link, downloads and dismiss each keep their
+  // Lyrics, queue, mini player, downloads and dismiss each keep their
   // 48dp target. Reserve both sides equally so transport stays centered.
   static const double _sideControlsMinWidth = 6 * 48;
 
@@ -525,12 +522,6 @@ class _TitleAndArtist extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
-          ),
-          // While the desktop follows a phone, the bar shows and drives it.
-          LinkPlayingOnText(
-            color: colorScheme.primary,
-            style: textTheme.labelSmall,
-            glyphSize: 14,
           ),
         ],
       ),
@@ -1298,17 +1289,7 @@ class _MornyeLcdLines extends ConsumerWidget {
                 _MornyeLcdFavorite(mediaItem: mediaItem, hovered: hovered),
             ],
           ),
-          // The capsule has two lines: while the desktop follows a phone,
-          // the second names it instead.
-          if (ref.watch(
-            activeRemotePlaybackProvider.select((remote) => remote != null),
-          ))
-            LinkPlayingOnText(
-              color: colorScheme.primary,
-              style: style?.copyWith(fontWeight: FontWeight.w600),
-              glyphSize: 12,
-            )
-          else if (subtitle.isNotEmpty)
+          if (subtitle.isNotEmpty)
             OverflowMarquee(
               resetKey: (mediaItem.id, subtitle),
               playing: playing,
@@ -1378,10 +1359,9 @@ class _MornyeLcdFavorite extends ConsumerWidget {
 /// volume. Material fills its third of the bar, with phones and downloads
 /// after Up Next and then the volume slider, and paused local playback adds
 /// a dismiss button. The Mornye capsule, as the reference app's, has only
-/// phones, lyrics, Up Next and a volume button whose slider grows in a pill
-/// over lyrics and Up Next; downloads, the mini player, dismiss and Cast are
-/// in the LCD's More.
-/// The phones button shows only while a phone is connected over Mornye Link.
+/// lyrics, Up Next and a volume button whose slider grows in a pill over
+/// lyrics and Up Next; downloads, the mini player, dismiss and Cast are in
+/// the LCD's More.
 class _TrailingControls extends ConsumerWidget {
   const _TrailingControls({required this.enabled, this.appTheme});
 
@@ -1408,7 +1388,6 @@ class _TrailingControls extends ConsumerWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const DesktopLinkDevicesButton(),
         _MornyeVolume(
           covered: ValueListenableBuilder<DesktopInspectorPanel?>(
             valueListenable: desktopInspectorPanel,
@@ -1432,12 +1411,8 @@ class _TrailingControls extends ConsumerWidget {
   Widget _buildMaterial(BuildContext context, WidgetRef ref, bool canDismiss) {
     final colorScheme = Theme.of(context).colorScheme;
     final appTheme = this.appTheme ?? Theme.of(context);
-    final link = ref.watch(linkDevicesAvailableProvider);
     final lyrics = ref.watch(playerMediaKindProvider).isSong;
-    final buttons =
-        (lyrics ? 3 : 2) +
-        (desktopMiniPlayerSupported ? 1 : 0) +
-        (link ? 1 : 0);
+    final buttons = (lyrics ? 3 : 2) + (desktopMiniPlayerSupported ? 1 : 0);
     Widget group(bool cast) => ValueListenableBuilder<DesktopInspectorPanel?>(
       valueListenable: desktopInspectorPanel,
       builder: (context, panel, _) => ConnectedIconButtons(
@@ -1446,8 +1421,6 @@ class _TrailingControls extends ConsumerWidget {
           ..._inspectorToggles(context, panel, lyrics: lyrics),
           if (desktopMiniPlayerSupported) _miniPlayerButton(context),
           // The menus and sheets these open keep the app scheme.
-          if (link)
-            Theme(data: appTheme, child: const DesktopLinkDevicesButton()),
           Theme(data: appTheme, child: const DesktopDownloadsButton()),
           if (cast) Theme(data: appTheme, child: const DesktopCastButton()),
         ],
@@ -1552,9 +1525,7 @@ class _TrailingControls extends ConsumerWidget {
 
 /// Whether the bar offers to dismiss: local playback that is paused.
 bool _canDismissDesktopPlayer(WidgetRef ref) =>
-    !ref.watch(playbackPlayingProvider) &&
-    !ref.watch(playbackLoadingProvider) &&
-    ref.watch(activeRemotePlaybackProvider) == null;
+    !ref.watch(playbackPlayingProvider) && !ref.watch(playbackLoadingProvider);
 
 /// Ends paused playback and hides the bar with its panels.
 Future<void> _dismissDesktopPlayer(WidgetRef ref) async {

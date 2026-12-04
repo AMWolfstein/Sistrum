@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dart_smb2/dart_smb2.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/network_library_scanner.dart';
 import 'package:mornye/services/network_smb_client.dart';
 import 'package:mornye/services/network_storage_service.dart';
@@ -212,6 +213,8 @@ Future<void> _until(bool Function() done) async {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
   HttpOverrides.global = null;
 

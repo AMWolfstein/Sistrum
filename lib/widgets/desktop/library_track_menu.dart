@@ -7,24 +7,19 @@ import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_link_transfer_actions.dart';
 import 'package:mornye/widgets/desktop/reveal_action.dart';
 import 'package:mornye/widgets/hires_batch_check_sheet.dart';
 import 'package:mornye/widgets/library_selection_playback_actions.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/song_share_sheet.dart' show showSongShare;
 import 'package:mornye/widgets/track_collection_quick_actions.dart';
-import 'package:mornye/services/network_offline_saver.dart';
-import 'package:mornye/widgets/network_offline_actions.dart';
-import 'package:mornye/providers/network_upload_provider.dart';
-import 'package:mornye/widgets/network_upload_actions.dart';
 
 /// Context menu groups for library files (downloaded or scanned), acting on
 /// [items]: the selection the menu was opened on.
 ///
 /// The playback and playlist actions match [LibrarySelectionPlaybackActions];
 /// the screen passes its own selection-bar callbacks for the rest, and omits
-/// those it does not offer. Mornye Link adds "Send to (phone)" and "Save to
+/// those it does not offer.
 /// this computer" while a phone is connected. Actions that finish with the
 /// menu (play, queue, playlist, transfers, album, copy, details) call
 /// [onDone] to end the selection; the bulk actions keep it and end it
@@ -98,30 +93,6 @@ List<List<ContextMenuAction>> libraryTrackMenuGroups(
         },
       ),
     ],
-    desktopLinkTransferActions(context, ref, items, onDone: onDone),
-    [
-      if (items.any((item) => networkOfflineOrigin(item) != null))
-        ContextMenuAction(
-          icon: Icons.download_for_offline_outlined,
-          label: l10n.offlineSave,
-          onSelected: () {
-            onDone?.call();
-            saveNetworkOffline(root, ref, items);
-          },
-        ),
-      if (networkUploadOffered(
-        ref.read(networkUploadConnectionsProvider).value,
-        items,
-      ))
-        ContextMenuAction(
-          icon: Icons.cloud_upload_outlined,
-          label: l10n.networkUpload,
-          onSelected: () {
-            onDone?.call();
-            uploadToNetworkStorage(root, ref, items);
-          },
-        ),
-    ],
     // One song row (rows end a selection; collection headers pass no onDone).
     if (count == 1 && onDone != null)
       [
@@ -191,16 +162,6 @@ List<List<ContextMenuAction>> libraryTrackMenuGroups(
     if (count == 1 && onDone != null)
       [_favoriteAction(context, ref, items.single, onDone: onDone)],
     [
-      if (items.every((item) => item.historyItem?.originFilePath != null))
-        ContextMenuAction(
-          icon: Icons.cloud_off_outlined,
-          label: l10n.offlineDeleteServer,
-          destructive: true,
-          onSelected: () {
-            onDone?.call();
-            deleteOfflineServerCopies(root, ref, items);
-          },
-        ),
       if (onDelete != null)
         ContextMenuAction(
           icon: Icons.delete_outline,

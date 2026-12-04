@@ -25,13 +25,11 @@ import UniformTypeIdentifiers
     private var backendChannel: FlutterMethodChannel?
     private var concertCalendar: ConcertCalendarBridge?
     private var playbackNotification: PlaybackNotificationBridge?
-    private var linkNowPlaying: LinkNowPlayingBridge?
     private var audioRouteInfo: AudioRouteInfoBridge?
     private var spatialAudio: SpatialAudioBridge?
     private var musicHaptics: MusicHapticsBridge?
     private var audioOutput: AudioOutputBridge?
     private var castOutput: CastOutputPlugin?
-    private var linkHost: LinkHostPlugin?
     private let coreBackend: CoreBackend = createCoreBackend()
     private var pendingSessionGrantEvents: [[String: Any]] = []
 
@@ -174,13 +172,11 @@ import UniformTypeIdentifiers
 
         GeneratedPluginRegistrant.register(with: registry)
         playbackNotification = PlaybackNotificationBridge(messenger: messenger)
-        linkNowPlaying = LinkNowPlayingBridge(messenger: messenger)
         audioRouteInfo = AudioRouteInfoBridge(messenger: messenger)
         spatialAudio = SpatialAudioBridge(messenger: messenger)
         musicHaptics = MusicHapticsBridge(messenger: messenger)
         audioOutput = AudioOutputBridge(messenger: messenger) { [weak self] in self?.activeWindow }
         castOutput = CastOutputPlugin(messenger: messenger)
-        linkHost = LinkHostPlugin(messenger: messenger)
     }
 
     /// The window of the foreground scene. Under the UIScene lifecycle the

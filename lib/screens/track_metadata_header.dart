@@ -41,11 +41,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
       begin: flight.tokens.borderRadiusThumb,
       end: headerCorners?.resolve(Directionality.of(flight)),
     ).animate(animation);
-    // A row may lay a mark over its picture (where a server's song is
-    // kept). The mark is the row's: it never rides on to the header.
-    final rowCover = ((push ? from : to).widget as Hero).child;
-    final marked = rowCover is OfflineAvailabilityCover ? rowCover : null;
-    final rowPicture = marked?.child ?? rowCover;
+    final rowPicture = ((push ? from : to).widget as Hero).child;
     if (push) {
       // Kept for the landing: the flight can end before the decode does.
       _flownCover = rowPicture;
@@ -66,24 +62,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
             )
           : (header.widget as Hero).child,
     );
-    if (marked == null) return cover;
-    // The mark fades over the flight's row end, out on the way to the header
-    // and in on the way back, instead of being cut with the row's cover.
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        cover,
-        FadeTransition(
-          opacity: animation.drive(
-            Tween<double>(
-              begin: 1,
-              end: 0,
-            ).chain(CurveTween(curve: const Interval(0, 0.4))),
-          ),
-          child: Stack(children: [marked.badge]),
-        ),
-      ],
-    );
+    return cover;
   }
 
   /// The header albums and playlists have, for one song: its cover, title,

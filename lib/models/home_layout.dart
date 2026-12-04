@@ -23,9 +23,6 @@ enum HomeSection {
   /// What the person pinned, where it does not sit among [shortcuts].
   pins,
 
-  /// The attached Link device, while there is one.
-  link,
-
   /// The person's Hi-Res albums, while a DAC or exclusive output plays.
   hiRes,
 

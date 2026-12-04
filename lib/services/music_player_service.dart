@@ -417,7 +417,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     HapticPulse? hapticPulse,
     CastOutput? castOutput,
   }) : _runtime = runtime ?? musicPlayerRuntime {
-    // Switching back from a remote session restores phone volume handling.
+    // Restore phone volume handling.
     androidPlaybackInfo.add(LocalAndroidPlaybackInfo());
     _haptics = MusicHaptics(
       state: () => playbackState.value,
@@ -767,7 +767,7 @@ class MusicPlayerHandler extends BaseAudioHandler
           (_settings.usbBitPerfect &&
               usb.driver == 'usb_direct' &&
               usb.reason == 'active'),
-      elsewhere: _cast.active || _runtime.playsElsewhere,
+      elsewhere: _cast.active,
     );
   }
 
@@ -2324,7 +2324,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   }
 
   /// Loads queue entry [index] at [position] without starting it, so a
-  /// following play starts it at once (Mornye Link Play together).
+  /// following play starts it at once.
   Future<void> prepareQueueItem(
     int index, {
     Duration position = Duration.zero,
