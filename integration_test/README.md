@@ -63,8 +63,6 @@ MORNYE_PERFORMANCE_REPORT=build/perf/mornye.json \
 - SMB suites need a fixture server on the host:
   `python3 scripts/smb3_fixture_server.py` (Samba 4, port 1445 by default) or
   `scripts/smb2_fixture_server.py` (impacket). See `NETWORK_STORAGE.md`.
-- `discord_sdk_test.dart` needs the staged Discord Social SDK
-  (`third_party/mornye_discord/README.md`).
 - `download_queue_access_failure_test.dart` uses SAF storage on Android and
   app storage on iOS.
 
@@ -113,7 +111,6 @@ Suites:
 | `collection_remove_batch_test.dart` | Removing 2000 tracks from a collection; rollback and retry |
 | `desktop_ffmpeg_bundle_test.dart` | macOS only (`-d macos`, after `bash scripts/fetch_desktop_ffmpeg.sh`): the app finds ffmpeg and ffprobe in its bundle, converts a generated tone to FLAC through soxr and to MP3, Opus, AAC and ALAC, and probes the FLAC |
 | `desktop_playback_deck_test.dart` | macOS only (`-d macos`): the default deck plays a generated tone, applies an EQ preset and in-app volume, pauses |
-| `discord_sdk_test.dart` | Native Discord SDK initialize, stop and restart |
 | `download_cancel_dispatch_test.dart` | Native cancel and clear of queued IDs; invalid batches |
 | `download_lossless_container_test.dart` | Foreground queue finalizes lossless M4A without provider hints |
 | `download_output_container_test.dart` | Foreground queue handles each returned container and extension |

@@ -19,7 +19,6 @@ import 'package:mornye/services/background_favorites.dart';
 import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart';
-import 'package:mornye/services/discord_presence_service.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/download_file_recovery.dart';
 import 'package:mornye/services/library_collections_database.dart';
@@ -793,10 +792,6 @@ class MusicPlayerRuntime {
       _handlers.add(handler);
       if (dependencies.isAndroid || dependencies.isIOS) {
         PlayerWidgetService.instance.bind(handler);
-      }
-      // Desktop presence goes through the Rust IPC client instead of the SDK.
-      if (dependencies.isAndroid || dependencies.isIOS || isDesktopPlatform) {
-        DiscordPresenceService.instance.bind(handler);
       }
       // Every service counts the same listen and keeps its own queue.
       for (final scrobbler in <Scrobbler>[lastfm, librefm, listenBrainz]) {

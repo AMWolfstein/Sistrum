@@ -140,7 +140,6 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>mornye</string>
-				<string>discord-1549854098801692862</string>
 			</array>
 		</dict>
 	</array>
@@ -148,7 +147,6 @@
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>spotify</string>
-		<string>discord</string>
 		<string>deezer</string>
 		<string>tidal</string>
 		<string>youtube-music</string>
