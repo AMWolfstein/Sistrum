@@ -1,9 +1,106 @@
 {
-  "missions": {},
+  "missions": {
+    "M001": {
+      "next_task": 10,
+      "nonce": "6a752d83f59e4d3892cdac431457cfe5",
+      "path": "specs/001-android-arm64-only",
+      "title": "Android arm64-only Mornye"
+    }
+  },
   "next_completion": 2,
-  "next_mission": 1,
+  "next_mission": 2,
   "next_tor": 2,
   "tasks": {
+    "M001-T001": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M001",
+      "nonce": "b5123660156d4067a97a6560653de654",
+      "record": "specs/001-android-arm64-only/tasks.md",
+      "status": "reserved",
+      "title": "Remove Discord Rich Presence and Discord SDK"
+    },
+    "M001-T002": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M001",
+      "nonce": "6aa79eab37c346a7885a7712ce621da9",
+      "record": "specs/001-android-arm64-only/tasks.md",
+      "status": "reserved",
+      "title": "Remove Mornye Link"
+    },
+    "M001-T003": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M001",
+      "nonce": "8981922ab7cf486680d0071be64d6d63",
+      "record": "specs/001-android-arm64-only/tasks.md",
+      "status": "reserved",
+      "title": "Remove Network Storage"
+    },
+    "M001-T004": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M001",
+      "nonce": "9d87b4e926bb4fa0881700b2a98c3e05",
+      "record": "specs/001-android-arm64-only/tasks.md",
+      "status": "reserved",
+      "title": "Remove Android TV support"
+    },
+    "M001-T005": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M001",
+      "nonce": "23b1cb3872224540bc1a8ac91f86adaa",
+      "record": "specs/001-android-arm64-only/tasks.md",
+      "status": "reserved",
+      "title": "Remove Windows, Linux and macOS support"
+    },
+    "M001-T006": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M001",
+      "nonce": "3e4a32fe7e4f4082aec1490b40d2fec5",
+      "record": "specs/001-android-arm64-only/tasks.md",
+      "status": "reserved",
+      "title": "Remove iOS support"
+    },
+    "M001-T007": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M001",
+      "nonce": "2b6234a4cacb41c0819fe8d8925421b4",
+      "record": "specs/001-android-arm64-only/tasks.md",
+      "status": "reserved",
+      "title": "Restrict builds, releases and updates to arm64-v8a"
+    },
+    "M001-T008": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M001",
+      "nonce": "f0c77f2a8599483db7ed2d38c0a19e82",
+      "record": "specs/001-android-arm64-only/tasks.md",
+      "status": "reserved",
+      "title": "Final dead-code, docs and localization cleanup"
+    },
+    "M001-T009": {
+      "completion": null,
+      "final": true,
+      "kind": "T",
+      "mission": "M001",
+      "nonce": "8936d012b38541c289c1854215303679",
+      "record": "specs/001-android-arm64-only/tasks.md",
+      "status": "reserved",
+      "title": "Cumulative review"
+    },
     "TOR-001": {
       "completion": 1,
       "evidence": {
