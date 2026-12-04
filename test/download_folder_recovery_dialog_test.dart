@@ -42,43 +42,37 @@ void main() {
         name: 'typed SAF grant failure',
         error: safPermissionLostErrorMessage,
         type: DownloadErrorType.permission,
-        network: '',
         reselect: true,
       ),
       (
         name: 'untyped SAF grant failure',
         error: safPermissionLostErrorMessage,
         type: null,
-        network: '',
         reselect: true,
       ),
       (
         name: 'bookmark access failure',
         error: downloadFolderAccessLostErrorMessage,
         type: DownloadErrorType.permission,
-        network: '',
         reselect: true,
       ),
       (
         name: 'legacy local permission failure',
         error: 'Permission denied writing /music/song.flac',
         type: DownloadErrorType.permission,
-        network: '',
         reselect: true,
       ),
       (
         name: 'connection failure',
         error: 'Connection refused',
         type: DownloadErrorType.network,
-        network: '',
         reselect: false,
       ),
       (
-        name: 'remote folder permission failure',
+        name: 'other permission failure',
         error: 'Permission denied on remote server',
         type: DownloadErrorType.permission,
-        network: 'smb://example.test/music',
-        reselect: false,
+        reselect: true,
       ),
     ]) {
       testWidgets('${failure.name} (Mornye: $mornye)', (tester) async {
@@ -99,7 +93,6 @@ void main() {
           createdAt: DateTime.utc(2026),
           error: failure.error,
           errorType: failure.type,
-          networkDownloadFolder: failure.network,
         );
         // Persisted failures must recover too, including legacy typed errors.
         final queue = _Queue(

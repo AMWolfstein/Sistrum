@@ -9,7 +9,6 @@ import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/lyrics_translation_languages.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
@@ -46,10 +45,8 @@ Future<void> openLyricsTranslationEditor(
   final source = LyricsTranslationSource.cached(original);
   if (source.isEmpty) return;
   final songSource = metadata.source;
-  // Only SMB and WebDAV network songs can be rewritten in place.
-  if (songSource != null &&
-      songSource.startsWith('network://') &&
-      !await NetworkStorageService.instance.canEditFile(songSource)) {
+  // Legacy network songs are read-only.
+  if (songSource != null && songSource.startsWith('network://')) {
     if (context.mounted) {
       showAppSnackBar(context, content: Text(context.l10n.lyricsEditReadOnly));
     }

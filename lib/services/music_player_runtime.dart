@@ -39,9 +39,6 @@ import 'package:mornye/services/media_session_desktop.dart';
 import 'package:mornye/services/media_session_filter.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/network_metadata_service.dart';
-import 'package:mornye/services/network_playback_cache.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/playback_notification.dart';
@@ -73,11 +70,7 @@ class PlaybackDependencies {
     this.createPreviewDeck = _createPreviewDeck,
     this.audioSession = _getAudioSession,
     this.readMetadata = PlatformBridge.readFileMetadata,
-    this.readNetworkMetadata = _readNetworkMetadata,
-    this.resolveNetworkSource = _resolveNetworkSource,
     this.offlineCopy = _offlineCopy,
-    this.networkCache = _networkCache,
-    this.networkSourceReachable = _networkSourceReachable,
     this.recoverMissingFile = _recoverMissingFile,
     this.fileAccess = checkFileAccess,
     this.recoverMovedDownload = _recoverMovedDownload,
@@ -136,17 +129,7 @@ class PlaybackDependencies {
   final Future<AudioSession> Function() audioSession;
   final Future<Map<String, dynamic>> Function(String, {String? displayName})
   readMetadata;
-  final Future<Map<String, dynamic>> Function(String) readNetworkMetadata;
-  final Future<String> Function(String) resolveNetworkSource;
   final Future<String?> Function(String) offlineCopy;
-
-  /// The local copies of network songs around the one playing; null plays
-  /// every network song from its server.
-  final NetworkPlaybackCache? Function() networkCache;
-
-  /// Whether a `network://` Library song can play now, as autoplay asks
-  /// before queueing it.
-  final Future<bool> Function(String) networkSourceReachable;
 
   /// What plays in place of a local song file that is gone but can be
   /// fetched again, such as a song a paired phone sent that the received
@@ -298,24 +281,13 @@ class PlaybackDependencies {
       (await FFmpegExecution.arguments(arguments)).success;
   static SongAnalysis _createSongAnalysis(LibraryDatabase library) =>
       SongAnalysis(library: library);
-  static Future<Map<String, dynamic>> _readNetworkMetadata(String source) =>
-      NetworkMetadataService.instance.read(source);
-  static Future<String> _resolveNetworkSource(String source) =>
-      NetworkStorageService.instance.resolve(source);
   static Future<String?> _offlineCopy(String source) async {
     final row = await HistoryDatabase.instance.findOfflineCopy(source);
     final path = row?['filePath'] as String?;
     return path != null && await fileExists(path) ? path : null;
   }
 
-  static NetworkPlaybackCache? _networkCache() => NetworkPlaybackCache.instance;
-
-  static Future<bool> _networkSourceReachable(String source) =>
-      NetworkStorageService.instance.reachable(source);
-  static Future<String?> _recoverMissingFile(String path) async {
-    final sources = NetworkStorageService.instance.virtualSources;
-    return sources is NetworkLocalCopies ? sources.recover(path) : null;
-  }
+  static Future<String?> _recoverMissingFile(String path) async => null;
 
   static Future<String?> _recoverMovedDownload(
     String source,

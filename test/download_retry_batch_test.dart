@@ -56,7 +56,6 @@ DownloadItem _item(String id, DownloadStatus status, DownloadErrorType? type) =>
       playlistName: 'Playlist',
       playlistPosition: 7,
       fromBatch: true,
-      networkDownloadFolder: 'smb://example.test/music',
     );
 
 void main() {
@@ -230,7 +229,6 @@ void main() {
               expect(after.playlistName, before.playlistName);
               expect(after.playlistPosition, before.playlistPosition);
               expect(after.fromBatch, before.fromBatch);
-              expect(after.networkDownloadFolder, before.networkDownloadFolder);
             }
             await queue.flushQueuePersistence();
           } finally {
@@ -444,17 +442,13 @@ void main() {
               0 => DownloadStatus.queued,
               1 => DownloadStatus.downloading,
               _ => DownloadStatus.finalizing,
-            }, null).copyWith(networkDownloadFolder: ''),
+            }, null),
           for (final status in [
             DownloadStatus.completed,
             DownloadStatus.failed,
             DownloadStatus.skipped,
           ])
-            _item(
-              status.name,
-              status,
-              null,
-            ).copyWith(networkDownloadFolder: ''),
+            _item(status.name, status, null),
         ];
         final container = ProviderContainer(
           overrides: [
@@ -517,4 +511,60 @@ void main() {
       },
     );
   }
+
+  test(
+    'legacy NAS requests cannot be retried individually or in bulk',
+    () async {
+      final legacy = _item('nas', DownloadStatus.skipped, null).copyWith(
+        error: legacyNetworkDestinationError,
+        errorType: null,
+        filePath: null,
+      );
+      final local = _item(
+        'local',
+        DownloadStatus.failed,
+        DownloadErrorType.network,
+      );
+      final container = ProviderContainer(
+        overrides: [
+          settingsProvider.overrideWith(
+            () => FixedSettingsNotifier(
+              const AppSettings(downloadDirectory: '/fixture/output'),
+            ),
+          ),
+          downloadQueueProvider.overrideWith(() => _Queue([legacy, local])),
+        ],
+      );
+      addTearDown(container.dispose);
+      final queue = container.read(downloadQueueProvider.notifier);
+      await queue.flushQueuePersistence();
+      final resetIds = <String>[];
+      messenger.setMockMethodCallHandler(backend, (call) async {
+        if (call.method == 'resetDownloadCancel') {
+          resetIds.add((call.arguments as Map)['item_id'] as String);
+        } else if (call.method == 'resetDownloadCancels') {
+          resetIds.addAll(
+            ((call.arguments as Map)['item_ids'] as List).cast<String>(),
+          );
+        }
+        return null;
+      });
+
+      await queue.retryItem('nas');
+      expect(resetIds, isEmpty);
+      await queue.retryAllFailed();
+      expect(resetIds, ['local']);
+
+      final items = container.read(downloadQueueProvider).items;
+      final kept = items.firstWhere((item) => item.id == 'nas');
+      expect(kept.status, DownloadStatus.skipped);
+      expect(kept.error, legacyNetworkDestinationError);
+      expect(kept.filePath, isNull);
+      expect(
+        items.firstWhere((item) => item.id == 'local').status,
+        DownloadStatus.queued,
+      );
+      await queue.flushQueuePersistence();
+    },
+  );
 }

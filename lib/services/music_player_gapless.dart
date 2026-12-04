@@ -98,7 +98,6 @@ class _MusicGapless {
 
   /// How long before the end, in clock time, a network song stops waiting
   /// for its local copy and loads from the server instead.
-  static const _serverLead = Duration(seconds: 10);
 
   /// Prepares the next song while [remaining] of the current one plays.
   Future<void> _prepare(Duration remaining) async {
@@ -139,15 +138,6 @@ class _MusicGapless {
         return;
       }
       if (!_current(generation)) return;
-      // A network song still downloading may finish in time to open from
-      // disk, which a native queue needs to start it without a gap.
-      if (next.source.startsWith('network://')) {
-        await handler._prefetch.ready(
-          next,
-          _clockTime(remaining) - _serverLead,
-        );
-        if (!_current(generation)) return;
-      }
       if (handler._dependencies.isAndroid && audio.isContentUri) {
         try {
           lease = await PlatformBridge.openContentUriPlaybackLease(
@@ -412,9 +402,6 @@ class _MusicGapless {
     unawaited(handler._persistSession(position: Duration.zero));
     if (!next.isNetwork) {
       unawaited(handler._recoverEmbeddedArtwork(next, current));
-    }
-    if (next.source.startsWith('network://')) {
-      unawaited(handler._loadNetworkMetadata(next, current));
     }
     unawaited(handler._ensureDurationKnown(next, current));
     unawaited(handler._autoplay.fill());

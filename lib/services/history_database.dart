@@ -379,10 +379,15 @@ class HistoryDatabase {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getAll({int? limit, int? offset}) async {
+  Future<List<Map<String, dynamic>>> getAll({
+    int? limit,
+    int? offset,
+    bool includeNetwork = true,
+  }) async {
     final db = await database;
     final rows = await db.query(
       'history',
+      where: includeNetwork ? null : "file_path NOT LIKE 'network://%'",
       orderBy: 'sort_added DESC, id DESC',
       limit: limit,
       offset: offset,
@@ -397,7 +402,8 @@ class HistoryDatabase {
     return db.rawQuery(
       'SELECT COALESCE(NULLIF(disc_number, 0), 1) AS disc, track_number, '
       'total_tracks, total_discs FROM history '
-      'WHERE album_key = ? AND track_number > 0',
+      "WHERE album_key = ? AND track_number > 0 "
+      "AND COALESCE(file_path, '') NOT LIKE 'network://%'",
       [albumKey],
     );
   }
@@ -411,7 +417,7 @@ class HistoryDatabase {
         '${normalizeLookupText(albumName)}|${normalizeLookupText(artistName)}';
     final rows = await db.query(
       'history',
-      where: 'album_key = ?',
+      where: "album_key = ? AND file_path NOT LIKE 'network://%'",
       whereArgs: [albumKey],
       orderBy:
           'COALESCE(disc_number, 0), COALESCE(track_number, 0), track_name',
@@ -429,7 +435,11 @@ class HistoryDatabase {
     final rows = await db.query(
       'history',
       columns: columns,
-      where: where,
+      // Lookups by track identity never return a retained network row; a
+      // lookup by exact id still can.
+      where: newestFirst
+          ? "($where) AND COALESCE(file_path, '') NOT LIKE 'network://%'"
+          : where,
       whereArgs: whereArgs,
       orderBy: newestFirst ? 'sort_added DESC, id DESC' : null,
       limit: 1,
@@ -680,24 +690,28 @@ class HistoryDatabase {
           FROM candidates c
           JOIN history h ON h.spotify_id = c.lookup_value
           WHERE c.lookup_kind = 'spotify_id'
+            AND COALESCE(h.file_path, '') NOT LIKE 'network://%'
           UNION ALL
           SELECT c.request_index, c.priority, h.id, h.file_path,
                  h.sort_added $albumColumn
           FROM candidates c
           JOIN history h ON h.spotify_id_norm = c.lookup_value
           WHERE c.lookup_kind = 'spotify_id_norm'
+            AND COALESCE(h.file_path, '') NOT LIKE 'network://%'
           UNION ALL
           SELECT c.request_index, c.priority, h.id, h.file_path,
                  h.sort_added $albumColumn
           FROM candidates c
           JOIN history h ON h.isrc_norm = c.lookup_value
           WHERE c.lookup_kind = 'isrc_norm'
+            AND COALESCE(h.file_path, '') NOT LIKE 'network://%'
           UNION ALL
           SELECT c.request_index, c.priority, h.id, h.file_path,
                  h.sort_added $albumColumn
           FROM candidates c
           JOIN history h ON h.match_key = c.lookup_value
           WHERE c.lookup_kind = 'match_key'
+            AND COALESCE(h.file_path, '') NOT LIKE 'network://%'
         )
         SELECT request_index, id, file_path $albumColumn
         FROM matches
@@ -733,9 +747,14 @@ class HistoryDatabase {
     _log.i('Cleared all history');
   }
 
-  Future<int> getCount() async {
+  Future<int> getCount({bool includeNetwork = true}) async {
     final db = await database;
-    final result = await db.rawQuery('SELECT COUNT(*) as count FROM history');
+    final filter = includeNetwork
+        ? ''
+        : " WHERE file_path NOT LIKE 'network://%'";
+    final result = await db.rawQuery(
+      'SELECT COUNT(*) as count FROM history$filter',
+    );
     return Sqflite.firstIntValue(result) ?? 0;
   }
 

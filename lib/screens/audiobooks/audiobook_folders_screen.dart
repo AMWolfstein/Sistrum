@@ -93,7 +93,6 @@ class AudiobookFoldersScreen extends ConsumerWidget {
 String _place(AudiobookFolder folder) => switch (folder.kind) {
   AudiobookFolderKind.documentTree => formatSafUriForDisplay(folder.location),
   AudiobookFolderKind.localPath => folder.location,
-  AudiobookFolderKind.network => '',
 };
 
 class _FolderRow extends ConsumerWidget {
@@ -133,21 +132,17 @@ class _FolderRow extends ConsumerWidget {
     final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final place = _place(folder);
-    final network = folder.kind == AudiobookFolderKind.network;
     final status = scanning
         ? (scan.total > 0
               ? l10n.audiobookScanReading(scan.read, scan.total)
               : l10n.audiobookScanLooking)
         : l10n.audiobookBookCount(count);
     return SettingsItem(
-      icon: network ? Icons.cloud_outlined : Icons.folder_outlined,
+      icon: Icons.folder_outlined,
       showIconInMornye: true,
       iconColor: failure == null ? null : colorScheme.error,
       title: folder.name,
-      subtitle: [
-        network ? l10n.networkStorage : place,
-        status,
-      ].where((part) => part.isNotEmpty).join(' · '),
+      subtitle: [place, status].where((part) => part.isNotEmpty).join(' · '),
       showDivider: showDivider,
       footer: failure == null
           ? null
@@ -182,7 +177,7 @@ class _FolderProblem extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final onDevice = folder.kind != AudiobookFolderKind.network;
+    final onDevice = true;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

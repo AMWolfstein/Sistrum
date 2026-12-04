@@ -65,7 +65,7 @@ void main() {
         [
           _media(
             0,
-            source: 'network://fixture/music.flac',
+            source: 'https://fixture.test/music.flac',
             artwork: Uri.file('$oldContainer$suffix').toString(),
           ),
         ],
@@ -226,7 +226,7 @@ void main() {
           {'id': 'invalid'},
           _media(
             2,
-            source: 'network://fixture/track.flac',
+            source: 'https://fixture.test/track.flac',
             artwork: 'https://example.test/a.jpg',
           ),
           _media(
@@ -243,6 +243,19 @@ void main() {
       expect(result.artworkRelocated, isFalse);
     },
   );
+
+  test('a saved song of the removed Network Storage is dropped', () async {
+    final result = await prepareRestoredPlaybackMedia(
+      [
+        _media(0, source: 'network://nas/Album/Song.flac'),
+        _media(1, source: 'https://fixture.test/stream.flac'),
+      ],
+      fileExists: (_) => throw StateError('Unexpected file check'),
+      loadLibraryCoverPath: (_) async => null,
+    );
+    expect(result.keptOriginalIndices, [1]);
+    expect(result.items.single.source, 'https://fixture.test/stream.flac');
+  });
 
   test(
     'restore drops loopback and temporary covers of older sessions',

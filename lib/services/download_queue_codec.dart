@@ -40,8 +40,7 @@ bool samePersistedDownloadItem(DownloadItem a, DownloadItem b) =>
         a.playlistName == b.playlistName &&
         a.playlistPosition == b.playlistPosition &&
         a.fromBatch == b.fromBatch &&
-        a.preserveQualityVariant == b.preserveQualityVariant &&
-        a.networkDownloadFolder == b.networkDownloadFolder);
+        a.preserveQualityVariant == b.preserveQualityVariant);
 
 /// Transfer samples are transient; only restart-relevant state reaches SQLite.
 String encodeDownloadQueueItemForPersistence(DownloadItem item) => jsonEncode(
@@ -76,7 +75,26 @@ RestoredDownloadQueue _decodeRows(List<Map<String, dynamic>> rows) {
     try {
       final decoded = jsonDecode(payload);
       if (decoded is! Map) continue;
+      final legacyNetworkDestination = decoded['networkDownloadFolder']
+          ?.toString()
+          .trim();
       var item = DownloadItem.fromJson(Map<String, dynamic>.from(decoded));
+      if (legacyNetworkDestination != null &&
+          legacyNetworkDestination.isNotEmpty) {
+        // A request prepared for a NAS destination cannot run without Network
+        // Storage. Keep its row byte-for-byte and hold it as skipped so a
+        // later flush neither runs it nor deletes it.
+        final retained = item.copyWith(
+          status: DownloadStatus.skipped,
+          progress: 0,
+          error: legacyNetworkDestinationError,
+          errorType: null,
+          filePath: null,
+        );
+        saved[id] = (item: retained, payload: payload);
+        pending.add(retained);
+        continue;
+      }
       final status = downloadQueuePersistenceStatus(
         item.status,
         errorType: item.errorType,
@@ -146,7 +164,6 @@ bool _largeItems(List<DownloadItem> items) {
         (item.error?.length ?? 0) +
         (item.qualityOverride?.length ?? 0) +
         (item.playlistName?.length ?? 0) +
-        item.networkDownloadFolder.length +
         track.id.length +
         track.name.length +
         track.artistName.length +

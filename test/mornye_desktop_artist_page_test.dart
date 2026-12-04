@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,6 +24,7 @@ import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/desktop/artist_album_sections.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/screens/mornye_library_screen.dart';
 
 import 'support/fixed_settings.dart';
@@ -86,22 +89,29 @@ UnifiedLibraryItem _song(
   required String genre,
   required String date,
   int duration = 200,
-}) => UnifiedLibraryItem.fromLocalLibrary(
-  LocalLibraryItem(
-    id: title,
-    trackName: title,
-    artistName: 'Ana',
-    albumName: album,
-    // Network songs need no file on disk to play.
-    filePath: 'network://example/$title.flac',
-    trackNumber: track,
-    discNumber: 1,
-    duration: duration,
-    releaseDate: date,
-    genre: genre,
-    scannedAt: DateTime(2026, 11, 30),
-  ),
-);
+}) {
+  final path = '${_music.path}/$title.flac';
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(const [0]);
+  return UnifiedLibraryItem.fromLocalLibrary(
+    LocalLibraryItem(
+      id: title,
+      trackName: title,
+      artistName: 'Ana',
+      albumName: album,
+      filePath: path,
+      trackNumber: track,
+      discNumber: 1,
+      duration: duration,
+      releaseDate: date,
+      genre: genre,
+      scannedAt: DateTime(2026, 11, 30),
+    ),
+  );
+}
+
+final _music = Directory.systemTemp.createTempSync('artist-page-ui');
 
 final _songs = [
   _song('Morning', album: 'First Light', track: 5, genre: 'Pop', date: '2018'),
@@ -225,6 +235,8 @@ Finder _button(Finder tooltip) =>
     find.ancestor(of: tooltip, matching: find.byType(IconButton)).first;
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  tearDownAll(() => _music.deleteSync(recursive: true));
   setUp(() {
     DesktopDoubleClick.reset();
     debugDesktopPlatformOverride = true;
@@ -411,17 +423,23 @@ void main() {
     await _click(tester, find.text('Morning'));
     await tester.pump(const Duration(milliseconds: 50));
     await _click(tester, find.text('Morning'));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
     await _settle(tester);
     final (queue, start) = player.queues.single;
     expect(queue, [
-      'network://example/Dawn.flac',
-      'network://example/Morning.flac',
-      'network://example/Tide.flac',
+      '${_music.path}/Dawn.flac',
+      '${_music.path}/Morning.flac',
+      '${_music.path}/Tide.flac',
     ]);
     expect(start, 1);
 
     // The header's Play plays from the first song.
     await tester.tap(findByTooltip('Play').first);
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
     await _settle(tester);
     expect(player.queues.last.$2, 0);
     expect(tester.takeException(), isNull);

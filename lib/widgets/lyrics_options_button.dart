@@ -12,7 +12,6 @@ import 'package:mornye/providers/song_lyrics_offset_provider.dart';
 import 'package:mornye/services/lyrics_ai_client.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/lyrics_translation_languages.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/logger.dart';
@@ -598,9 +597,8 @@ class _LyricsOptionsButtonState extends ConsumerState<LyricsOptionsButton> {
         .display(metadata.lyrics);
     String message;
     try {
-      // Only SMB and WebDAV network songs can be rewritten in place.
-      if (source.startsWith('network://') &&
-          !await NetworkStorageService.instance.canEditFile(source)) {
+      // Network Storage is removed; its old songs are read-only.
+      if (source.startsWith('network://')) {
         message = l10n.lyricsEditReadOnly;
       } else {
         final target = await metadata.saveShownLyrics(

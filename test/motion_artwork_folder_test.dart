@@ -12,7 +12,6 @@ import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/motion_artwork_folder.dart';
 import 'package:mornye/services/motion_artwork_store.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -198,17 +197,6 @@ void main() {
         ),
         isFalse,
       );
-      expect(
-        await queue.holdsAlbumFilesFor(
-          _item(_album),
-          settings,
-          filePath: NetworkStorageService.source(
-            'nas',
-            'Music/$planned/Song.flac',
-          ),
-        ),
-        isTrue,
-      );
     });
 
     test('custom folders hold an album when its name ends them', () async {
@@ -291,17 +279,12 @@ void main() {
       expect(cover.readAsBytesSync(), [9]);
     });
 
-    test('documents and network songs go through their storage', () async {
+    test('documents go through their storage', () async {
       final created = <String>[];
-      final uploads = <String>[];
       final folder = MotionArtworkFolder(
         directory: () async => root,
         createDocument: (treeUri, relativeDir, name, path) async {
           created.add('$treeUri|$relativeDir|$name|${p.basename(path)}');
-          return true;
-        },
-        upload: (target, file) async {
-          uploads.add(target);
           return true;
         },
       );
@@ -319,11 +302,6 @@ void main() {
         isTrue,
       );
       expect(created, ['content://tree|Artist/Album|cover.mp4|stored.mp4']);
-      final song = NetworkStorageService.source('nas', 'Music/Album/01.flac');
-      expect(await folder.save(video, song: song), isTrue);
-      expect(uploads, [
-        NetworkStorageService.source('nas', 'Music/Album/cover.mp4'),
-      ]);
     });
 
     test('finds cover.mp4 beside a local song', () async {
@@ -337,10 +315,6 @@ void main() {
       expect(
         (await folder.find(Uri.file(song).toString()))?.source,
         cover.uri.toString(),
-      );
-      expect(
-        await folder.find(NetworkStorageService.source('nas', 'a/b.flac')),
-        isNull,
       );
     });
 

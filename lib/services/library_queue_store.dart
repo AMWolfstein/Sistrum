@@ -129,6 +129,7 @@ class LibraryQueueStore {
       h.saf_file_name
     FROM history_db.history h
     WHERE COALESCE(h.file_path, '') != ''
+      AND h.file_path NOT LIKE 'network://%'
     ${includeLocal ? '''
     UNION ALL
     SELECT
@@ -152,6 +153,7 @@ class LibraryQueueStore {
     SELECT 'downloaded' AS source, h.file_path, h.duration
     FROM history_db.history h
     WHERE COALESCE(h.file_path, '') != ''
+      AND h.file_path NOT LIKE 'network://%'
     UNION ALL
     SELECT 'local' AS source, l.file_path, l.duration
     FROM ${LibrarySchema.visibleView} l
@@ -178,7 +180,8 @@ class LibraryQueueStore {
           song.duration, song.release_date, song.downloaded_at AS added_at,
           NULL AS file_mod_time
         FROM history_db.history song
-        WHERE COALESCE(song.file_path, '') != '' $after
+        WHERE COALESCE(song.file_path, '') != ''
+          AND song.file_path NOT LIKE 'network://%' $after
         ''',
       'local' =>
         '''
@@ -212,6 +215,7 @@ class LibraryQueueStore {
         JOIN (
           SELECT album_key, COUNT(*) AS track_count
           FROM history_db.history
+          WHERE file_path NOT LIKE 'network://%'
           GROUP BY album_key
         ) grouped ON grouped.album_key = h.album_key
         ${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}'}
@@ -300,6 +304,7 @@ class LibraryQueueStore {
         FROM (
           SELECT album_key, COUNT(*) AS track_count
           FROM history_db.history
+          WHERE file_path NOT LIKE 'network://%'
           GROUP BY album_key
         )
       ''');
@@ -336,6 +341,7 @@ class LibraryQueueStore {
           ${sqlite.libraryArtistLabelSql('h')} AS artist_name,
           cover_url, NULL AS cover_path, file_path AS sample_file_path
         FROM history_db.history h
+        WHERE h.file_path NOT LIKE 'network://%'
       ''',
       if (request.includeLocal)
         '''
@@ -391,6 +397,7 @@ class LibraryQueueStore {
           cover_url, NULL AS cover_path, file_path AS sample_file_path
         FROM history_db.history
         WHERE sort_genre != ''
+          AND file_path NOT LIKE 'network://%'
       ''',
       if (includeLocal)
         '''
@@ -471,7 +478,8 @@ class LibraryQueueStore {
         '''
           SELECT match_key, $columns
           FROM history_db.history
-          WHERE ${filter}match_key IN ($marks)
+          WHERE file_path NOT LIKE 'network://%'
+            AND ${filter}match_key IN ($marks)
         ''',
         if (includeLocal)
           '''
@@ -512,6 +520,7 @@ class LibraryQueueStore {
           h.album_key IN (
             SELECT album_key
             FROM history_db.history
+            WHERE file_path NOT LIKE 'network://%'
             GROUP BY album_key
             HAVING COUNT(*) = 1
           )
@@ -931,9 +940,9 @@ class LibraryQueueStore {
     bool hasCompletenessJoin = false,
     bool albumCompleteness = true,
   }) {
-    if (request.source == 'on-device') {
-      where.add("h.file_path NOT LIKE 'network://%'");
-    }
+    // Rows left by Network Storage stay in the history database so an old
+    // local copy still resolves, but they are never listed as downloads.
+    where.add("h.file_path NOT LIKE 'network://%'");
     if (albumCompleteness) {
       _appendAlbumCompletenessFilter(
         where,

@@ -766,7 +766,6 @@ extension DownloadQueuePaths on DownloadQueueNotifier {
       if (id == item.id) break;
       final previous = lookup.byItemId[id]!;
       if (previous.playlistName == item.playlistName &&
-          previous.networkDownloadFolder == item.networkDownloadFolder &&
           previous.track.name.trim().toLowerCase() ==
               track.name.trim().toLowerCase() &&
           previous.track.artistName.trim().toLowerCase() ==
@@ -776,7 +775,7 @@ extension DownloadQueuePaths on DownloadQueueNotifier {
         return '{album} - $effective';
       }
     }
-    if (item.networkDownloadFolder.isNotEmpty || item.preserveQualityVariant) {
+    if (item.preserveQualityVariant) {
       return effective;
     }
     try {

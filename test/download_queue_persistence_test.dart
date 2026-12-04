@@ -27,7 +27,6 @@ DownloadItem _item(
   service: 'extension.example',
   status: status,
   createdAt: DateTime.utc(2026),
-  networkDownloadFolder: 'Albums',
   qualityOverride: 'HI_RES',
   preserveQualityVariant: true,
 );
@@ -206,7 +205,6 @@ void main() {
       expect(items.first.status, DownloadStatus.queued);
       expect(items.first.progress, 0);
       expect(items[1].status, DownloadStatus.skipped);
-      expect(items.first.networkDownloadFolder, 'Albums');
       expect(items.first.qualityOverride, 'HI_RES');
       expect(items.first.preserveQualityVariant, isTrue);
       await persistence.flush();
@@ -634,7 +632,7 @@ void main() {
     },
   );
 
-  test('SQLite restores cancelled rows in creation order for retry', () async {
+  test('restore returns cancelled rows in creation order for retry', () async {
     SharedPreferences.setMockInitialValues({
       'app_state_migrated_queue_to_sqlite_v1': true,
     });
@@ -720,4 +718,64 @@ print(json.dumps([dict(row) for row in db.execute(data['sql'], data['arguments']
     expect(restored.last.status, DownloadStatus.failed);
     await (await AppStateDatabase.instance.database).close();
   });
+
+  test('a restored NAS row stays in SQLite and is never started', () async {
+    final store = _Store()
+      ..seed(_item('local'))
+      ..rows['nas'] = {
+        'id': 'nas',
+        'status': 'queued',
+        'item_json': jsonEncode({
+          ..._item('nas').toJson(),
+          'networkDownloadFolder': 'nas/Music',
+          'networkDownloadLabel': 'NAS',
+        }),
+      };
+    final payload = store.rows['nas']!['item_json'];
+    var items = <DownloadItem>[];
+    final persistence = DownloadQueuePersistence(
+      currentItems: () => items,
+      onError: (error) => fail('$error'),
+      loadRows: store.load,
+      applyChanges: store.apply,
+    );
+    items = await persistence.restore();
+    expect(items.map((item) => item.id), ['local', 'nas']);
+    expect(items.last.status, DownloadStatus.skipped);
+    await persistence.flush();
+    expect(store.rows.keys, containsAll(['local', 'nas']));
+    expect(store.rows['nas']!['item_json'], payload);
+    expect(store.rows['nas']!['status'], 'queued');
+  });
+
+  test(
+    'a restored NAS row is not rewritten when its provider changes',
+    () async {
+      final store = _Store()
+        ..rows['nas'] = {
+          'id': 'nas',
+          'status': 'queued',
+          'item_json': jsonEncode({
+            ..._item('nas').toJson(),
+            'networkDownloadFolder': 'nas/Music',
+            'networkDownloadLabel': 'NAS',
+          }),
+        };
+      final payload = store.rows['nas']!['item_json'];
+      var items = <DownloadItem>[];
+      final persistence = DownloadQueuePersistence(
+        currentItems: () => items,
+        onError: (error) => fail('$error'),
+        loadRows: store.load,
+        applyChanges: store.apply,
+      );
+      items = await persistence.restore();
+      items = [
+        for (final item in items) item.copyWith(service: 'other-provider'),
+      ];
+      persistence.schedule();
+      await persistence.flush();
+      expect(store.rows['nas']!['item_json'], payload);
+    },
+  );
 }

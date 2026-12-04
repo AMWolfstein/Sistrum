@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/l10n/app_localizations.dart';
@@ -18,6 +20,8 @@ import 'package:mornye/widgets/track_card.dart';
 
 import 'support/fixed_settings.dart';
 
+final _music = Directory.systemTemp.createTempSync('artist-ui');
+
 const _album = LibraryBrowseEntry(
   source: 'local',
   key: 'first album|ana',
@@ -27,18 +31,23 @@ const _album = LibraryBrowseEntry(
   trackCount: 2,
 );
 
-UnifiedLibraryItem _song(String id) => UnifiedLibraryItem.fromLocalLibrary(
-  LocalLibraryItem(
-    id: id,
-    trackName: 'Song $id',
-    artistName: 'Ana',
-    albumName: 'Album $id',
-    // Network songs need no file on disk to play.
-    filePath: 'network://example/$id.flac',
-    scannedAt: DateTime(2026, 11, 17),
-    duration: 200,
-  ),
-);
+UnifiedLibraryItem _song(String id) {
+  final path = '${_music.path}/$id.flac';
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(const [0]);
+  return UnifiedLibraryItem.fromLocalLibrary(
+    LocalLibraryItem(
+      id: id,
+      trackName: 'Song $id',
+      artistName: 'Ana',
+      albumName: 'Album $id',
+      filePath: path,
+      scannedAt: DateTime(2026, 11, 17),
+      duration: 200,
+    ),
+  );
+}
 
 /// Keeps the chosen view in memory only.
 class _Settings extends FixedSettingsNotifier {
@@ -126,6 +135,7 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  tearDownAll(() => _music.deleteSync(recursive: true));
   for (final mornye in [false, true]) {
     testWidgets('an artist opens on their albums and switches to all their '
         'songs (Mornye: $mornye)', (tester) async {
@@ -149,10 +159,13 @@ void main() {
       expect(find.text('Artist Page'), findsOneWidget);
 
       await tester.tap(find.text('Play'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
       await _settle(tester);
       expect(player.queues.single, [
-        'network://example/a1.flac',
-        'network://example/a2.flac',
+        '${_music.path}/a1.flac',
+        '${_music.path}/a2.flac',
       ]);
 
       await tester.tap(find.text('Albums').hitTestable().first);

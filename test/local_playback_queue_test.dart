@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,7 +10,7 @@ import 'package:mornye/providers/download_history_provider.dart';
 import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 
-const _path = 'network://nas/second.flac';
+late String _path;
 
 final _album = [
   for (final id in ['first', 'second', 'third'])
@@ -85,6 +87,14 @@ class _Playback extends PlaybackController {
 }
 
 void main() {
+  late Directory directory;
+  setUp(() {
+    directory = Directory.systemTemp.createTempSync('local-playback-queue-');
+    _path = '${directory.path}/second.flac';
+    File(_path).writeAsBytesSync(const [0]);
+  });
+  tearDown(() => directory.deleteSync(recursive: true));
+
   late _Playback playback;
   late BuildContext context;
   late WidgetRef ref;
@@ -111,30 +121,32 @@ void main() {
 
   testWidgets('a local song plays on through its album', (tester) async {
     await pump(tester);
-    expect(
-      await playLocalIfAvailable(
+    final played = await tester.runAsync(
+      () => playLocalIfAvailable(
         context,
         ref,
         _album[1],
         queue: _album,
         queueIndex: 1,
       ),
-      isTrue,
     );
+    expect(played, isTrue);
     expect(playback.calls, ['list first,second,third 1 $_path']);
   });
 
   testWidgets('without a list, or with a list that does not hold the song, '
       'only the song plays', (tester) async {
     await pump(tester);
-    await playLocalIfAvailable(context, ref, _album[1]);
-    await playLocalIfAvailable(
-      context,
-      ref,
-      _album[1],
-      queue: _album,
-      queueIndex: 0,
-    );
+    await tester.runAsync(() async {
+      await playLocalIfAvailable(context, ref, _album[1]);
+      await playLocalIfAvailable(
+        context,
+        ref,
+        _album[1],
+        queue: _album,
+        queueIndex: 0,
+      );
+    });
     expect(playback.calls, ['single $_path', 'single $_path']);
   });
 

@@ -26,7 +26,6 @@ import 'package:mornye/screens/settings/extensions_page.dart';
 import 'package:mornye/screens/settings/files_settings_page.dart';
 import 'package:mornye/screens/settings/keyboard_shortcuts_page.dart';
 import 'package:mornye/screens/settings/library_settings_page.dart';
-import 'package:mornye/screens/network_storage_screen.dart';
 import 'package:mornye/screens/settings/log_screen.dart';
 import 'package:mornye/screens/settings/lyrics_settings_page.dart';
 import 'package:mornye/screens/settings/podcasts_settings_page.dart';
@@ -61,7 +60,6 @@ enum _Page {
   lyrics,
   spoken,
   library,
-  networkStorage,
   download,
   extensions,
   files,
@@ -317,15 +315,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       searchEntries: searchCatalog.library,
       pageBuilder: () => const LibrarySettingsPage(),
     );
-    final networkStorage = _Destination(
-      id: _Page.networkStorage,
-      icon: Icons.dns_outlined,
-      iconColor: Colors.blueGrey,
-      title: l10n.networkStorage,
-      subtitle: 'SMB · WebDAV · HTTP(S) · Subsonic',
-      keywords: const ['nas', 'server', 'network', 'smb', 'webdav', 'http'],
-      pageBuilder: () => const NetworkStorageScreen(),
-    );
     final download = _Destination(
       id: _Page.download,
       icon: Icons.download_outlined,
@@ -442,7 +431,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       searchEntries: searchCatalog.about,
       pageBuilder: () => const AboutPage(),
     );
-    final sources = _Group(destinations: [library, networkStorage]);
+    final sources = _Group(destinations: [library]);
     final groups = [
       // On its own at the top, so its progress reads as the app's status.
       _Group(destinations: [donate]),

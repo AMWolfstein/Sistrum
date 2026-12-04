@@ -4,7 +4,6 @@ enum HomeShortcut {
   shuffle,
   equalizer,
   listeningStats,
-  networkStorage,
   loved,
   wishlist,
   favoriteArtists,
@@ -18,7 +17,7 @@ enum HomeShortcut {
   /// versions read it as an unknown name and fill the slot.
   static const removedName = 'none';
 
-  static const defaults = [shuffle, equalizer, listeningStats, networkStorage];
+  static const defaults = [shuffle, equalizer, listeningStats, loved];
 
   /// Shortcuts that only work with the built-in player.
   static const playerOnly = {shuffle, equalizer, listeningStats};

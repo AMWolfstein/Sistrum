@@ -92,7 +92,6 @@ dependencies:
 
   xml: ^7.1.0
   html: ^0.15.7
-  dart_smb2: 0.5.2
   synchronized: ^3.6.1
 
   # Notifications
@@ -208,7 +207,6 @@ flutter:
     - assets/licenses/wavpack.txt
     - assets/licenses/flac.txt
     - assets/licenses/ffmpeg.txt
-    - assets/licenses/libsmb2.txt
     - assets/licenses/native_palette.txt
     - assets/licenses/native_data_jobs.txt
     - assets/licenses/romanization.txt

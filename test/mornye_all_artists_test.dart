@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,6 +28,8 @@ import 'package:mornye/widgets/desktop/artist_album_sections.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/desktop/track_table.dart'
     show albumRowSelectionColor;
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
 import 'support/tooltip_finder.dart';
@@ -64,23 +68,30 @@ UnifiedLibraryItem _song(
   required String album,
   required int track,
   String? albumArtist,
-}) => UnifiedLibraryItem.fromLocalLibrary(
-  LocalLibraryItem(
-    id: title,
-    trackName: title,
-    artistName: artist,
-    albumName: album,
-    albumArtist: albumArtist,
-    // Network songs need no file on disk to play.
-    filePath: 'network://example/$title.flac',
-    trackNumber: track,
-    discNumber: 1,
-    duration: 200,
-    releaseDate: '2020',
-    genre: 'Pop',
-    scannedAt: DateTime(2026, 11, 30),
-  ),
-);
+}) {
+  final path = '${_music.path}/$title.flac';
+  File(path)
+    ..createSync(recursive: true)
+    ..writeAsBytesSync(const [0]);
+  return UnifiedLibraryItem.fromLocalLibrary(
+    LocalLibraryItem(
+      id: title,
+      trackName: title,
+      artistName: artist,
+      albumName: album,
+      albumArtist: albumArtist,
+      filePath: path,
+      trackNumber: track,
+      discNumber: 1,
+      duration: 200,
+      releaseDate: '2020',
+      genre: 'Pop',
+      scannedAt: DateTime(2026, 11, 30),
+    ),
+  );
+}
+
+final _music = Directory.systemTemp.createTempSync('all-artists-ui');
 
 final _songs = [
   _song('Light', artist: 'Bea', album: 'Bright', track: 1),
@@ -186,6 +197,8 @@ Finder get _hairlines => find.byWidgetPredicate(
 );
 
 void main() {
+  setUp(() => SharedPreferences.setMockInitialValues({}));
+  tearDownAll(() => _music.deleteSync(recursive: true));
   setUp(() {
     DesktopDoubleClick.reset();
     debugDesktopPlatformOverride = true;
@@ -237,12 +250,12 @@ void main() {
 
     // Play beside a name plays that artist alone.
     await tester.tap(findByTooltip('Play').at(1));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
     await _settle(tester);
     final (queue, start) = player.queues.single;
-    expect(queue, [
-      'network://example/Light.flac',
-      'network://example/Glow.flac',
-    ]);
+    expect(queue, ['${_music.path}/Light.flac', '${_music.path}/Glow.flac']);
     expect(start, 0);
     expect(tester.takeException(), isNull);
   });

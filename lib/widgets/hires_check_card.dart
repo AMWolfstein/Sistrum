@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/services/hires_check_service.dart';
 import 'package:mornye/services/audio_analysis_jobs.dart';
-import 'package:mornye/services/network_audio_analysis_input.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/user_facing_error.dart';
 import 'package:mornye/widgets/app_action_button.dart';
@@ -49,14 +48,12 @@ class _HiResCheckCardState extends State<HiResCheckCard> {
   bool _checking = false;
   String? _error;
   int _requestId = 0;
-  final _networkInput = NetworkAudioAnalysisInput();
 
   @override
   void didUpdateWidget(covariant HiResCheckCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.filePath != widget.filePath) {
       _requestId++;
-      _networkInput.cancel();
       _result = null;
       _error = null;
       _checking = false;
@@ -66,7 +63,6 @@ class _HiResCheckCardState extends State<HiResCheckCard> {
   @override
   void dispose() {
     _requestId++;
-    _networkInput.cancel();
     super.dispose();
   }
 
@@ -79,11 +75,7 @@ class _HiResCheckCardState extends State<HiResCheckCard> {
     String? error;
     HiResCheckResult? result;
     try {
-      result = await HiResCheckService.check(
-        widget.filePath,
-        networkInput: _networkInput,
-        detailed: true,
-      );
+      result = await HiResCheckService.check(widget.filePath, detailed: true);
     } on AudioAnalysisCancelled {
       return;
     } on StateError catch (e) {

@@ -75,7 +75,7 @@ void main() {
       );
       expect(shown, hasLength(HomeShortcut.slotCount));
       expect(shown.toSet().intersection(HomeShortcut.playerOnly), isEmpty);
-      expect(shown.first, HomeShortcut.networkStorage);
+      expect(shown.first, HomeShortcut.loved);
     });
 
     test('a saved choice keeps its usable shortcuts in order', () {

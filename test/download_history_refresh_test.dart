@@ -22,13 +22,22 @@ class _StoredHistory implements HistoryDatabase {
   }
 
   @override
-  Future<int> getCount() async => rows.length;
+  Future<int> getCount({bool includeNetwork = true}) async =>
+      includeNetwork ? rows.length : _visible.length;
+
+  Iterable<DownloadHistoryItem> get _visible =>
+      rows.where((item) => !item.filePath.startsWith('network://'));
 
   @override
-  Future<List<Map<String, dynamic>>> getAll({int? limit, int? offset}) async {
+  Future<List<Map<String, dynamic>>> getAll({
+    int? limit,
+    int? offset,
+    bool includeNetwork = true,
+  }) async {
     pageReads++;
-    final page = rows
-        .take(limit ?? rows.length)
+    final source = includeNetwork ? rows : _visible;
+    final page = source
+        .take(limit ?? source.length)
         .map((item) => item.toJson())
         .toList();
     await gate?.future;
@@ -452,5 +461,17 @@ void main() {
       resumed.group(0),
       isNot(contains('downloadHistoryProvider.notifier).reloadFromStorage()')),
     );
+  });
+
+  test('legacy network rows stay out of the visible history list', () async {
+    final db = _StoredHistory()
+      ..rows.add(
+        _item(2).copyWith(filePath: 'network://nas/Artist/Album/song.flac'),
+      )
+      ..rows.add(_item(1));
+    final history = await _loadedHistory(db);
+    expect(history.notifier.state.items.map((item) => item.id), ['item-1']);
+    expect(history.notifier.state.totalCount, 1);
+    expect(db.rows, hasLength(2));
   });
 }

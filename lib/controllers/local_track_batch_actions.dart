@@ -19,7 +19,6 @@ import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/metadata_cover_resources.dart';
 import 'package:mornye/services/metadata_persistence_service.dart';
-import 'package:mornye/services/network_file_editor.dart';
 import 'package:mornye/services/local_track_redownload_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/ffmpeg_reenrich.dart';
@@ -577,7 +576,6 @@ Future<void> _undoReEnrichRun(
 /// injectable so cancellation, dispatch, and partial failure can be verified
 /// without writing media files or opening dialogs.
 class BatchReEnrichRunner {
-  final NetworkFileEditor? networkEditor;
   final Map<String, String> sourceTrackIds;
   final Future<AppSettings> Function() beginPhase;
   final Future<Map<String, dynamic>> Function(Map<String, dynamic>) reEnrich;
@@ -614,7 +612,6 @@ class BatchReEnrichRunner {
 
   BatchReEnrichRunner({
     required this.beginPhase,
-    this.networkEditor,
     this.sourceTrackIds = const {},
     this.reEnrich = PlatformBridge.reEnrichFile,
     this.writeSidecar = writeReEnrichSidecarLrc,
@@ -766,18 +763,6 @@ class BatchReEnrichRunner {
         // list as every field.
         final applied = preview.updateFields.isEmpty
             ? (written: true, result: const <String, dynamic>{})
-            : source.startsWith('network://')
-            ? await (networkEditor ?? NetworkFileEditor.instance).edit(
-                source,
-                (path) => write(
-                  LocalLibraryItem.fromJson({
-                    ...preview.item.toJson(),
-                    'filePath': path,
-                  }),
-                ),
-                succeeded: (result) => result.written,
-                publishLyricsSidecar: true,
-              )
             : await write(preview.item);
         if (applied.written) {
           successes++;

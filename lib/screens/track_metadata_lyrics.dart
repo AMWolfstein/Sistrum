@@ -408,10 +408,7 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
 
   Future<void> _embedLyrics() async {
     if (_isEmbedding || _rawLyrics == null || !_fileExists) return;
-    if (_isNetworkItem) {
-      await _embedNetworkLyrics();
-      return;
-    }
+    if (_isNetworkItem) return;
 
     _setState(() => _isEmbedding = true);
     // A swipe may show another song before the file work ends.
@@ -586,67 +583,6 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
     }
   }
 
-  Future<void> _embedNetworkLyrics() async {
-    if (!_canEditMetadataFile) return;
-    final sourcePath = cleanFilePath;
-    final lyrics = _rawLyrics!;
-    final artistTagMode = artistTagModeForExistingTags(
-      ref.read(settingsProvider).artistTagMode,
-    );
-    final covers = MetadataCoverResources();
-    _setState(() => _isEmbedding = true);
-    try {
-      final current = await readPlaybackFileMetadataWithRetry(sourcePath);
-      if (!mounted || cleanFilePath != sourcePath) return;
-      final fields = _metadataEditorValues(current)..['lyrics'] = lyrics;
-      fields['track_total'] = fields.remove('total_tracks')!;
-      fields['disc_total'] = fields.remove('total_discs')!;
-      fields['compilation'] =
-          fields['album_type']?.toLowerCase() == 'compilation' ? '1' : '0';
-      final saved = await MetadataPersistenceService(covers: covers).save(
-        MetadataSaveRequest(
-          filePath: sourcePath,
-          metadata: fields,
-          artistTagMode: artistTagMode,
-        ),
-      );
-      if (saved.failure != null) {
-        throw saved.error ??
-            StateError('Could not save lyrics to network storage');
-      }
-      final refreshed = await readPlaybackFileMetadataWithRetry(sourcePath);
-      if (!mounted || cleanFilePath != sourcePath) return;
-      _setState(() {
-        _editedMetadata = refreshed;
-        _rawLyrics = lyrics;
-        _lyrics = cleanLyricsForDisplay(lyrics);
-        _lyricsEmbedded = true;
-        _embeddedLyricsChecked = true;
-      });
-      await _syncNetworkLibraryMetadata(refreshed);
-      if (!mounted || cleanFilePath != sourcePath) return;
-      _markMetadataChanged();
-      showAppSnackBar(context, content: Text(context.l10n.trackLyricsEmbedded));
-    } catch (error) {
-      if (mounted && cleanFilePath == sourcePath) {
-        showAppSnackBar(
-          context,
-          content: Text(
-            context.friendlyError(
-              error,
-              fallback: context.l10n.snackbarFailedToEmbedLyrics,
-            ),
-          ),
-        );
-      }
-    } finally {
-      await covers.dispose();
-      if (mounted && cleanFilePath == sourcePath) {
-        _setState(() => _isEmbedding = false);
-      }
-    }
-  }
-
   String _sanitizeFileNameSegment(String value) {
     var sanitized = value
         .replaceAll(_TrackMetadataScreenState._invalidFileNameChars, '_')
@@ -701,15 +637,6 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
         if (path == null) return null;
         return (treeUri: null, path: path, bookmark: null);
     }
-  }
-
-  String _networkSidecarSource(String fileName) {
-    final uri = Uri.parse(cleanFilePath);
-    final folder = uri.pathSegments.take(uri.pathSegments.length - 1);
-    return NetworkStorageService.source(
-      uri.host,
-      [...folder, fileName].join('/'),
-    );
   }
 
   /// Writes `baseName.extension` as a sidecar of the current track.
@@ -784,17 +711,6 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
       }
     }
 
-    if (folder == null && _isNetworkItem) {
-      await publishFromTemp((tempOutput) async {
-        await NetworkFileEditor.instance.saveSidecar(
-          _networkSidecarSource(fileName),
-          File(tempOutput),
-        );
-        return true;
-      });
-      return;
-    }
-
     if (folder == null ? _isSafFile : folder.treeUri != null) {
       final audioUri = cleanFilePath;
       final treeUri = folder?.treeUri ?? _downloadItem?.downloadTreeUri;
@@ -866,7 +782,6 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
       final coverUrl = _coverUrl;
       final cachedCover = _embeddedCoverPreviewPath ?? _localCoverPath;
       final hasFile = _fileExists;
-      final networkFile = _isNetworkItem;
 
       Future<bool> copyCover(String? path, String outputPath) async {
         if (path == null || path.isEmpty) return false;
@@ -888,26 +803,7 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
         hideCurrentSnackBar: false,
         writeTo: (outputPath) async {
           Map<String, dynamic>? result;
-          if (networkFile) {
-            // The artwork embedded in the NAS file, as Now Playing reads it.
-            try {
-              final metadata = await readPlaybackFileMetadataWithRetry(
-                audioPath,
-              );
-              final embedded = metadata['cover_path']?.toString();
-              if (await copyCover(embedded, outputPath)) {
-                return {'success': true};
-              }
-            } catch (e) {
-              _log.d('Could not read the network cover: $e');
-            }
-            if (coverUrl != null && coverUrl.isNotEmpty) {
-              result = await PlatformBridge.downloadCoverToFile(
-                coverUrl,
-                outputPath,
-              );
-            }
-          } else if (hasFile) {
+          if (hasFile) {
             // Imported files carry their own embedded artwork as well.
             result = await PlatformBridge.extractCoverToFile(
               audioPath,
@@ -961,7 +857,6 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
         );
       }
 
-      final networkFile = _isNetworkItem;
       await _publishSidecarFile(
         baseName: baseName,
         tempDirPrefix: 'lyrics_',
@@ -970,27 +865,13 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
         successMessage: () => context.l10n.trackLyricsSaved(baseName),
         hideCurrentSnackBar: true,
         writeTo: (outputPath) async {
-          if (networkFile) {
-            // The native writer reads only files on this device, so the
-            // lyrics the NAS file holds are written here, as it would.
-            try {
-              final stored = await _readLocalLyrics(cleanFilePath);
-              final lyrics = stored['lyrics']?.toString() ?? '';
-              if (hasUsableLyricsContent(lyrics)) {
-                await File(outputPath).writeAsString(lyrics);
-                return {'success': true};
-              }
-            } catch (e) {
-              _log.d('Could not read the network lyrics: $e');
-            }
-          }
           return PlatformBridge.fetchAndSaveLyrics(
             trackName: trackName,
             artistName: artistName,
             spotifyId: _spotifyId ?? '',
             durationMs: durationMs,
             outputPath: outputPath,
-            audioFilePath: _fileExists && !networkFile ? cleanFilePath : '',
+            audioFilePath: _fileExists ? cleanFilePath : '',
           );
         },
       );

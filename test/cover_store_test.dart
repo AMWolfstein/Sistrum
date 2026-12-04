@@ -9,7 +9,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/cover_store.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:path/path.dart' as p;
 
@@ -104,56 +103,6 @@ void main() {
       expect(path, endsWith('_${digest.substring(0, 16)}.image'));
       expect(hashes, 1);
       expect(await File(path!).readAsBytes(), bytes);
-    },
-  );
-
-  test(
-    'a network cover keeps one path while resolve answers a new URL',
-    () async {
-      final bytes = _jpeg(1);
-      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-      addTearDown(() => server.close(force: true));
-      var requests = 0;
-      server.listen((request) async {
-        requests++;
-        request.response.headers.contentType = ContentType('image', 'jpeg');
-        request.response.add(bytes);
-        await request.response.close();
-      });
-      final network = NetworkStorageService(
-        read: () async => null,
-        write: (_) async {},
-        ensureAccess: (_) async {},
-      );
-      addTearDown(network.dispose);
-      await network.save(
-        NetworkConnection(
-          id: 'nas',
-          name: 'Music server',
-          protocol: NetworkProtocol.webdav,
-          address: 'http://127.0.0.1:${server.port}/music/',
-        ),
-      );
-      final ref = NetworkStorageService.source('nas', 'Album/cover.jpg');
-      // Every resolve answers a new loopback route, which no cache can key.
-      expect(await network.resolve(ref), isNot(await network.resolve(ref)));
-
-      final covers = store(fetch: network.downloadCover);
-      final path = await covers.file(ref);
-      expect(path, isNotNull);
-      expect(p.isWithin(directory.path, path!), isTrue);
-      expect(await File(path).readAsBytes(), bytes);
-      expect(await covers.file(ref), path);
-      expect(covers.cachedFile(ref), path);
-      expect(requests, 1);
-
-      // A later run finds the same file without fetching it.
-      final restarted = store(fetch: network.downloadCover);
-      expect(restarted.cachedFile(ref), isNull);
-      await restarted.warmUp();
-      expect(restarted.cachedFile(ref), path);
-      expect(await restarted.file(ref), path);
-      expect(requests, 1);
     },
   );
 
@@ -278,7 +227,7 @@ void main() {
           fetches.update(ref, (count) => count + 1, ifAbsent: () => 1);
           switch (ref) {
             case 'network://desktop/missing':
-              throw const NetworkMediaUnavailable('Server returned 404');
+              throw const FormatException('Server returned 404');
             case 'network://desktop/document':
               await output.writeAsString('{"subsonic-response":{}}');
             default:
@@ -323,7 +272,7 @@ void main() {
       bytes = [...value, 1, 2, 3, 4];
       expect(await covers.file('network://nas/$key'), isNotNull, reason: key);
     }
-    final large = Uint8List(NetworkStorageService.maxCoverBytes + 1)
+    final large = Uint8List(16 * 1024 * 1024 + 1)
       ..setAll(0, [0xFF, 0xD8, 0xFF]);
     final rejected = {
       'html': utf8.encode('<html>Sign in</html>'),

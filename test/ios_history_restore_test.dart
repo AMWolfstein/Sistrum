@@ -83,12 +83,13 @@ class _IosRestoreDatabase implements HistoryDatabase {
   }
 
   @override
-  Future<int> getCount() async => _restoredCount;
+  Future<int> getCount({bool includeNetwork = true}) async => _restoredCount;
 
   @override
   Future<List<Map<String, dynamic>>> getAll({
     int? limit,
     int? offset,
+    bool includeNetwork = true,
   }) async => [
     for (final row in await rows.query('history', limit: limit, offset: offset))
       HistoryRowMapper.dbRowToJson(row, row['file_path'] as String),

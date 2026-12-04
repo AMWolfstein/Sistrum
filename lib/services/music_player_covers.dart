@@ -64,23 +64,13 @@ class _MusicCovers {
   /// only. Null keeps what its items show.
   Future<Uri?> readTagCover(PlayableMedia media, String? cover) async {
     final read = cover == null || cover.isEmpty ? null : Uri.file(cover);
-    if (read != null && _ownsTagCover(media)) {
+    if (read != null) {
       final reference = CoverStore.songCoverReference(media.source);
       // One the store could not keep shows on this play only.
       if (await _store.adopt(reference, cover!) == null) return read;
     }
     final stored = _store.songCover(media.source, media.coverReference);
     return stored == null ? read : Uri.file(stored.path);
-  }
-
-  /// Whether the cover read with the tags of [media] is its own. A Subsonic
-  /// server answers the cover the song's network reference names, which
-  /// the store keeps fresh under that reference.
-  static bool _ownsTagCover(PlayableMedia media) {
-    if (media.coverReference == null) return true;
-    final uri = Uri.tryParse(media.source);
-    return uri == null ||
-        subsonicSongIdFromPath(uri.pathSegments.join('/')) == null;
   }
 
   /// The reference of the stored cover [item] of the song [source] shows,

@@ -23,7 +23,6 @@ import 'package:mornye/services/audio_compare_dsp.dart';
 import 'package:mornye/services/audio_compare_engine.dart';
 import 'package:mornye/services/audio_file_open_service.dart'
     show openAudioExtensions;
-import 'package:mornye/services/network_audio_analysis_input.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -171,10 +170,7 @@ class _AudioAnalysisCardState extends State<AudioAnalysisCard> {
         requestId == _spectrogramRequestId;
 
     try {
-      final cached = await AudioAnalysisDiskCache.loadFromCache(
-        expectedPath,
-        _runner.networkInput,
-      );
+      final cached = await AudioAnalysisDiskCache.loadFromCache(expectedPath);
       if (cached != null && isCurrentRequest()) {
         final unsupported = unsupportedAudioAnalysisCodecLabel(cached.codec);
         if (unsupported != null) {
@@ -195,10 +191,6 @@ class _AudioAnalysisCardState extends State<AudioAnalysisCard> {
           expectedPath,
           channel: _spectrogramChannel,
         );
-        if (image == null &&
-            NetworkAudioAnalysisInput.isNetwork(expectedPath)) {
-          return; // Opening metadata must not fetch the complete remote audio.
-        }
         image ??= await _generateAndCacheSpectrogram(
           filePath: expectedPath,
           analysisData: cached,
@@ -277,10 +269,7 @@ class _AudioAnalysisCardState extends State<AudioAnalysisCard> {
 
       final cached = forceRefresh
           ? null
-          : await AudioAnalysisDiskCache.loadFromCache(
-              sourcePath,
-              _runner.networkInput,
-            );
+          : await AudioAnalysisDiskCache.loadFromCache(sourcePath);
       _checkAnalysisRequest(requestId);
       AudioAnalysisData data;
       ui.Image? image;

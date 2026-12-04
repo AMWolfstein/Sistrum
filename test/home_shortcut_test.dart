@@ -28,7 +28,7 @@ void main() {
         HomeShortcut.equalizer,
         HomeShortcut.shuffle,
         HomeShortcut.listeningStats,
-        HomeShortcut.networkStorage,
+        HomeShortcut.loved,
       ]);
     });
 
@@ -59,11 +59,11 @@ void main() {
       expect(
         HomeShortcut.resolve([
           'shuffle',
-          'networkStorage',
+          'removedTool',
           'none',
           'none',
         ], player: false),
-        [HomeShortcut.networkStorage, HomeShortcut.loved],
+        [HomeShortcut.loved, HomeShortcut.wishlist],
       );
     });
   });
@@ -99,7 +99,7 @@ void main() {
         HomeShortcut.shuffle,
         HomeShortcut.loved,
         HomeShortcut.listeningStats,
-        HomeShortcut.networkStorage,
+        HomeShortcut.equalizer,
       ]);
     });
 
@@ -107,7 +107,7 @@ void main() {
       expect(
         HomeShortcut.place(HomeShortcut.defaults, 3, HomeShortcut.shuffle),
         [
-          HomeShortcut.networkStorage,
+          HomeShortcut.loved,
           HomeShortcut.equalizer,
           HomeShortcut.listeningStats,
           HomeShortcut.shuffle,

@@ -132,8 +132,6 @@ AppSettings loadBootstrapSettings(SharedPreferences prefs) {
 AppSettings resetInstallationBoundSettings(AppSettings settings) {
   return settings.copyWith(
     downloadDirectory: '',
-    networkDownloadFolder: '',
-    networkDownloadLabel: '',
     downloadDirectoryBookmark: '',
     storageMode: 'app',
     downloadTreeUri: '',
@@ -163,6 +161,25 @@ Future<void> resetRestoredInstallationSettings(SharedPreferences prefs) async {
   } catch (e) {
     _log.w('Failed to sanitize restored settings; resetting to defaults: $e');
     await prefs.remove(_settingsKey);
+  }
+}
+
+/// Keeps keys this build no longer models, such as the retired network
+/// download folder, so one ordinary settings change cannot erase them.
+String _preserveUnmodeledSettings(String? existingRaw, String nextJson) {
+  if (existingRaw == null || existingRaw.isEmpty) return nextJson;
+  try {
+    final existing = jsonDecode(existingRaw);
+    final next = jsonDecode(nextJson);
+    if (existing is! Map || next is! Map) return nextJson;
+    final merged = Map<String, dynamic>.from(next);
+    for (final entry in existing.entries) {
+      final key = entry.key;
+      if (key is String && !merged.containsKey(key)) merged[key] = entry.value;
+    }
+    return jsonEncode(merged);
+  } catch (_) {
+    return nextJson;
   }
 }
 
@@ -455,7 +472,14 @@ class SettingsNotifier extends Notifier<AppSettings> {
           }
         }
         if (jsonToWrite != null) {
-          await prefs.setString(_settingsKey, jsonToWrite);
+          String? existingRaw;
+          try {
+            existingRaw = prefs.getString(_settingsKey);
+          } catch (_) {}
+          await prefs.setString(
+            _settingsKey,
+            _preserveUnmodeledSettings(existingRaw, jsonToWrite),
+          );
         }
       } while (_saveQueued);
     } catch (e) {
@@ -487,8 +511,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
       // Preserve this device's storage location; the backup's values point at
       // the original device and would not resolve here.
       downloadDirectory: current.downloadDirectory,
-      networkDownloadFolder: current.networkDownloadFolder,
-      networkDownloadLabel: current.networkDownloadLabel,
       downloadDirectoryBookmark: current.downloadDirectoryBookmark,
       storageMode: current.storageMode,
       downloadTreeUri: current.downloadTreeUri,
@@ -624,8 +646,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   void setDownloadDirectory(String directory, {String? iosBookmark}) => _commit(
     state.copyWith(
-      networkDownloadFolder: '',
-      networkDownloadLabel: '',
       downloadDirectory: directory,
       downloadDirectoryBookmark: iosBookmark ?? '',
     ),
@@ -633,15 +653,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   void setStorageMode(String mode) =>
       _commit(state.copyWith(storageMode: mode == 'saf' ? 'saf' : 'app'));
-
-  Future<void> setNetworkDownloadFolder(String source, String label) async {
-    await _commit(
-      state.copyWith(
-        networkDownloadFolder: source,
-        networkDownloadLabel: label,
-      ),
-    );
-  }
 
   /// Atomically leaves SAF and persists a writable app-managed destination.
   ///
@@ -661,8 +672,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   void setDownloadTreeUri(String uri, {String? displayName}) => _commit(
     state.copyWith(
-      networkDownloadFolder: '',
-      networkDownloadLabel: '',
       downloadTreeUri: uri,
       storageMode: uri.isNotEmpty ? 'saf' : state.storageMode,
       downloadDirectory: displayName ?? state.downloadDirectory,
@@ -1070,9 +1079,16 @@ class SettingsNotifier extends Notifier<AppSettings> {
       do {
         _saveQueued = false;
         final completed = state.copyWith(isFirstLaunch: false);
+        String? existingRaw;
+        try {
+          existingRaw = prefs.getString(_settingsKey);
+        } catch (_) {}
         if (!await prefs.setString(
           _settingsKey,
-          jsonEncode(completed.toJson()),
+          _preserveUnmodeledSettings(
+            existingRaw,
+            jsonEncode(completed.toJson()),
+          ),
         )) {
           throw StateError('Could not save completed setup');
         }

@@ -38,9 +38,6 @@ import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/media3_playback_deck.dart'
     show Media3EngineDeck;
 import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/network_playback_cache.dart';
-import 'package:mornye/services/network_storage_service.dart'
-    show subsonicSongIdFromPath;
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/queue_dedup.dart';
 import 'package:mornye/services/switching_playback_deck.dart';
@@ -77,7 +74,6 @@ part 'music_player_cast.dart';
 part 'music_player_formats.dart';
 part 'music_player_failures.dart';
 part 'music_player_gapless.dart';
-part 'music_player_prefetch.dart';
 
 final _log = AppLogger('MusicPlayer');
 
@@ -181,7 +177,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   late final _MusicCast _cast;
   late final _MusicAutoMix _autoMix;
   late final _MusicGapless _gapless = _MusicGapless(this);
-  late final _MusicPrefetch _prefetch = _MusicPrefetch(this);
   late final _MusicFormats _formats = _MusicFormats(this);
   late final _MusicFailures _failures = _MusicFailures(this);
   late final CueClipResolver _cue = CueClipResolver(
@@ -1645,7 +1640,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     _positionCheckDue = false;
     _broadcastPosition(position, readAt: readAt);
     _autoMix.onPosition(position);
-    _prefetch.onPosition(position);
     _gapless.onPosition(position);
     unawaited(_autoplay.fill());
     _checkChapterSleep(position);
@@ -1764,7 +1758,6 @@ class MusicPlayerHandler extends BaseAudioHandler
           'https',
         }.contains(Uri.tryParse(path)?.scheme) ||
         // A network song keeps its loudness whether or not it is cached.
-        _prefetch.owns(path) ||
         !_settings.playbackNormalization ||
         _settings.usbBitPerfect ||
         _player.isDirect) {
@@ -1861,39 +1854,8 @@ class MusicPlayerHandler extends BaseAudioHandler
         _dependencies.sourceDeletionEvents.isDeleting(media.source)) {
       return null;
     }
-    if (media.source.startsWith('network://')) {
-      try {
-        final copy = await _dependencies.offlineCopy(media.source);
-        if (copy != null) {
-          final resolved = copy.startsWith('content://')
-              ? await _sourceCache.resolve(copy)
-              : copy;
-          if (resolved != null) return resolved;
-        }
-      } catch (_) {
-        // An unavailable local copy leaves the server source usable.
-      }
-      // A whole prefetched copy opens as a local file on every engine; a
-      // song still downloading streams from the server instead.
-      if (await _prefetch.lookup(media.source) case final cached?) {
-        return cached;
-      }
-      try {
-        return await _dependencies.resolveNetworkSource(media.source);
-      } catch (_) {
-        _log.w('Network source is unavailable');
-        return null;
-      }
-    }
-    if (media.originSource case final origin?) {
-      if (!await fileExists(media.source)) {
-        if (await _prefetch.lookup(origin) case final cached?) return cached;
-        try {
-          return await _dependencies.resolveNetworkSource(origin);
-        } catch (_) {
-          return null;
-        }
-      }
+    if (media.originSource != null) {
+      if (!await fileExists(media.source)) return null;
     }
     if (!media.isContentUri) {
       if (_runtime.arrivingFile(media.source) case final arriving?) {
@@ -1909,13 +1871,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         return null;
       }
     }
-    final resolved = await _sourceCache.resolve(media.source);
-    if (resolved == null && media.originSource != null) {
-      try {
-        return await _dependencies.resolveNetworkSource(media.originSource!);
-      } catch (_) {}
-    }
-    return resolved;
+    return _sourceCache.resolve(media.source);
   }
 
   Future<void> _cleanupPendingResolvedPaths() => _sourceCache.releaseUnpinned();
@@ -2670,43 +2626,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     return path;
   }
 
-  /// The USB output plays whole files only. With it on and its output
-  /// connected, a network song without a copy downloads before it starts
-  /// instead of streaming through Android's mixer.
-  Future<void> _fetchWholeForUsb(PlayableMedia media, int generation) async {
-    if (!_settings.usbBitPerfect || !_dependencies.isAndroid) return;
-    // A saved copy that is gone would stream from the server it came from.
-    final origin = media.originSource;
-    final source = media.source.startsWith('network://')
-        ? media.source
-        : origin != null &&
-              origin.startsWith('network://') &&
-              !media.isContentUri &&
-              !await fileExists(media.source)
-        ? origin
-        : null;
-    if (source == null || !_isCurrentPlayRequest(generation, media)) return;
-    if (!await AudioplayersPlaybackDeck.bitPerfectOutputPresent(
-      directUsb: _settings.usbDirect,
-      dapExclusive: _settings.dapExclusive,
-    )) {
-      return;
-    }
-    if (!_isCurrentPlayRequest(generation, media)) return;
-    final watch = Stopwatch()..start();
-    final whole = await _prefetch.whole(
-      source,
-      () => _isCurrentPlayRequest(generation, media),
-    );
-    if (!_isCurrentPlayRequest(generation, media)) return;
-    final waited = watch.elapsedMilliseconds;
-    if (!whole) {
-      _log.w('USB output: no whole copy of this network song ($waited ms)');
-    } else if (waited >= 500) {
-      _log.i('USB output: fetched this network song whole ($waited ms)');
-    }
-  }
-
   Future<void> _loadIndex(
     int generation,
     PlayableMedia media, {
@@ -2850,7 +2769,6 @@ class MusicPlayerHandler extends BaseAudioHandler
       ..fetchAhead();
 
     if (playbackLease == null && !streamed) {
-      await _fetchWholeForUsb(media, generation);
       if (!_isCurrentPlayRequest(generation, media)) return;
     }
     var resolved =
@@ -2980,9 +2898,6 @@ class MusicPlayerHandler extends BaseAudioHandler
       _sourceReady = true;
       _heldPaused = startPaused;
       if (media.kind.isLive) _liveStartedAt = _positionClock.elapsed;
-      if (media.source.startsWith('network://') && !streamed) {
-        unawaited(_loadNetworkMetadata(media, generation));
-      }
       _pendingRestorePosition = null;
       _activeResolvedPath = usingLocalSafCopy || _formats.owns(resolved)
           ? resolved
@@ -3096,62 +3011,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     unawaited(_persistSession(position: playbackState.value.position));
   }
 
-  Future<void> _loadNetworkMetadata(PlayableMedia media, int generation) async {
-    try {
-      final metadata = await _dependencies.readNetworkMetadata(media.source);
-      if (!_isCurrentPlayRequest(generation, media)) return;
-      final cover = await _covers.readTagCover(
-        media,
-        metadata['cover_path'] as String?,
-      );
-      if (!_isCurrentPlayRequest(generation, media)) return;
-      final current = mediaItem.value;
-      if (current == null) return;
-      String text(String key, String fallback) {
-        final value = metadata[key]?.toString().trim() ?? '';
-        return value.isEmpty ? fallback : value;
-      }
-
-      final updated = current.copyWith(
-        title: text('title', current.title),
-        artist: text('artist', current.artist ?? ''),
-        album: text('album', current.album ?? ''),
-        artUri: cover ?? current.artUri,
-        extras: {
-          ...?current.extras,
-          for (final key in ['bit_depth', 'sample_rate', 'bitrate', 'format'])
-            if (metadata[key] != null) key: metadata[key],
-        },
-      );
-      mediaItem.add(updated);
-      _media[_index] = PlayableMedia.fromJson({
-        ...media.toJson(),
-        'title': updated.title,
-        'artist': updated.artist,
-        'album': updated.album,
-        'bitDepth': metadata['bit_depth'] ?? media.bitDepth,
-        'sampleRate': metadata['sample_rate'] ?? media.sampleRate,
-        'bitrate': metadata['bitrate'] ?? media.bitrate,
-        'format': metadata['format'] ?? media.format,
-      })!;
-      // Keep the saved shuffle order paired with the updated queue entry.
-      final old = _queueItems[_index];
-      _queueItems[_index] = updated;
-      final original = _originalQueueOrder;
-      if (original != null) {
-        final i = original.indexWhere((item) => identical(item, old));
-        if (i >= 0) original[i] = updated;
-      }
-      queue.add(List<MediaItem>.unmodifiable(_queueItems));
-      unawaited(_persistSession(position: playbackState.value.position));
-    } catch (_) {
-      _log.w('Network tags unavailable; keeping playback metadata');
-    }
-  }
-
-  /// Resolves the real track duration when the initial metadata had none and
-  /// the duration-changed event did not fire, so the seek bar and total time
-  /// do not get stuck at 0:00.
   Future<void> _ensureDurationKnown(PlayableMedia media, int generation) async {
     if (media.kind.isLive) return;
     for (var attempt = 0; attempt < 15; attempt++) {
@@ -3602,7 +3461,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     unawaited(_runtime.ranker.flush());
     _playbackAutomation.cancelPendingActions();
     _autoplay.reset();
-    _prefetch.stop();
     cancelSleepTimer();
     final generation = ++_playRequestGeneration;
     _switchingGeneration = 0;
@@ -3864,34 +3722,20 @@ class MusicPlayerHandler extends BaseAudioHandler
 
   /// Refreshes every occurrence without reopening the decoder or seeking.
   Future<void> onSourceMetadataChanged(String source) async {
-    // An edited network file must not play from its copy before the edit.
-    await _prefetch.invalidate(source);
-    // Nor a document from its copy: coming back to the song would read the
-    // old tags, lyrics too, from that copy again.
+    // An edited document must not play from its copy before the edit:
+    // coming back to the song would read the old tags, lyrics too, from that
+    // copy again.
     await _retireTaggedCopies(source);
     if (_disposed || !_media.any((item) => item.source == source)) return;
     final token = Object();
     _metadataChanges[source] = token;
     try {
-      final metadata = source.startsWith('network://')
-          ? await _dependencies.readNetworkMetadata(source)
-          : await _dependencies.readMetadata(source);
+      if (source.startsWith('network://')) return;
+      final metadata = await _dependencies.readMetadata(source);
       if (metadata['error'] != null) return;
       final cover = metadata['cover_path'] as String?;
       String? artwork;
-      Uri? networkCover;
-      if (source.startsWith('network://')) {
-        final media = _media.where((item) => item.source == source).firstOrNull;
-        // The song left the queue, or a newer change reads its tags again.
-        if (media == null ||
-            _disposed ||
-            !identical(_metadataChanges[source], token)) {
-          return;
-        }
-        // The store keeps a network song's covers, which its items show.
-        networkCover = await _covers.readTagCover(media, cover);
-        _covers.invalidate(media.coverReference);
-      } else if (cover != null && cover.isNotEmpty) {
+      if (cover != null && cover.isNotEmpty) {
         artwork = normalizeArtUri(cover);
       }
       if (_disposed || !identical(_metadataChanges[source], token)) return;
@@ -3918,8 +3762,7 @@ class MusicPlayerHandler extends BaseAudioHandler
           artist: facts.artist,
           album: facts.album,
           duration: facts.duration ?? item.duration,
-          artUri:
-              networkCover ?? (artwork == null ? item.artUri : facts.artUri),
+          artUri: artwork == null ? item.artUri : facts.artUri,
           extras: {
             ...?item.extras,
             ...?facts.extras,
@@ -4007,7 +3850,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   Future<void> onSourceDeleted(String source) async {
     final target = source.trim();
     if (_disposed || target.isEmpty) return;
-    await _prefetch.invalidate(target);
     if (target.startsWith('network://')) {
       try {
         if (await _dependencies.offlineCopy(target) != null) return;
@@ -4093,7 +3935,6 @@ class MusicPlayerHandler extends BaseAudioHandler
 
   Future<void> _dispose() async {
     _autoplay.reset();
-    _prefetch.stop();
     _disposed = true;
     playbackSpeed.removeListener(_tempoChanged);
     playbackTempoSupportRevision.removeListener(_tempoChanged);

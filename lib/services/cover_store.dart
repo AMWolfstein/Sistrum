@@ -8,7 +8,6 @@ import 'package:crypto/crypto.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:mornye/services/native_file_hash.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/utils/cover_art_utils.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
@@ -25,6 +24,16 @@ import 'package:mornye/utils/logger.dart';
 ///
 /// Stored covers are caches: [trim] may delete any of them, as their
 /// reference can always fetch them again.
+Future<void> _removedNetworkCover(String ref, File output) async {
+  throw const FormatException('Network covers are no longer fetched');
+}
+
+const _maxCoverBytes = 16 * 1024 * 1024;
+int _coverTempCounter = 0;
+
+String _coverTempId() =>
+    '${DateTime.now().microsecondsSinceEpoch}${_coverTempCounter++}';
+
 class CoverStore {
   CoverStore({
     Future<Directory> Function()? directory,
@@ -35,7 +44,7 @@ class CoverStore {
     this.retryDelay = const Duration(minutes: 1),
   }) : assert(maxFetches > 0),
        _directory = directory ?? defaultDirectory,
-       _fetcher = fetch ?? NetworkStorageService.instance.downloadCover;
+       _fetcher = fetch ?? _removedNetworkCover;
 
   static final instance = CoverStore();
 
@@ -355,9 +364,7 @@ class CoverStore {
     } catch (error) {
       _failures[key] = (
         at: DateTime.now(),
-        wait: error is NetworkMediaUnavailable || error is FormatException
-            ? _missingRetryDelay
-            : retryDelay,
+        wait: error is FormatException ? _missingRetryDelay : retryDelay,
       );
       _log.d('Could not fetch a network cover: ${error.runtimeType}');
       return null;
@@ -388,7 +395,7 @@ class CoverStore {
     String key,
     Future<void> Function(File staged) fill,
   ) async {
-    final stagedName = '$key.${NetworkStorageService.newId()}.tmp';
+    final stagedName = '$key.${_coverTempId()}.tmp';
     final staged = File(p.join(root, stagedName));
     String? name;
     _busy.add(stagedName);
@@ -418,10 +425,10 @@ class CoverStore {
   }
 
   /// The content key of the staged cover [file]; throws unless it is a
-  /// known image format of at most [NetworkStorageService.maxCoverBytes].
+  /// known image format of at most [_maxCoverBytes].
   static Future<String> _contentKey(File file) async {
     final size = await file.length();
-    if (size == 0 || size > NetworkStorageService.maxCoverBytes) {
+    if (size == 0 || size > _maxCoverBytes) {
       throw const FormatException('Invalid cover size');
     }
     final head = await file.openRead(0, 12).expand((chunk) => chunk).toList();

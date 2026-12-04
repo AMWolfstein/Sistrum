@@ -11,7 +11,6 @@ import 'package:mornye/services/audio_analysis_jobs.dart';
 import 'package:mornye/services/audio_analysis_models.dart';
 import 'package:mornye/services/ffmpeg_models.dart';
 import 'package:mornye/services/ffmpeg_support.dart';
-import 'package:mornye/services/network_audio_analysis_input.dart';
 import 'package:mornye/services/platform_bridge.dart';
 
 class GeneratedSpectrogram {
@@ -113,7 +112,6 @@ class _LevelMetrics {
 /// and passes `isCancelled`, which the runner polls between awaited steps
 /// and answers by throwing [AudioAnalysisCancelled].
 class AudioAnalysisRunner {
-  final networkInput = NetworkAudioAnalysisInput();
   final _analysisJobs = AudioAnalysisJobs<FFmpegSessionResult>(
     start: FFmpegExecution.start,
     cancel: FFmpegExecution.cancel,
@@ -130,13 +128,11 @@ class AudioAnalysisRunner {
   /// Stops the owned FFmpeg session, network download and native data jobs.
   void cancel() {
     _analysisJobs.invalidate();
-    networkInput.cancel();
     _cancelNativeAnalysis();
   }
 
   void dispose() {
     _analysisJobs.dispose();
-    networkInput.cancel();
     _cancelNativeAnalysis();
   }
 
@@ -160,11 +156,8 @@ class AudioAnalysisRunner {
     String? sourcePath,
   }) async {
     _checkCancelled(isCancelled);
-    if (NetworkAudioAnalysisInput.isNetwork(filePath)) {
-      return networkInput.withFile(
-        filePath,
-        (path) => runAnalysis(path, isCancelled, sourcePath: filePath),
-      );
+    if (filePath.startsWith('network://')) {
+      throw StateError('Network audio is no longer supported');
     }
     String workingPath = filePath;
     String? tempCopy;
@@ -263,18 +256,8 @@ class AudioAnalysisRunner {
     int? channels,
   }) async {
     _checkCancelled(isCancelled);
-    if (NetworkAudioAnalysisInput.isNetwork(filePath)) {
-      return networkInput.withFile(
-        filePath,
-        (path) => generateSpectrogramForFile(
-          path,
-          isCancelled: isCancelled,
-          channel: channel,
-          durationSeconds: durationSeconds,
-          sampleRate: sampleRate,
-          channels: channels,
-        ),
-      );
+    if (filePath.startsWith('network://')) {
+      throw StateError('Network audio is no longer supported');
     }
     String workingPath = filePath;
     String? tempCopy;

@@ -13,7 +13,6 @@ import 'package:mornye/services/library_search.dart';
 import 'package:mornye/services/library_lyrics_search.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/services/library_duplicates.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/library_ingestion_store.dart';
 import 'package:mornye/services/library_native_adapter.dart';
 import 'package:mornye/services/library_row_mapper.dart';
@@ -287,6 +286,7 @@ class LibraryDatabase {
       SELECT s.*, COUNT(l.id) AS track_count
       FROM library_sources s
       LEFT JOIN library l ON l.source_id = s.id
+      WHERE s.path NOT LIKE 'network://%'
       GROUP BY s.id
       HAVING s.path != 'legacy://local-library' OR COUNT(l.id) > 0
       ORDER BY s.is_removable, LOWER(s.display_name), LOWER(s.path)
@@ -756,10 +756,8 @@ class LibraryDatabase {
   }
 
   /// Resolves a track list with a bounded number of indexed queries instead
-  /// of issuing up to three SQLite calls for every track. When several rows
-  /// answer one track, a file on this device comes before the same song on
-  /// network storage or a Link device, so it plays without the network and
-  /// is not taken for a song this device still lacks.
+  /// of issuing up to three SQLite calls for every track. Rows left by the
+  /// removed Network Storage feature are never preferred over local files.
   Future<List<Map<String, dynamic>?>> findExistingBatch(
     List<LocalLibraryBatchLookupRequest> requests,
   ) async {
@@ -784,7 +782,7 @@ class LibraryDatabase {
         rawValues: rawValues,
         destination: destination,
         mapRow: LibraryRowMapper.decode,
-        orderBy: "file_path LIKE 'network://%', id",
+        orderBy: 'id',
         indexByAlbum: indexByAlbum,
       );
     }
@@ -859,10 +857,7 @@ class LibraryDatabase {
   Future<List<IsrcDuplicateGroup>> findIsrcDuplicateGroups() async {
     final db = await database;
     await _ensureHistoryAttached(db);
-    return readIsrcDuplicateGroups(
-      db,
-      loadNetworkConnections: NetworkStorageService.instance.connections,
-    );
+    return readIsrcDuplicateGroups(db);
   }
 
   Future<List<String>> getPhysicalFileIds(Iterable<String> filePaths) async =>

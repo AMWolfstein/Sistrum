@@ -251,8 +251,11 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
         }
       }
 
-      final countFuture = _db.getCount();
-      final jsonList = await _db.getAll(limit: _initialHistoryLoadLimit);
+      final countFuture = _db.getCount(includeNetwork: false);
+      final jsonList = await _db.getAll(
+        limit: _initialHistoryLoadLimit,
+        includeNetwork: false,
+      );
       final items = jsonList
           .map((e) => DownloadHistoryItem.fromJson(e))
           .toList();
@@ -589,7 +592,7 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
   Future<void> _bumpIndexNow() => _enqueueHistoryWrite(() async {
     int? persistedCount;
     try {
-      persistedCount = await _db.getCount();
+      persistedCount = await _db.getCount(includeNetwork: false);
     } catch (error) {
       _historyLog.w('History saved but count refresh failed: $error');
     }

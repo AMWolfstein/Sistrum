@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
@@ -38,9 +37,7 @@ class SongFolderFile {
       String path,
     )?
     createDocument,
-    Future<bool> Function(String target, File file)? upload,
-  }) : _createDocument = createDocument ?? _createSafDocument,
-       _upload = upload ?? _uploadToNetwork;
+  }) : _createDocument = createDocument ?? _createSafDocument;
 
   final Future<bool> Function(
     String treeUri,
@@ -50,7 +47,6 @@ class SongFolderFile {
     String path,
   )
   _createDocument;
-  final Future<bool> Function(String target, File file) _upload;
   final _saving = <String, Future<bool>>{};
   final _done = <String>{};
   static final _log = AppLogger('SongFolderFile');
@@ -70,19 +66,8 @@ class SongFolderFile {
   }) {
     final String folder;
     final Future<bool> Function(SongFolderContent content) write;
-    if (song.startsWith('network://')) {
-      final uri = Uri.tryParse(song);
-      if (uri == null || uri.host.isEmpty) return Future.value(false);
-      final parent = p.posix.dirname(uri.pathSegments.join('/'));
-      folder = '${uri.host}\n$parent';
-      write = (content) => _upload(
-        NetworkStorageService.source(
-          uri.host,
-          parent == '.' ? content.name : '$parent/${content.name}',
-        ),
-        content.file,
-      );
-    } else if (isContentUri(song)) {
+    if (song.startsWith('network://')) return Future.value(false);
+    if (isContentUri(song)) {
       if (treeUri == null || treeUri.isEmpty || relativeDir == null) {
         return Future.value(false);
       }
@@ -154,29 +139,5 @@ class SongFolderFile {
     );
     final uri = (result['uri'] as String? ?? '').trim();
     return uri.isNotEmpty && result['already_exists'] != true;
-  }
-
-  static Future<bool> _uploadToNetwork(String target, File file) async {
-    final storage = NetworkStorageService.instance;
-    final uri = Uri.parse(target);
-    final path = networkPath(uri.pathSegments.join('/'));
-    final slash = path.lastIndexOf('/');
-    final parent = slash < 0 ? '' : path.substring(0, slash + 1);
-    final name = path.substring(slash + 1).toLowerCase();
-    // Looking by name first: an upload over an existing file would download
-    // it to compare, and a different one is the user's to keep.
-    final entries = await storage.list(
-      await storage.connection(uri.host),
-      parent,
-    );
-    if (entries.any((e) => e.name.toLowerCase() == name)) return false;
-    await storage.publishUpload(
-      target,
-      file,
-      'folder-file:$target',
-      checkpoint: () {},
-      progress: (_, _) {},
-    );
-    return true;
   }
 }

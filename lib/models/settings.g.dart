@@ -11,8 +11,6 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
   audioQuality: json['audioQuality'] as String? ?? 'LOSSLESS',
   filenameFormat: json['filenameFormat'] as String? ?? '{title} - {artist}',
   downloadDirectory: json['downloadDirectory'] as String? ?? '',
-  networkDownloadFolder: json['networkDownloadFolder'] as String? ?? '',
-  networkDownloadLabel: json['networkDownloadLabel'] as String? ?? '',
   downloadDirectoryBookmark: json['downloadDirectoryBookmark'] as String? ?? '',
   storageMode: json['storageMode'] as String? ?? 'app',
   downloadTreeUri: json['downloadTreeUri'] as String? ?? '',
@@ -191,7 +189,7 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
       (json['homeShortcuts'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList() ??
-      const ['shuffle', 'equalizer', 'listeningStats', 'networkStorage'],
+      const ['shuffle', 'equalizer', 'listeningStats', 'loved'],
   homeContinueListening: json['homeContinueListening'] as bool? ?? true,
   homeRecommendations: json['homeRecommendations'] as bool? ?? true,
   homeLayout: json['homeLayout'] == null
@@ -324,8 +322,6 @@ Map<String, dynamic> _$AppSettingsToJson(
   'audioQuality': instance.audioQuality,
   'filenameFormat': instance.filenameFormat,
   'downloadDirectory': instance.downloadDirectory,
-  'networkDownloadFolder': instance.networkDownloadFolder,
-  'networkDownloadLabel': instance.networkDownloadLabel,
   'downloadDirectoryBookmark': instance.downloadDirectoryBookmark,
   'storageMode': instance.storageMode,
   'downloadTreeUri': instance.downloadTreeUri,

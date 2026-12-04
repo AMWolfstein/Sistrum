@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:mornye/services/audiobooks/audiobook_names.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 
 /// One file or folder an audiobook folder listing returned.
@@ -210,75 +209,6 @@ class DocumentTreeAudiobookListing implements AudiobookListing {
       }
       return true;
     } on Object {
-      return false;
-    }
-  }
-}
-
-/// A folder of a saved network storage connection, as a `network://`
-/// source.
-class NetworkAudiobookListing implements AudiobookListing {
-  NetworkAudiobookListing({NetworkStorageService? storage})
-    : _storage = storage ?? NetworkStorageService.instance;
-
-  final NetworkStorageService _storage;
-
-  @override
-  Future<List<AudiobookEntry>> list(String location) async {
-    final uri = Uri.tryParse(location);
-    if (uri == null || uri.scheme != 'network' || uri.host.isEmpty) {
-      throw AudiobookFolderUnavailable(location, 'Not a network source');
-    }
-    final id = uri.host;
-    // Server folders end in a slash that the listing call needs.
-    final path = uri.pathSegments.join('/');
-    final List<NetworkEntry> listed;
-    try {
-      final connection = await _storage.connection(id);
-      listed = await _storage.list(connection, path);
-    } on Object catch (error) {
-      throw AudiobookFolderUnavailable(location, error);
-    }
-    return [
-      for (final entry in listed)
-        AudiobookEntry(
-          name: entry.name,
-          location: NetworkStorageService.source(id, entry.path),
-          isDirectory: entry.directory,
-          size: entry.size,
-          modified: entry.modifiedTime == null || entry.modifiedTime! <= 0
-              ? null
-              : DateTime.fromMillisecondsSinceEpoch(entry.modifiedTime!),
-          title: entry.song?.title,
-          duration: switch (entry.song?.metadata['duration']) {
-            final int seconds when seconds > 0 => Duration(seconds: seconds),
-            _ => null,
-          },
-          coverSource: entry.song?.coverPath == null
-              ? null
-              : NetworkStorageService.source(id, entry.song!.coverPath!),
-          order: _serverOrder(entry.song?.data),
-        ),
-    ];
-  }
-
-  /// Disc and track number a server lists a song with, as one sort key.
-  static int? _serverOrder(Map<String, dynamic>? data) {
-    final track = (data?['track'] as num?)?.toInt();
-    if (track == null || track <= 0) return null;
-    final disc = (data?['discNumber'] as num?)?.toInt() ?? 0;
-    return disc.clamp(0, 999) * 100000 + track;
-  }
-
-  @override
-  Future<bool> copy(String location, File output) async {
-    final staged = File('${output.path}.part');
-    try {
-      await _storage.downloadCover(location, staged);
-      await staged.rename(output.path);
-      return true;
-    } on Object {
-      await staged.delete().catchError((Object _) => staged);
       return false;
     }
   }

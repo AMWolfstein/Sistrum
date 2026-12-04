@@ -205,17 +205,6 @@ void main() {
     expect(startup, findsNothing);
   });
 
-  testWidgets('network protocols are discoverable from Settings', (
-    tester,
-  ) async {
-    await pumpSettings(tester);
-    for (final query in ['SMB', 'WebDAV', 'NAS']) {
-      await tester.enterText(find.byType(TextField), query);
-      await tester.pump();
-      expect(find.text('Network storage'), findsOneWidget);
-    }
-  });
-
   testWidgets('results point at rows their page builds', (tester) async {
     await tester.pumpWidget(
       MaterialApp(

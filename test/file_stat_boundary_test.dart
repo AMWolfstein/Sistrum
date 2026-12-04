@@ -91,10 +91,8 @@ void main() {
       });
       expect(await fileStat(null), isNull);
       expect(await fileStat(''), isNull);
-      final result = await fileStat('network://provider/track');
-      expect(result, isA<FileAccessStat>());
-      expect(result?.size, isNull);
-      expect(result?.modified, isNull);
+      // Legacy network rows are never treated as local files.
+      expect(await fileStat('network://provider/track'), isNull);
     },
   );
 

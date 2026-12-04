@@ -39,10 +39,7 @@ enum AudiobookFolderKind {
   localPath,
 
   /// An Android document tree (`content://` tree uri).
-  documentTree,
-
-  /// A `network://` folder of a saved network storage connection.
-  network;
+  documentTree;
 
   static AudiobookFolderKind parse(Object? name) {
     for (final kind in values) {

@@ -293,7 +293,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       expect(find.text('First Album'), findsOneWidget);
-      expect(find.text('Loved'), findsOneWidget);
+      expect(find.text('Loved'), findsNWidgets(mornye ? 1 : 2));
       if (mornye) {
         expect(find.text('Pinned'), findsOneWidget);
         expect(find.text('Folder'), findsOneWidget);

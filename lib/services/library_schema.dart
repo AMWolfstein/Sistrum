@@ -303,6 +303,7 @@ abstract final class LibrarySchema {
       SELECT l.* FROM library l
       JOIN library_sources s ON s.id = l.source_id
       WHERE s.enabled = 1 AND s.available = 1
+        AND l.file_path NOT LIKE 'network://%'
         AND (
           NOT EXISTS (
             SELECT 1 FROM library_path_keys
@@ -502,7 +503,9 @@ abstract final class LibrarySchema {
       [visibleView],
     );
     final viewSql = views.isEmpty ? null : views.first['sql'] as String?;
-    if (viewSql == null || !viewSql.contains('CROSS JOIN library_path_keys')) {
+    if (viewSql == null ||
+        !viewSql.contains('CROSS JOIN library_path_keys') ||
+        !viewSql.contains("file_path NOT LIKE 'network://%'")) {
       await _createVisibleView(db);
     }
     await migrateIosContainerPaths(db);

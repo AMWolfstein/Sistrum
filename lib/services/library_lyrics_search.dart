@@ -87,6 +87,7 @@ class LibraryLyricsSearchStore {
         AS version,
       h.has_lyrics = 0 AND h.lyrics_metadata_scan_version >= 1 AS no_lyrics
     FROM history_db.history h WHERE COALESCE(h.file_path, '') != ''
+      AND h.file_path NOT LIKE 'network://%'
   ''';
 
   static final _localSongs =
@@ -369,6 +370,7 @@ class LibraryLyricsSearchStore {
           AND h.file_path = m.file_path
           AND (COALESCE(h.downloaded_at, '') || '|' || COALESCE(h.has_lyrics, 0)) = m.version
         WHERE COALESCE(h.file_path, '') != ''
+          AND h.file_path NOT LIKE 'network://%'
         $localUnion
       ) song
       ORDER BY $order, LOWER(song.title), song.source, song.id LIMIT ? OFFSET ?

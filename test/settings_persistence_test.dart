@@ -199,8 +199,8 @@ void main() {
     final notifier = container.read(settingsProvider.notifier);
     final first = notifier.useAppFolderStorage('/output/first');
     await preferences.whenStarted(0);
-    final second = notifier.setNetworkDownloadFolder('remote:first', 'First');
-    final third = notifier.setNetworkDownloadFolder('remote:latest', 'Latest');
+    final second = notifier.useAppFolderStorage('/output/second');
+    final third = notifier.useAppFolderStorage('/output/latest');
     var firstCompleted = false;
     var secondCompleted = false;
     var thirdCompleted = false;
@@ -216,9 +216,7 @@ void main() {
     preferences.release(0).complete(true);
     await preferences.whenStarted(1);
     expect(preferences.writes.length, 2);
-    expect(preferences.writes.last['networkDownloadFolder'], 'remote:latest');
-    expect(preferences.writes.last['networkDownloadLabel'], 'Latest');
-    expect(preferences.writes.last['downloadDirectory'], '/output/first');
+    expect(preferences.writes.last['downloadDirectory'], '/output/latest');
     expect(
       [firstCompleted, secondCompleted, thirdCompleted],
       [false, false, false],
@@ -245,10 +243,7 @@ void main() {
       final notifier = container.read(settingsProvider.notifier);
       final first = notifier.useAppFolderStorage('/output/first');
       await preferences.whenStarted(0);
-      final queued = notifier.setNetworkDownloadFolder(
-        'remote:queued',
-        'Queued',
-      );
+      final queued = notifier.useAppFolderStorage('/output/queued');
       preferences.release(0).completeError(StateError('settings_save_failed'));
       await Future.wait([first, queued]);
       expect(
@@ -263,7 +258,6 @@ void main() {
       final retry = notifier.useAppFolderStorage('/output/retry');
       await preferences.whenStarted(1);
       expect(preferences.writes.last['downloadDirectory'], '/output/retry');
-      expect(preferences.writes.last['networkDownloadFolder'], 'remote:queued');
       preferences.release(1).complete(true);
       await retry;
     },
@@ -297,4 +291,58 @@ void main() {
       await retry;
     },
   );
+
+  test('an ordinary save keeps retired network download settings', () async {
+    const legacy = {
+      'networkDownloadFolder': 'nas/Music',
+      'networkDownloadLabel': 'NAS',
+    };
+    SharedPreferences.setMockInitialValues({
+      'app_settings': jsonEncode(legacy),
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [
+        settingsProvider.overrideWith(
+          () => _Settings.withLoader(() async => preferences),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container
+        .read(settingsProvider.notifier)
+        .setStartupTab(StartupTab.library);
+    final saved =
+        jsonDecode(preferences.getString('app_settings')!)
+            as Map<String, dynamic>;
+    expect(saved['networkDownloadFolder'], 'nas/Music');
+    expect(saved['networkDownloadLabel'], 'NAS');
+    expect(saved['startupTab'], 'library');
+  });
+
+  test('finishing setup keeps retired network download settings', () async {
+    const legacy = {
+      'networkDownloadFolder': 'nas/Music',
+      'networkDownloadLabel': 'NAS',
+    };
+    SharedPreferences.setMockInitialValues({
+      'app_settings': jsonEncode(legacy),
+    });
+    final preferences = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [
+        settingsProvider.overrideWith(
+          () => _Settings.withLoader(() async => preferences),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container.read(settingsProvider.notifier).setFirstLaunchComplete();
+    final saved =
+        jsonDecode(preferences.getString('app_settings')!)
+            as Map<String, dynamic>;
+    expect(saved['networkDownloadFolder'], 'nas/Music');
+    expect(saved['networkDownloadLabel'], 'NAS');
+    expect(saved['isFirstLaunch'], isFalse);
+  });
 }

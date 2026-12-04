@@ -11,7 +11,7 @@ Test files sit directly in `test/`; only shared code has subfolders.
 | --- | --- |
 | `test/*_test.dart` | All test suites |
 | `test/support/` | Shared fakes, fixtures and frozen "legacy" baselines, imported by unit and device tests |
-| `test/fixtures/` | Data files: JSON contract fixtures shared with Rust tests, and a TLS certificate for the WebDAV and artwork proxy tests |
+| `test/fixtures/` | Data files: JSON contract fixtures shared with Rust tests, and a TLS certificate for the artwork proxy tests |
 
 ### Naming
 
@@ -20,9 +20,9 @@ Test files sit directly in `test/`; only shared code has subfolders.
   `test/album_completeness_test.dart`. Roughly half of the suites follow this.
 - Otherwise prefix by feature area and describe the behavior, for example
   `download_queue_persistence_test.dart`, `library_partial_scan_test.dart`,
-  `mornye_bottom_bar_test.dart`, `network_storage_service_test.dart`. The
-  common prefixes are `download_`, `library_`, `mornye_`, `network_`,
-  `track_`, `native_` and `extension_`.
+  `mornye_bottom_bar_test.dart`, `download_retry_batch_test.dart`. The
+  common prefixes are `download_`, `library_`, `mornye_`, `track_`, `native_`
+  and `extension_`.
 - Put a fake used by more than one suite in `test/support/`, not in a copy per
   file.
 
@@ -135,13 +135,6 @@ same commit. Never delete these checks.
 `automix_effect_renderer_test.dart`. The CI workflow
 (`.github/workflows/ci.yml`) installs `ffmpeg` before running the tests, so
 these cases are not skipped there.
-
-Optional SMB cases are skipped unless their environment is set:
-`TEST_SMB=1` (with `scripts/smb2_fixture_server.py`) and `TEST_SMB_GUEST_PORT`
-in `network_storage_service_test.dart`; `TEST_SMB_UPLOAD=1` in
-`network_smb_upload_test.dart`. `TEST_SMB_PORT` overrides the fixture port.
-`network_smb_transport_test.dart` runs against a loopback server with the
-native library bundled by dart_smb2's build hook, without a library override.
 
 ## Running
 

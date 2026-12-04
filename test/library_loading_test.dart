@@ -325,7 +325,7 @@ void main() {
     },
   );
 
-  test('network collection survives local availability checks', () async {
+  test('legacy network sources stay stored but hidden', () async {
     database.sources = [
       const LocalLibrarySource(
         id: 'nas',
@@ -334,65 +334,15 @@ void main() {
         trackCount: 2,
       ),
     ];
+    database.count = () async => 0;
     container.read(localLibraryProvider);
     await _waitFor(() => !container.read(localLibraryProvider).isLoading);
     await container
         .read(localLibraryProvider.notifier)
         .refreshSourceAvailability();
     final loaded = container.read(localLibraryProvider);
-    expect(loaded.sources.single.available, isTrue);
-    expect(loaded.sources.single.trackCount, 2);
-    expect(loaded.totalCount, 2);
-  });
-
-  test('network availability decides network sources only', () async {
-    database.sources = [
-      const LocalLibrarySource(
-        id: 'device',
-        path: 'network://device/',
-        displayName: 'Device',
-        trackCount: 2,
-      ),
-      const LocalLibrarySource(
-        id: 'nas',
-        path: 'network://nas/Music/',
-        displayName: 'NAS / Music',
-        trackCount: 2,
-        available: false,
-      ),
-    ];
-    container.read(localLibraryProvider);
-    await _waitFor(() => !container.read(localLibraryProvider).isLoading);
-    bool available(String id) => container
-        .read(localLibraryProvider)
-        .sources
-        .firstWhere((source) => source.id == id)
-        .available;
-
-    // No decision yet: both keep their stored state.
-    await library.refreshSourceAvailability(scanReconnected: true);
-    expect(available('device'), isTrue);
-    expect(available('nas'), isFalse);
-
-    bool? device;
-    await library.setNetworkSourceAvailability(
-      (source) => source == 'device' ? device : null,
-    );
-    expect(available('device'), isTrue);
-    device = false;
-    await library.refreshSourceAvailability();
-    expect(available('device'), isFalse);
-    expect(available('nas'), isFalse);
-
-    device = true;
-    await library.refreshSourceAvailability(scanReconnected: true);
-    expect(available('device'), isTrue);
-    await Future<void>.delayed(Duration.zero);
-    expect(
-      library.scannedSources,
-      isEmpty,
-      reason: 'A Link device refreshes its own songs when it connects',
-    );
+    expect(loaded.sources, isEmpty);
+    expect(loaded.totalCount, 0);
   });
 
   test(

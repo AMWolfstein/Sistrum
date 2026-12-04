@@ -15,6 +15,8 @@ import 'package:mornye/services/download_container_finalizer.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/history_row_mapper.dart';
 import 'package:mornye/services/library_collections_database.dart';
+import 'package:mornye/services/library_database.dart';
+import 'package:mornye/services/library_schema.dart';
 import 'package:mornye/services/listening_statistics.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/playback_deck.dart';
@@ -189,6 +191,56 @@ void main() {
     expect(deck.sources, [song.path]);
   });
 
+  test(
+    'a baseline library hides old network rows and plays a local song',
+    () async {
+      final path = await _fixture('library.db', directory);
+      final db = await databaseFactory.openDatabase(
+        path,
+        options: OpenDatabaseOptions(
+          version: LibraryDatabase.schemaVersion,
+          onCreate: (db, version) => LibrarySchema.create(db, version),
+          onUpgrade: LibrarySchema.upgrade,
+          onOpen: LibrarySchema.onOpen,
+        ),
+      );
+      addTearDown(db.close);
+      final library = LibraryDatabase.withDatabase(db);
+
+      // The legacy row remains in the database but is no longer part of the
+      // visible Library or its source list.
+      expect(
+        await db.query('library', where: 'id = ?', whereArgs: ['remote-row']),
+        hasLength(1),
+      );
+      expect(await library.getByIds(['remote-row']), isEmpty);
+      expect(await library.getByIds(['local-row']), hasLength(1));
+      expect(await library.getCount(), 1);
+      expect((await library.getSources()).map((source) => source.path), [
+        '/storage/emulated/0/Music',
+      ]);
+
+      final song = File('${directory.path}/local.flac')
+        ..writeAsBytesSync(List<int>.filled(64, 0));
+      await db.update(
+        'library',
+        {'file_path': song.path},
+        where: 'id = ?',
+        whereArgs: ['local-row'],
+      );
+      final row = (await library.getByIds(['local-row'])).single;
+      final media = playableFromLocal(LocalLibraryItem.fromJson(row));
+      expect(media.source, song.path);
+
+      final deck = _Deck();
+      final runtime = _runtime(deck);
+      addTearDown(runtime.dispose);
+      final handler = await runtime.initialize();
+      await handler.setQueueAndPlay([media]);
+      expect(deck.sources, [song.path]);
+    },
+  );
+
   test('a download completes into the baseline history', () async {
     await _fixture('history.db', directory);
     await databaseFactory.setDatabasesPath(directory.path);
@@ -256,10 +308,7 @@ MusicPlayerRuntime _runtime(_Deck deck) => MusicPlayerRuntime(
     recoverMissingFile: (_) async => null,
     recoverMovedDownload: (_, _, _) async => null,
     openPlaybackLease: (_) async => null,
-    resolveNetworkSource: (_) async => '',
     offlineCopy: (_) async => null,
-    networkCache: () => null,
-    readNetworkMetadata: (_) async => const {},
     callActive: () async => false,
     sessionDatabase: _SessionStore(),
     recorder: ListeningRecorder(

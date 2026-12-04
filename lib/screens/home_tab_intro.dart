@@ -2787,11 +2787,6 @@ class _HomeShortcuts extends ConsumerWidget {
         icon: Icons.insights,
         onTap: () => open(const ListeningStatisticsScreen()),
       ),
-      HomeShortcut.networkStorage => (
-        label: l10n.networkStorage,
-        icon: Icons.lan_outlined,
-        onTap: () => open(const NetworkStorageScreen()),
-      ),
       HomeShortcut.loved => (
         label: l10n.collectionLoved,
         icon: Icons.favorite_border,

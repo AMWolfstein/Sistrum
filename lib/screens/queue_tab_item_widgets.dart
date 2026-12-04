@@ -205,18 +205,6 @@ extension _QueueTabItemWidgets on _QueueTabState {
                   ],
                 ),
               ],
-              if (item.status == DownloadStatus.finalizing &&
-                  item.preparationStage == 'network_upload') ...[
-                const SizedBox(height: 4),
-                Text(
-                  '${context.l10n.networkUploading}${item.bytesTotal > 0 ? ' • ${(100 * item.bytesReceived / item.bytesTotal).round()}%' : ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: colorScheme.primary),
-                ),
-              ],
               if (item.status == DownloadStatus.failed) ...[
                 const SizedBox(height: 4),
                 _buildDownloadFailureMessage(context, item, colorScheme),
@@ -234,7 +222,6 @@ extension _QueueTabItemWidgets on _QueueTabState {
 
   bool _requiresFolderReselection(DownloadItem item) =>
       item.status == DownloadStatus.failed &&
-      item.networkDownloadFolder.isEmpty &&
       !isExtensionSandboxPathError(item.error) &&
       (item.errorType == DownloadErrorType.permission ||
           item.error == safPermissionLostErrorMessage ||
@@ -714,24 +701,26 @@ extension _QueueTabItemWidgets on _QueueTabState {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppIconButton(
-              onPressed: requiresFolderReselection
-                  ? () => _showDownloadErrorDialog(context, item)
-                  : () => ref
-                        .read(downloadQueueProvider.notifier)
-                        .retryItem(item.id),
-              icon: Icon(
-                requiresFolderReselection ? Icons.folder_open : Icons.refresh,
-                color: colorScheme.onPrimaryContainer,
+            if (item.error != legacyNetworkDestinationError) ...[
+              AppIconButton(
+                onPressed: requiresFolderReselection
+                    ? () => _showDownloadErrorDialog(context, item)
+                    : () => ref
+                          .read(downloadQueueProvider.notifier)
+                          .retryItem(item.id),
+                icon: Icon(
+                  requiresFolderReselection ? Icons.folder_open : Icons.refresh,
+                  color: colorScheme.onPrimaryContainer,
+                ),
+                tooltip: requiresFolderReselection
+                    ? context.l10n.downloadFolderReselect
+                    : context.l10n.dialogRetry,
+                style: IconButton.styleFrom(
+                  backgroundColor: colorScheme.primaryContainer,
+                ),
               ),
-              tooltip: requiresFolderReselection
-                  ? context.l10n.downloadFolderReselect
-                  : context.l10n.dialogRetry,
-              style: IconButton.styleFrom(
-                backgroundColor: colorScheme.primaryContainer,
-              ),
-            ),
-            const SizedBox(width: 4),
+              const SizedBox(width: 4),
+            ],
             AppIconButton(
               onPressed: () =>
                   ref.read(downloadQueueProvider.notifier).removeItem(item.id),

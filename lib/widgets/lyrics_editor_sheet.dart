@@ -8,7 +8,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -53,9 +52,8 @@ Future<void> openLyricsEditor(
   if (edit == null) return;
   final source = edit.source;
   final l10n = context.l10n;
-  // Only SMB and WebDAV network songs can be rewritten in place.
-  if (source.startsWith('network://') &&
-      !await NetworkStorageService.instance.canEditFile(source)) {
+  // Legacy network songs are read-only.
+  if (source.startsWith('network://')) {
     if (context.mounted) {
       showAppSnackBar(context, content: Text(l10n.lyricsEditReadOnly));
     }

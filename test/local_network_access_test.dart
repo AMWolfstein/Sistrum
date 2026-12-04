@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/local_network_access.dart';
-import 'package:mornye/services/network_storage_service.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -198,89 +197,4 @@ void main() {
       expect(requests, 3);
     },
   );
-
-  test(
-    'denial stops SMB share enumeration, reads, writes and playback',
-    () async {
-      final seen = <Uri>[];
-      final storage = NetworkStorageService(
-        read: () async => null,
-        write: (_) async {},
-        ensureAccess: (target) async {
-          seen.add(target);
-          throw const LocalNetworkPermissionException();
-        },
-      );
-      addTearDown(storage.dispose);
-      const root = NetworkConnection(
-        id: 'nas',
-        name: 'NAS',
-        protocol: NetworkProtocol.smb,
-        address: 'smb://nas.local/',
-      );
-      await storage.save(root);
-      final denied = throwsA(isA<LocalNetworkPermissionException>());
-      await expectLater(storage.list(root), denied);
-      await expectLater(storage.list(root, 'Music/'), denied);
-      final source = NetworkStorageService.source('nas', 'Music/song.flac');
-      await expectLater(storage.resolve(source), denied);
-      await expectLater(storage.deleteFile(source), denied);
-      await expectLater(
-        storage.prepareUpload(
-          NetworkStorageService.source('nas', 'Music/'),
-          '',
-          'new.flac',
-        ),
-        denied,
-      );
-      expect(seen, hasLength(5));
-    },
-  );
-
-  test('revoked permission blocks WebDAV before any server request', () async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    var serverRequests = 0;
-    server.listen((request) async {
-      serverRequests++;
-      request.response.statusCode = 404;
-      await request.response.close();
-    });
-    var allowed = true;
-    final storage = NetworkStorageService(
-      read: () async => null,
-      write: (_) async {},
-      ensureAccess: (_) async {
-        if (!allowed) throw const LocalNetworkPermissionException();
-      },
-    );
-    addTearDown(() async {
-      await storage.dispose();
-      await server.close(force: true);
-    });
-    final connection = NetworkConnection(
-      id: 'nas',
-      name: 'NAS',
-      protocol: NetworkProtocol.webdav,
-      address: 'http://127.0.0.1:${server.port}/music/',
-    );
-    await storage.save(connection);
-    await expectLater(storage.list(connection), throwsA(isA<HttpException>()));
-    expect(serverRequests, 1);
-    allowed = false;
-    final denied = throwsA(isA<LocalNetworkPermissionException>());
-    await expectLater(storage.list(connection), denied);
-    await expectLater(
-      storage.deleteFile(NetworkStorageService.source('nas', 'song.flac')),
-      denied,
-    );
-    await expectLater(
-      storage.prepareUpload(
-        NetworkStorageService.source('nas', ''),
-        '',
-        'new.flac',
-      ),
-      denied,
-    );
-    expect(serverRequests, 1);
-  });
 }

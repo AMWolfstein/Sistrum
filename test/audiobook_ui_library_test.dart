@@ -12,7 +12,6 @@ import 'package:mornye/screens/audiobooks/audiobooks_screen.dart';
 import 'package:mornye/services/media_chapters.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_progress.dart';
-import 'package:mornye/services/network_storage_service.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -129,37 +128,6 @@ class _Books extends AudiobooksNotifier {
   Future<void> rescan({String? folderId}) async => rescans.add(folderId);
 }
 
-/// One saved server with a folder of books inside.
-class _Network extends NetworkStorageService {
-  _Network() : super(read: () async => null, write: (_) async {});
-
-  static const server = NetworkConnection(
-    id: 'nas1',
-    name: 'Home server',
-    protocol: NetworkProtocol.webdav,
-    address: 'https://nas.example.com/dav',
-  );
-  final listed = <String>[];
-
-  @override
-  Future<List<NetworkConnection>> connections() async => const [server];
-
-  @override
-  Future<List<NetworkEntry>> list(
-    NetworkConnection c, [
-    String path = '',
-  ]) async {
-    listed.add(path);
-    return switch (path) {
-      '' => const [
-        NetworkEntry('Audiobooks', 'Audiobooks', directory: true),
-        NetworkEntry('song.mp3', 'song.mp3'),
-      ],
-      _ => const [NetworkEntry('Audiobooks/Novel', 'Novel', directory: true)],
-    };
-  }
-}
-
 final _folder = AudiobookFolder(
   id: 'bookfolder:one',
   kind: AudiobookFolderKind.localPath,
@@ -197,11 +165,10 @@ Audiobook _book(
 typedef _Played = ({List<PlayableMedia> items, int index, Duration? position});
 
 class _Harness {
-  _Harness(this.books, this.played, this.network);
+  _Harness(this.books, this.played);
 
   final _Books books;
   final List<_Played> played;
-  final _Network network;
 }
 
 Future<_Harness> _pump(
@@ -220,7 +187,6 @@ Future<_Harness> _pump(
   final store = _Store();
   progress?.call(store);
   final played = <_Played>[];
-  final network = _Network();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -237,7 +203,6 @@ Future<_Harness> _pump(
           played.add((items: items, index: index, position: position));
         }),
         audiobookDevicePickerProvider.overrideWithValue((_) async => picked),
-        audiobookNetworkStorageProvider.overrideWithValue(network),
         playerUiEnabledProvider.overrideWithValue(true),
         currentMediaItemProvider.overrideWithBuild(
           (ref, notifier) => Stream.value(null),
@@ -252,7 +217,7 @@ Future<_Harness> _pump(
       ),
     ),
   );
-  return _Harness(books, played, network);
+  return _Harness(books, played);
 }
 
 /// Lets sheets and pages move without waiting for a skeleton's shimmer,
@@ -301,7 +266,6 @@ void main() {
     await tester.tap(find.text('Add a folder'));
     await tester.pumpAndSettle();
     expect(find.text('On this device'), findsOneWidget);
-    expect(find.text('On network storage'), findsOneWidget);
 
     await tester.tap(find.text('On this device'));
     await _step(tester);
@@ -312,39 +276,6 @@ void main() {
     // The scan starts at once and says so without a dialog.
     expect(find.text('Looking for books'), findsOneWidget);
     expect(find.byType(Dialog), findsNothing);
-  });
-
-  _forBothStyles('a folder on network storage is browsed and added', (
-    tester,
-    mornye,
-  ) async {
-    final harness = await _pump(
-      tester,
-      mornye: mornye,
-      state: AudiobooksState(isLoaded: true),
-    );
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Add a folder'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('On network storage'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Home server'));
-    await tester.pumpAndSettle();
-    // Files are not folders, so the song is left out.
-    expect(find.text('song.mp3'), findsNothing);
-    await tester.tap(find.text('Audiobooks'));
-    await tester.pumpAndSettle();
-    expect(harness.network.listed, ['', 'Audiobooks']);
-    expect(find.text('Novel'), findsOneWidget);
-
-    await tester.tap(find.text('Use this folder'));
-    await _step(tester);
-
-    final added = harness.books.added.single;
-    expect(added.kind, AudiobookFolderKind.network);
-    expect(added.location, NetworkStorageService.source('nas1', 'Audiobooks'));
-    expect(added.name, 'Audiobooks');
   });
 
   _forBothStyles('books show their progress and Continue resumes a book', (
