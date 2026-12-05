@@ -74,7 +74,7 @@ class PlatformBridge {
   /// that contain a percentage but no byte counts.
   static const int notificationPercentTotal = 10000;
 
-  /// MethodChannel on Android and iOS, the Rust library on desktop.
+  /// MethodChannel on Android, the Rust library on the host.
   static BackendChannel get _channel => backendChannel;
 
   static int _nativeDataJobSerial = 0;
@@ -135,8 +135,7 @@ class PlatformBridge {
   }
 
   static Future<void> setScreenAwake(bool enabled) async {
-    if (defaultTargetPlatform != TargetPlatform.android &&
-        defaultTargetPlatform != TargetPlatform.iOS) {
+    if (defaultTargetPlatform != TargetPlatform.android) {
       return;
     }
     await _channel.invokeMethod<void>('setScreenAwake', {'enabled': enabled});
@@ -207,23 +206,20 @@ class PlatformBridge {
       StreamController<void>.broadcast();
   static final StreamController<void> _extensionAuthCallbackEvents =
       StreamController<void>.broadcast();
-  static final StreamController<List<String>>
-  _iosBackgroundDownloadExpirationEvents =
-      StreamController<List<String>>.broadcast();
   static final StreamController<String> _libraryFolderChangeEvents =
       StreamController<String>.broadcast();
   static final StreamController<Map<Object?, Object?>> _castEvents =
       StreamController<Map<Object?, Object?>>.broadcast();
   static bool _backendEventHandlerInstalled = false;
 
-  /// The Rust backend answers on Android and iOS through the MethodChannel
-  /// and on desktop through dart:ffi, with plain filesystem paths.
+  /// The Rust backend answers on Android through the MethodChannel and on
+  /// the host through dart:ffi, with plain filesystem paths.
   /// Lets host-side tests stand in for a phone that has the backend.
   @visibleForTesting
   static bool? debugSupportsCoreBackend;
 
   static bool get supportsCoreBackend =>
-      debugSupportsCoreBackend ?? (Platform.isAndroid || Platform.isIOS);
+      debugSupportsCoreBackend ?? Platform.isAndroid;
 
   static bool get supportsExtensionSystem => supportsCoreBackend;
 
@@ -285,9 +281,6 @@ class PlatformBridge {
 
   static Future<String?> consumeVerificationNotification() =>
       _channel.invokeMethod<String>('consumeVerificationNotification');
-
-  static Stream<List<String>> iosBackgroundDownloadExpirationEvents() =>
-      _events(_iosBackgroundDownloadExpirationEvents);
 
   // Desktop Google Cast (rust_backend/crates/cast): one call per service
   // method, and the session and device list as events.
@@ -352,24 +345,6 @@ class PlatformBridge {
           return null;
         case 'extensionVerificationNotificationTapped':
           _verificationNotificationEvents.add(null);
-          return null;
-        case 'iosBackgroundDownloadExpired':
-          final raw = call.arguments;
-          var itemIds = const <String>[];
-          try {
-            final decoded = raw is String ? jsonDecode(raw) : raw;
-            if (decoded is List) {
-              itemIds = decoded
-                  .map((value) => value.toString().trim())
-                  .where((value) => value.isNotEmpty)
-                  .toSet()
-                  .toList(growable: false);
-            }
-          } catch (_) {
-            // Older/native-mismatched builds may send no payload. The queue
-            // still pauses its currently visible active items below.
-          }
-          _iosBackgroundDownloadExpirationEvents.add(itemIds);
           return null;
         default:
           return null;
@@ -898,23 +873,6 @@ class PlatformBridge {
       }
     }
     return reset;
-  }
-
-  /// iOS only: run a verification/OAuth page inside ASWebAuthenticationSession.
-  /// The session intercepts the callback scheme in-process, so the flow
-  /// completes even where the app's URL scheme is not registered with the OS
-  /// (e.g. sideload containers like LiveContainer). Returns true when the
-  /// session was presented; the callback is delivered through the native side
-  /// exactly like an OS deep link.
-  static Future<bool> startIosWebAuthSession(
-    String url, {
-    String callbackScheme = 'mornye',
-  }) async {
-    final result = await _channel.invokeMethod('startWebAuthSession', {
-      'url': url,
-      'callback_scheme': callbackScheme,
-    });
-    return result == true;
   }
 
   static Future<void> setDownloadDirectory(String path) =>
@@ -1648,9 +1606,8 @@ class PlatformBridge {
   static Future<void> stopDownloadService() =>
       _invokeVoid('stopDownloadService');
 
-  /// Keeps user-started work of [kind] alive with the screen off: an Android
-  /// foreground service, or an iOS background-task grace period. Returns
-  /// whether the platform accepted it.
+  /// Keeps user-started work of [kind] alive with the screen off through an
+  /// Android foreground service. Returns whether the platform accepted it.
   static Future<bool> startBackgroundWork(
     String kind, {
     required String title,
@@ -1699,22 +1656,6 @@ class PlatformBridge {
 
   static Future<bool> isDownloadServiceRunning() =>
       _invokeAs('isDownloadServiceRunning');
-
-  /// iOS only: keep in-flight downloads running briefly after backgrounding.
-  static Future<void> beginBackgroundDownloadTask() async {
-    if (!Platform.isIOS) return;
-    try {
-      await _channel.invokeMethod('beginBackgroundDownloadTask');
-    } catch (_) {}
-  }
-
-  /// iOS only: stop the background-time extension (queue finished or paused).
-  static Future<void> endBackgroundDownloadTask() async {
-    if (!Platform.isIOS) return;
-    try {
-      await _channel.invokeMethod('endBackgroundDownloadTask');
-    } catch (_) {}
-  }
 
   static Future<void> startNativeDownloadWorker({
     required List<Map<String, dynamic>> requests,
@@ -2793,75 +2734,6 @@ class PlatformBridge {
     return decoded is Map
         ? decoded.cast<String, dynamic>()
         : const <String, dynamic>{};
-  }
-
-  /// Present the native iOS folder picker. The security-scoped bookmark is
-  /// created inside the picker callback while its access grant is still
-  /// active; creating it later from a bare path loses the grant.
-  /// Returns null when the user cancels; throws on picker/bookmark failure.
-  static Future<IosPickedDirectory?> pickIosDirectory() async {
-    _log.i('Opening iOS folder picker');
-    try {
-      final result = await _channel.invokeMethod('pickIosDirectory');
-      final map = _decodeNullableMapResult(result, 'pickIosDirectory');
-      if (map == null) {
-        _log.i('iOS folder selection cancelled');
-        return null;
-      }
-      final path = map['path'] as String? ?? '';
-      final bookmark = map['bookmark'] as String? ?? '';
-      if (!path.startsWith('/') || bookmark.trim().isEmpty) {
-        throw const FormatException('Invalid iOS folder selection');
-      }
-      _log.i('iOS folder selected with an access bookmark');
-      return IosPickedDirectory(path: path, bookmark: bookmark);
-    } catch (error, stack) {
-      _log.e('iOS folder selection failed', error, stack);
-      rethrow;
-    }
-  }
-
-  /// Resolve a base64-encoded iOS security-scoped bookmark and start accessing
-  /// the resource. The returned lease must be passed to
-  /// [stopAccessingIosBookmark] by the operation that acquired it.
-  static Future<IosSecurityScopedAccess?> startAccessingIosBookmark(
-    String bookmark,
-  ) async {
-    try {
-      final result = await _channel.invokeMethod('startAccessingIosBookmark', {
-        'bookmark': bookmark,
-      });
-      if (result is! Map) {
-        throw FormatException(
-          'startAccessingIosBookmark returned ${result.runtimeType}',
-        );
-      }
-      final path = result['path'];
-      final token = result['token'];
-      if (path is! String ||
-          path.trim().isEmpty ||
-          token is! String ||
-          token.trim().isEmpty) {
-        throw const FormatException('Invalid iOS bookmark access lease');
-      }
-      return IosSecurityScopedAccess(path: path, token: token);
-    } catch (e) {
-      _log.w('Failed to start accessing iOS bookmark: $e');
-      return null;
-    }
-  }
-
-  /// Releases exactly the security-scoped lease acquired by the caller.
-  static Future<void> stopAccessingIosBookmark(
-    IosSecurityScopedAccess access,
-  ) async {
-    try {
-      await _channel.invokeMethod('stopAccessingIosBookmark', {
-        'token': access.token,
-      });
-    } catch (e) {
-      _log.w('Failed to stop accessing iOS bookmark: $e');
-    }
   }
 
   static Future<Map<String, dynamic>?> readAudioMetadata(

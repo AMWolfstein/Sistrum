@@ -36,7 +36,7 @@ cap-std.workspace = true
 rustix.workspace = true
 
 # rquickjs-sys ships bindings for x86_64 and aarch64 Windows MSVC, so Windows
-# builds need no libclang. Android and iOS still generate theirs.
+# builds need no libclang. Android still generates its own.
 [target.'cfg(not(windows))'.dependencies]
 rquickjs = { workspace = true, features = ["bindgen"] }
 

@@ -82,11 +82,6 @@
     "description": "Spatial audio status while the hi-res direct USB output plays, which bypasses the system's spatial audio"
   },
   "spatialAudioDirectAAudio": "Not used with AAudio exclusive output.",
-  "spatialAudioOutputOn": "Spatial audio is on for this output.",
-  "spatialAudioOutputOff": "Not available with this output, or turned off in Control Center.",
-  "@spatialAudioOutputOff": {
-    "description": "Spatial audio status on iOS: the current output has no spatial audio, or the user turned it off in Control Center"
-  },
   "playbackTempoTitle": "Speed and pitch",
   "@playbackTempoTitle": {
     "description": "Now Playing menu item, Playback settings row and sheet title for the playback speed and pitch controls"
@@ -1401,34 +1396,6 @@
   "@setupDownloadLocationTitle": {
     "description": "Download location dialog title"
   },
-  "setupDownloadLocationIosMessage": "On iOS, downloads are saved to the app's Documents folder. You can access them via the Files app.",
-  "@setupDownloadLocationIosMessage": {
-    "description": "iOS-specific folder info"
-  },
-  "setupAppDocumentsFolder": "App Documents Folder",
-  "@setupAppDocumentsFolder": {
-    "description": "iOS documents folder option"
-  },
-  "setupAppDocumentsFolderSubtitle": "Recommended - accessible via Files app",
-  "@setupAppDocumentsFolderSubtitle": {
-    "description": "Subtitle for documents folder"
-  },
-  "setupChooseFromFiles": "Choose from Files",
-  "@setupChooseFromFiles": {
-    "description": "iOS file picker option"
-  },
-  "setupChooseFromFilesSubtitle": "Select iCloud or other location",
-  "@setupChooseFromFilesSubtitle": {
-    "description": "Subtitle for file picker"
-  },
-  "setupIosEmptyFolderWarning": "iOS limitation: Empty folders cannot be selected. Choose a folder with at least one file.",
-  "@setupIosEmptyFolderWarning": {
-    "description": "iOS folder selection warning"
-  },
-  "setupIcloudNotSupported": "iCloud Drive is not supported. Please use the app Documents folder.",
-  "@setupIcloudNotSupported": {
-    "description": "Error when user selects iCloud Drive on iOS"
-  },
   "setupDownloadInFlac": "Download music in lossless and Hi-Res quality",
   "@setupDownloadInFlac": {
     "description": "App tagline in setup"
@@ -2443,10 +2410,6 @@
   "lyricsLockScreenSubtitle": "Show the line being sung in place of the song title while the phone is locked. Cars and watches show it too.",
   "@lyricsLockScreenSubtitle": {
     "description": "Subtitle of the Lyrics on lock screen switch on Android"
-  },
-  "lyricsLockScreenSubtitleIos": "Show the line being sung in place of the song title while Mornye is in the background. Cars and watches show it too.",
-  "@lyricsLockScreenSubtitleIos": {
-    "description": "Subtitle of the Lyrics on lock screen switch on iOS, where it also shows in Control Center. Keep 'Mornye' as is: it is the app name"
   },
   "lyricsLockScreenKeepTitle": "Keep the song title",
   "@lyricsLockScreenKeepTitle": {
@@ -4663,10 +4626,6 @@
   "setupNoFolderUseDefault": "No folder selected. Use the default folder below?",
   "@setupNoFolderUseDefault": {
     "description": "Setup dialog after the folder picker was cancelled; the default folder path is shown under it"
-  },
-  "setupNoFolderPicked": "No folder selected",
-  "@setupNoFolderPicked": {
-    "description": "Setup snackbar after the folder picker was cancelled"
   },
   "cacheCleanupUnused": "Cleanup unused data",
   "@cacheCleanupUnused": {
@@ -8807,10 +8766,6 @@
   "permissionNotification": "Notification",
   "@permissionNotification": {
     "description": "Notification permission type label"
-  },
-  "errorInvalidFolderSelected": "Invalid folder selected",
-  "@errorInvalidFolderSelected": {
-    "description": "Error when the selected folder is invalid"
   },
   "storeAnyVersion": "Any",
   "@storeAnyVersion": {
@@ -13387,7 +13342,6 @@
   },
   "offlineSave": "Save offline",
   "offlineOnDevice": "On this device",
-  "offlineOnIPhone": "On iPhone",
   "offlineOnPhone": "On phone",
   "offlineServerOnly": "Server only",
   "offlineServerAndDevice": "Server + device",

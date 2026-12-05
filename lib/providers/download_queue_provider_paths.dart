@@ -150,15 +150,10 @@ extension DownloadQueuePaths on DownloadQueueNotifier {
   Future<void> _initOutputDir() async {
     if (state.outputDir.isEmpty) {
       try {
-        if (Platform.isIOS) {
-          final musicDir = await _ensureDefaultDocumentsOutputDir();
-          state = state.copyWith(outputDir: musicDir.path);
-        } else {
-          final musicDir =
-              await _ensureDefaultAndroidDownloadOutputDir() ??
-              await _ensureDefaultDocumentsOutputDir();
-          state = state.copyWith(outputDir: musicDir.path);
-        }
+        final musicDir =
+            await _ensureDefaultAndroidDownloadOutputDir() ??
+            await _ensureDefaultDocumentsOutputDir();
+        state = state.copyWith(outputDir: musicDir.path);
       } catch (e) {
         final musicDir = await _ensureDefaultDocumentsOutputDir();
         state = state.copyWith(outputDir: musicDir.path);

@@ -4,3 +4,4 @@
 - M001-T001 — Remove Discord Rich Presence and Discord SDK
 - M001-T004 — Remove Android TV support
 - M001-T005 — Remove Windows, Linux and macOS support
+- M001-T006 — Remove iOS support

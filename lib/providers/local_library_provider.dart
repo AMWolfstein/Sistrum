@@ -514,7 +514,6 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
       await startScan(
         source.path,
         forceFullScan: forceFullScan,
-        iosBookmark: source.bookmark,
         sourceId: source.id,
         notify: notify,
         waitForCurrentScan: reconnect || waitForCurrentScan,
@@ -526,7 +525,6 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
   Future<void> startScan(
     String folderPath, {
     bool forceFullScan = false,
-    String? iosBookmark,
     String? sourceId,
     bool notify = true,
     bool waitForCurrentScan = false,
@@ -560,7 +558,6 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
       await _runScan(
         folderPath,
         forceFullScan: forceFullScan,
-        iosBookmark: iosBookmark,
         sourceId: sourceId,
       );
     } finally {
@@ -654,41 +651,26 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
     await _releaseNativeScanPause();
   }
 
-  Future<int> cleanupMissingFiles({String? iosBookmark}) async {
+  Future<int> cleanupMissingFiles() async {
     await refreshSourceAvailability();
     var removed = 0;
     for (final source in state.sources) {
       if (!source.enabled || !source.available) continue;
-      IosSecurityScopedAccess? securityAccess;
-      try {
-        if (Platform.isIOS &&
-            source.bookmark != null &&
-            source.bookmark!.isNotEmpty) {
-          securityAccess = await PlatformBridge.startAccessingIosBookmark(
-            source.bookmark!,
-          );
-          if (securityAccess == null) continue;
-        }
-        removed += await _db.cleanupMissingFiles(
-          sourceId: source.id,
-          canDelete: () async {
-            if (isContentUri(source.path)) {
-              return await PlatformBridge.probeSafTreeReadAccess(source.path) ==
-                  true;
-            }
-            // Recheck access after the file probes, before deleting a page.
-            // An empty but readable source is valid; an offline one throws.
-            await Directory(
-              securityAccess?.path ?? source.path,
-            ).list(followLinks: false).take(1).drain<void>();
-            return true;
-          },
-        );
-      } finally {
-        if (securityAccess != null) {
-          await PlatformBridge.stopAccessingIosBookmark(securityAccess);
-        }
-      }
+      removed += await _db.cleanupMissingFiles(
+        sourceId: source.id,
+        canDelete: () async {
+          if (isContentUri(source.path)) {
+            return await PlatformBridge.probeSafTreeReadAccess(source.path) ==
+                true;
+          }
+          // Recheck access after the file probes, before deleting a page.
+          // An empty but readable source is valid; an offline one throws.
+          await Directory(
+            source.path,
+          ).list(followLinks: false).take(1).drain<void>();
+          return true;
+        },
+      );
     }
     if (removed > 0) await _refreshSummaryFromStorage();
     return removed;

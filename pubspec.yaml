@@ -96,12 +96,6 @@ dependencies:
   audio_service_platform_interface: ^0.1.3
 
 dependency_overrides:
-  # Retain the existing Apple keychain fixes while Android uses legacy migration.
-  # The v10 and v11 Apple option maps use the same platform interface contract.
-  flutter_secure_storage_darwin: 0.4.3
-  # Per-player audio processing tap; upstream playback and session ownership stay intact.
-  audioplayers_darwin:
-    path: third_party/audioplayers_darwin
   # Preserve Android proxy descriptors supplied by network document providers.
   audioplayers_android:
     path: third_party/audioplayers_android
@@ -115,8 +109,6 @@ hooks:
       # SQLite; the app uses the sqflite plugin and bundles no copy.
       source:
         android: system
-        ios: system
-        macos: system
         default: sqlite3
 
 dev_dependencies:
@@ -142,16 +134,12 @@ dev_dependencies:
   sqflite_common_ffi: ^2.4.5
 flutter_launcher_icons:
   android: true
-  ios: true
   image_path: "icon.png"
   image_path_android: "icon_android.png"
   adaptive_icon_background: "#1E4E4F"
   adaptive_icon_foreground: "icon_foreground_android.png"
   adaptive_icon_foreground_inset: 0
   adaptive_icon_monochrome: "icon_monochrome_android.png"
-  ios_content_mode: scaleAspectFill
-  remove_alpha_ios: true
-  background_color_ios: "#1E4E4F"
 
 flutter:
   uses-material-design: true

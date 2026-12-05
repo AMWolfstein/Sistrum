@@ -10,7 +10,7 @@ import 'package:mornye/utils/logger.dart';
 final _log = AppLogger('SpatialAudio');
 
 /// Where the Spatial audio setting exists; `none` for a host without it.
-enum SpatialAudioPlatform { android, ios, none }
+enum SpatialAudioPlatform { android, none }
 
 /// Overrides [spatialAudioPlatform] in tests.
 @visibleForTesting
@@ -21,7 +21,6 @@ SpatialAudioPlatform get spatialAudioPlatform {
   if (override != null) return override;
 
   if (Platform.isAndroid) return SpatialAudioPlatform.android;
-  if (Platform.isIOS) return SpatialAudioPlatform.ios;
   return SpatialAudioPlatform.none;
 }
 
@@ -38,7 +37,7 @@ class SpatialAudioState {
   });
 
   /// Android sends its `Spatializer` facts (API 32 and later, otherwise
-  /// none), iOS whether the output port has spatial audio enabled.
+  /// none).
   factory SpatialAudioState.fromMap(Map<dynamic, dynamic> map) {
     final platform = map['platform'] as String?;
     final spatializer = map['spatializer'];
@@ -66,7 +65,7 @@ class SpatialAudioState {
   /// Android: the spatializer exists and the output can use it.
   final bool? available;
 
-  /// Android: the system setting. iOS: spatial audio on the output port.
+  /// Android: the system setting.
   final bool? enabled;
   final bool? headTracking;
 
@@ -90,12 +89,6 @@ enum SpatialAudioStatus {
   stereo,
   stereoHeadTracking,
   multichannelOnly,
-
-  /// iOS: the output port has spatial audio enabled.
-  outputOn,
-
-  /// iOS: it does not (unsupported, or off in Control Center).
-  outputOff,
 }
 
 /// Null while the setting is off or nothing is known.
@@ -109,10 +102,6 @@ SpatialAudioStatus? spatialAudioStatus({
   switch (platform) {
     case SpatialAudioPlatform.none:
       return null;
-    case SpatialAudioPlatform.ios:
-      final on = state?.enabled;
-      if (on == null) return null;
-      return on ? SpatialAudioStatus.outputOn : SpatialAudioStatus.outputOff;
     case SpatialAudioPlatform.android:
       if (usb?.reason == 'active') {
         return usb?.driver == 'aaudio_exclusive'
@@ -145,18 +134,14 @@ String spatialAudioStatusLabel(
   SpatialAudioStatus.stereo => l10n.spatialAudioStereo,
   SpatialAudioStatus.stereoHeadTracking => l10n.spatialAudioStereoHeadTracking,
   SpatialAudioStatus.multichannelOnly => l10n.spatialAudioMultichannelOnly,
-  SpatialAudioStatus.outputOn => l10n.spatialAudioOutputOn,
-  SpatialAudioStatus.outputOff => l10n.spatialAudioOutputOff,
 };
 
 const _events = EventChannel('com.zarz.mornye/spatial_audio');
 
-/// The current state on listen, then each change the platform reports
-/// (spatializer state, head tracker, output devices on Android; route and
-/// spatial capability changes on iOS). Empty where nothing reports it.
+/// The current state on listen, then each spatializer change Android reports.
+/// Empty where nothing reports it.
 Stream<SpatialAudioState> spatialAudioStates(SpatialAudioPlatform platform) {
-  if (platform != SpatialAudioPlatform.android &&
-      platform != SpatialAudioPlatform.ios) {
+  if (platform != SpatialAudioPlatform.android) {
     return const Stream.empty();
   }
   return _events

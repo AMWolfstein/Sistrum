@@ -139,15 +139,6 @@ void main() {
         SpatialAudioStatus.unavailable,
       );
     });
-
-    test('reads the iOS output port', () {
-      final state = SpatialAudioState.fromMap(const {
-        'platform': 'ios',
-        'enabled': true,
-      });
-      expect(state.enabled, isTrue);
-      expect(state.available, isNull);
-    });
   });
 
   group('status', () {
@@ -228,17 +219,6 @@ void main() {
       );
     });
 
-    test('iOS follows the output port', () {
-      SpatialAudioStatus? ios(bool? on) => spatialAudioStatus(
-        enabled: true,
-        platform: SpatialAudioPlatform.ios,
-        state: SpatialAudioState(platform: 'ios', enabled: on),
-      );
-      expect(ios(true), SpatialAudioStatus.outputOn);
-      expect(ios(false), SpatialAudioStatus.outputOff);
-      expect(ios(null), isNull);
-    });
-
     test('every status has its message', () {
       expect(
         {
@@ -259,10 +239,6 @@ void main() {
           SpatialAudioStatus.multichannelOnly:
               'Only multichannel songs (such as 5.1 or Dolby Atmos) are '
               'spatialized on this device.',
-          SpatialAudioStatus.outputOn: 'Spatial audio is on for this output.',
-          SpatialAudioStatus.outputOff:
-              'Not available with this output, or turned off in Control '
-              'Center.',
         },
       );
     });
@@ -303,19 +279,6 @@ void main() {
       item = tester.widget<SettingsSwitchItem>(_row);
       expect(item.value, isFalse);
       expect(item.subtitle, _l10n.spatialAudioDescription);
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  for (final mornye in [false, true]) {
-    testWidgets('iOS has its own Audio output group ($mornye)', (tester) async {
-      debugSpatialAudioPlatformOverride = SpatialAudioPlatform.ios;
-      _mockState(const {'platform': 'ios', 'enabled': false});
-      await _pumpPage(tester, mornye: mornye);
-      final item = await _scrollToRow(tester);
-      expect(item.value, isTrue);
-      expect(item.subtitle, endsWith(_l10n.spatialAudioOutputOff));
-      expect(find.text(_l10n.newPlaybackEngine), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }

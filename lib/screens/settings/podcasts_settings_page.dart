@@ -23,7 +23,7 @@ import 'package:mornye/widgets/settings_group.dart';
 /// Desktops and Android before 13 need no request.
 final notificationPermissionRequestProvider = Provider<Future<bool> Function()>(
   (ref) => () async {
-    if (!Platform.isAndroid && !Platform.isIOS) return true;
+    if (!Platform.isAndroid) return true;
     final status = await Permission.notification.request();
     return status.isGranted || status.isProvisional;
   },

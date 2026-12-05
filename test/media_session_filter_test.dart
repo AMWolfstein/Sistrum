@@ -92,7 +92,7 @@ Duration _android(_Os os, double at) {
 }
 
 /// What Apple's Now Playing shows at [at] on iOS and macOS, as audio_service's
-/// Darwin plugin publishes it: the last state's position as it arrived,
+/// Apple plugin publishes it: the last state's position as it arrived,
 /// published again when playing, speed or position change and with each media
 /// item, then advanced at the playing rate. A refresh, which only iOS asks
 /// for, advances it to its update time.

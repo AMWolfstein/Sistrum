@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -715,7 +714,6 @@ MusicPlayerRuntime _runtime({
   AutoplayTaste Function()? createTaste,
   AutoplayRanker Function()? createRanker,
   SuggestionOutcomes Function()? createSuggestionOutcomes,
-  bool isIOS = false,
   bool isAndroid = false,
   Future<void> Function()? synchronizePlaybackState,
   _Session? session,
@@ -785,7 +783,6 @@ MusicPlayerRuntime _runtime({
       sourceDeletionEvents: sourceDeletionEvents ?? SourceDeletionEvents(),
       sourceMetadataEvents: sourceMetadataEvents ?? SourceMetadataEvents(),
       isAndroid: isAndroid,
-      isIOS: isIOS,
     ),
   );
   addTearDown(runtime.dispose);
@@ -3093,116 +3090,6 @@ void main() {
       await handler.setQueueAndPlay([_track]);
       expect(session.activations, isEmpty);
       expect(decks.single.state, isNot(PlaybackDeckState.playing));
-      expect(handler.playbackState.value.playing, isFalse);
-    },
-  );
-
-  test(
-    'iOS restores controls across unlock/background without changing track',
-    () async {
-      const channel = MethodChannel(
-        'com.ryanheise.audio_service.client.methods',
-      );
-      final calls = <MethodCall>[];
-      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-          .setMockMethodCallHandler(channel, (call) async => calls.add(call));
-      addTearDown(
-        () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-            .setMockMethodCallHandler(channel, null),
-      );
-      final session = _Session();
-      final runtime = _runtime(isIOS: true, session: session);
-      final handler = await runtime.initialize();
-      await _settle();
-      handler.mediaItem.add(_item);
-      final state = PlaybackState(
-        playing: true,
-        processingState: AudioProcessingState.ready,
-        updatePosition: const Duration(seconds: 17),
-      );
-      handler.playbackState.add(state);
-      final configurations = session.configurations;
-      for (final lifecycle in [
-        AppLifecycleState.inactive,
-        AppLifecycleState.paused,
-        AppLifecycleState.resumed,
-        AppLifecycleState.inactive,
-        AppLifecycleState.paused,
-      ]) {
-        handler.didChangeAppLifecycleState(lifecycle);
-        await _settle();
-      }
-      expect(session.configurations, configurations + 5);
-      expect(session.activations, List.filled(5, true));
-      expect(
-        calls.map((call) => call.method),
-        List.filled(5, 'refreshNowPlayingInfo'),
-      );
-      expect(handler.mediaItem.value, same(_item));
-      expect(handler.playbackState.value, same(state));
-    },
-  );
-
-  test(
-    'iOS does not reclaim controls when paused, stopped or interrupted',
-    () async {
-      final session = _Session();
-      final runtime = _runtime(isIOS: true, session: session);
-      final handler = await runtime.initialize();
-      await _settle();
-      final configurations = session.configurations;
-      await handler.restoreIosNowPlaying();
-      handler.mediaItem.add(_item);
-      handler.playbackState.add(
-        PlaybackState(processingState: AudioProcessingState.ready),
-      );
-      await handler.restoreIosNowPlaying();
-      handler.playbackState.add(PlaybackState(playing: true));
-      await handler.restoreIosNowPlaying();
-      expect(session.configurations, configurations);
-      expect(session.activations, isEmpty);
-
-      handler.playbackState.add(
-        PlaybackState(
-          playing: true,
-          processingState: AudioProcessingState.ready,
-        ),
-      );
-      session.interruptions.add(
-        AudioInterruptionEvent(true, AudioInterruptionType.pause),
-      );
-      await _settle();
-      await handler.restoreIosNowPlaying();
-      expect(session.activations, isEmpty);
-      await handler.dispose();
-      await handler.restoreIosNowPlaying();
-      expect(session.activations, isEmpty);
-    },
-  );
-
-  test(
-    'iOS recovery cannot activate audio after a pause during configuration',
-    () async {
-      final session = _Session();
-      final handler = await _runtime(
-        isIOS: true,
-        session: session,
-      ).initialize();
-      await _settle();
-      handler.mediaItem.add(_item);
-      handler.playbackState.add(
-        PlaybackState(
-          playing: true,
-          processingState: AudioProcessingState.ready,
-        ),
-      );
-      session.configureBarrier = Completer<void>();
-      final restore = handler.restoreIosNowPlaying();
-      await _settle();
-      await handler.pause();
-      session.configureBarrier!.complete();
-      await restore;
-      expect(session.activations, isEmpty);
       expect(handler.playbackState.value.playing, isFalse);
     },
   );

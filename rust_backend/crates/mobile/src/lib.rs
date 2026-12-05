@@ -1,5 +1,5 @@
 //! UniFFI mobile API. This crate is the only backend and routes the app on
-//! Android and iOS.
+//! Android.
 //!
 //! Comments that mention "Go" describe the retired Go backend, whose observable
 //! behavior (wire formats, parsing quirks, file layouts) remains a compatibility

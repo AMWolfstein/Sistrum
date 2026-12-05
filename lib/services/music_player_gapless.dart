@@ -146,12 +146,11 @@ class _MusicGapless {
         }
         if (!_current(generation)) return;
       }
-      final path = lease?.path ?? await handler._formats.resolve(audio);
+      final path = lease?.path ?? await handler._resolveSource(audio);
       if (path == null || !_current(generation)) return;
       final isCopy =
           (audio.isContentUri && lease == null) ||
-          handler._sourceCache.ownsPath(path) ||
-          handler._formats.owns(path);
+          handler._sourceCache.ownsPath(path);
       if (isCopy) _pins.add(path);
       final volume = await handler._normalizationVolumeFor(
         path,

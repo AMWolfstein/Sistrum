@@ -221,7 +221,6 @@ void main() {
 
   for (final scenario in const [
     (platform: TargetPlatform.android, picks: true),
-    (platform: TargetPlatform.iOS, picks: true),
   ]) {
     testWidgets('a moved library song exports to a chosen folder: $scenario', (
       tester,
@@ -248,11 +247,6 @@ void main() {
         switch (call.method) {
           case 'pickSafTree':
             return {'tree_uri': 'content://example.documents/tree/chosen'};
-          case 'pickIosDirectory':
-            return {'path': chosen.path, 'bookmark': 'fixture-bookmark'};
-          case 'startAccessingIosBookmark':
-            expect(args['bookmark'], 'fixture-bookmark');
-            return {'path': chosen.path, 'token': 'fixture-lease'};
           case 'fetchAndSaveLyrics':
             expect(args['audio_file_path'], '');
             await File(args['output_path'] as String).writeAsString(lyrics);
@@ -336,12 +330,6 @@ void main() {
         calls.where((call) => call.method == 'fetchAndSaveLyrics'),
         hasLength(scenario.picks ? 1 : 0),
       );
-      if (platform == TargetPlatform.iOS) {
-        expect(
-          calls.where((call) => call.method == 'stopAccessingIosBookmark'),
-          hasLength(2),
-        );
-      }
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await _settleIo(tester);

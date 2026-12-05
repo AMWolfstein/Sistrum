@@ -12,13 +12,6 @@ import 'package:mornye/services/playback_equalizer.dart';
 
 final _log = AppLogger('AudioOutput');
 
-/// [url] marked for the Darwin audioplayers fork as a file still arriving.
-/// The fork then prepares it without indexing its timing first, which would
-/// read to the end of a file still being written and time out (see
-/// third_party/audioplayers_darwin/MORNYE_PATCHES.md).
-@visibleForTesting
-String darwinArrivingUrl(String url) => '$url#mornye-arriving';
-
 /// Only verified native playback reports active. File metadata alone never does.
 final usbAudioStatus = ValueNotifier<UsbAudioStatus>(const UsbAudioStatus());
 
@@ -184,7 +177,7 @@ PlaybackDeckState _deckState(PlayerState state) => switch (state) {
   PlayerState.disposed => PlaybackDeckState.disposed,
 };
 
-/// The audioplayers deck (Android and iOS), with Android's native USB path.
+/// The audioplayers deck, with Android's native USB path.
 /// Each prepare owns a token so delayed native events cannot affect a new
 /// song.
 class AudioplayersPlaybackDeck implements PlaybackDeck {
@@ -195,15 +188,10 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     bool? spatialAudioAvailable,
     bool? pitchAvailable,
   }) : _ordinary = AudioPlayer(playerId: playerId),
-       _equalizerAvailable =
-           equalizerAvailable ?? (Platform.isAndroid || Platform.isIOS),
-       _platformChainsPlayers = Platform.isAndroid || Platform.isIOS,
-       // Both forks carry `setSpatialAudio`.
-       _spatialAudioAvailable =
-           spatialAudioAvailable ?? (Platform.isAndroid || Platform.isIOS),
-       // Both forks carry `setPitch`.
-       _pitchAvailable =
-           pitchAvailable ?? (Platform.isAndroid || Platform.isIOS),
+       _equalizerAvailable = equalizerAvailable ?? Platform.isAndroid,
+       _platformChainsPlayers = Platform.isAndroid,
+       _spatialAudioAvailable = spatialAudioAvailable ?? Platform.isAndroid,
+       _pitchAvailable = pitchAvailable ?? Platform.isAndroid,
        _nativeAvailable = nativeAvailable ?? Platform.isAndroid {
     playbackEqualizer.addListener(_equalizerChanged);
     playbackOutputVolume.addListener(_outputVolumeChanged);
@@ -404,8 +392,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     _spatialAudioWrite = _spatialAudioWrite.then((_) => _syncSpatialAudio());
   }
 
-  /// Android's MediaPlayer takes it from the next source; the Darwin fork
-  /// also sets it on the current item.
+  /// Android's MediaPlayer takes it from the next source.
   Future<void> _syncSpatialAudio() async {
     if (!_spatialAudioAvailable || _disposed) return;
     final enabled = playbackSpatialAudio.value;
@@ -584,8 +571,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
   @override
   Future<void> configureOutput() async {
     await _ordinary.setReleaseMode(ReleaseMode.stop);
-    // audioplayers has no audio context outside Android and iOS.
-    if (Platform.isAndroid || Platform.isIOS) {
+    if (Platform.isAndroid) {
       await _ordinary.setAudioContext(_musicAudioContext);
     }
   }
@@ -622,9 +608,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     _source = null;
     _routeLost = false;
     _nativeStarted = false;
-    await _setOrdinarySource(
-      UrlSource(arriving && (Platform.isIOS) ? darwinArrivingUrl(url) : url),
-    );
+    await _setOrdinarySource(UrlSource(url));
   }
 
   @override
@@ -795,8 +779,8 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     // A refused raise is tried again once per song.
     _boostRefused = false;
     await _syncEqualizer();
-    // Sent again for each source with a shift: the fork answers whether
-    // this one takes it (Darwin cannot shift protected audio or HLS).
+    // Sent again for each source with a shift: the Android fork answers
+    // whether this one takes it (protected audio and HLS cannot shift).
     if (_pitchFailed || playbackPitch.value != PlaybackPitch.none) {
       _pitchSent = null;
     }
@@ -1051,8 +1035,8 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
 
   @override
   Future<bool> setNextDeck(PlaybackDeck? next) async {
-    // The forks chain their own players: Android with
-    // MediaPlayer.setNextMediaPlayer, Darwin from the end notification.
+    // The Android fork chains its own players with
+    // MediaPlayer.setNextMediaPlayer; gaps wait for the end notification.
     if (_direct || !_chainsPlayers) return false;
     final player = next is AudioplayersPlaybackDeck && !next._direct
         ? next._ordinary

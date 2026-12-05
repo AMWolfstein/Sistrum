@@ -7,7 +7,6 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_content_card.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
@@ -28,7 +27,6 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/constants/language_choices.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/widgets/scroll_edge_fade.dart';
 import 'package:mornye/utils/logger.dart';
 
@@ -68,7 +66,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
   /// Set once Android refuses Nearby devices, so setup can go on.
   bool _nearbyRefused = false;
   String? _selectedDirectory;
-  String? _selectedDirectoryBookmark;
   String? _selectedTreeUri;
   bool _isLoading = false;
   int _androidSdkVersion = 0;
@@ -117,7 +114,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
         final draft = jsonDecode(saved) as Map<String, dynamic>;
         _currentStep = ((draft['step'] as int?) ?? 0).clamp(0, _totalSteps - 1);
         _selectedDirectory = draft['directory'] as String?;
-        _selectedDirectoryBookmark = draft['bookmark'] as String?;
         _selectedTreeUri = draft['treeUri'] as String?;
         _notificationPermissionSkipped = draft['skipNotifications'] == true;
         _nearbyRefused = draft['nearbyRefused'] == true;
@@ -157,7 +153,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     await _progressStore.writeDraft({
       'step': step ?? _currentStep,
       'directory': _selectedDirectory,
-      'bookmark': _selectedDirectoryBookmark,
       'treeUri': _selectedTreeUri,
       'skipNotifications': _notificationPermissionSkipped,
       'nearbyRefused': _nearbyRefused,
@@ -186,16 +181,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
   }
 
   Future<void> _checkInitialPermissions() async {
-    if (_platform == TargetPlatform.iOS) {
-      final notificationStatus = await Permission.notification.status;
-      if (mounted) {
-        setState(() {
-          _storagePermissionGranted = true;
-          _notificationPermissionGranted =
-              notificationStatus.isGranted || notificationStatus.isProvisional;
-        });
-      }
-    } else if (_platform == TargetPlatform.android) {
+    if (_platform == TargetPlatform.android) {
       final storageGranted = await _hasAndroidStoragePermission();
 
       PermissionStatus notificationStatus = PermissionStatus.granted;
@@ -237,9 +223,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     try {
       await _saveProgress();
       if (!mounted) return;
-      if (_platform == TargetPlatform.iOS) {
-        setState(() => _storagePermissionGranted = true);
-      } else if (_platform == TargetPlatform.android) {
+      if (_platform == TargetPlatform.android) {
         var allGranted = await _hasAndroidStoragePermission();
 
         if (!allGranted && _androidSdkVersion >= 33) {
@@ -307,15 +291,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     try {
       await _saveProgress();
       if (!mounted) return;
-      if (_platform == TargetPlatform.iOS) {
-        final status = await Permission.notification.request();
-        if (!mounted) return;
-        if (status.isGranted || status.isProvisional) {
-          setState(() => _notificationPermissionGranted = true);
-        } else if (status.isPermanentlyDenied) {
-          await _showPermissionDeniedDialog(permissionNotification);
-        }
-      } else if (_androidSdkVersion >= 33) {
+      if (_androidSdkVersion >= 33) {
         final status = await Permission.notification.request();
         if (!mounted) return;
         if (status.isGranted) {
@@ -388,9 +364,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       // the external picker is visible, including on Android 13 devices.
       await _saveProgress();
       if (!mounted) return;
-      if (_platform == TargetPlatform.iOS) {
-        await _showIOSDirectoryOptions();
-      } else if (_platform == TargetPlatform.android) {
+      if (_platform == TargetPlatform.android) {
         Map<String, dynamic>? result;
         try {
           result = await PlatformBridge.pickSafTree(forSetup: true);
@@ -444,135 +418,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     }
   }
 
-  Future<void> _showIOSDirectoryOptions() async {
-    final colorScheme = Theme.of(context).colorScheme;
-    await showAppModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
-              child: Text(
-                context.l10n.setupDownloadLocationTitle,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-              child: Text(
-                context.l10n.setupDownloadLocationIosMessage,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            AppSheetOptions(
-              children: [
-                ListTile(
-                  leading: Icon(
-                    Icons.folder_special,
-                    color: colorScheme.primary,
-                  ),
-                  title: Text(context.l10n.setupAppDocumentsFolder),
-                  onTap: () async {
-                    final dir = await _getDefaultDirectory();
-                    if (!mounted) return;
-                    setState(() {
-                      _selectedDirectory = dir;
-                      _selectedDirectoryBookmark = null;
-                    });
-                    if (ctx.mounted) Navigator.pop(ctx);
-                    await _saveProgress();
-                  },
-                ),
-                ListTile(
-                  leading: Icon(
-                    Icons.cloud,
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                  title: Text(context.l10n.setupChooseFromFiles),
-                  onTap: () async {
-                    Navigator.pop(ctx);
-                    await Future<void>.delayed(
-                      const Duration(milliseconds: 250),
-                    );
-
-                    IosPickedDirectory? picked;
-                    try {
-                      picked = await PlatformBridge.pickIosDirectory();
-                    } catch (e) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              context.l10n.snackbarFolderPickerFailed(
-                                context.friendlyError(e),
-                              ),
-                            ),
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.error,
-                            duration: const Duration(seconds: 4),
-                          ),
-                        );
-                      }
-                      return;
-                    }
-
-                    if (picked == null) {
-                      if (mounted) {
-                        showAppSnackBar(
-                          context,
-                          content: Text(context.l10n.setupNoFolderPicked),
-                        );
-                      }
-                      return;
-                    }
-
-                    final validation = validateIosPath(
-                      picked.path,
-                      bookmark: picked.bookmark,
-                    );
-                    if (!validation.isValid) {
-                      if (mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              validation.errorReason ??
-                                  context.l10n.errorInvalidFolderSelected,
-                            ),
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.error,
-                            duration: const Duration(seconds: 4),
-                          ),
-                        );
-                      }
-                      return;
-                    }
-
-                    final pickedDir = picked;
-                    if (!mounted) return;
-                    setState(() {
-                      _selectedDirectory = pickedDir.path;
-                      _selectedDirectoryBookmark = pickedDir.bookmark;
-                    });
-                    await _saveProgress();
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<String> _getDefaultDirectory() async {
     if (_platform == TargetPlatform.android) {
       final downloadDir = Directory('/storage/emulated/0/Download/Mornye');
@@ -597,22 +442,14 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       if (_platform != TargetPlatform.android ||
           _selectedTreeUri == null ||
           _selectedTreeUri!.isEmpty) {
-        final iosBookmark = _platform == TargetPlatform.iOS
-            ? _selectedDirectoryBookmark
-            : null;
-        if (iosBookmark == null || iosBookmark.isEmpty) {
-          final dir = Directory(_selectedDirectory!);
-          if (!await dir.exists()) {
-            await dir.create(recursive: true);
-          }
+        final dir = Directory(_selectedDirectory!);
+        if (!await dir.exists()) {
+          await dir.create(recursive: true);
         }
         ref.read(settingsProvider.notifier).setStorageMode('app');
         ref
             .read(settingsProvider.notifier)
-            .setDownloadDirectory(
-              _selectedDirectory!,
-              iosBookmark: iosBookmark,
-            );
+            .setDownloadDirectory(_selectedDirectory!);
         ref.read(settingsProvider.notifier).setDownloadTreeUri('');
       } else {
         ref.read(settingsProvider.notifier).setStorageMode('saf');

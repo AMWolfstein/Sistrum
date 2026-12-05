@@ -23,7 +23,6 @@ jobs:
     outputs:
       dart: ${{ steps.filter.outputs.dart }}
       android: ${{ steps.filter.outputs.android }}
-      ios: ${{ steps.filter.outputs.ios }}
       rust: ${{ steps.filter.outputs.rust }}
     steps:
       - name: Checkout repository
@@ -57,24 +56,6 @@ jobs:
               - 'scripts/*rust*.sh'
               - 'android/gradlew'
               - 'android/gradle/wrapper/**'
-              - '.github/workflows/ci.yml'
-            ios:
-              - 'third_party/audio_service/**'
-              - 'third_party/mornye_symbols/**'
-              - 'ios/**'
-              - 'scripts/build_ios.sh'
-              - 'scripts/flutter_git_commit.sh'
-              - 'scripts/test_flutter_git_commit.py'
-              - 'scripts/prepare_flutter_sdk.dart'
-              - 'scripts/gen_l10n.dart'
-              - 'patches/flutter/**'
-              - 'scripts/check_backend_ios.py'
-              - 'scripts/test_check_backend_ios.py'
-              - 'lib/**'
-              - 'assets/**'
-              - 'pubspec.yaml'
-              - 'pubspec.lock'
-              - '.fvmrc'
               - '.github/workflows/ci.yml'
             android:
               - 'third_party/audio_service/**'
@@ -189,60 +170,6 @@ jobs:
       # The Android libraries are built once, by Gradle in the android job.
       - name: Rust formatting, Clippy and unit tests
         run: bash scripts/check_rust_backend.sh
-
-  rust-ios:
-    name: Rust iOS libraries & release application
-    runs-on: xcode-27
-    needs: changes
-    if: needs.changes.outputs.rust == 'true' || needs.changes.outputs.ios == 'true'
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Activate pinned Rust toolchain
-        working-directory: rust_backend
-        run: rustup show
-
-      - name: Cache Cargo registry and build output
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            ~/.cargo/git/db
-            rust_backend/target
-          key: cargo-${{ runner.os }}-rust-ios-${{ hashFiles('rust_backend/rust-toolchain.toml', 'scripts/build_rust_backend.sh') }}-${{ hashFiles('rust_backend/Cargo.lock') }}
-          restore-keys: cargo-${{ runner.os }}-rust-ios-${{ hashFiles('rust_backend/rust-toolchain.toml', 'scripts/build_rust_backend.sh') }}-
-
-      - name: Build iOS device and universal simulator XCFramework
-        run: bash scripts/build_rust_backend.sh ios
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
-        with:
-          channel: "stable"
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Prepare Flutter framework patch
-        run: dart scripts/prepare_flutter_sdk.dart
-
-      - name: Configure Rust application pods
-        run: |
-          flutter pub get
-          dart scripts/gen_l10n.dart
-          cd ios
-          pod install
-
-      - name: Build and audit Rust iOS release application
-        run: |
-          python3 -m unittest discover -s scripts -p 'test_check_backend_ios.py'
-          python3 -m unittest discover -s scripts -p 'test_flutter_git_commit.py'
-          flutter build ios --release --no-codesign --target lib/main.dart --dart-define=MORNYE_MOBILE=true
-          # Flutter 3.50.1 strips Runner's static Rust symbols; read them from its dSYM.
-          python3 scripts/check_backend_ios.py build/ios/iphoneos/Runner.app \
-            --dsym build/ios/Release-iphoneos/Runner.app.dSYM \
-            --backend rust --archs arm64 --platform ios --release
 
   android:
     name: Android Rust builds & native tests

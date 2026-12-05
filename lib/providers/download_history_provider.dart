@@ -242,15 +242,6 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
         _historyLog.i('Migrated history from SharedPreferences to SQLite');
       }
 
-      var pathsMigrated = false;
-      if (Platform.isIOS) {
-        pathsMigrated = await _db.migrateIosContainerPaths();
-        if (!ref.mounted) return;
-        if (pathsMigrated) {
-          _historyLog.i('Migrated iOS container paths after app update');
-        }
-      }
-
       final countFuture = _db.getCount(includeNetwork: false);
       final jsonList = await _db.getAll(
         limit: _initialHistoryLoadLimit,
@@ -264,7 +255,6 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
 
       if (publishUnchanged ||
           migrated ||
-          pathsMigrated ||
           !_holdsLoadedSnapshot(items, totalCount)) {
         state = state.copyWith(
           items: items,
@@ -1504,12 +1494,11 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
     }
   }
 
-  /// Serializes backup replacement with existing history writes. Repair iOS
-  /// paths before publishing the restored history to Library and maintenance.
+  /// Serializes backup replacement with existing history writes before
+  /// publishing the restored history to Library and maintenance.
   Future<void> restoreFromBackupOperation(Future<void> Function() restore) =>
       _enqueueHistoryWrite(() async {
         await restore();
-        await _db.migrateIosContainerPaths(force: true);
         await _loadFromDatabase();
       });
 }

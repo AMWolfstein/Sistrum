@@ -1196,7 +1196,7 @@ class AudioService {
       if (_config.preloadArtwork) {
         _loadAllArtwork(queue);
       }
-      // Only the Android plugin reads the queue; the darwin and web plugins
+      // Only the Android plugin reads the queue; the web plugin
       // and the desktop sessions ignore it.
       if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
       window.updateQueue(queue, _handler.playbackState.value.queueIndex);

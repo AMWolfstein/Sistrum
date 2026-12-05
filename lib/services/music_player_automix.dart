@@ -219,10 +219,10 @@ class _MusicAutoMix {
       // Only songs mix: a station has no end, and an episode or audiobook
       // file is heard to its last word.
       if (!current.kind.isSong || !next.kind.isSong) return;
-      final currentPath = await handler._formats.resolve(current);
+      final currentPath = await handler._resolveSource(current);
       if (currentPath == null || !_current(generation)) return;
       pins.add(currentPath);
-      final nextPath = await handler._formats.resolve(next);
+      final nextPath = await handler._resolveSource(next);
       if (nextPath == null || !_current(generation)) return;
       // A song a paired phone is still sending (or sending again, its
       // received copy gone) streams from a URL, which neither the mix deck
@@ -471,10 +471,7 @@ class _MusicAutoMix {
       handler._playRequestGeneration++;
       handler._recordPlayHistory(nextIndex);
       handler._normalizationVolume = _incomingVolume;
-      handler._activeResolvedPath =
-          next.isContentUri || handler._formats.owns(_nextPath)
-          ? _nextPath
-          : null;
+      handler._activeResolvedPath = next.isContentUri ? _nextPath : null;
       handler._pendingRestorePosition = null;
       handler._failures.started(next, _nextPath);
       rate = plan.rate;

@@ -9,8 +9,8 @@ RUST_BACKEND_DIR="$PROJECT_DIR/rust_backend"
 PLATFORM="${1:-host}"
 
 case "$PLATFORM" in
-  host|android|ios) ;;
-  *) echo "Usage: bash scripts/build_rust_backend.sh [host|android|ios]" >&2; exit 1 ;;
+  host|android) ;;
+  *) echo "Usage: bash scripts/build_rust_backend.sh [host|android]" >&2; exit 1 ;;
 esac
 
 if [[ "$PLATFORM" == "android" ]]; then
@@ -122,51 +122,6 @@ if [[ "$PLATFORM" == "android" ]]; then
     cp "$CARGO_TARGET_DIR/$target/release/libmornye_mobile.so" \
       "$CARGO_TARGET_DIR/android/jniLibs/$ABI/"
   done
-elif [[ "$PLATFORM" == "ios" ]]; then
-  if [[ "$(uname -s)" != "Darwin" ]]; then
-    echo "Error: iOS builds require macOS and Xcode." >&2
-    exit 1
-  fi
-  rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
-  export IPHONEOS_DEPLOYMENT_TARGET=15.0
-  # Cargo can reuse objects from a newer iOS when only the deployment target changes.
-  IOS_TARGET_DIR="$CARGO_TARGET_DIR/ios-$IPHONEOS_DEPLOYMENT_TARGET"
-  export CFLAGS_aarch64_apple_ios="${CFLAGS_aarch64_apple_ios:-} -fvisibility=hidden"
-  export CFLAGS_aarch64_apple_ios_sim="${CFLAGS_aarch64_apple_ios_sim:-} -fvisibility=hidden"
-  export CFLAGS_x86_64_apple_ios="${CFLAGS_x86_64_apple_ios:-} -fvisibility=hidden"
-  IOS_SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
-  SIMULATOR_SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
-  export BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios="-isysroot \"$IOS_SDK\" --target=arm64-apple-ios${IPHONEOS_DEPLOYMENT_TARGET}"
-  export BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios_sim="-isysroot \"$SIMULATOR_SDK\" --target=arm64-apple-ios${IPHONEOS_DEPLOYMENT_TARGET}-simulator"
-  export BINDGEN_EXTRA_CLANG_ARGS_x86_64_apple_ios="-isysroot \"$SIMULATOR_SDK\" --target=x86_64-apple-ios${IPHONEOS_DEPLOYMENT_TARGET}-simulator"
-  for target in aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios; do
-    cargo build --locked --release -p mornye-mobile --target "$target" --target-dir "$IOS_TARGET_DIR"
-  done
-  HEADERS_DIR="$CARGO_TARGET_DIR/ios/headers"
-  FRAMEWORK_DIR="$CARGO_TARGET_DIR/ios/MornyeBackendFFI.xcframework"
-  SIMULATOR_LIBRARY="$CARGO_TARGET_DIR/ios/simulator/libmornye_mobile.a"
-  mkdir -p "$HEADERS_DIR" "$(dirname "$SIMULATOR_LIBRARY")"
-  cp "$CARGO_TARGET_DIR/bindings/swift/MornyeBackendFFI.h" "$HEADERS_DIR/"
-  cp "$CARGO_TARGET_DIR/bindings/swift/MornyeBackendFFI.modulemap" "$HEADERS_DIR/module.modulemap"
-  # Flutter/CocoaPods may request both simulator architectures, even on an
-  # ARM64 Mac. Supply one universal simulator slice.
-  xcrun lipo -create \
-    "$IOS_TARGET_DIR/aarch64-apple-ios-sim/release/libmornye_mobile.a" \
-    "$IOS_TARGET_DIR/x86_64-apple-ios/release/libmornye_mobile.a" \
-    -output "$SIMULATOR_LIBRARY"
-  # xcodebuild refuses to overwrite an existing generated XCFramework.
-  if [[ -d "$FRAMEWORK_DIR" ]]; then
-    rm -rf "$FRAMEWORK_DIR"
-  fi
-  xcodebuild -create-xcframework \
-    -library "$IOS_TARGET_DIR/aarch64-apple-ios/release/libmornye_mobile.a" -headers "$HEADERS_DIR" \
-    -library "$SIMULATOR_LIBRARY" -headers "$HEADERS_DIR" \
-    -output "$FRAMEWORK_DIR"
-  # CocoaPods does not traverse nested symlinks, including a relocated target/.
-  # Stage one pod root that Podfile can resolve before scanning its files.
-  cp "$CARGO_TARGET_DIR/bindings/swift/MornyeBackend.swift" "$CARGO_TARGET_DIR/ios/"
-  cp "$RUST_BACKEND_DIR/MornyeBackend.podspec" "$CARGO_TARGET_DIR/ios/"
-  cp "$PROJECT_DIR/LICENSE" "$CARGO_TARGET_DIR/ios/"
 fi
 
 echo "Rust $PLATFORM artifacts are staged in $CARGO_TARGET_DIR."

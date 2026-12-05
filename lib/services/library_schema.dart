@@ -1,12 +1,7 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/services/library_row_mapper.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
-import 'package:mornye/utils/ios_container_paths.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('LibraryDatabase');
@@ -492,11 +487,6 @@ abstract final class LibrarySchema {
     )
   ''');
 
-  /// Raise when [rebaseContainerPaths] must run again in the same container.
-  static const _containerPathsVersion = 1;
-  static const _containerPathsKey = 'ios_container_paths';
-  static const _containerPathsPage = 256;
-
   static Future<void> onOpen(Database db) async {
     final views = await db.rawQuery(
       "SELECT sql FROM sqlite_master WHERE type = 'view' AND name = ?",
@@ -508,142 +498,5 @@ abstract final class LibrarySchema {
         !viewSql.contains("file_path NOT LIKE 'network://%'")) {
       await _createVisibleView(db);
     }
-    await migrateIosContainerPaths(db);
   }
-
-  static Future<void> migrateIosContainerPaths(Database db) async {
-    if (!Platform.isIOS) return;
-    final documents = await getApplicationDocumentsDirectory();
-    await rebaseContainerPaths(db, documents.path);
-  }
-
-  /// Rebases app-owned paths after iOS moves the app container, then stores
-  /// the container in the file itself, so later opens in that container read
-  /// one row. A restored or migrated file names its old container and runs
-  /// again. Returns whether it read the Library rows.
-  @visibleForTesting
-  static Future<bool> rebaseContainerPaths(Database db, String documentsPath) =>
-      db.transaction((txn) async {
-        final marker = '$_containerPathsVersion|$documentsPath';
-        final stored = await txn.query(
-          stateTable,
-          columns: ['value'],
-          where: 'key = ?',
-          whereArgs: [_containerPathsKey],
-        );
-        if (stored.firstOrNull?['value'] == marker) return false;
-        final containerPrefix = documentsPath.substring(
-          0,
-          documentsPath.lastIndexOf('/') + 1,
-        );
-        final sources = await txn.query(
-          'library_sources',
-          columns: ['id', 'path'],
-          where: "bookmark IS NULL OR bookmark = ''",
-        );
-        final localSourceIds = sources.map((source) => source['id']).toSet();
-        String? afterId;
-        while (true) {
-          final rows = await txn.query(
-            'library',
-            columns: ['id', 'source_id', 'file_path', 'cover_path'],
-            where:
-                '(substr(file_path, 1, ?) != ? OR '
-                'substr(cover_path, 1, ?) != ?)'
-                '${afterId == null ? '' : ' AND id > ?'}',
-            whereArgs: [
-              containerPrefix.length,
-              containerPrefix,
-              containerPrefix.length,
-              containerPrefix,
-              ?afterId,
-            ],
-            orderBy: 'id',
-            limit: _containerPathsPage,
-          );
-          if (rows.isEmpty) break;
-          final batch = txn.batch();
-          for (final row in rows) {
-            final updates = <String, Object?>{};
-            for (final column in ['file_path', 'cover_path']) {
-              // External audio paths remain bookmark-owned. Extracted covers
-              // always belong to our sandbox, including bookmarked sources.
-              if (column == 'file_path' &&
-                  !localSourceIds.contains(row['source_id'])) {
-                continue;
-              }
-              final previous = row[column] as String?;
-              if (previous == null) continue;
-              final current = rebaseIosSandboxPath(previous, documentsPath);
-              if (current != previous) updates[column] = current;
-            }
-            if (updates.isEmpty) continue;
-            final id = row['id'] as String;
-            batch.update('library', updates, where: 'id = ?', whereArgs: [id]);
-            if (updates.containsKey('file_path')) {
-              sqlite.putPathKeysInBatch(
-                batch,
-                'library_path_keys',
-                id,
-                updates['file_path'] as String,
-              );
-            }
-          }
-          await batch.commit(noResult: true);
-          if (rows.length < _containerPathsPage) break;
-          afterId = rows.last['id'] as String;
-        }
-        final batch = txn.batch();
-        for (final source in sources) {
-          final previous = source['path'] as String;
-          final current = rebaseIosSandboxPath(previous, documentsPath);
-          if (current == previous) continue;
-          batch.update(
-            'library_sources',
-            {'path': current},
-            where: 'id = ?',
-            whereArgs: [source['id']],
-          );
-        }
-        await batch.commit(noResult: true);
-        for (final table in const [
-          'library_cue_split_sources',
-          'library_cue_split_outputs',
-        ]) {
-          int? afterRowId;
-          while (true) {
-            final rows = await txn.query(
-              table,
-              columns: ['rowid', 'file_path', 'cue_path'],
-              where: afterRowId == null ? null : 'rowid > ?',
-              whereArgs: afterRowId == null ? null : [afterRowId],
-              orderBy: 'rowid',
-              limit: _containerPathsPage,
-            );
-            if (rows.isEmpty) break;
-            final cueBatch = txn.batch();
-            for (final row in rows) {
-              final previousPath = row['file_path'] as String;
-              final previousCue = row['cue_path'] as String;
-              final path = rebaseIosSandboxPath(previousPath, documentsPath);
-              final cue = rebaseIosSandboxPath(previousCue, documentsPath);
-              if (path == previousPath && cue == previousCue) continue;
-              cueBatch.update(
-                table,
-                {'file_path': path, 'cue_path': cue},
-                where: 'rowid = ?',
-                whereArgs: [row['rowid']],
-              );
-            }
-            await cueBatch.commit(noResult: true);
-            if (rows.length < _containerPathsPage) break;
-            afterRowId = rows.last['rowid'] as int;
-          }
-        }
-        await txn.insert(stateTable, {
-          'key': _containerPathsKey,
-          'value': marker,
-        }, conflictAlgorithm: ConflictAlgorithm.replace);
-        return true;
-      });
 }

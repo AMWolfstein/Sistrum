@@ -23,7 +23,6 @@ final openAudioControllerProvider = NotifierProvider<OpenAudioController, bool>(
 class OpenAudioController extends Notifier<bool> {
   int _request = 0;
   final _hydrated = <String>{};
-  final _iosLeases = <IosSecurityScopedAccess>[];
 
   @override
   bool build() {
@@ -46,9 +45,6 @@ class OpenAudioController extends Notifier<bool> {
     });
     ref.onDispose(() {
       _request++;
-      for (final token in _iosLeases) {
-        unawaited(PlatformBridge.stopAccessingIosBookmark(token));
-      }
     });
     return false;
   }
@@ -76,30 +72,10 @@ class OpenAudioController extends Notifier<bool> {
       await open(files.map(OpenAudioFile.parse).whereType<OpenAudioFile>());
       return;
     }
-    if (Platform.isIOS) {
-      final folder = await PlatformBridge.pickIosDirectory();
-      if (!ref.mounted || folder == null) return;
-      final access = await PlatformBridge.startAccessingIosBookmark(
-        folder.bookmark,
-      );
-      if (access == null) {
-        throw const FileSystemException('Folder access was not granted');
-      }
-      if (!ref.mounted) {
-        await PlatformBridge.stopAccessingIosBookmark(access);
-        return;
-      }
-      await open([OpenAudioFile(access.path)], access: access);
-      return;
-    }
   }
 
-  Future<void> open(
-    Iterable<OpenAudioFile> inputs, {
-    IosSecurityScopedAccess? access,
-  }) async {
+  Future<void> open(Iterable<OpenAudioFile> inputs) async {
     final request = ++_request;
-    var retainedAccess = false;
     state = true;
     try {
       final files = await collectOpenAudioFiles(inputs);
@@ -124,20 +100,7 @@ class OpenAudioController extends Notifier<bool> {
             format: audioFormatForPath(file.displayName),
           ),
       ], initialIndex: 0);
-      if (!ref.mounted || request != _request) return;
-      final oldLeases = _iosLeases.toList();
-      _iosLeases.clear();
-      if (access != null) {
-        _iosLeases.add(access);
-        retainedAccess = true;
-      }
-      for (final old in oldLeases) {
-        await PlatformBridge.stopAccessingIosBookmark(old);
-      }
     } finally {
-      if (access != null && !retainedAccess) {
-        await PlatformBridge.stopAccessingIosBookmark(access);
-      }
       if (ref.mounted && request == _request) state = false;
     }
   }

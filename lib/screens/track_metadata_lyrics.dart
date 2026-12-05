@@ -618,25 +618,13 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
 
   bool get _isSafFile => isContentUri(cleanFilePath);
 
-  /// A folder the user chose, as a SAF tree on Android and otherwise a path,
-  /// with a security-scoped bookmark on iOS. Null when they cancel.
+  /// A folder the user chose as an Android SAF tree. Null when they cancel.
   Future<({String? treeUri, String? path, String? bookmark})?>
   _pickSidecarFolder() async {
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        final picked = await PlatformBridge.pickSafTree();
-        final treeUri = picked?['tree_uri'] as String? ?? '';
-        if (treeUri.isEmpty) return null;
-        return (treeUri: treeUri, path: null, bookmark: null);
-      case TargetPlatform.iOS:
-        final picked = await PlatformBridge.pickIosDirectory();
-        if (picked == null) return null;
-        return (treeUri: null, path: picked.path, bookmark: picked.bookmark);
-      default:
-        throw UnsupportedError(
-          'Sidecar folders are supported on Android and iOS only',
-        );
-    }
+    final picked = await PlatformBridge.pickSafTree();
+    final treeUri = picked?['tree_uri'] as String? ?? '';
+    if (treeUri.isEmpty) return null;
+    return (treeUri: treeUri, path: null, bookmark: null);
   }
 
   /// Writes `baseName.extension` as a sidecar of the current track.
@@ -737,29 +725,10 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
       return;
     }
 
-    final bookmark = folder?.bookmark;
-    final access = bookmark == null
-        ? null
-        : await PlatformBridge.startAccessingIosBookmark(bookmark);
-    if (bookmark != null && access == null) {
-      if (mounted) {
-        showMessage(
-          context.l10n.trackSaveFailed(context.l10n.trackNoFolderAccess),
-        );
-      }
-      return;
-    }
-    final dir = access?.path ?? folder?.path ?? _getFileDirectory();
+    final dir = folder?.path ?? _getFileDirectory();
     final outputPath = '$dir${Platform.pathSeparator}$fileName';
 
-    final Map<String, dynamic>? result;
-    try {
-      result = await writeTo(outputPath);
-    } finally {
-      if (access != null) {
-        await PlatformBridge.stopAccessingIosBookmark(access);
-      }
-    }
+    final result = await writeTo(outputPath);
     if (result == null) {
       return;
     }

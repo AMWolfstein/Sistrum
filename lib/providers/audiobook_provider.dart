@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path_provider/path_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart'
     show musicPlayerControllerProvider;
 import 'package:mornye/services/audiobooks/audiobook_chapters.dart';
@@ -17,7 +16,6 @@ import 'package:mornye/services/audiobooks/audiobook_scanner.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/services/playable_media.dart';
-import 'package:mornye/utils/ios_container_paths.dart';
 import 'package:mornye/utils/logger.dart';
 
 export 'package:mornye/services/audiobooks/audiobook_models.dart';
@@ -147,7 +145,7 @@ class AudiobooksNotifier extends Notifier<AudiobooksState> {
   Future<void> _load() async {
     try {
       final folders = await _db.folders();
-      final books = await _rebased(await _db.books());
+      final books = await _db.books();
       if (!ref.mounted) return;
       state = state.copyWith(
         folders: folders,
@@ -158,30 +156,6 @@ class AudiobooksNotifier extends Notifier<AudiobooksState> {
       _log.e('Failed to load audiobooks', error, stack);
       if (ref.mounted) state = state.copyWith(isLoaded: true);
     }
-  }
-
-  /// iOS moves the app's data folder on updates; follow it for app paths.
-  static Future<List<Audiobook>> _rebased(List<Audiobook> books) async {
-    if (!Platform.isIOS) return books;
-    final String documents;
-    try {
-      documents = (await getApplicationDocumentsDirectory()).path;
-    } on Object {
-      return books;
-    }
-    String move(String path) =>
-        path.startsWith('/') ? rebaseIosSandboxPath(path, documents) : path;
-    return [
-      for (final book in books)
-        book.copyWith(
-          coverPath: () =>
-              book.coverPath == null ? null : move(book.coverPath!),
-          parts: [
-            for (final part in book.parts)
-              part.copyWith(source: move(part.source)),
-          ],
-        ),
-    ];
   }
 
   Future<void> _ensureLoaded() async {

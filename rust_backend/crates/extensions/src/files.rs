@@ -1,7 +1,7 @@
 //! File capabilities granted by the native manager, never by JavaScript.
 
 mod index;
-#[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
+#[cfg(any(target_os = "linux", target_os = "android"))]
 mod unix;
 
 use cap_std::ambient_authority;
@@ -639,9 +639,9 @@ impl StagedFile {
     pub fn publish_new(mut self, check: &dyn Fn() -> Result<(), String>) -> io::Result<()> {
         self.file.sync_all()?;
         check().map_err(io::Error::other)?;
-        #[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
+        #[cfg(any(target_os = "linux", target_os = "android"))]
         unix::publish_new(&self.parent, &self.name, &self.target)?;
-        #[cfg(not(any(target_vendor = "apple", target_os = "linux", target_os = "android")))]
+        #[cfg(not(any(target_os = "linux", target_os = "android")))]
         {
             self.parent
                 .hard_link(&self.name, &self.parent, &self.target)?;
@@ -672,21 +672,16 @@ impl StagedFile {
     }
 
     /// Publishes a file of a cache that can be regenerated and leaves the
-    /// folder flush to `batch`. On Apple, `sync_all` is F_FULLFSYNC, which
-    /// drains the drive cache for every file; `fsync(2)` hands the file to
-    /// the drive before its name appears, and the batch's single folder
-    /// `sync_all()` flushes every directory once. A hard-linked file is
-    /// synced too: nothing says its source ever was.
+    /// folder flush to `batch`. `fsync(2)` hands the file to the drive before
+    /// its name appears, and the batch's single folder `sync_all()` flushes
+    /// every directory once. A hard-linked file is synced too: nothing says
+    /// its source ever was.
     pub fn publish_batched(
         mut self,
         batch: &SyncBatch,
         check: &dyn Fn() -> Result<(), String>,
     ) -> Result<(), String> {
-        #[cfg(target_vendor = "apple")]
-        {
-            rustix::fs::fsync(&self.file).map_err(|error| error.to_string())?;
-        }
-        #[cfg(all(unix, not(target_vendor = "apple")))]
+        #[cfg(unix)]
         {
             self.file.sync_data().map_err(|error| error.to_string())?;
         }

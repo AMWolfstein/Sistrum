@@ -5,8 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/playback_deck.dart';
 
-/// The audioplayers deck sends the Spatial audio setting to both forks
-/// (Android's MediaPlayer wrapper and the Darwin AVPlayer wrapper).
+/// The audioplayers deck sends the Spatial audio setting to Android's
+/// MediaPlayer wrapper.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger =

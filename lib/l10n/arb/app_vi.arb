@@ -763,34 +763,6 @@
   "@setupDownloadLocationTitle": {
     "description": "Download location dialog title"
   },
-  "setupDownloadLocationIosMessage": "Trên iOS, các tệp tải xuống được lưu trong thư mục Documents của ứng dụng. Bạn có thể truy cập chúng thông qua ứng dụng Tệp.",
-  "@setupDownloadLocationIosMessage": {
-    "description": "iOS-specific folder info"
-  },
-  "setupAppDocumentsFolder": "Thư mục Documents của ứng dụng",
-  "@setupAppDocumentsFolder": {
-    "description": "iOS documents folder option"
-  },
-  "setupAppDocumentsFolderSubtitle": "Khuyên dùng – có thể truy cập qua ứng dụng Tệp",
-  "@setupAppDocumentsFolderSubtitle": {
-    "description": "Subtitle for documents folder"
-  },
-  "setupChooseFromFiles": "Chọn từ ứng dụng Tệp",
-  "@setupChooseFromFiles": {
-    "description": "iOS file picker option"
-  },
-  "setupChooseFromFilesSubtitle": "Chọn iCloud hoặc vị trí khác",
-  "@setupChooseFromFilesSubtitle": {
-    "description": "Subtitle for file picker"
-  },
-  "setupIosEmptyFolderWarning": "giới hạn của iOS: Không thể chọn thư mục trống. Hãy chọn thư mục có ít nhất một tệp.",
-  "@setupIosEmptyFolderWarning": {
-    "description": "iOS folder selection warning"
-  },
-  "setupIcloudNotSupported": "không hỗ trợ iCloud Drive. Vui lòng sử dụng thư mục Documents của ứng dụng.",
-  "@setupIcloudNotSupported": {
-    "description": "Error when user selects iCloud Drive on iOS"
-  },
   "setupDownloadInFlac": "Tải nhạc chất lượng cao chuẩn Lossless và Hi-Res",
   "@setupDownloadInFlac": {
     "description": "App tagline in setup"
@@ -6533,10 +6505,6 @@
   "permissionNotification": "Thông báo",
   "@permissionNotification": {
     "description": "Notification permission type label"
-  },
-  "errorInvalidFolderSelected": "Thư mục được chọn không hợp lệ",
-  "@errorInvalidFolderSelected": {
-    "description": "Error when the selected folder is invalid"
   },
   "storeAnyVersion": "Bất kỳ",
   "@storeAnyVersion": {

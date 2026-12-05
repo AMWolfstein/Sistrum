@@ -8,7 +8,6 @@ import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/widgets/player_underlay.dart';
 import 'package:video_player/video_player.dart';
 import 'package:mornye/utils/logger.dart';
-import 'package:mornye/services/music_player_service.dart';
 
 final _log = AppLogger('MotionHeaderBanner');
 
@@ -221,8 +220,6 @@ class _MotionHeaderBannerState extends ConsumerState<MotionHeaderBanner>
       _disposeController();
       setState(() => _failed = true);
       widget.onError?.call();
-    } finally {
-      await restoreMusicAudioSessionAfterVideo();
     }
   }
 

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -582,19 +581,6 @@ Future<bool> _launchVerificationUrl(
 
   for (final mode in [firstMode, fallbackMode]) {
     if (cancelled) return false;
-    if (mode == LaunchMode.inAppBrowserView &&
-        defaultTargetPlatform == TargetPlatform.iOS &&
-        uri.scheme == 'https') {
-      try {
-        if (await PlatformBridge.startIosWebAuthSession(uri.toString())) {
-          return true;
-        }
-        _log.w('Web auth session did not start, falling back to browser');
-      } catch (e) {
-        _log.w('Web auth session failed, falling back to browser: $e');
-      }
-      if (cancelled) return false;
-    }
     try {
       if (await launchUrl(uri, mode: mode)) return true;
     } on PlatformException catch (error) {

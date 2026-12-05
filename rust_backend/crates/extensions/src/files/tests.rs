@@ -227,11 +227,7 @@ fn batched_publication_keeps_each_folder_once_until_the_flush() {
             .count(),
         2
     );
-    #[cfg(target_vendor = "apple")]
-    assert_eq!(batch.folders.lock().unwrap().len(), 2);
     batch.flush();
-    #[cfg(target_vendor = "apple")]
-    assert!(batch.folders.lock().unwrap().is_empty());
 }
 
 #[cfg(unix)]

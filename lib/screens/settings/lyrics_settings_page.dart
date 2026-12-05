@@ -67,36 +67,32 @@ class LyricsSettingsPage extends ConsumerWidget {
                         .read(settingsProvider.notifier)
                         .setKeepScreenOnLyrics(value),
                   ),
-                  if (Platform.isAndroid || Platform.isIOS)
-                    SettingsSwitchItem(
-                      icon: Icons.screen_lock_portrait_outlined,
-                      title: context.l10n.lyricsLockScreen,
-                      subtitle: Platform.isIOS
-                          ? context.l10n.lyricsLockScreenSubtitleIos
-                          : context.l10n.lyricsLockScreenSubtitle,
-                      value: settings.lockScreenLyrics,
-                      onChanged: (value) => ref
-                          .read(settingsProvider.notifier)
-                          .setLockScreenLyrics(value),
-                    ),
-                  if (Platform.isAndroid || Platform.isIOS)
-                    SettingsSwitchItem(
-                      key: const ValueKey('lock-screen-lyrics-keep-title'),
-                      icon: Icons.title_rounded,
-                      title: context.l10n.lyricsLockScreenKeepTitle,
-                      subtitle: [
-                        context.l10n.lyricsLockScreenKeepTitleSubtitle,
-                        if (!settings.lockScreenLyrics)
-                          context.l10n.lyricsSettingNeedsSwitch(
-                            context.l10n.lyricsLockScreen,
-                          ),
-                      ].join('\n\n'),
-                      value: settings.lockScreenLyricsKeepTitle,
-                      enabled: settings.lockScreenLyrics,
-                      onChanged: (value) => ref
-                          .read(settingsProvider.notifier)
-                          .setLockScreenLyricsKeepTitle(value),
-                    ),
+                  SettingsSwitchItem(
+                    icon: Icons.screen_lock_portrait_outlined,
+                    title: context.l10n.lyricsLockScreen,
+                    subtitle: context.l10n.lyricsLockScreenSubtitle,
+                    value: settings.lockScreenLyrics,
+                    onChanged: (value) => ref
+                        .read(settingsProvider.notifier)
+                        .setLockScreenLyrics(value),
+                  ),
+                  SettingsSwitchItem(
+                    key: const ValueKey('lock-screen-lyrics-keep-title'),
+                    icon: Icons.title_rounded,
+                    title: context.l10n.lyricsLockScreenKeepTitle,
+                    subtitle: [
+                      context.l10n.lyricsLockScreenKeepTitleSubtitle,
+                      if (!settings.lockScreenLyrics)
+                        context.l10n.lyricsSettingNeedsSwitch(
+                          context.l10n.lyricsLockScreen,
+                        ),
+                    ].join('\n\n'),
+                    value: settings.lockScreenLyricsKeepTitle,
+                    enabled: settings.lockScreenLyrics,
+                    onChanged: (value) => ref
+                        .read(settingsProvider.notifier)
+                        .setLockScreenLyricsKeepTitle(value),
+                  ),
                   // iOS shows the line wherever Mornye is in the background.
                   if (Platform.isAndroid)
                     SettingsSwitchItem(
@@ -116,24 +112,23 @@ class LyricsSettingsPage extends ConsumerWidget {
                           .read(settingsProvider.notifier)
                           .setLockScreenLyricsInNotification(value),
                     ),
-                  if (Platform.isAndroid || Platform.isIOS)
-                    SettingsSwitchItem(
-                      key: const ValueKey('lock-screen-lyrics-widget'),
-                      icon: Icons.widgets_outlined,
-                      title: context.l10n.lyricsLockScreenWidget,
-                      subtitle: [
-                        context.l10n.lyricsLockScreenWidgetSubtitle,
-                        if (!settings.lockScreenLyrics)
-                          context.l10n.lyricsSettingNeedsSwitch(
-                            context.l10n.lyricsLockScreen,
-                          ),
-                      ].join('\n\n'),
-                      value: settings.lockScreenLyricsInWidget,
-                      enabled: settings.lockScreenLyrics,
-                      onChanged: (value) => ref
-                          .read(settingsProvider.notifier)
-                          .setLockScreenLyricsInWidget(value),
-                    ),
+                  SettingsSwitchItem(
+                    key: const ValueKey('lock-screen-lyrics-widget'),
+                    icon: Icons.widgets_outlined,
+                    title: context.l10n.lyricsLockScreenWidget,
+                    subtitle: [
+                      context.l10n.lyricsLockScreenWidgetSubtitle,
+                      if (!settings.lockScreenLyrics)
+                        context.l10n.lyricsSettingNeedsSwitch(
+                          context.l10n.lyricsLockScreen,
+                        ),
+                    ].join('\n\n'),
+                    value: settings.lockScreenLyricsInWidget,
+                    enabled: settings.lockScreenLyrics,
+                    onChanged: (value) => ref
+                        .read(settingsProvider.notifier)
+                        .setLockScreenLyricsInWidget(value),
+                  ),
                   SettingsSwitchItem(
                     key: const ValueKey('lyric-snippet-preview'),
                     icon: Icons.lyrics_outlined,

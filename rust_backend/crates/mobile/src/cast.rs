@@ -1,7 +1,6 @@
-//! Google Cast for Android and iOS (`mornye_cast::CastService`). Android
-//! keeps Google's sender and uses the media server methods; iOS uses the
-//! whole service. Events are pulled with `next_event`, as the platforms do
-//! for download progress.
+//! Google Cast (`mornye_cast::CastService`). Android keeps Google's sender
+//! and uses the media server methods. Events are pulled with `next_event`,
+//! as the platform does for download progress.
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};

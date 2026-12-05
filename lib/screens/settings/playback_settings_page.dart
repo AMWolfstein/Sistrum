@@ -826,17 +826,6 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
               ),
             ),
 
-            // iOS has no other audio output setting.
-            if (spatialAudioPlatform == SpatialAudioPlatform.ios)
-              ...settingsSectionSlivers(
-                title: context.l10n.sectionAudioOutput,
-                children: const [
-                  _SpatialAudioItem(
-                    platform: SpatialAudioPlatform.ios,
-                    showDivider: false,
-                  ),
-                ],
-              ),
             if (androidAudio)
               ...settingsSectionSlivers(
                 title: context.l10n.sectionAudioOutput,
@@ -869,9 +858,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                         .read(settingsProvider.notifier)
                         .setSkipSilence(value),
                   ),
-                  const _SpatialAudioItem(
-                    platform: SpatialAudioPlatform.android,
-                  ),
+                  const _SpatialAudioItem(),
                   ValueListenableBuilder<UsbAudioStatus>(
                     valueListenable: usbAudioStatus,
                     builder: (context, status, _) => SettingsSwitchItem(
@@ -1163,10 +1150,7 @@ class _CoverFadeChoice extends StatelessWidget {
 /// Spatial audio, with a line for what the system does with songs on the
 /// current output. The app renders nothing; the platform spatializes.
 class _SpatialAudioItem extends ConsumerStatefulWidget {
-  const _SpatialAudioItem({required this.platform, this.showDivider = true});
-
-  final SpatialAudioPlatform platform;
-  final bool showDivider;
+  const _SpatialAudioItem();
 
   @override
   ConsumerState<_SpatialAudioItem> createState() => _SpatialAudioItemState();
@@ -1187,7 +1171,7 @@ class _SpatialAudioItemState extends ConsumerState<_SpatialAudioItem>
   /// The native side reports the current state on listen, then each change.
   void _listen() {
     unawaited(_states?.cancel());
-    _states = spatialAudioStates(widget.platform).listen((state) {
+    _states = spatialAudioStates(SpatialAudioPlatform.android).listen((state) {
       if (mounted) setState(() => _state = state);
     });
   }
@@ -1213,7 +1197,7 @@ class _SpatialAudioItemState extends ConsumerState<_SpatialAudioItem>
       builder: (context, usb, _) {
         final status = spatialAudioStatus(
           enabled: settings.spatialAudio,
-          platform: widget.platform,
+          platform: SpatialAudioPlatform.android,
           state: _state,
           usb: usb,
         );
@@ -1223,15 +1207,12 @@ class _SpatialAudioItemState extends ConsumerState<_SpatialAudioItem>
           subtitle: [
             context.l10n.spatialAudioDescription,
             // MediaPlayer reads its attributes as each song loads.
-            if (widget.platform == SpatialAudioPlatform.android &&
-                !settings.media3Engine)
-              context.l10n.spatialAudioNextSong,
+            if (!settings.media3Engine) context.l10n.spatialAudioNextSong,
             if (status != null) spatialAudioStatusLabel(context.l10n, status),
           ].join('\n\n'),
           value: settings.spatialAudio,
           onChanged: (value) =>
               ref.read(settingsProvider.notifier).setSpatialAudio(value),
-          showDivider: widget.showDivider,
         );
       },
     );

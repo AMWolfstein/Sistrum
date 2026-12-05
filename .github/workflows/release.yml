@@ -11,7 +11,7 @@ on:
         required: true
         default: "v1.0.0"
       mobile:
-        description: "Build and release Android and iOS packages too"
+        description: "Build and release Android packages too"
         type: boolean
         default: true
 
@@ -260,158 +260,13 @@ jobs:
             build/app/outputs/flutter-apk/Mornye-*.apk.idsig
             build/app/outputs/flutter-apk/SHA256SUMS.txt
 
-  build-ios:
-    runs-on: xcode-27
-    needs: get-version # Only depends on version, NOT android build!
-    if: ${{ github.event_name != 'workflow_dispatch' || inputs.mobile }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Select Xcode 27.1
-        run: |
-          sudo xcode-select -s /Applications/Xcode_27.1.app
-          xcodebuild -version
-
-      - name: Build Rust backend for iOS
-        run: bash scripts/build_ios.sh
-
-      - name: Cache CocoaPods
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ios/Pods
-          key: pods-rust-${{ runner.os }}-${{ hashFiles('ios/Podfile', 'ios/Podfile.lock', 'rust_backend/MornyeBackend.podspec', 'rust_backend/Cargo.lock') }}
-          restore-keys: pods-rust-${{ runner.os }}-
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
-        with:
-          channel: "stable"
-          flutter-version-file: .fvmrc
-          cache: true
-
-      - name: Cache pub dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.pub-cache
-          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
-          restore-keys: pub-${{ runner.os }}-
-
-      - name: Get Flutter dependencies
-        run: |
-          flutter pub get
-          dart scripts/gen_l10n.dart
-
-      - name: Prepare Flutter framework patch
-        run: dart scripts/prepare_flutter_sdk.dart
-
-      - name: Generate app icons
-        run: dart run flutter_launcher_icons
-
-      - name: Configure Rust application pods
-        working-directory: ios
-        run: pod install
-
-      - name: Build iOS (unsigned)
-        env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_API_SECRET: ${{ secrets.LASTFM_API_SECRET }}
-        run: |
-          flutter build ios --release --no-codesign --config-only --target lib/main.dart \
-            --obfuscate --split-debug-info=build/symbols/ios \
-            --dart-define="MORNYE_MOBILE=true" \
-            --dart-define="LASTFM_API_KEY=$LASTFM_API_KEY" \
-            --dart-define="LASTFM_API_SECRET=$LASTFM_API_SECRET" \
-            --dart-define="GIT_COMMIT=$(git rev-parse --short=8 HEAD)"
-
-          cd ios
-          xcodebuild -workspace Runner.xcworkspace \
-            -scheme Runner \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -archivePath build/Runner.xcarchive \
-            archive \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            DEVELOPMENT_TEAM=""
-
-      - name: Audit Rust iOS archive before packaging
-        run: |
-          app="ios/build/Runner.xcarchive/Products/Applications/Runner.app"
-          python3 -m unittest discover -s scripts -p 'test_check_backend_ios.py'
-          python3 scripts/check_backend_ios.py \
-            ios/build/Runner.xcarchive/Products/Applications/Runner.app \
-            --dsym ios/build/Runner.xcarchive/dSYMs/Runner.app.dSYM \
-            --backend rust --archs arm64 --platform ios --release
-
-      - name: Create IPA
-        env:
-          VERSION: ${{ needs.get-version.outputs.version }}
-        run: |
-          mkdir -p build/ios/ipa
-          cd ios/build/Runner.xcarchive/Products/Applications
-          mkdir Payload
-          ditto Runner.app Payload/Runner.app
-          # Prune non-iOS Flutter assets from the unsigned IPA bundle.
-          assets="Payload/Runner.app/Frameworks/App.framework/flutter_assets"
-          if [ -d "$assets" ]; then
-            rm -rf \
-              "$assets/packages/media_kit/assets/web" \
-              "$assets/packages/record_web" \
-              "$assets/packages/flutter_local_notifications_web"
-            rm -f \
-              "$assets/packages/liquid_glass_easy/lib/assets/shaders/metaball_"* \
-              "$assets/packages/liquid_glass_easy/lib/assets/shaders/liquid_glass_skia.frag" \
-              "$assets/packages/liquid_glass_easy/lib/assets/shaders/liquid_glass_desktop.frag" \
-              "$assets/packages/liquid_glass_easy/lib/assets/shaders/liquid_glass_border"* \
-              "$assets/assets/licenses/usb.txt" \
-              "$assets/assets/licenses/oboe.txt" \
-              "$assets/assets/licenses/wavpack.txt" \
-              "$assets/assets/licenses/flac.txt"
-          fi
-          ipa="$GITHUB_WORKSPACE/build/ios/ipa/Mornye-${VERSION}-ios-unsigned.ipa"
-          rm -f "$ipa"
-          if command -v 7z >/dev/null 2>&1; then
-            7z a -tzip -mx=9 "$ipa" Payload >/dev/null
-          else
-            zip -r -9 -y "$ipa" Payload
-          fi
-          rm -rf Payload
-
-      - name: Verify IPA created
-        env:
-          VERSION: ${{ needs.get-version.outputs.version }}
-        run: |
-          ls -la build/ios/ipa/
-          if [ ! -f "build/ios/ipa/Mornye-${VERSION}-ios-unsigned.ipa" ]; then
-            echo "ERROR: IPA not created!"
-            exit 1
-          fi
-
-      - name: Upload iOS symbol artifacts
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ios-symbols
-          retention-days: 90
-          if-no-files-found: error
-          path: build/symbols/ios/
-
-      - name: Upload IPA artifact
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: ios-ipa
-          path: build/ios/ipa/Mornye-*.ipa
-
   # The phone release.
   create-release:
     runs-on: ubuntu-latest
-    needs: [get-version, build-android, build-ios]
+    needs: [get-version, build-android]
     if: >-
       ${{ !cancelled()
-      && needs.build-android.result == 'success'
-      && needs.build-ios.result == 'success' }}
+      && needs.build-android.result == 'success' }}
     permissions:
       contents: write
 
@@ -440,12 +295,6 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-apk
-          path: ./release
-
-      - name: Download iOS IPA
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ios-ipa
           path: ./release
 
       # The Android job's checksums are verified, then one SHA256SUMS.txt
@@ -490,14 +339,10 @@ jobs:
           - **arm32**: \`Mornye-${VERSION}-arm32.apk\` (older devices)
           - \`*.apk.idsig\`: V4 signatures for \`adb install --incremental\` only; normal installs do not need them
 
-          #### iOS
-          - **iOS**: \`Mornye-${VERSION}-ios-unsigned.ipa\` (sideload required)
-
           \`SHA256SUMS.txt\` lists the SHA-256 of every file above.
 
           ### Installation
           **Android**: Enable "Install from unknown sources" and install the APK
-          **iOS**: Use AltStore, Sideloadly, or similar tools to sideload the IPA
           FOOTER
 
           echo "Release body:"
@@ -515,84 +360,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  update-altstore:
-    runs-on: ubuntu-latest
-    needs: [get-version, build-ios, create-release]
-    if: ${{ !cancelled() && needs.create-release.result == 'success' && needs.get-version.outputs.is_prerelease != 'true' }}
-    permissions:
-      contents: write
-
-    steps:
-      - name: Checkout main branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: main
-
-      - name: Download iOS IPA
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ios-ipa
-          path: ./release
-
-      - name: Update apps.json
-        env:
-          VERSION: ${{ needs.get-version.outputs.version }}
-          REPOSITORY: ${{ github.repository }}
-        run: |
-          VERSION_NUM="${VERSION#v}"
-          DATE=$(date -u +%Y-%m-%d)
-          IPA_FILE=$(find ./release -name "*ios*.ipa" | head -1)
-
-          if [ -z "$IPA_FILE" ]; then
-            echo "WARNING: IPA file not found, skipping apps.json update"
-            exit 0
-          fi
-
-          IPA_SIZE=$(stat -c%s "$IPA_FILE" 2>/dev/null || stat -f%z "$IPA_FILE")
-          BUNDLE_ID=$(python3 - "$IPA_FILE" <<'PY'
-          import plistlib
-          import sys
-          import zipfile
-
-          with zipfile.ZipFile(sys.argv[1]) as ipa:
-              info_path = next(name for name in ipa.namelist()
-                               if name.startswith("Payload/")
-                               and name.count("/") == 2
-                               and name.endswith(".app/Info.plist"))
-              print(plistlib.loads(ipa.read(info_path))["CFBundleIdentifier"])
-          PY
-          )
-
-          if [ ! -f apps.json ]; then
-            echo "WARNING: apps.json not found on main, skipping"
-            exit 0
-          fi
-
-          jq --arg ver "$VERSION_NUM" \
-             --arg bundle "$BUNDLE_ID" \
-             --arg date "$DATE" \
-             --arg url "https://github.com/${REPOSITORY}/releases/download/${VERSION}/Mornye-${VERSION}-ios-unsigned.ipa" \
-             --argjson size "$IPA_SIZE" \
-             '.apps[0].bundleIdentifier = $bundle | .apps[0].version = $ver | .apps[0].versionDate = $date | .apps[0].downloadURL = $url | .apps[0].size = $size' \
-             apps.json > apps.json.tmp && mv apps.json.tmp apps.json
-
-          echo "Updated apps.json:"
-          cat apps.json
-
-      - name: Commit and push
-        env:
-          VERSION: ${{ needs.get-version.outputs.version }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add apps.json
-          if git diff --cached --quiet; then
-            echo "No changes to commit"
-          else
-            git commit -m "chore: update AltStore source to ${VERSION}"
-            git push
-          fi
-
   notify-telegram:
     runs-on: ubuntu-latest
     needs: [get-version, create-release]
@@ -608,12 +375,6 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: android-apk
-          path: ./release
-
-      - name: Download iOS IPA
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ios-ipa
           path: ./release
 
       - name: Generate changelog with git-cliff for Telegram
@@ -685,15 +446,6 @@ jobs:
               -F chat_id="${TELEGRAM_CHANNEL_ID}" \
               -F document=@"${ARM32_APK}" \
               -F caption="Mornye ${VERSION} - arm32"
-          fi
-
-          IOS_IPA=$(find ./release -name "*ios*.ipa" | head -1)
-          if [ -f "$IOS_IPA" ]; then
-            echo "Uploading iOS IPA to Telegram..."
-            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
-              -F chat_id="${TELEGRAM_CHANNEL_ID}" \
-              -F document=@"${IOS_IPA}" \
-              -F caption="Mornye ${VERSION} - iOS (unsigned, sideload required)"
           fi
 
           echo "Telegram notification sent!"

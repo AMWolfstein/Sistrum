@@ -320,7 +320,6 @@ MusicPlayerRuntime _runtime(_Deck deck) => MusicPlayerRuntime(
     sourceDeletionEvents: SourceDeletionEvents(),
     sourceMetadataEvents: SourceMetadataEvents(),
     isAndroid: false,
-    isIOS: false,
   ),
 );
 

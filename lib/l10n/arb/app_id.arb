@@ -43,8 +43,6 @@
   "spatialAudioMultichannelOnly": "Hanya lagu multikanal (seperti 5.1 atau Dolby Atmos) yang diproses menjadi audio spasial di perangkat ini.",
   "spatialAudioDirectUsb": "Tidak dipakai dengan output USB langsung.",
   "spatialAudioDirectAAudio": "Tidak dipakai dengan output AAudio eksklusif.",
-  "spatialAudioOutputOn": "Audio spasial aktif untuk output ini.",
-  "spatialAudioOutputOff": "Tidak tersedia di output ini, atau dimatikan di Pusat Kontrol.",
   "playbackTempoTitle": "Kecepatan dan nada",
   "playbackTempoDescription": "Putar lagu lebih cepat atau lebih lambat, atau di nada dasar lain",
   "playbackTempoSpeed": "Kecepatan",
@@ -995,34 +993,6 @@
   "setupDownloadLocationTitle": "Lokasi Download",
   "@setupDownloadLocationTitle": {
     "description": "Download location dialog title"
-  },
-  "setupDownloadLocationIosMessage": "Di iOS, download disimpan ke folder Documents. Kamu dapat mengaksesnya melalui aplikasi Files.",
-  "@setupDownloadLocationIosMessage": {
-    "description": "iOS-specific folder info"
-  },
-  "setupAppDocumentsFolder": "Folder Documents Aplikasi",
-  "@setupAppDocumentsFolder": {
-    "description": "iOS documents folder option"
-  },
-  "setupAppDocumentsFolderSubtitle": "Disarankan - dapat diakses via aplikasi Files",
-  "@setupAppDocumentsFolderSubtitle": {
-    "description": "Subtitle for documents folder"
-  },
-  "setupChooseFromFiles": "Pilih dari Files",
-  "@setupChooseFromFiles": {
-    "description": "iOS file picker option"
-  },
-  "setupChooseFromFilesSubtitle": "Pilih lokasi iCloud atau lainnya",
-  "@setupChooseFromFilesSubtitle": {
-    "description": "Subtitle for file picker"
-  },
-  "setupIosEmptyFolderWarning": "Batasan iOS: Folder kosong tidak dapat dipilih. Pilih folder dengan minimal satu file.",
-  "@setupIosEmptyFolderWarning": {
-    "description": "iOS folder selection warning"
-  },
-  "setupIcloudNotSupported": "iCloud Drive tidak didukung. Silakan gunakan folder Dokumen di aplikasi.",
-  "@setupIcloudNotSupported": {
-    "description": "Error when user selects iCloud Drive on iOS"
   },
   "setupDownloadInFlac": "Download musik dengan kualitas loseless dan Hi-Res",
   "@setupDownloadInFlac": {
@@ -4016,10 +3986,6 @@
   "setupNoFolderUseDefault": "Tidak ada folder dipilih. Gunakan folder default di bawah?",
   "@setupNoFolderUseDefault": {
     "description": "Setup dialog after the folder picker was cancelled; the default folder path is shown under it"
-  },
-  "setupNoFolderPicked": "Tidak ada folder dipilih",
-  "@setupNoFolderPicked": {
-    "description": "Setup snackbar after the folder picker was cancelled"
   },
   "cacheCleanupUnused": "Bersihkan data tak terpakai",
   "@cacheCleanupUnused": {
@@ -8117,10 +8083,6 @@
   "@permissionNotification": {
     "description": "Notification permission type label"
   },
-  "errorInvalidFolderSelected": "Folder tidak valid",
-  "@errorInvalidFolderSelected": {
-    "description": "Error when the selected folder is invalid"
-  },
   "storeAnyVersion": "Mana saja",
   "@storeAnyVersion": {
     "description": "Store detail value when any app version is accepted"
@@ -11144,7 +11106,6 @@
   "lyricsAiModeSyncedDescription": "Menyelaraskan terjemahan dan romanisasi dengan kata serta frasa yang dinyanyikan. Lebih lama dan memerlukan lirik dengan timing kata.",
   "offlineSave": "Simpan offline",
   "offlineOnDevice": "Di perangkat ini",
-  "offlineOnIPhone": "Di iPhone",
   "offlineOnPhone": "Di ponsel",
   "offlineServerOnly": "Hanya server",
   "offlineServerAndDevice": "Server + perangkat",

@@ -31,9 +31,8 @@ final audiobookDevicePickerProvider = Provider<AudiobookDevicePicker>(
   (ref) => pickAudiobookDeviceFolder,
 );
 
-/// The folder picker each platform's Library settings use: a document tree
-/// on Android 10 and later, a path on older Android and on desktop, and a
-/// bookmarked folder from Files on iOS.
+/// The folder picker the Library settings use: a document tree on Android 10
+/// and later, or a path on older Android.
 Future<AudiobookPickedFolder?> pickAudiobookDeviceFolder(
   BuildContext context,
 ) async {
@@ -74,18 +73,6 @@ Future<AudiobookPickedFolder?> pickAudiobookDeviceFolder(
       location: path,
       name: null,
       bookmark: null,
-    );
-  }
-  if (Platform.isIOS) {
-    // The app's own Documents folder holds the music Library, so books come
-    // from a folder picked in Files, kept open by its bookmark.
-    final picked = await PlatformBridge.pickIosDirectory();
-    if (picked == null) return null;
-    return (
-      kind: AudiobookFolderKind.localPath,
-      location: picked.path,
-      name: null,
-      bookmark: picked.bookmark.isEmpty ? null : picked.bookmark,
     );
   }
   return null;
