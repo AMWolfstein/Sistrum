@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/widgets/scaled_drag_proxy.dart';
 import 'package:mornye/widgets/settings_form.dart';
 
@@ -143,8 +142,7 @@ class _AdaptiveUiScalerState extends State<AdaptiveUiScaler> {
     // Check size alone before subscribing to the full MediaQueryData so the
     // default unscaled root does not rebuild on every keyboard inset frame.
     final size = MediaQuery.sizeOf(context);
-    final scale =
-        (isAndroidTv ? 1.15 : adaptiveUiScaleForSize(size)) * widget.userScale;
+    final scale = adaptiveUiScaleForSize(size) * widget.userScale;
     final content = AdaptiveUiScale(
       key: _contentKey,
       scale: scale,

@@ -53,7 +53,6 @@ import 'package:mornye/widgets/nav_destination_icons.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/mini_player.dart';
 import 'package:mornye/widgets/player_underlay.dart';
-import 'package:mornye/widgets/tv_shell.dart';
 import 'package:mornye/widgets/lazy_tab_view.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/screens/radio_tab.dart';
@@ -74,7 +73,6 @@ import 'package:mornye/widgets/desktop/desktop_inspector.dart';
 import 'package:mornye/widgets/desktop/desktop_navigation.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/saf_download_tree.dart';
 
@@ -635,8 +633,8 @@ class _MainShellState extends ConsumerState<MainShell>
         currentTabIndex: _currentIndex,
         tabs: _tabs,
       );
-      if (!isAndroidTv) FocusManager.instance.primaryFocus?.unfocus();
-      if (context.isMornye || isAndroidTv) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      if (context.isMornye) {
         // The glass pill owns the tab transition. Sliding/fading the whole
         // page at the same time continuously invalidates its live backdrop.
         _tabJumpTransitionController.value = 1;
@@ -829,11 +827,6 @@ class _MainShellState extends ConsumerState<MainShell>
     }
 
     if (isSearchTab && trackState.isLoading) {
-      return;
-    }
-
-    if (isAndroidTv) {
-      await SystemNavigator.pop();
       return;
     }
 
@@ -1207,12 +1200,10 @@ class _MainShellState extends ConsumerState<MainShell>
 
     final pageView = KeyedSubtree(
       key: _pageViewKey,
-      child: context.isMornye || isAndroidTv
+      child: context.isMornye
           ? LazyTabView(
               index: selectedDestination,
-              preloadKeys: isAndroidTv
-                  ? const {}
-                  : {const ValueKey('tab-search')},
+              preloadKeys: {const ValueKey('tab-search')},
               children: [
                 for (var index = 0; index < tabs.length; index++)
                   KeyedSubtree(
@@ -1262,32 +1253,6 @@ class _MainShellState extends ConsumerState<MainShell>
     // badge counts. It gets the same tab view each time, so none of them
     // rebuilds the shell or the routes of its tabs; pages read them
     // themselves.
-    if (isAndroidTv) {
-      return DownloadQueueFeedback(
-        child: BackButtonListener(
-          onBackButtonPressed: () async {
-            await _handleBackPress();
-            return true;
-          },
-          child: Scaffold(
-            body: Consumer(
-              child: SelectionOverlayHost(child: pageView),
-              builder: (context, ref, body) => TvShell(
-                destinations: _navigationDestinations(
-                  tabs: order,
-                  queuedCount: _watchQueuedCount(ref),
-                  repoUpdatesCount: _watchRepoUpdatesCount(ref),
-                ),
-                selectedIndex: selectedDestination,
-                onSelected: _onNavTap,
-                child: body!,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
     if (isDesktopPlatform) {
       // Desktop windows: a rail (Material) or source-list sidebar (Mornye)
       // with a persistent player; no bottom tabs or touch gestures.
@@ -1765,9 +1730,7 @@ class _TabNavigatorState extends State<_TabNavigator> {
   Widget build(BuildContext context) {
     return _navigator ??= Navigator(
       key: widget.navigatorKey,
-      routeDirectionalTraversalEdgeBehavior: isAndroidTv
-          ? TraversalEdgeBehavior.parentScope
-          : TraversalEdgeBehavior.stop,
+      routeDirectionalTraversalEdgeBehavior: TraversalEdgeBehavior.stop,
       observers: [
         _chromeObserver,
         if (widget.heroAnimationsEnabled) _heroController,
@@ -1776,7 +1739,7 @@ class _TabNavigatorState extends State<_TabNavigator> {
       ],
       onGenerateInitialRoutes: (_, _) => [
         MaterialPageRoute<void>(
-          requestFocus: !isAndroidTv,
+          requestFocus: true,
           builder: (_) => widget.child,
         ),
       ],

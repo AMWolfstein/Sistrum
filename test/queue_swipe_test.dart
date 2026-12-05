@@ -9,7 +9,6 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/queue_swipe.dart';
@@ -49,7 +48,6 @@ void main() {
 
   tearDown(() {
     debugDesktopPlatformOverride = null;
-    debugAndroidTvOverride = null;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(hapticsChannel, null);
   });
@@ -269,16 +267,10 @@ void main() {
       expect(find.text('Playing next'), findsNothing);
     });
 
-    testWidgets('desktop and Android TV leave rows without the swipe', (
-      tester,
-    ) async {
+    testWidgets('desktop leaves rows without the swipe', (tester) async {
       debugDesktopPlatformOverride = true;
       await pumpList(tester);
       await slowDrag(tester, song(0), const Offset(220, 0));
-      debugDesktopPlatformOverride = false;
-      debugAndroidTvOverride = true;
-      await pumpList(tester, count: 29);
-      await slowDrag(tester, song(1), const Offset(220, 0));
       expect(queued, isEmpty);
     });
 

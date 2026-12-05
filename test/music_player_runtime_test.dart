@@ -41,7 +41,6 @@ import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/services/source_deletion_events.dart';
 import 'package:mornye/services/source_metadata_events.dart';
 import 'package:mornye/services/suggestion_outcomes.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
@@ -2747,51 +2746,6 @@ void main() {
       await _settle();
       await _settle();
       expect(decks.single.state, PlaybackDeckState.playing);
-    });
-
-    group('Android TV behaves like a phone', () {
-      setUp(() => debugAndroidTvOverride = true);
-      tearDown(() => debugAndroidTvOverride = null);
-
-      test('Reconnect resumes a route-loss pause', () async {
-        final (_, session, decks) = await start();
-        await unplug(session);
-        expect(decks.single.state, PlaybackDeckState.paused);
-        session.route({car});
-        await _settle();
-        await _settle();
-        expect(decks.single.state, PlaybackDeckState.playing);
-      });
-
-      test('Reconnect leaves a user pause paused', () async {
-        final (handler, session, decks) = await start();
-        await handler.pause();
-        await unplug(session);
-        session.route({car});
-        await _settle();
-        await _settle();
-        expect(decks.single.state, PlaybackDeckState.paused);
-      });
-
-      test('Always resumes a song the user paused', () async {
-        final (handler, session, decks) = await start(mode: 'always');
-        await handler.pause();
-        session.route({});
-        await _settle();
-        session.route({car});
-        await _settle();
-        await _settle();
-        expect(decks.single.state, PlaybackDeckState.playing);
-      });
-
-      test('Off leaves it paused', () async {
-        final (_, session, decks) = await start(mode: 'off');
-        await unplug(session);
-        session.route({car});
-        await _settle();
-        await _settle();
-        expect(decks.single.state, PlaybackDeckState.paused);
-      });
     });
   });
 

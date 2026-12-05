@@ -17,7 +17,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/android_keyboard_lifecycle.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
@@ -25,7 +24,6 @@ import 'package:mornye/widgets/desktop/desktop_shortcuts.dart';
 import 'package:mornye/widgets/desktop/library_drop_target.dart';
 import 'package:mornye/widgets/mornye_glass_preparation.dart';
 import 'package:mornye/widgets/playback_feedback.dart';
-import 'package:mornye/widgets/tv_navigation.dart';
 
 String initialLocationForAppState({
   required bool isFirstLaunch,
@@ -223,15 +221,6 @@ Widget buildAppContent(
   if (isDesktopPlatform) {
     appContent = DesktopShortcuts(child: appContent);
   }
-  if (isAndroidTv) {
-    appContent = ColoredBox(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: SafeArea(
-        minimum: const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
-        child: TvNavigation(child: appContent),
-      ),
-    );
-  }
   return AndroidKeyboardLifecycle(child: _AppMediaQuery(child: appContent));
 }
 
@@ -254,9 +243,7 @@ class _AppMediaQuery extends ConsumerWidget {
     return MediaQuery(
       data: mediaQuery.copyWith(
         displayFeatures: const [],
-        navigationMode: isAndroidTv
-            ? NavigationMode.directional
-            : mediaQuery.navigationMode,
+        navigationMode: mediaQuery.navigationMode,
       ),
       child: MornyeGlassPreparation(
         child: AdaptiveUiScaler(userScale: interfaceScale, child: child),

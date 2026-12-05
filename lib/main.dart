@@ -44,7 +44,6 @@ import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/services/player_widget_service.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
 import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/local_library_scan_prefs.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
@@ -415,12 +414,10 @@ Future<void> _startBackgroundPlayback() async {
 /// Resolves Android TV, then the orientation, alongside the other startup
 /// calls.
 Future<void> _initializeOrientation() async {
-  await initializeAndroidTv();
   // MainActivity.onCreate already asks phones for portrait and lets tablets
   // follow the device, as the request below would, and the router observer
-  // repeats it on the first page. TV gets fixed landscape there and the user
-  // landscape here.
-  if (Platform.isAndroid && !isAndroidTv) return;
+  // repeats it on the first page.
+  if (Platform.isAndroid) return;
   await setAppOrientation();
 }
 

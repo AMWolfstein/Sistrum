@@ -10,7 +10,6 @@ import 'package:mornye/widgets/audio_output_button.dart';
 import 'package:mornye/widgets/player_fitted_pane.dart';
 import 'package:mornye/widgets/player_lyrics.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/android_tv.dart';
 
 /// Landscape opens on the player. Lyrics can hide their bottom actions until
 /// the user touches the player, while the cover and header stay in place.
@@ -72,9 +71,7 @@ class _MornyeLandscapePlayerState extends State<MornyeLandscapePlayer> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!widget.autoHideLyricsControls ||
-        isAndroidTv ||
-        _accessibilityBlocksAutoHide) {
+    if (!widget.autoHideLyricsControls || _accessibilityBlocksAutoHide) {
       _actionsVisible = true;
       _hideTimer?.cancel();
     } else {
@@ -101,7 +98,6 @@ class _MornyeLandscapePlayerState extends State<MornyeLandscapePlayer> {
     _hideTimer?.cancel();
     if (widget.page != 1 ||
         !widget.autoHideLyricsControls ||
-        isAndroidTv ||
         !widget.isPlaying ||
         widget.controlsHeldOpen ||
         !_actionsVisible ||
@@ -153,10 +149,7 @@ class _MornyeLandscapePlayerState extends State<MornyeLandscapePlayer> {
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.translucent,
-              onTap:
-                  widget.page == 1 &&
-                      !isAndroidTv &&
-                      !_accessibilityBlocksAutoHide
+              onTap: widget.page == 1 && !_accessibilityBlocksAutoHide
                   ? () {
                       setState(() => _actionsVisible = !_actionsVisible);
                       _scheduleHide();

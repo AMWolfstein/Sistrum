@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/services/spatial_audio.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/exclusive_output_labels.dart';
 
@@ -249,7 +248,7 @@ class SettingsSearchCatalog {
              title: l10n.albumTrackDurationSetting,
              keywords: const ['album', 'time', 'duration', 'length'],
            ),
-           if (!isDesktopPlatform && !isAndroidTv)
+           if (!isDesktopPlatform)
              SettingsSearchEntry(
                icon: Icons.queue_music,
                title: l10n.swipeToQueue,
@@ -722,13 +721,12 @@ class SettingsSearchCatalog {
                  'media player',
                ],
              ),
-             if (!isAndroidTv)
-               SettingsSearchEntry(
-                 icon: Icons.fast_forward_outlined,
-                 title: l10n.skipSilence,
-                 subtitle: l10n.skipSilenceDescription,
-                 keywords: const ['silence', 'quiet', 'gap', 'skip', 'hening'],
-               ),
+             SettingsSearchEntry(
+               icon: Icons.fast_forward_outlined,
+               title: l10n.skipSilence,
+               subtitle: l10n.skipSilenceDescription,
+               keywords: const ['silence', 'quiet', 'gap', 'skip', 'hening'],
+             ),
              SettingsSearchEntry(
                icon: Icons.usb,
                title: l10n.usbBitPerfect,
@@ -743,11 +741,9 @@ class SettingsSearchCatalog {
                targetLabel: l10n.usbBitPerfect,
              ),
            ],
-           // Windows and Linux leave spatial audio to the system; Android TV
-           // output is HDMI or a soundbar.
-           if ((androidAudio ||
-                   spatialAudioPlatform != SpatialAudioPlatform.none) &&
-               !isAndroidTv)
+           // Windows and Linux leave spatial audio to the system.
+           if (androidAudio ||
+               spatialAudioPlatform != SpatialAudioPlatform.none)
              SettingsSearchEntry(
                icon: Icons.spatial_audio_outlined,
                title: l10n.spatialAudio,

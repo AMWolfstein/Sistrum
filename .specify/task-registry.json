@@ -7,7 +7,7 @@
       "title": "Android arm64-only Mornye"
     }
   },
-  "next_completion": 3,
+  "next_completion": 4,
   "next_mission": 2,
   "next_tor": 2,
   "tasks": {
@@ -2103,13 +2103,83 @@
       "title": "Remove Network Storage"
     },
     "M001-T004": {
-      "completion": null,
+      "completion": 3,
+      "evidence": {
+        "checks": "round1 PASS; targeted tests 289 pass; analyze 0; format clean; manifest keeps automotive_app_desc/MediaBrowserService/Cast perms; yellow: stale TV comments in main.dart, shell_navigation_service.dart, music_player_service.dart, settings.dart",
+        "independence": "checked",
+        "result": "PASS",
+        "reviewer": "Anubis",
+        "round": 1
+      },
       "final": false,
       "kind": "T",
       "mission": "M001",
       "nonce": "9d87b4e926bb4fa0881700b2a98c3e05",
       "record": "specs/001-android-arm64-only/tasks.md",
-      "status": "reserved",
+      "reviews": [
+        {
+          "at": "2026-12-05T00:07:31Z",
+          "checks": "round1 PASS; targeted tests 289 pass; analyze 0; format clean; manifest keeps automotive_app_desc/MediaBrowserService/Cast perms; yellow: stale TV comments in main.dart, shell_navigation_service.dart, music_player_service.dart, settings.dart",
+          "diff": {
+            "base": "90f385cc15a6f630f5d159059bedad8f5b86b317",
+            "files": [
+              "README.md",
+              "android/app/src/main/AndroidManifest.xml",
+              "android/app/src/main/kotlin/com/zarz/mornye/MainActivity.kt",
+              "android/app/src/main/res/drawable-nodpi/tv_wordmark.png",
+              "android/app/src/main/res/drawable/tv_banner.xml",
+              "integration_test/android_tv_navigation_test.dart",
+              "lib/app.dart",
+              "lib/main.dart",
+              "lib/screens/home_tab.dart",
+              "lib/screens/home_tab_explore.dart",
+              "lib/screens/main_shell.dart",
+              "lib/screens/main_shell_startup_prompts.dart",
+              "lib/screens/mornye_library_screen.dart",
+              "lib/screens/settings/playback_settings_page.dart",
+              "lib/screens/setup_screen.dart",
+              "lib/screens/tutorial_screen.dart",
+              "lib/services/app_orientation.dart",
+              "lib/services/shell_navigation_service.dart",
+              "lib/utils/adaptive_layout.dart",
+              "lib/utils/android_tv.dart",
+              "lib/utils/settings_search_catalog.dart",
+              "lib/widgets/android_keyboard_lifecycle.dart",
+              "lib/widgets/audio_analysis_widget.dart",
+              "lib/widgets/audio_compare_view.dart",
+              "lib/widgets/desktop/context_menu.dart",
+              "lib/widgets/library_search_results.dart",
+              "lib/widgets/lyrics_options_button.dart",
+              "lib/widgets/mornye_landscape_player.dart",
+              "lib/widgets/mornye_level_slider.dart",
+              "lib/widgets/player_lyrics.dart",
+              "lib/widgets/queue_swipe.dart",
+              "lib/widgets/tv_navigation.dart",
+              "lib/widgets/tv_shell.dart",
+              "test/android_keyboard_lifecycle_test.dart",
+              "test/app_orientation_test.dart",
+              "test/headphone_resume_settings_test.dart",
+              "test/main_shell_keyboard_test.dart",
+              "test/media3_engine_settings_test.dart",
+              "test/music_player_runtime_test.dart",
+              "test/queue_swipe_test.dart",
+              "test/setup_screen_recovery_test.dart",
+              "test/spatial_audio_test.dart",
+              "test/tv_navigation_test.dart"
+            ],
+            "hash": "8fbf72b79a567aba7ed981a264c67c365e1e967b739cbc7c2db08dc1615d1740",
+            "head": "90f385cc15a6f630f5d159059bedad8f5b86b317",
+            "partially_staged": [],
+            "untracked": 0
+          },
+          "implementer": "Ptah",
+          "result": "PASS",
+          "reviewer": "Anubis",
+          "round": 1,
+          "self_review": false
+        }
+      ],
+      "status": "complete",
       "title": "Remove Android TV support"
     },
     "M001-T005": {

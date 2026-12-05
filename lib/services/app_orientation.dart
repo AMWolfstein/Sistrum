@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/view_display.dart';
 
 const fullPlayerRouteName = '/full-player';
@@ -35,15 +34,14 @@ bool get isTabletDevice {
 
 /// Phones rotate in the full player and return to portrait on other pages.
 /// Tablets rotate everywhere, as their layouts adapt to either orientation.
-/// TV stays landscape; sheets and dialogs inherit the underlying orientation.
 Future<void> setAppOrientation({bool playerVisible = false}) {
-  final tablet = !isAndroidTv && isTabletDevice;
+  final tablet = isTabletDevice;
   _appliedPlayerVisible = playerVisible;
   _appliedTablet = tablet;
   return SystemChrome.setPreferredOrientations([
-    if (!isAndroidTv) DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitUp,
     if (tablet) DeviceOrientation.portraitDown,
-    if (isAndroidTv || tablet || playerVisible) ...[
+    if (tablet || playerVisible) ...[
       DeviceOrientation.landscapeLeft,
       DeviceOrientation.landscapeRight,
     ],
@@ -57,7 +55,7 @@ bool? _appliedTablet;
 /// phone on its cover screen and a tablet when open.
 void refreshAppOrientationForDisplay() {
   final applied = _appliedTablet;
-  if (applied == null || applied == (!isAndroidTv && isTabletDevice)) return;
+  if (applied == null || applied == isTabletDevice) return;
   unawaited(
     setAppOrientation(playerVisible: _appliedPlayerVisible).catchError((
       Object error,

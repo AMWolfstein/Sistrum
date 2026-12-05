@@ -36,7 +36,6 @@ import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/string_utils.dart';
 
 export 'package:mornye/services/audio_analysis_ffmpeg.dart';

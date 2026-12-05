@@ -21,7 +21,6 @@ import 'package:mornye/services/local_track_redownload_service.dart';
 import 'package:mornye/services/playable_media.dart' show PlayableMedia;
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_choice_chip.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -675,7 +674,7 @@ class _LibrarySearchResultsState extends ConsumerState<LibrarySearchResults> {
       child: DesktopContextMenuRegion(
         onContextMenu: (position) => _showHitMenu(hit, position),
         child: GestureDetector(
-          onSecondaryTapUp: isDesktopPlatform || isAndroidTv
+          onSecondaryTapUp: isDesktopPlatform
               ? null
               : (details) => _showHitMenu(hit, details.globalPosition),
           child: InkWell(

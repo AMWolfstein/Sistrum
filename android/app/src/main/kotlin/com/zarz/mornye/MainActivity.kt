@@ -5,8 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ActivityInfo
-import android.content.pm.PackageManager
-import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.OnBackPressedCallback
@@ -70,7 +68,6 @@ class MainActivity: FlutterFragmentActivity() {
     internal var surfaceListener: FlutterUiDisplayListener? = null
     internal val coreBackend: CoreBackend by lazy { createCoreBackend(applicationContext) }
     private val nativeBackendMethods = setOf(
-        "isAndroidTv",
         "getAndroidSdkVersion",
         "setScreenAwake",
         "isCharging",
@@ -379,12 +376,12 @@ class MainActivity: FlutterFragmentActivity() {
         AudioOpenBridge.consume(this, intent)
         // Phones start in portrait and tablets follow the device until
         // setAppOrientation in app_orientation.dart applies its own rule.
-        requestedOrientation = when {
-            isTelevisionDevice() -> ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE
-            resources.configuration.smallestScreenWidthDp >= 600 ->
+        requestedOrientation =
+            if (resources.configuration.smallestScreenWidthDp >= 600) {
                 ActivityInfo.SCREEN_ORIENTATION_FULL_USER
-            else -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            }
         // Ensure the shared audio_service engine exists before the activity
         // delegate looks it up by cached id (see getCachedEngineId above).
         AudioServicePlugin.getFlutterEngine(this)
@@ -400,11 +397,9 @@ class MainActivity: FlutterFragmentActivity() {
      * in use. Flutter never asks, and several phone makers hold an app that
      * has not asked at 60 Hz, whatever the panel can do. Stock Android
      * still puts the person's own limits first (a 60 Hz display setting,
-     * battery saver). A television is left alone: a mode change there can
-     * blank the picture.
+     * battery saver).
      */
     private fun requestHighestRefreshRate() {
-        if (isTelevisionDevice()) return
         try {
             val display =
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -434,13 +429,8 @@ class MainActivity: FlutterFragmentActivity() {
         }
     }
 
-    private fun isTelevisionDevice(): Boolean =
-        resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK == Configuration.UI_MODE_TYPE_TELEVISION ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
-            packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION)
-
     override fun onStop() {
-        keyboardDismissalPending = !isTelevisionDevice()
+        keyboardDismissalPending = true
         super.onStop()
     }
 
@@ -552,7 +542,6 @@ class MainActivity: FlutterFragmentActivity() {
                         return@launch
                     }
                     when (call.method) {
-                        "isAndroidTv" -> result.success(isTelevisionDevice())
                         "getAndroidSdkVersion" -> result.success(Build.VERSION.SDK_INT)
                         "processPendingExtensionCallbacks" -> {
                             processPendingExtensionCallbacks()

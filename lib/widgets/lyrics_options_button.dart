@@ -13,7 +13,6 @@ import 'package:mornye/services/lyrics_ai_client.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/lyrics_translation_languages.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -201,9 +200,8 @@ class _LyricsOptionsButtonState extends ConsumerState<LyricsOptionsButton> {
     // player's own controls stay. Accessible navigation keeps it unless
     // hiding was chosen there.
     final autoHide =
-        !isAndroidTv &&
-        (!MediaQuery.accessibleNavigationOf(context) ||
-            selectedSettings.autoHideA11y);
+        !MediaQuery.accessibleNavigationOf(context) ||
+        selectedSettings.autoHideA11y;
     return ListenableBuilder(
       listenable: widget.metadata,
       builder: (context, _) {
