@@ -23,7 +23,6 @@
   "dapExclusive": "DAP hi-res (AAudio özel)",
   "dapExclusiveDescription": "FLAC/WAV PCM için parçanın orijinal hızında ve hassasiyetinde Oboe/AAudio kullanır. Android 8.1 veya üstü ve uyumlu donanım gerektirir. Özel erişim kontrol edilir; kullanılamayan formatlar normal oynatmayı kullanır. DSD, doğrudan USB sürücüsü gerektirir. Bir sonraki parçadan itibaren uygulanır.",
   "dapExclusiveUnavailable": "Bu parça ve mevcut çıkış için AAudio özel erişimi kullanılamıyor. Normal oynatma kullanılıyor. USB DAC için doğrudan USB sürücüsünü deneyin.",
-  "exclusiveOutputDevice": "Çıkış aygıtı",
   "usbDirect": "Doğrudan USB sürücüsü",
   "usbDirectDescription": "Android USB izniyle FLAC/WAV, DSF/DFF ve WavPack DSD için özel USB sesi kullanır. Yerel DSD, tanınan uyumlu bir DAC gerektirir. Diğer PCM formatları normal oynatmayı kullanır. Bir sonraki parçadan itibaren uygulanır.",
   "usbDsdOverPcm": "DSD over PCM (DoP)",
@@ -751,10 +750,6 @@
   "@setupUseDefaultFolder": {
     "description": "Dialog title for default folder"
   },
-  "setupNoFolderSelected": "Klasör seçilmedi. Varsayılan \"Music\" klasörünü kullanmak ister misiniz?",
-  "@setupNoFolderSelected": {
-    "description": "Prompt when no folder selected"
-  },
   "setupUseDefault": "Varsayılanı Kullan",
   "@setupUseDefault": {
     "description": "Button to use default folder"
@@ -1002,15 +997,6 @@
     "description": "Dialog title - import CSV playlist"
   },
   "dialogImportPlaylistMessage": "Çalma listesi dosyasında {count} parça bulundu. İndirme kuyruğuna eklensin mi?",
-  "csvImportTracks": "CSV'den {count} şarkı",
-  "@csvImportTracks": {
-    "description": "Label shown in quality picker for CSV import",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "collectionExportM3u": "M3U8 olarak dışarı aktar",
   "@collectionExportM3u": {
     "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
@@ -1308,10 +1294,6 @@
       }
     }
   },
-  "progressReadingCsv": "CSV okunuyor...",
-  "@progressReadingCsv": {
-    "description": "Progress indicator - parsing CSV file"
-  },
   "searchSongs": "Şarkılar",
   "@searchSongs": {
     "description": "Search result category - songs"
@@ -1538,10 +1520,6 @@
   "metadataProviderPriorityDescription": "Meta veri sağlayıcılarını yeniden sıralamak için sürükleyin. Uygulama, parça ararken ve meta verileri alırken sağlayıcıları yukarıdan aşağıya doğru deneyecektir.",
   "@metadataProviderPriorityDescription": {
     "description": "Metadata priority page description"
-  },
-  "metadataProviderPriorityInfo": "Deezer'da istek sınırı yoktur ve birincil olarak önerilir. Spotify, çok sayıda istekten sonra hız sınırlaması uygulayabilir.",
-  "@metadataProviderPriorityInfo": {
-    "description": "Info tip about rate limits"
   },
   "logTitle": "Kayıtlar",
   "@logTitle": {
@@ -2019,18 +1997,6 @@
   "@storeChangeRepoTooltip": {
     "description": "Tooltip for the change-repository icon button in the app bar"
   },
-  "storeRepoDialogTitle": "Uzantı Deposu",
-  "@storeRepoDialogTitle": {
-    "description": "Title of the change/remove repository dialog"
-  },
-  "storeRepoDialogCurrent": "Mevcut depo:",
-  "@storeRepoDialogCurrent": {
-    "description": "Label shown above the current repository URL in the dialog"
-  },
-  "storeNewRepoUrlLabel": "Yeni Depo URL'si",
-  "@storeNewRepoUrlLabel": {
-    "description": "Label for the new repository URL field inside the dialog"
-  },
   "storeLoadError": "Depo yüklenemedi",
   "@storeLoadError": {
     "description": "Error heading when the store cannot be loaded"
@@ -2283,10 +2249,6 @@
   "downloadAutoConvertFormat": "Çıktı biçimi",
   "@downloadAutoConvertFormat": {
     "description": "Automatic conversion output format setting"
-  },
-  "downloadAutoConvertFormatSubtitle": "Yeni tamamlanan indirmeler için kullanılacak kayıplı biçimi seçin.",
-  "@downloadAutoConvertFormatSubtitle": {
-    "description": "Automatic conversion format picker explanation"
   },
   "downloadAutoConvertBitrate": "Çıktı kalitesi",
   "@downloadAutoConvertBitrate": {
@@ -2643,15 +2605,6 @@
   "discographyDownloadSelected": "Seçilenleri İndir",
   "@discographyDownloadSelected": {
     "description": "Button - download selected albums"
-  },
-  "discographyAddedToQueue": "{count} parça kuyruğa eklendi",
-  "@discographyAddedToQueue": {
-    "description": "Snackbar - tracks added from discography",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "discographySkippedDownloaded": "{added} eklendi, {skipped} zaten indirilmiş",
   "@discographySkippedDownloaded": {
@@ -3521,10 +3474,6 @@
   "@cacheClearAllConfirmTitle": {
     "description": "Dialog title before clearing all caches"
   },
-  "cacheClearAllConfirmMessage": "Bu sayfadaki tüm önbellek kategorileri temizlenecek. İndirilen müzik dosyaları silinmeyecek.",
-  "@cacheClearAllConfirmMessage": {
-    "description": "Dialog message before clearing all caches"
-  },
   "cacheClearAll": "Tüm önbelleği temizle",
   "@cacheClearAll": {
     "description": "Button label to clear all caches"
@@ -3532,10 +3481,6 @@
   "cacheCleanupUnused": "Kullanılmayan verileri temizle",
   "@cacheCleanupUnused": {
     "description": "Action title for cleaning unused entries"
-  },
-  "cacheCleanupUnusedSubtitle": "Yetim indirme geçmişini ve eksik kitaplık kayıtlarını kaldır",
-  "@cacheCleanupUnusedSubtitle": {
-    "description": "Subtitle for cleanup unused data action"
   },
   "cacheCleanupResult": "Temizlik tamamlandı: {downloadCount} yetim indirme, {libraryCount} eksik kitaplık kaydı",
   "@cacheCleanupResult": {
@@ -3722,10 +3667,6 @@
   "trackReEnrichLyricsDisabled": "Şarkı sözleri güncellenmedi: şarkı sözü indirme Ayarlar'da devre dışı",
   "@trackReEnrichSuccess": {
     "description": "Snackbar after successful re-enrichment"
-  },
-  "trackReEnrichFfmpegFailed": "FFmpeg meta veri gömme işlemi başarısız oldu",
-  "@trackReEnrichFfmpegFailed": {
-    "description": "Snackbar when FFmpeg embed fails for MP3/Opus"
   },
   "queueFlacAction": "FLAC'i kuyruğa ekle",
   "@queueFlacAction": {
@@ -4029,17 +3970,9 @@
   "@collectionWishlistEmptyTitle": {
     "description": "Wishlist empty state title"
   },
-  "collectionWishlistEmptySubtitle": "Daha sonra indirmek istediğiniz parçaları kaydetmek için parçaların üzerine + işaretiyle dokunun",
-  "@collectionWishlistEmptySubtitle": {
-    "description": "Wishlist empty state subtitle"
-  },
   "collectionLovedEmptyTitle": "Sevilenler klasörü boş",
   "@collectionLovedEmptyTitle": {
     "description": "Loved empty state title"
-  },
-  "collectionLovedEmptySubtitle": "Favorilerinizi kaydetmek için parçalara beğeni bırakın",
-  "@collectionLovedEmptySubtitle": {
-    "description": "Loved empty state subtitle"
   },
   "collectionFavoriteArtistsEmptyTitle": "Henüz favori sanatçım yok",
   "@collectionFavoriteArtistsEmptyTitle": {
@@ -4052,10 +3985,6 @@
   "collectionPlaylistEmptyTitle": "Çalma listesi boş",
   "@collectionPlaylistEmptyTitle": {
     "description": "Playlist empty state title"
-  },
-  "collectionPlaylistEmptySubtitle": "Buraya eklemek istediğiniz herhangi bir parçaya uzun süre basılı tutun +",
-  "@collectionPlaylistEmptySubtitle": {
-    "description": "Playlist empty state subtitle"
   },
   "collectionRemoveFromPlaylist": "Çalma listesinden kaldır",
   "@collectionRemoveFromPlaylist": {
@@ -5953,18 +5882,6 @@
       }
     }
   },
-  "a11yOpenItemCount": "{title} öğesini aç, {count} {count, plural, =1{öğe} other{öğe}}",
-  "@a11yOpenItemCount": {
-    "description": "Accessibility label for opening a grouped item with count",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "a11yOpenAlbumByArtistTrackCount": "{artistName} sanatçısının {albumName} albümünü aç, {trackCount} parça",
   "@a11yOpenAlbumByArtistTrackCount": {
     "description": "Accessibility label for opening an album item with track count",
@@ -7517,10 +7434,6 @@
   "compactPlayerDescription": "Şarkı sözleri kendi hâline bırakıldığında, şarkı sözlerine daha fazla yer açmak için oynatıcıyı ince bir çubuğa küçült. Dokunmak tam oynatıcıyı geri getirir",
   "@compactPlayerDescription": {
     "description": "Subtitle of the compact player setting"
-  },
-  "playerCoverStyleDefault": "Varsayılan",
-  "@playerCoverStyleDefault": {
-    "description": "Cover art style: artwork card above the controls"
   },
   "playerCoverStyleCard": "Kart",
   "@playerCoverStyleCard": {

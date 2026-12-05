@@ -129,7 +129,7 @@ fn pulses(low: &[f64], high: &[f64], check: Check<'_>) -> Result<Value, String> 
         let high_rise = (high[i] - high[i - 2]).max(0.0);
         let bass = low_rise / (low_rise + high_rise + 1e-9);
         let strength = (excess / reference).clamp(0.0, 1.0).sqrt();
-        // Each frame is exactly 10 ms. Scale after the division to fit ARM32.
+        // Each frame is exactly 10 ms. Scale after the division.
         times.push(i * (HOP * 1000 / SAMPLE_RATE));
         intensity.push(
             (255.0 * (0.3 + 0.7 * strength) * (0.65 + 0.35 * bass))

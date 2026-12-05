@@ -1,5 +1,4 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,37 +85,13 @@ void main() {
     }
   });
 
-  test('every platform has a builder in both styles', () {
-    for (final platform in [
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-      TargetPlatform.macOS,
-      TargetPlatform.windows,
-      TargetPlatform.linux,
-    ]) {
-      final materialBuilder = _builderFor(material, platform);
-      final mornyeBuilder = _builderFor(mornye, platform);
-      expect(materialBuilder, isNot(isA<ZoomPageTransitionsBuilder>()));
-      expect(
-        materialBuilder,
-        isNot(isA<PredictiveBackPageTransitionsBuilder>()),
-      );
-      expect(mornyeBuilder, isNot(isA<PredictiveBackPageTransitionsBuilder>()));
-      final desktop =
-          platform == TargetPlatform.macOS ||
-          platform == TargetPlatform.windows ||
-          platform == TargetPlatform.linux;
-      if (desktop) {
-        expect(materialBuilder, isA<DesktopPageTransitionsBuilder>());
-        expect(mornyeBuilder, isA<MornyeDesktopPageTransitionsBuilder>());
-      } else {
-        expect(mornyeBuilder, isA<CupertinoPageTransitionsBuilder>());
-      }
-    }
-    expect(
-      _builderFor(material, TargetPlatform.android),
-      isA<MaterialPhonePageTransitionsBuilder>(),
-    );
+  test('Android has the phone builders in both styles', () {
+    final materialBuilder = _builderFor(material, TargetPlatform.android);
+    final mornyeBuilder = _builderFor(mornye, TargetPlatform.android);
+    expect(materialBuilder, isA<MaterialPhonePageTransitionsBuilder>());
+    expect(mornyeBuilder, isA<CupertinoPageTransitionsBuilder>());
+    expect(materialBuilder, isNot(isA<PredictiveBackPageTransitionsBuilder>()));
+    expect(mornyeBuilder, isNot(isA<PredictiveBackPageTransitionsBuilder>()));
   });
 
   testWidgets('a Material Android push that starts late does not leap in', (
@@ -222,75 +197,6 @@ void main() {
     );
     expect(quality(), isNull);
   });
-
-  for (final platform in [TargetPlatform.windows, TargetPlatform.linux]) {
-    testWidgets('Material ${platform.name} push fades and slides without a '
-        'snapshot and exits shorter', (tester) async {
-      await _pumpApp(tester, material.copyWith(platform: platform));
-      _push('page');
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
-
-      expect(find.byType(SnapshotWidget), findsNothing);
-      final opacity = _opacityAbove(tester, 'page');
-      expect(opacity, greaterThan(0));
-      expect(opacity, lessThan(1));
-      final shift = tester.getTopLeft(find.byType(Scaffold).last).dx;
-      expect(shift, greaterThan(0));
-      expect(shift, lessThanOrEqualTo(32));
-
-      await tester.pumpAndSettle();
-      expect(_opacityAbove(tester, 'page'), 1);
-      expect(tester.getTopLeft(find.byType(Scaffold).last).dx, 0);
-
-      _navigatorKey.currentState!.pop();
-      await tester.pump();
-      await _frames(tester, 13);
-      expect(find.text('page'), findsNothing);
-      expect(find.text('home'), findsOneWidget);
-    });
-
-    testWidgets('Mornye ${platform.name} shows a pushed page at once, fades '
-        'a popped one and ignores a mouse drag from the edge', (tester) async {
-      await _pumpApp(tester, mornye.copyWith(platform: platform));
-      _push('page');
-      await tester.pump();
-      // At rest on the first frame, with nothing sliding.
-      expect(tester.getTopLeft(find.byType(Scaffold).last).dx, 0);
-      expect(_opacityAbove(tester, 'page'), 1);
-      expect(
-        find.ancestor(
-          of: find.text('page'),
-          matching: find.byType(CupertinoPageTransition),
-        ),
-        findsNothing,
-      );
-      await tester.pump();
-      expect(tester.binding.hasScheduledFrame, isFalse);
-
-      final gesture = await tester.startGesture(
-        const Offset(5, 300),
-        kind: PointerDeviceKind.mouse,
-      );
-      await gesture.moveBy(const Offset(200, 0));
-      await gesture.moveBy(const Offset(200, 0));
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(find.text('page'), findsOneWidget);
-
-      // A pop fades the page out over the page below, which stays put.
-      _navigatorKey.currentState!.pop();
-      await tester.pump();
-      // Half the 250 ms in, most of the way out.
-      await _frames(tester, 8);
-      expect(_opacityAbove(tester, 'page'), inExclusiveRange(0.1, 0.3));
-      expect(tester.getTopLeft(find.byType(Scaffold).last).dx, 0);
-      expect(tester.getTopLeft(find.byType(Scaffold).first).dx, 0);
-      await _frames(tester, 8);
-      await tester.pump();
-      expect(find.text('page'), findsNothing);
-    });
-  }
 
   testWidgets('Mornye Android push uses the Cupertino transition', (
     tester,
@@ -572,10 +478,8 @@ void main() {
 
   group('reduced motion', () {
     for (final (style, theme, platform) in [
-      ('Material', material, TargetPlatform.windows),
       ('Material', material, TargetPlatform.android),
-      ('Mornye', mornye, TargetPlatform.macOS),
-      ('Mornye', mornye, TargetPlatform.iOS),
+      ('Mornye', mornye, TargetPlatform.android),
     ]) {
       testWidgets('$style ${platform.name} pushes and pops at once', (
         tester,
@@ -600,30 +504,5 @@ void main() {
         await tester.pumpAndSettle();
       });
     }
-
-    testWidgets('Mornye iOS back swipe still follows the finger', (
-      tester,
-    ) async {
-      await _pumpApp(
-        tester,
-        mornye.copyWith(platform: TargetPlatform.iOS),
-        reducedMotion: true,
-      );
-      _push('page');
-      await tester.pumpAndSettle();
-
-      final gesture = await tester.startGesture(const Offset(5, 300));
-      await gesture.moveBy(const Offset(20, 0));
-      await gesture.moveBy(const Offset(180, 0));
-      await tester.pump();
-      expect(
-        tester.getTopLeft(find.byType(Scaffold).last).dx,
-        greaterThan(100),
-      );
-      await gesture.moveBy(const Offset(300, 0));
-      await gesture.up();
-      await tester.pumpAndSettle();
-      expect(find.text('page'), findsNothing);
-    });
   });
 }

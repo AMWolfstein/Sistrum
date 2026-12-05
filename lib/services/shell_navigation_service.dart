@@ -3,7 +3,7 @@ import 'package:flutter/widgets.dart';
 
 enum ShellTab { home, library, radio, repository, settings, search }
 
-/// Whether Settings is a destination. Desktop and TV always list it, Material
+/// Whether Settings is a destination. Mornye always lists it, Material
 /// phones while Radio leaves the bar room, Mornye phones never.
 bool shellSettingsIsTab({required bool mornye, required bool showRadio}) =>
     (!mornye && !showRadio);
@@ -28,7 +28,7 @@ class ShellNavigationService {
   static final chromeBrightness = ValueNotifier<Brightness?>(null);
   static final chromeSurface = ValueNotifier<Color?>(null);
 
-  /// The artwork of the visible page's hero, which the desktop sidebar shows
+  /// The artwork of the visible page's hero, which the sidebar shows
   /// blurred under its tint.
   static final chromeBackdrop = ValueNotifier<String?>(null);
 
@@ -190,7 +190,7 @@ class ShellNavigationService {
   }
 
   /// Opens a Library sidebar link (`downloads`, `songs`, ...) where the
-  /// shell has them, the Mornye desktop sidebar. Returns false elsewhere, so
+  /// shell has them, the Mornye sidebar. Returns false elsewhere, so
   /// callers fall back to [requestTab].
   static bool requestLibraryLink(String id) =>
       _libraryLinkHandler?.call(id) ?? false;
@@ -226,7 +226,7 @@ class ShellNavigationService {
   static Object? _settingsDetailOwner;
   static ValueGetter<NavigatorState?>? _settingsDetailNavigator;
 
-  /// Registers the desktop Settings detail pane, whose pages Escape and Back
+  /// Registers the Settings detail pane, whose pages Escape and Back
   /// close while Settings is the active destination.
   static void registerSettingsDetailNavigator({
     required Object owner,
@@ -246,7 +246,7 @@ class ShellNavigationService {
       _activeTabNavigatorKey()?.currentState;
 
   /// The navigator whose pages Back closes in the active destination.
-  /// Settings has no tab navigator; on desktop its detail pane stands in.
+  /// Settings has no tab navigator; its detail pane stands in.
   static NavigatorState? activeBackNavigator() {
     final key = _activeTabNavigatorKey();
     if (key != null) return key.currentState;

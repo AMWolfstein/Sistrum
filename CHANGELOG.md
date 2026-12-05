@@ -11,6 +11,12 @@ first: the dialog stops at 2000 characters in versions before 5.4.5 and at
 Versions 4.9.7 to 5.4.0 have their notes on the
 [releases page](https://github.com/mornyeapp/Mornye/releases).
 
+## [Unreleased]
+
+### Changed
+
+- **Android arm64 only**: Removed Windows, Linux, macOS, iOS, Android TV, Mornye Link, Network Storage with Subsonic, Discord presence, arm32 and universal APK support. The app now ships one arm64-v8a APK; Android Auto, Cast, the home-screen widget and the concert calendar stay.
+
 ## [5.5.0] - 2026-12-01
 
 ### Added

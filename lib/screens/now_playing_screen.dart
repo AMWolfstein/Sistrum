@@ -100,11 +100,6 @@ const _mornyePlayingOnMinScreenHeight = 720.0;
 /// Material's height while the track header stays level with Material's.
 const _mornyeControlsHeadroom = 20.0;
 
-/// How much of an iPhone's home indicator inset stays under that row. The
-/// indicator sits in the screen's bottom 13pt, and the label's text ends 8pt
-/// above the row's bottom, so it still clears the indicator.
-const _homeIndicatorBelowRow = 12.0;
-
 /// AppBar wrapper that fades with the route transition (see contentOpacity
 /// in [_NowPlayingScreenState.build]).
 class _FadingAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -546,11 +541,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             context,
           ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)
         : Theme.of(context).textTheme.labelLarge;
-    final bottomInset = MediaQuery.paddingOf(context).bottom;
-    final homeIndicatorBelowRow =
-        reservesPlayingOnRow && Theme.of(context).platform == TargetPlatform.iOS
-        ? bottomInset.clamp(0.0, _homeIndicatorBelowRow)
-        : null;
     // Labels stay white. Moving artwork is always dimmed behind them; a still
     // cover is sampled to decide by how much.
     final samplesArtwork = fullBleed && motionArtwork == null;
@@ -741,7 +731,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         opacity: contentOpacity,
         child: SafeArea(
           top: !materialLandscapeArtwork,
-          bottom: homeIndicatorBelowRow == null,
+          bottom: true,
           child: Column(
             children: [
               PlayerNextArtworkPrewarmer(
@@ -998,8 +988,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                 ),
                 collapse: true,
               ),
-              if (homeIndicatorBelowRow != null)
-                SizedBox(height: homeIndicatorBelowRow),
             ],
           ),
         ),

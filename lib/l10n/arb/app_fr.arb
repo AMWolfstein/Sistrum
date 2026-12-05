@@ -23,7 +23,6 @@
   "dapExclusive": "DAP haute résolution (exclusivité AAudio)",
   "dapExclusiveDescription": "Utilisez Oboe/AAudio à la fréquence et à la précision d'origine de la piste pour les fichiers FLAC/WAV PCM. Nécessite Android 8.1 ou une version ultérieure, ainsi qu'un matériel compatible. L'option « Accès exclusif » est cochée ; les formats non pris en charge sont lus en mode normal. Le format DSD nécessite le pilote USB direct. S'applique à partir de la piste suivante.",
   "dapExclusiveUnavailable": "L'accès exclusif AAudio n'est pas disponible pour ce morceau et cette sortie. La lecture s'effectue en mode normal. Pour un DAC USB, essayez le pilote USB direct.",
-  "exclusiveOutputDevice": "Output device",
   "usbDirect": "Pilote USB direct",
   "usbDirectDescription": "Utilisez la fonction audio USB exclusive pour les formats FLAC/WAV, DSF/DFF et WavPack DSD, avec l'autorisation USB Android. Le DSD natif nécessite un DAC compatible et reconnu. Les autres formats PCM sont lus normalement. Cette fonction s'applique à partir de la piste suivante.",
   "usbDsdOverPcm": "DSD sur PCM (DoP)",
@@ -751,10 +750,6 @@
   "@setupUseDefaultFolder": {
     "description": "Dialog title for default folder"
   },
-  "setupNoFolderSelected": "Aucun dossier n'est sélectionné. Souhaitez-vous utiliser le dossier Musique par défaut ?",
-  "@setupNoFolderSelected": {
-    "description": "Prompt when no folder selected"
-  },
   "setupUseDefault": "Utiliser les paramètres par défaut",
   "@setupUseDefault": {
     "description": "Button to use default folder"
@@ -1002,15 +997,6 @@
     "description": "Dialog title - import CSV playlist"
   },
   "dialogImportPlaylistMessage": "{count} titres ont été trouvés dans le fichier de la playlist. Voulez-vous les ajouter à la file d'attente de téléchargement ?",
-  "csvImportTracks": "{count} pistes issues d'un fichier CSV",
-  "@csvImportTracks": {
-    "description": "Label shown in quality picker for CSV import",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "collectionExportM3u": "Exporter au format M3U8",
   "@collectionExportM3u": {
     "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
@@ -1308,10 +1294,6 @@
       }
     }
   },
-  "progressReadingCsv": "Lecture du fichier CSV...",
-  "@progressReadingCsv": {
-    "description": "Progress indicator - parsing CSV file"
-  },
   "searchSongs": "Titres",
   "@searchSongs": {
     "description": "Search result category - songs"
@@ -1538,10 +1520,6 @@
   "metadataProviderPriorityDescription": "Faites glisser pour réorganiser les fournisseurs de métadonnées. L'application testera les fournisseurs dans l'ordre de haut en bas lors de la recherche de morceaux et de la récupération des métadonnées.",
   "@metadataProviderPriorityDescription": {
     "description": "Metadata priority page description"
-  },
-  "metadataProviderPriorityInfo": "Deezer n'impose aucune limite de débit et est recommandé comme service principal. Spotify peut limiter le débit après un certain nombre de requêtes.",
-  "@metadataProviderPriorityInfo": {
-    "description": "Info tip about rate limits"
   },
   "logTitle": "Journaux",
   "@logTitle": {
@@ -2019,18 +1997,6 @@
   "@storeChangeRepoTooltip": {
     "description": "Tooltip for the change-repository icon button in the app bar"
   },
-  "storeRepoDialogTitle": "Répertoire des extensions",
-  "@storeRepoDialogTitle": {
-    "description": "Title of the change/remove repository dialog"
-  },
-  "storeRepoDialogCurrent": "Dépôt actuel :",
-  "@storeRepoDialogCurrent": {
-    "description": "Label shown above the current repository URL in the dialog"
-  },
-  "storeNewRepoUrlLabel": "Nouvelle URL du dépôt",
-  "@storeNewRepoUrlLabel": {
-    "description": "Label for the new repository URL field inside the dialog"
-  },
   "storeLoadError": "Échec du chargement du dépôt",
   "@storeLoadError": {
     "description": "Error heading when the store cannot be loaded"
@@ -2283,10 +2249,6 @@
   "downloadAutoConvertFormat": "Format de sortie",
   "@downloadAutoConvertFormat": {
     "description": "Automatic conversion output format setting"
-  },
-  "downloadAutoConvertFormatSubtitle": "Choisissez le format avec perte à utiliser pour les téléchargements qui viennent d'être terminés.",
-  "@downloadAutoConvertFormatSubtitle": {
-    "description": "Automatic conversion format picker explanation"
   },
   "downloadAutoConvertBitrate": "Qualité de sortie",
   "@downloadAutoConvertBitrate": {
@@ -2643,15 +2605,6 @@
   "discographyDownloadSelected": "Télécharger la sélection",
   "@discographyDownloadSelected": {
     "description": "Button - download selected albums"
-  },
-  "discographyAddedToQueue": "{count} titres ont été ajoutés à la file d'attente",
-  "@discographyAddedToQueue": {
-    "description": "Snackbar - tracks added from discography",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "discographySkippedDownloaded": "{added} ajouté, {skipped} déjà téléchargé",
   "@discographySkippedDownloaded": {
@@ -3521,10 +3474,6 @@
   "@cacheClearAllConfirmTitle": {
     "description": "Dialog title before clearing all caches"
   },
-  "cacheClearAllConfirmMessage": "Cette opération effacera toutes les catégories mises en cache sur cette page. Les fichiers musicaux téléchargés ne seront pas supprimés.",
-  "@cacheClearAllConfirmMessage": {
-    "description": "Dialog message before clearing all caches"
-  },
   "cacheClearAll": "Vider tout le cache",
   "@cacheClearAll": {
     "description": "Button label to clear all caches"
@@ -3532,10 +3481,6 @@
   "cacheCleanupUnused": "Nettoyer les données inutilisées",
   "@cacheCleanupUnused": {
     "description": "Action title for cleaning unused entries"
-  },
-  "cacheCleanupUnusedSubtitle": "Supprimer l'historique des téléchargements orphelins et les entrées manquantes dans la bibliothèque",
-  "@cacheCleanupUnusedSubtitle": {
-    "description": "Subtitle for cleanup unused data action"
   },
   "cacheCleanupResult": "Nettoyage terminé : {downloadCount} téléchargements orphelins, {libraryCount} entrées de bibliothèque manquantes",
   "@cacheCleanupResult": {
@@ -3722,10 +3667,6 @@
   "trackReEnrichLyricsDisabled": "Paroles non mises à jour : le téléchargement des paroles est désactivé dans les paramètres",
   "@trackReEnrichSuccess": {
     "description": "Snackbar after successful re-enrichment"
-  },
-  "trackReEnrichFfmpegFailed": "Échec de l'intégration des métadonnées FFmpeg",
-  "@trackReEnrichFfmpegFailed": {
-    "description": "Snackbar when FFmpeg embed fails for MP3/Opus"
   },
   "queueFlacAction": "File d'attente FLAC",
   "@queueFlacAction": {
@@ -4029,17 +3970,9 @@
   "@collectionWishlistEmptyTitle": {
     "description": "Wishlist empty state title"
   },
-  "collectionWishlistEmptySubtitle": "Appuyez sur le signe « + » à côté des morceaux pour enregistrer ceux que vous souhaitez télécharger plus tard",
-  "@collectionWishlistEmptySubtitle": {
-    "description": "Wishlist empty state subtitle"
-  },
   "collectionLovedEmptyTitle": "Le dossier « Favoris » est vide",
   "@collectionLovedEmptyTitle": {
     "description": "Loved empty state title"
-  },
-  "collectionLovedEmptySubtitle": "Appuyez sur les morceaux que vous aimez pour les ajouter à vos favoris",
-  "@collectionLovedEmptySubtitle": {
-    "description": "Loved empty state subtitle"
   },
   "collectionFavoriteArtistsEmptyTitle": "Pas encore d'artistes préférés",
   "@collectionFavoriteArtistsEmptyTitle": {
@@ -4052,10 +3985,6 @@
   "collectionPlaylistEmptyTitle": "La playlist est vide",
   "@collectionPlaylistEmptyTitle": {
     "description": "Playlist empty state title"
-  },
-  "collectionPlaylistEmptySubtitle": "Appuyez longuement sur le bouton « + » sur n'importe quel morceau pour l'ajouter ici",
-  "@collectionPlaylistEmptySubtitle": {
-    "description": "Playlist empty state subtitle"
   },
   "collectionRemoveFromPlaylist": "Supprimer de la playlist",
   "@collectionRemoveFromPlaylist": {
@@ -5953,18 +5882,6 @@
       }
     }
   },
-  "a11yOpenItemCount": "Ouvrir {title}, {count} {count, plural, =1{item} other{éléments}}",
-  "@a11yOpenItemCount": {
-    "description": "Accessibility label for opening a grouped item with count",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "a11yOpenAlbumByArtistTrackCount": "Ouvrir l'album {albumName} de {artistName}, {trackCount} titres",
   "@a11yOpenAlbumByArtistTrackCount": {
     "description": "Accessibility label for opening an album item with track count",
@@ -7517,10 +7434,6 @@
   "compactPlayerDescription": "When lyrics are left alone, shrink the player to a slim bar so the lyrics get more room. A tap brings the full player back",
   "@compactPlayerDescription": {
     "description": "Subtitle of the compact player setting"
-  },
-  "playerCoverStyleDefault": "Par défaut",
-  "@playerCoverStyleDefault": {
-    "description": "Cover art style: artwork card above the controls"
   },
   "playerCoverStyleCard": "Card",
   "@playerCoverStyleCard": {

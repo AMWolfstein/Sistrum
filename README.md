@@ -71,7 +71,7 @@
       <p>
         Full-screen cover art, a detailed audio quality label, queue
         controls and a sleep timer. AutoMix blends tracks with its own beat
-        detection, and home screen widgets on Android and iOS follow your
+        detection, and the Android home screen widget follows your
         wallpaper colors.
       </p>
       <p></p>
@@ -199,8 +199,7 @@
       </p>
       <p>
         Back up and restore settings, history and playlists. The app is open
-        source, available in 20 languages, and offers an AltStore / SideStore
-        source on iOS.
+        source and is available in 20 languages.
       </p>
       <p></p>
     </td>
@@ -212,10 +211,10 @@
 ## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/sections/section-development-dark.svg"><img src="assets/readme/sections/section-development-light.svg" height="32" align="top" alt=""></picture> Development
 
 Mornye combines a Flutter/Dart UI, a Rust backend from
-[`rust_backend/`](rust_backend/), and thin Android/iOS platform bridges.
+[`rust_backend/`](rust_backend/), and an Android platform bridge.
 
-See the [Contributing Guide](CONTRIBUTING.md) for setup, Android and iOS builds,
-Full/Lite variants, crash symbols, validation, and pull request guidelines.
+See the [Contributing Guide](CONTRIBUTING.md) for setup, Android builds,
+crash symbols, validation, and pull request guidelines.
 
 ---
 
@@ -351,20 +350,6 @@ Some countries have restricted access to certain streaming service APIs. If
 downloads are failing, try a VPN to connect through a different region. For
 the Home feed only, **Settings > Extensions > Home feed country** shows
 another country's recommendations without a VPN.
-
-</details>
-
-<details>
-<summary><b>Can I add Mornye to AltStore or SideStore?</b></summary>
-<br>
-
-Yes! Add the official source to receive updates directly within the app. Copy this link:
-
-```
-https://raw.githubusercontent.com/mornyeapp/Mornye/refs/heads/main/apps.json
-```
-
-In AltStore/SideStore, go to **Browse > Sources**, tap **+**, and paste the link.
 
 </details>
 

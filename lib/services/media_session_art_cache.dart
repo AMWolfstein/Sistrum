@@ -4,15 +4,11 @@ import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:mornye/services/cover_cache_manager.dart';
 
 /// The cache audio_service loads web covers through, or null for its default.
-/// Android and Apple read the file as each song arrives. The Windows and Linux
-/// sessions hand its path to other programs that read it later, and the cover
-/// cache may delete an old file while its song still plays.
-BaseCacheManager? mediaSessionArtCache() => switch (defaultTargetPlatform) {
-  TargetPlatform.android ||
-  TargetPlatform.iOS ||
-  TargetPlatform.macOS => const MediaSessionArtCache(),
-  _ => null,
-};
+/// Android reads the file as each song arrives.
+BaseCacheManager? mediaSessionArtCache() =>
+    defaultTargetPlatform == TargetPlatform.android
+    ? const MediaSessionArtCache()
+    : null;
 
 /// Where the system media session finds a song's web cover: the app's cover
 /// cache, so a cover the app already fetched is neither downloaded nor stored

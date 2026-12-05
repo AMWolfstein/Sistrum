@@ -23,7 +23,6 @@
   "dapExclusive": "DAP hi-res (AAudio 전용)",
   "dapExclusiveDescription": "FLAC/WAV PCM 파일을 트랙의 원본 샘플레이트와 정밀도 그대로 재생하려면 Oboe/AAudio를 사용합니다. Android 8.1 이상과 호환되는 하드웨어가 필요합니다. 전용 접근 가능 여부를 확인하며, 지원되지 않는 형식은 일반 재생 방식으로 처리됩니다. DSD는 다이렉트 USB 드라이버가 필요합니다. 이 설정은 다음 트랙부터 적용됩니다",
   "dapExclusiveUnavailable": "이 트랙과 현재 출력에서는 AAudio 전용 접근을 사용할 수 없습니다. 일반 재생 방식으로 전환합니다. USB DAC을 사용하는 경우 다이렉트 USB 드라이버를 사용해 보세요",
-  "exclusiveOutputDevice": "Output device",
   "usbDirect": "다이렉트 USB 드라이버",
   "usbDirectDescription": "FLAC/WAV, DSF/DFF 및 WavPack DSD를 재생하려면 독점 USB 오디오를 사용하며, Android의 USB 권한이 필요합니다. 네이티브 DSD는 인식된 호환 DAC이 필요합니다. 그 외의 PCM 형식은 일반 재생 방식을 사용합니다. 이 설정은 다음 트랙부터 적용됩니다",
   "usbDsdOverPcm": "DSD over PCM (DoP)",
@@ -751,10 +750,6 @@
   "@setupUseDefaultFolder": {
     "description": "Dialog title for default folder"
   },
-  "setupNoFolderSelected": "선택된 폴더가 없습니다. 기본 음악 폴더를 사용하시겠습니까?",
-  "@setupNoFolderSelected": {
-    "description": "Prompt when no folder selected"
-  },
   "setupUseDefault": "기본값 사용",
   "@setupUseDefault": {
     "description": "Button to use default folder"
@@ -1002,15 +997,6 @@
     "description": "Dialog title - import CSV playlist"
   },
   "dialogImportPlaylistMessage": "{count} 개의 트랙이 재생목록 파일에서 발견되었습니다. 다운로드 목록에 추가하시겠습니까?",
-  "csvImportTracks": "CSV 파일의 트랙 수: {count}",
-  "@csvImportTracks": {
-    "description": "Label shown in quality picker for CSV import",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "collectionExportM3u": "M3U8로 내보내기",
   "@collectionExportM3u": {
     "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
@@ -1308,10 +1294,6 @@
       }
     }
   },
-  "progressReadingCsv": "CSV 파일을 읽는 중...",
-  "@progressReadingCsv": {
-    "description": "Progress indicator - parsing CSV file"
-  },
   "searchSongs": "노래",
   "@searchSongs": {
     "description": "Search result category - songs"
@@ -1538,10 +1520,6 @@
   "metadataProviderPriorityDescription": "드래그하여 메타데이터 제공자 순서를 변경하세요. 앱은 트랙을 검색하고 메타데이터를 가져올 경우에 위에서 아래 순서대로 제공자 사용 가능 여부를 확인합니다",
   "@metadataProviderPriorityDescription": {
     "description": "Metadata priority page description"
-  },
-  "metadataProviderPriorityInfo": "Deezer는 요청 횟수 제한이 없으므로 기본 앱으로 사용하는 것이 좋습니다. Spotify는 요청 횟수가 많아지면 요청 횟수를 제한할 수 있습니다",
-  "@metadataProviderPriorityInfo": {
-    "description": "Info tip about rate limits"
   },
   "logTitle": "로그",
   "@logTitle": {
@@ -2019,18 +1997,6 @@
   "@storeChangeRepoTooltip": {
     "description": "Tooltip for the change-repository icon button in the app bar"
   },
-  "storeRepoDialogTitle": "확장 기능 레포지토리",
-  "@storeRepoDialogTitle": {
-    "description": "Title of the change/remove repository dialog"
-  },
-  "storeRepoDialogCurrent": "현재 레포지토리:",
-  "@storeRepoDialogCurrent": {
-    "description": "Label shown above the current repository URL in the dialog"
-  },
-  "storeNewRepoUrlLabel": "새 레포지토리 URL",
-  "@storeNewRepoUrlLabel": {
-    "description": "Label for the new repository URL field inside the dialog"
-  },
   "storeLoadError": "레포지토리 불러오기 실패",
   "@storeLoadError": {
     "description": "Error heading when the store cannot be loaded"
@@ -2283,10 +2249,6 @@
   "downloadAutoConvertFormat": "출력 형식",
   "@downloadAutoConvertFormat": {
     "description": "Automatic conversion output format setting"
-  },
-  "downloadAutoConvertFormatSubtitle": "새로 완료된 다운로드에 사용되는 손실 압축 형식을 선택하세요",
-  "@downloadAutoConvertFormatSubtitle": {
-    "description": "Automatic conversion format picker explanation"
   },
   "downloadAutoConvertBitrate": "출력 음질",
   "@downloadAutoConvertBitrate": {
@@ -2643,15 +2605,6 @@
   "discographyDownloadSelected": "선택 항목 다운로드",
   "@discographyDownloadSelected": {
     "description": "Button - download selected albums"
-  },
-  "discographyAddedToQueue": "다운로드 목록에 {count} 개의 트랙이 추가됨",
-  "@discographyAddedToQueue": {
-    "description": "Snackbar - tracks added from discography",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "discographySkippedDownloaded": "{added} 개 추가됨, {skipped} 개 이미 다운로드됨",
   "@discographySkippedDownloaded": {
@@ -3521,10 +3474,6 @@
   "@cacheClearAllConfirmTitle": {
     "description": "Dialog title before clearing all caches"
   },
-  "cacheClearAllConfirmMessage": "이 페이지의 모든 캐시 카테고리가 지워집니다. 다운로드된 음악 파일은 삭제되지 않습니다",
-  "@cacheClearAllConfirmMessage": {
-    "description": "Dialog message before clearing all caches"
-  },
   "cacheClearAll": "모든 캐시 지우기",
   "@cacheClearAll": {
     "description": "Button label to clear all caches"
@@ -3532,10 +3481,6 @@
   "cacheCleanupUnused": "사용되지 않는 데이터 정리",
   "@cacheCleanupUnused": {
     "description": "Action title for cleaning unused entries"
-  },
-  "cacheCleanupUnusedSubtitle": "불필요한 다운로드 기록 및 누락된 라이브러리 항목을 제거합니다",
-  "@cacheCleanupUnusedSubtitle": {
-    "description": "Subtitle for cleanup unused data action"
   },
   "cacheCleanupResult": "정리 완료: {downloadCount} 개의 사용되지 않는 다운로드, {libraryCount} 개의 누락된 라이브러리 항목",
   "@cacheCleanupResult": {
@@ -3722,10 +3667,6 @@
   "trackReEnrichLyricsDisabled": "가사가 업데이트되지 않았습니다. 설정에서 가사 다운로드가 비활성화되어 있습니다",
   "@trackReEnrichSuccess": {
     "description": "Snackbar after successful re-enrichment"
-  },
-  "trackReEnrichFfmpegFailed": "FFmpeg 메타데이터 삽입 실패",
-  "@trackReEnrichFfmpegFailed": {
-    "description": "Snackbar when FFmpeg embed fails for MP3/Opus"
   },
   "queueFlacAction": "FLAC 다운로드 목록",
   "@queueFlacAction": {
@@ -4029,17 +3970,9 @@
   "@collectionWishlistEmptyTitle": {
     "description": "Wishlist empty state title"
   },
-  "collectionWishlistEmptySubtitle": "나중에 다운로드할 트랙을 저장하려면 트랙에서 +를 탭하세요",
-  "@collectionWishlistEmptySubtitle": {
-    "description": "Wishlist empty state subtitle"
-  },
   "collectionLovedEmptyTitle": "'좋아요 표시한 음악' 폴더가 비어 있음",
   "@collectionLovedEmptyTitle": {
     "description": "Loved empty state title"
-  },
-  "collectionLovedEmptySubtitle": "트랙에 하트를 탭하여 '좋아요'를 유지하세요",
-  "@collectionLovedEmptySubtitle": {
-    "description": "Loved empty state subtitle"
   },
   "collectionFavoriteArtistsEmptyTitle": "아직 좋아하는 아티스트가 없음",
   "@collectionFavoriteArtistsEmptyTitle": {
@@ -4052,10 +3985,6 @@
   "collectionPlaylistEmptyTitle": "재생목록이 비어 있음",
   "@collectionPlaylistEmptyTitle": {
     "description": "Playlist empty state title"
-  },
-  "collectionPlaylistEmptySubtitle": "아무 트랙에서 +를 길게 탭하여 여기에 추가하세요",
-  "@collectionPlaylistEmptySubtitle": {
-    "description": "Playlist empty state subtitle"
   },
   "collectionRemoveFromPlaylist": "재생목록에서 제거",
   "@collectionRemoveFromPlaylist": {
@@ -5953,18 +5882,6 @@
       }
     }
   },
-  "a11yOpenItemCount": "{title}, {count} 개의 {count, plural, =1{항목} other{항목}} 열기",
-  "@a11yOpenItemCount": {
-    "description": "Accessibility label for opening a grouped item with count",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "a11yOpenAlbumByArtistTrackCount": "'{artistName}'의 앨범 '{albumName}' 열기 ({trackCount} 번째 곡)",
   "@a11yOpenAlbumByArtistTrackCount": {
     "description": "Accessibility label for opening an album item with track count",
@@ -7517,10 +7434,6 @@
   "compactPlayerDescription": "When lyrics are left alone, shrink the player to a slim bar so the lyrics get more room. A tap brings the full player back",
   "@compactPlayerDescription": {
     "description": "Subtitle of the compact player setting"
-  },
-  "playerCoverStyleDefault": "기본값",
-  "@playerCoverStyleDefault": {
-    "description": "Cover art style: artwork card above the controls"
   },
   "playerCoverStyleCard": "카드",
   "@playerCoverStyleCard": {

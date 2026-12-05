@@ -692,10 +692,7 @@ class _AudioFacts {
         AudioBitPerfectStatus.verified => l10n.audioInfoBitPerfectActive,
         // iOS offers apps no direct or exclusive output, so no setting
         // changes this there.
-        AudioBitPerfectStatus.systemMixed =>
-          route?.platform == 'ios'
-              ? l10n.audioInfoBitPerfectNoIos
-              : l10n.audioInfoBitPerfectNo,
+        AudioBitPerfectStatus.systemMixed => l10n.audioInfoBitPerfectNo,
         AudioBitPerfectStatus.processed => l10n.audioInfoBitPerfectProcessed,
         AudioBitPerfectStatus.unverified => l10n.audioInfoBitPerfectUnverified,
         AudioBitPerfectStatus.lossySource => l10n.audioInfoBitPerfectLossy,

@@ -23,7 +23,6 @@
   "dapExclusive": "DAP Hi-Res (эксклюзив AAudio)",
   "dapExclusiveDescription": "Используйте Oboe/AAudio с исходной частотой дискретизации и точностью трека для форматов FLAC/WAV PCM. Требуется Android 8.1 или более поздней версии и совместимое оборудование. Эксклюзивный доступ проверен; для недоступных форматов используется обычное воспроизведение. Для DSD требуется драйвер прямого USB-подключения. Применяется со следующего трека.",
   "dapExclusiveUnavailable": "Эксклюзивный режим AAudio недоступен для данного трека и выбранного аудиовыхода. Применяется стандартное воспроизведение. При использовании USB-ЦАП попробуйте задействовать прямой USB-драйвер.",
-  "exclusiveOutputDevice": "Output device",
   "usbDirect": "Прямой USB драйвер",
   "usbDirectDescription": "Использовать эксклюзивный вывод звука по USB для FLAC/WAV, DSF/DFF и WavPack DSD с разрешением Android USB. Для нативного DSD требуется распознанный совместимый ЦАП. Остальные форматы PCM воспроизводятся стандартным способом. Применяется со следующего трека.",
   "usbDsdOverPcm": "DSD через PCM (DoP)",
@@ -751,10 +750,6 @@
   "@setupUseDefaultFolder": {
     "description": "Dialog title for default folder"
   },
-  "setupNoFolderSelected": "Папка не выбрана. Хотите использовать папку Музыка по умолчанию?",
-  "@setupNoFolderSelected": {
-    "description": "Prompt when no folder selected"
-  },
   "setupUseDefault": "По умолчанию",
   "@setupUseDefault": {
     "description": "Button to use default folder"
@@ -1002,15 +997,6 @@
     "description": "Dialog title - import CSV playlist"
   },
   "dialogImportPlaylistMessage": "В файле плейлиста найдено {count, plural, one {{count} трек} few {{count} трека} many {{count} треков} other {{count} треков}}. Добавить их в очередь загрузки?",
-  "csvImportTracks": "{count} трек(-ов) из CSV",
-  "@csvImportTracks": {
-    "description": "Label shown in quality picker for CSV import",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "collectionExportM3u": "Экспорт в M3U8",
   "@collectionExportM3u": {
     "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
@@ -1308,10 +1294,6 @@
       }
     }
   },
-  "progressReadingCsv": "Чтение CSV...",
-  "@progressReadingCsv": {
-    "description": "Progress indicator - parsing CSV file"
-  },
   "searchSongs": "Песни",
   "@searchSongs": {
     "description": "Search result category - songs"
@@ -1538,10 +1520,6 @@
   "metadataProviderPriorityDescription": "Перетаскивайте, чтобы изменить порядок провайдеров метаданных. Приложение будет пробовать провайдеров сверху вниз при поиске треков и извлечении метаданных.",
   "@metadataProviderPriorityDescription": {
     "description": "Metadata priority page description"
-  },
-  "metadataProviderPriorityInfo": "Deezer не имеет ограничений по скорости и рекомендуется в качестве основного. Spotify может ограничивать скорость после большого количества запросов.",
-  "@metadataProviderPriorityInfo": {
-    "description": "Info tip about rate limits"
   },
   "logTitle": "Логи",
   "@logTitle": {
@@ -2019,18 +1997,6 @@
   "@storeChangeRepoTooltip": {
     "description": "Tooltip for the change-repository icon button in the app bar"
   },
-  "storeRepoDialogTitle": "Репозиторий расширения",
-  "@storeRepoDialogTitle": {
-    "description": "Title of the change/remove repository dialog"
-  },
-  "storeRepoDialogCurrent": "Текущий репозиторий:",
-  "@storeRepoDialogCurrent": {
-    "description": "Label shown above the current repository URL in the dialog"
-  },
-  "storeNewRepoUrlLabel": "Новый URL репозитория",
-  "@storeNewRepoUrlLabel": {
-    "description": "Label for the new repository URL field inside the dialog"
-  },
   "storeLoadError": "Не удалось загрузить репозиторий",
   "@storeLoadError": {
     "description": "Error heading when the store cannot be loaded"
@@ -2283,10 +2249,6 @@
   "downloadAutoConvertFormat": "Выходной формат",
   "@downloadAutoConvertFormat": {
     "description": "Automatic conversion output format setting"
-  },
-  "downloadAutoConvertFormatSubtitle": "Выберите формат с потерями для новых завершённых загрузок.",
-  "@downloadAutoConvertFormatSubtitle": {
-    "description": "Automatic conversion format picker explanation"
   },
   "downloadAutoConvertBitrate": "Качество выхода",
   "@downloadAutoConvertBitrate": {
@@ -2643,15 +2605,6 @@
   "discographyDownloadSelected": "Скачать выбранное",
   "@discographyDownloadSelected": {
     "description": "Button - download selected albums"
-  },
-  "discographyAddedToQueue": "Добавлено {count} треков в очередь",
-  "@discographyAddedToQueue": {
-    "description": "Snackbar - tracks added from discography",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "discographySkippedDownloaded": "{added} добавлено, {skipped} уже скачано",
   "@discographySkippedDownloaded": {
@@ -3521,10 +3474,6 @@
   "@cacheClearAllConfirmTitle": {
     "description": "Dialog title before clearing all caches"
   },
-  "cacheClearAllConfirmMessage": "Это очистит все категории кэша на этой странице. Скачанные музыкальные файлы не будут удалены.",
-  "@cacheClearAllConfirmMessage": {
-    "description": "Dialog message before clearing all caches"
-  },
   "cacheClearAll": "Очистить весь кэш",
   "@cacheClearAll": {
     "description": "Button label to clear all caches"
@@ -3532,10 +3481,6 @@
   "cacheCleanupUnused": "Очистка неиспользуемых данных",
   "@cacheCleanupUnused": {
     "description": "Action title for cleaning unused entries"
-  },
-  "cacheCleanupUnusedSubtitle": "Удалить историю загрузок, оставшихся без просмотра, и отсутствующие записи в медиатеке",
-  "@cacheCleanupUnusedSubtitle": {
-    "description": "Subtitle for cleanup unused data action"
   },
   "cacheCleanupResult": "Очистка завершена: {downloadCount} потерянных загрузок, {libraryCount} отсутствующих записей в медиатеке",
   "@cacheCleanupResult": {
@@ -3722,10 +3667,6 @@
   "trackReEnrichLyricsDisabled": "Текст песни не обновлён: загрузка текстов отключена в настройках",
   "@trackReEnrichSuccess": {
     "description": "Snackbar after successful re-enrichment"
-  },
-  "trackReEnrichFfmpegFailed": "Ошибка встраивания метаданных FFmpeg",
-  "@trackReEnrichFfmpegFailed": {
-    "description": "Snackbar when FFmpeg embed fails for MP3/Opus"
   },
   "queueFlacAction": "Очередь FLAC",
   "@queueFlacAction": {
@@ -4029,17 +3970,9 @@
   "@collectionWishlistEmptyTitle": {
     "description": "Wishlist empty state title"
   },
-  "collectionWishlistEmptySubtitle": "Нажмите + на треках, чтобы сохранить то, что вы хотите скачать позже",
-  "@collectionWishlistEmptySubtitle": {
-    "description": "Wishlist empty state subtitle"
-  },
   "collectionLovedEmptyTitle": "Папка Любимые пуста",
   "@collectionLovedEmptyTitle": {
     "description": "Loved empty state title"
-  },
-  "collectionLovedEmptySubtitle": "Нажмите \"любовь\" на треках, чтобы сохранить ваши избранные",
-  "@collectionLovedEmptySubtitle": {
-    "description": "Loved empty state subtitle"
   },
   "collectionFavoriteArtistsEmptyTitle": "Нет избранных исполнителей",
   "@collectionFavoriteArtistsEmptyTitle": {
@@ -4052,10 +3985,6 @@
   "collectionPlaylistEmptyTitle": "Плейлист пуст",
   "@collectionPlaylistEmptyTitle": {
     "description": "Playlist empty state title"
-  },
-  "collectionPlaylistEmptySubtitle": "Удерживайте + на любом треке, чтобы добавить его сюда",
-  "@collectionPlaylistEmptySubtitle": {
-    "description": "Playlist empty state subtitle"
   },
   "collectionRemoveFromPlaylist": "Удалить из плейлиста",
   "@collectionRemoveFromPlaylist": {
@@ -5953,18 +5882,6 @@
       }
     }
   },
-  "a11yOpenItemCount": "Открыть {title}, {count} {count, plural, =1{элемент} few{элемента} other{элементов}}",
-  "@a11yOpenItemCount": {
-    "description": "Accessibility label for opening a grouped item with count",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "a11yOpenAlbumByArtistTrackCount": "Открыть альбом {albumName} от {artistName}, {trackCount} {trackCount, plural, one{трек} few{трека} other{треков}}",
   "@a11yOpenAlbumByArtistTrackCount": {
     "description": "Accessibility label for opening an album item with track count",
@@ -7517,10 +7434,6 @@
   "compactPlayerDescription": "When lyrics are left alone, shrink the player to a slim bar so the lyrics get more room. A tap brings the full player back",
   "@compactPlayerDescription": {
     "description": "Subtitle of the compact player setting"
-  },
-  "playerCoverStyleDefault": "По умолчанию",
-  "@playerCoverStyleDefault": {
-    "description": "Cover art style: artwork card above the controls"
   },
   "playerCoverStyleCard": "Card",
   "@playerCoverStyleCard": {

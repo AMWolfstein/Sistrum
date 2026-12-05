@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -33,12 +32,7 @@ class MornyeLiquidBackdrop extends StatelessWidget {
   // stay white, so its dark glass pulls a bright backdrop down further.
   static final _dark = LiquidGlassSettings.ios27Dark.copyWith(bodyShade: 0.55);
 
-  /// The package keeps Windows and Linux off its refracting shaders, which
-  /// their graphics layers compile slowly or not at all.
-  static GlassQuality get quality => switch (defaultTargetPlatform) {
-    TargetPlatform.windows || TargetPlatform.linux => GlassQuality.standard,
-    _ => GlassQuality.premium,
-  };
+  static const GlassQuality quality = GlassQuality.premium;
 
   final BorderRadius borderRadius;
 

@@ -51,11 +51,9 @@ enum HomeSection {
     bool player = true,
     bool radio = true,
     bool desktop = false,
-    bool ios = false,
   }) => switch (this) {
-    // A DAC or exclusive output plays only through the app's own player,
-    // and iOS has neither.
-    hiRes => player && !ios,
+    // A DAC or exclusive output plays only through the app's own player.
+    hiRes => player,
     downloads => !player,
     topPicks => mornye,
     recentlyPlayed => mornye && player,

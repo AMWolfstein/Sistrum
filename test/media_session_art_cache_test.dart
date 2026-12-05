@@ -114,14 +114,11 @@ void main() {
     expect(downloads, 2);
   });
 
-  test('Windows and Linux keep the default cache for their session art', () {
+  test('only Android reads session art in process', () {
     addTearDown(() => debugDefaultTargetPlatformOverride = null);
     for (final platform in TargetPlatform.values) {
       debugDefaultTargetPlatformOverride = platform;
-      final readInProcess =
-          platform == TargetPlatform.android ||
-          platform == TargetPlatform.iOS ||
-          platform == TargetPlatform.macOS;
+      final readInProcess = platform == TargetPlatform.android;
       expect(
         mediaSessionArtCache(),
         readInProcess ? isA<MediaSessionArtCache>() : isNull,

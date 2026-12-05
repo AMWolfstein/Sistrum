@@ -76,7 +76,6 @@
   "dapExclusive": "Hi-Res DAP (eksklusif AAudio)",
   "dapExclusiveDescription": "Gunakan Oboe/AAudio pada sample rate dan presisi asli FLAC/WAV PCM. Butuh Android 8.1+ dan hardware didukung. Akses eksklusif diperiksa; format tak didukung akan gunakan pemutaran normal. DSD butuh driver Direct USB. Berlaku di lagu selanjutnya.",
   "dapExclusiveUnavailable": "Akses eksklusif AAudio tidak tersedia di lagu dan output ini. Lagu akan diputar normal. Jika pakai DAC USB, coba pakai driver Direct USB.",
-  "exclusiveOutputDevice": "Perangkat output",
   "usbDirect": "Driver Direct USB",
   "usbDirectDescription": "Gunakan audio USB eksklusif dengan izin USB Android. FLAC, WAV, ALAC, DSF/DFF, dan WavPack DSD tetap bit-perfect; AAC, MP3, Opus, dan Vorbis di-decode oleh ponsel lalu dikirim langsung. DSD Native butuh DAC yang didukung dan dikenali. Berlaku di lagu selanjutnya.",
   "usbDsdOverPcm": "DSD melalui PCM (DoP)",
@@ -982,10 +981,6 @@
   "@setupUseDefaultFolder": {
     "description": "Dialog title for default folder"
   },
-  "setupNoFolderSelected": "Tidak ada folder dipilih. Apakah kamu ingin menggunakan folder Musik default?",
-  "@setupNoFolderSelected": {
-    "description": "Prompt when no folder selected"
-  },
   "setupUseDefault": "Gunakan Default",
   "@setupUseDefault": {
     "description": "Button to use default folder"
@@ -1185,15 +1180,6 @@
     "description": "Dialog title - import CSV playlist"
   },
   "dialogImportPlaylistMessage": "Menemukan {count} lagu di file playlist. Tambahkan ke antrean download?",
-  "csvImportTracks": "{count} lagu dari CSV",
-  "@csvImportTracks": {
-    "description": "Label shown in quality picker for CSV import",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "collectionExportM3u": "Ekspor sebagai M3U8",
   "@collectionExportM3u": {
     "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
@@ -1613,10 +1599,6 @@
       }
     }
   },
-  "progressReadingCsv": "Membaca CSV...",
-  "@progressReadingCsv": {
-    "description": "Progress indicator - parsing CSV file"
-  },
   "searchSongs": "Lagu",
   "@searchSongs": {
     "description": "Search result category - songs"
@@ -1847,10 +1829,6 @@
   "metadataProviderPriorityDescription": "Seret untuk mengatur urutan provider metadata. Aplikasi akan mencoba provider dari atas ke bawah saat mencari lagu dan mengambil metadata.",
   "@metadataProviderPriorityDescription": {
     "description": "Metadata priority page description"
-  },
-  "metadataProviderPriorityInfo": "Deezer tidak punya pembatasan dan disarankan jadi utama. Spotify mungkin ada bila banyak permintaan.",
-  "@metadataProviderPriorityInfo": {
-    "description": "Info tip about rate limits"
   },
   "logTitle": "Log",
   "@logTitle": {
@@ -2388,18 +2366,6 @@
   "@storeChangeRepoTooltip": {
     "description": "Tooltip for the change-repository icon button in the app bar"
   },
-  "storeRepoDialogTitle": "Repositori Ekstensi",
-  "@storeRepoDialogTitle": {
-    "description": "Title of the change/remove repository dialog"
-  },
-  "storeRepoDialogCurrent": "Repositori saat ini:",
-  "@storeRepoDialogCurrent": {
-    "description": "Label shown above the current repository URL in the dialog"
-  },
-  "storeNewRepoUrlLabel": "URL Repositori Baru",
-  "@storeNewRepoUrlLabel": {
-    "description": "Label for the new repository URL field inside the dialog"
-  },
   "storeLoadError": "Gagal memuat repositori",
   "@storeLoadError": {
     "description": "Error heading when the store cannot be loaded"
@@ -2680,10 +2646,6 @@
   "downloadAutoConvertFormat": "Format output",
   "@downloadAutoConvertFormat": {
     "description": "Automatic conversion output format setting"
-  },
-  "downloadAutoConvertFormatSubtitle": "Pilih format lossy yang digunakan untuk download selanjutnya.",
-  "@downloadAutoConvertFormatSubtitle": {
-    "description": "Automatic conversion format picker explanation"
   },
   "downloadAutoConvertBitrate": "Kualitas output",
   "@downloadAutoConvertBitrate": {
@@ -3072,15 +3034,6 @@
   "discographyDownloadSelected": "Download Terpilih",
   "@discographyDownloadSelected": {
     "description": "Button - download selected albums"
-  },
-  "discographyAddedToQueue": "{count} lagu ditambahkan ke antrean",
-  "@discographyAddedToQueue": {
-    "description": "Snackbar - tracks added from discography",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "discographySkippedDownloaded": "{added} ditambahkan, {skipped} didownload",
   "@discographySkippedDownloaded": {
@@ -3951,10 +3904,6 @@
   "@cacheClearAllConfirmTitle": {
     "description": "Dialog title before clearing all caches"
   },
-  "cacheClearAllConfirmMessage": "Tindakan ini akan menghapus seluruh cache aplikasi yang ada. Hasil download tidak akan dihapus.",
-  "@cacheClearAllConfirmMessage": {
-    "description": "Dialog message before clearing all caches"
-  },
   "cacheClearAll": "Hapus semua cache",
   "@cacheClearAll": {
     "description": "Button label to clear all caches"
@@ -3990,10 +3939,6 @@
   "cacheCleanupUnused": "Bersihkan data tak terpakai",
   "@cacheCleanupUnused": {
     "description": "Action title for cleaning unused entries"
-  },
-  "cacheCleanupUnusedSubtitle": "Menghapus sisa-sisa histori download dan file hilang di koleksi",
-  "@cacheCleanupUnusedSubtitle": {
-    "description": "Subtitle for cleanup unused data action"
   },
   "cacheCleanupResult": "Pembersihan selesai: {downloadCount} sisa-sisa download, {libraryCount} file hilang di koleksi",
   "@cacheCleanupResult": {
@@ -4248,10 +4193,6 @@
   "trackReEnrichLyricsDisabled": "Lirik tidak diupdate, download lirik dimatikan di Setelan",
   "@trackReEnrichSuccess": {
     "description": "Snackbar after successful re-enrichment"
-  },
-  "trackReEnrichFfmpegFailed": "Gagal menyematkan metadata FFmpeg",
-  "@trackReEnrichFfmpegFailed": {
-    "description": "Snackbar when FFmpeg embed fails for MP3/Opus"
   },
   "queueFlacAction": "Antrean FLAC",
   "@queueFlacAction": {
@@ -4620,17 +4561,9 @@
   "@collectionWishlistEmptyTitle": {
     "description": "Wishlist empty state title"
   },
-  "collectionWishlistEmptySubtitle": "Ketuk + di lagu untuk menyimpan lagu yang ingin Anda download nanti",
-  "@collectionWishlistEmptySubtitle": {
-    "description": "Wishlist empty state subtitle"
-  },
   "collectionLovedEmptyTitle": "Folder disukai kosong",
   "@collectionLovedEmptyTitle": {
     "description": "Loved empty state title"
-  },
-  "collectionLovedEmptySubtitle": "Ketuk hati di lagu untuk menyimpan lagu favorit Anda",
-  "@collectionLovedEmptySubtitle": {
-    "description": "Loved empty state subtitle"
   },
   "collectionFavoriteArtistsEmptyTitle": "Tidak ada artis favorit",
   "@collectionFavoriteArtistsEmptyTitle": {
@@ -4643,10 +4576,6 @@
   "collectionPlaylistEmptyTitle": "Playlist kosong",
   "@collectionPlaylistEmptyTitle": {
     "description": "Playlist empty state title"
-  },
-  "collectionPlaylistEmptySubtitle": "Tekan lama + untuk menambahkan lagu ke sini",
-  "@collectionPlaylistEmptySubtitle": {
-    "description": "Playlist empty state subtitle"
   },
   "collectionRemoveFromPlaylist": "Hapus dari playlist",
   "@collectionRemoveFromPlaylist": {
@@ -7235,7 +7164,6 @@
   "homeResetMessageNoShortcuts": "Bagian Beranda kembali ke urutan semula dan tampil atau tersembunyi seperti awalnya. Yang kamu sematkan tetap ada.",
   "homeSectionAboutShortcutsNoPins": "Jalan cepat ke alat dan koleksi",
   "homeNothingYetMessageNoPlayer": "Lagu yang Anda tambahkan ke Koleksi akan muncul di sini.",
-  "weeklyReleasesLoadErrorNoPull": "Rilis baru tidak dapat diperiksa.",
   "homeContinueListeningGone": "Lagu dari sesi terakhirmu sudah tidak tersedia.",
   "homeSectionAboutDownloads": "Yang sedang diunduh, menunggu, dan selesai hari ini",
   "homeSectionAboutTopPicks": "Mix dan playlist hari ini sebagai banner",
@@ -7527,18 +7455,6 @@
       },
       "name": {
         "type": "String"
-      }
-    }
-  },
-  "a11yOpenItemCount": "Buka {title}, {count} {count, plural, =1{item} other{item}}",
-  "@a11yOpenItemCount": {
-    "description": "Accessibility label for opening a grouped item with count",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
       }
     }
   },
@@ -9209,10 +9125,6 @@
   "@autoHideLyricsControlsAccessibilityDescription": {
     "description": "Explains that the fullscreen lyrics switch explicitly allows auto-hide with accessible navigation active"
   },
-  "playerCoverStyleDefault": "Default",
-  "@playerCoverStyleDefault": {
-    "description": "Cover art style: artwork card above the controls"
-  },
   "playerCoverStyleCard": "Kartu",
   "@playerCoverStyleCard": {
     "description": "Cover art style: artwork as a card above the controls (full screen is the default)"
@@ -10672,10 +10584,6 @@
   "audioInfoBitPerfect": "Bit-perfect",
   "audioInfoBitPerfectActive": "Ya, sampel tidak diubah",
   "audioInfoBitPerfectNo": "Tidak, dicampur oleh sistem",
-  "audioInfoBitPerfectNoIos": "Tidak, iOS mencampur semua audio aplikasi",
-  "@audioInfoBitPerfectNoIos": {
-    "description": "Audio info sheet, Bit-perfect row on iPhone and iPad: iOS sends every app's sound through its mixer, so no setting can make playback bit-perfect"
-  },
   "audioInfoBitPerfectLossy": "Tidak, di-decode dari sumber lossy",
   "audioInfoBitPerfectResampled": "Tidak, di-resample ke rate yang diterima DAC",
   "audioInfoDevice": "Perangkat",
@@ -11044,9 +10952,6 @@
   "playlistFolderPickerTitle": "Pilih folder",
   "playlistFolderPickerEmptyTitle": "Belum ada folder",
   "playlistFolderPickerEmpty": "Belum ada lagu yang dipindai. Tambahkan folder Koleksi lalu pindai terlebih dahulu.",
-  "playlistBrowseFolder": "Jelajahi folder…",
-  "playlistBrowseFolderSubtitle": "Termasuk semua subfolder di dalamnya",
-  "playlistBrowseFolderNoTracks": "Belum ada lagu dari folder itu di Koleksi Anda. Tambahkan sebagai folder Koleksi lalu pindai terlebih dahulu.",
   "playlistCreatedWithTracks": "{name} dibuat dengan {count, plural, =1{1 lagu} other{{count} lagu}}",
   "playlistImportResult": "{count, plural, =1{1 lagu} other{{count} lagu}} diimpor ke {name}, {matched} cocok dengan file di perangkat ini",
   "playlistImportNoTracks": "Tidak ada lagu di file ini",
@@ -11089,7 +10994,6 @@
   "listenBrainzServerInsecure": "Gunakan alamat https://. http:// biasa hanya bisa dipakai untuk server di perangkat ini atau jaringan lokal Anda.",
   "listenBrainzServerSubtitle": "Server: {server}",
   "listenBrainzInvalidToken": "Token ini tidak diterima. Periksa lalu coba lagi.",
-  "listenBrainzReauthenticate": "Token ListenBrainz Anda tidak berlaku lagi. Hubungkan kembali dengan token baru untuk melanjutkan scrobbling.",
   "audioOutputSystem": "Perangkat ini dan Bluetooth",
   "audioOutputCast": "Cast ke TV",
   "audioOutputCastDescription": "Perangkat {kinds} di jaringan Wi-Fi yang sama",
@@ -11105,21 +11009,8 @@
   "lyricsAiModeSynced": "Sinkron",
   "lyricsAiModeSyncedDescription": "Menyelaraskan terjemahan dan romanisasi dengan kata serta frasa yang dinyanyikan. Lebih lama dan memerlukan lirik dengan timing kata.",
   "offlineSave": "Simpan offline",
-  "offlineOnDevice": "Di perangkat ini",
-  "offlineOnPhone": "Di ponsel",
-  "offlineServerOnly": "Hanya server",
-  "offlineServerAndDevice": "Server + perangkat",
-  "offlineDeviceOnly": "Hanya perangkat",
   "offlineRemove": "Hapus salinan offline",
   "offlineRemoveMessage": "Hapus salinan offline dari perangkat ini? File di server tetap disimpan.",
-  "offlineDeleteServer": "Hapus salinan server",
-  "offlineServerReadOnly": "Koneksi server ini tidak mendukung penghapusan file.",
-  "offlineDeleteServerMessage": "Hapus file asli dari server? Salinan offline di perangkat ini tetap disimpan.",
-  "offlineSaving": "Menyimpan offline",
-  "offlineResult": "Disimpan {saved}, sudah tersedia {skipped}, gagal {failed}",
-  "offlineFailed": "Gagal menyimpan salinan offline. Periksa koneksi server dan izin folder download.",
-  "offlineNoSongs": "Tidak ada lagu Library jaringan dalam pilihan ini.",
-  "offlineCopyUnavailable": "Salinan offline tidak tersedia. Simpan kembali sebelum menghapus salinan server.",
   "offlinePlayingLocal": "Memutar dari perangkat ini",
   "offlineStreaming": "Streaming dari {server}",
   "audiobookTitle": "Buku audio",

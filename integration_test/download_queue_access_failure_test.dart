@@ -32,7 +32,7 @@ class _Settings extends SettingsNotifier {
   @override
   AppSettings build() => AppSettings(
     downloadDirectory: _directory,
-    storageMode: Platform.isAndroid ? 'saf' : 'app',
+    storageMode: 'saf',
     downloadTreeUri: 'content://example.test/tree/missing',
     downloadDirectoryBookmark: 'invalid-bookmark',
     nativeDownloadWorkerEnabled: false,
@@ -219,12 +219,8 @@ void main() {
             expect(after.isPaused, false);
             expect(after.isProcessing, false);
             expect(after.outputDir, output.path);
-            final message = Platform.isAndroid
-                ? safPermissionLostErrorMessage
-                : downloadFolderAccessLostErrorMessage;
-            final type = Platform.isAndroid
-                ? DownloadErrorType.permission
-                : null;
+            final message = safPermissionLostErrorMessage;
+            const type = DownloadErrorType.permission;
             for (var i = 0; i < initial.length; i++) {
               final expected = i < count
                   ? initial[i].copyWith(

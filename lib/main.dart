@@ -117,7 +117,7 @@ void main() {
         yield LicenseEntryWithLineBreaks(const [
           'FFmpeg',
         ], await rootBundle.loadString('assets/licenses/ffmpeg.txt'));
-        // FFmpegKit (mobile) and the Linux and Windows FFmpeg builds.
+        // FFmpegKit provides the Android FFmpeg build.
         yield LicenseEntryWithLineBreaks(const [
           'FFmpeg',
           'FFmpegKit',
@@ -365,7 +365,7 @@ Future<void> _startBackgroundPlayback() async {
   }
 }
 
-/// Resolves Android TV, then the orientation, alongside the other startup
+/// Resolves the orientation alongside the other startup
 /// calls.
 Future<void> _initializeOrientation() async {
   // MainActivity.onCreate already asks phones for portrait and lets tablets

@@ -16,7 +16,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_content_card.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_search_field.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_selection_pill.dart';
@@ -103,7 +102,6 @@ void main() {
       'Mornye keeps a font family and Cupertino tracking in text roles',
       (tester) async {
         final theme = MornyeTheme.build(Brightness.light);
-        final apple = theme.platform == TargetPlatform.iOS;
         for (final role in [
           theme.textTheme.bodyLarge,
           theme.textTheme.bodyMedium,
@@ -112,18 +110,11 @@ void main() {
           theme.textTheme.labelLarge,
           theme.textTheme.labelSmall,
         ]) {
-          expect(role?.fontFamily, apple ? 'CupertinoSystemText' : 'Inter');
+          expect(role?.fontFamily, 'Inter');
           expect(role?.letterSpacing, lessThan(0));
         }
-        expect(
-          theme.textTheme.headlineLarge?.fontFamily,
-          apple ? 'CupertinoSystemDisplay' : 'Inter',
-        );
+        expect(theme.textTheme.headlineLarge?.fontFamily, 'Inter');
       },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.iOS,
-        TargetPlatform.android,
-      }),
     );
 
     testWidgets('context.tokens falls back to the standard scale', (
@@ -476,40 +467,6 @@ void main() {
   });
 
   group('AlbumDetailHeader', () {
-    testWidgets('keeps iOS toolbar controls clear of the screen edge', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light().copyWith(platform: TargetPlatform.iOS),
-          home: Scaffold(
-            body: CustomScrollView(
-              slivers: const [
-                AlbumDetailHeader(
-                  title: 'Album',
-                  expandedHeight: 500,
-                  showTitleInAppBar: false,
-                  background: ColoredBox(color: Colors.orange),
-                  appBarActions: [SizedBox.square(dimension: 48)],
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
-      final appBar = tester.widget<SliverAppBar>(find.byType(SliverAppBar));
-      expect(appBar.leadingWidth, kToolbarHeight + 12);
-      expect(appBar.actionsPadding, const EdgeInsetsDirectional.only(end: 12));
-      final leadingPadding = appBar.leading! as Padding;
-      expect(
-        leadingPadding.padding,
-        const EdgeInsetsDirectional.only(start: 12),
-      );
-    });
-  });
-
-  group('AppSliverHeader', () {
     testWidgets('tab root variant shows the title without a back button', (
       tester,
     ) async {
@@ -729,7 +686,7 @@ void main() {
         MaterialApp(
           theme: MornyeTheme.build(
             Brightness.light,
-          ).copyWith(platform: TargetPlatform.iOS),
+          ).copyWith(platform: TargetPlatform.android),
           home: MediaQuery(
             data: const MediaQueryData(
               size: Size(430, 932),
@@ -763,7 +720,7 @@ void main() {
         final text = tester.getRect(find.text(title));
         final button = tester.getRect(find.byKey(avatar));
         expect(button.center.dy, moreOrLessEquals(text.center.dy, epsilon: 1));
-        expect(button.right, 430 - 12);
+        expect(button.right, 430 - 8);
         expect(text.right, lessThanOrEqualTo(button.left));
       }
 

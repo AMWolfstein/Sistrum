@@ -27,7 +27,6 @@ The repository is the source of truth for tool versions:
 - Dart: bundled with the pinned Flutter SDK
 - Rust: `rust_backend/rust-toolchain.toml` and `rust_backend/Cargo.lock`
 - Android SDK, NDK, and Java: `.github/workflows/ci.yml`
-- Xcode: required only for iOS builds
 
 [FVM](https://fvm.app/) is recommended. If you do not use FVM, install the
 exact Flutter version declared in `.fvmrc` and replace `fvm flutter` with
@@ -62,7 +61,7 @@ exact Flutter version declared in `.fvmrc` and replace `fvm flutter` with
 
 3. Install Rust with rustup, then run `(cd rust_backend && rustup show)` to
    activate the pinned toolchain. Install Clang/libclang for the native bindings
-   (`libclang-dev` on Ubuntu, Xcode command-line tools on macOS). Android Gradle
+   (`libclang-dev` on Ubuntu). Android Gradle
    builds the Rust libraries and bindings automatically. For a manual host build,
    run `bash scripts/build_rust_backend.sh host`.
 
@@ -73,41 +72,29 @@ exact Flutter version declared in `.fvmrc` and replace `fvm flutter` with
    ```
 
 The About footer shows the short commit supplied through `GIT_COMMIT` at
-compile time. Android Gradle and the iOS Flutter build phase supply it
-automatically, including direct mobile Flutter builds and Xcode builds.
+compile time. Android Gradle supplies it automatically, including direct
+Flutter builds.
 An explicit `--dart-define` takes precedence. Supply it when building from
 a source archive without Git metadata; without a revision, the footer shows
 only the copyright.
 
 ## Building the App
 
-### Android APKs
+### Android APK
 
-Build release APKs with:
+Build the single arm64-v8a release APK with:
 
 ```bash
 bash scripts/build_android.sh
 ```
 
-To build only ARM64, set `MORNYE_RUST_ANDROID_ABIS=arm64-v8a`. The script uses
-the Flutter version in `.fvmrc` and audits the selected split APKs and universal
-APK. Android Gradle builds the Rust native artifacts automatically.
-
-### iOS Builds
-
-The app targets iOS 15.0 and later. The player widget requires iOS 17, and
-the Mornye Link remote Now Playing extension requires iOS 27.
-
-On macOS, run `bash scripts/build_ios.sh`, then `(cd ios && pod install)` before
-opening `ios/Runner.xcworkspace`. The application uses the Rust backend.
-
-For native iOS codec checks, see the
-[FFmpeg capability probe](scripts/README_ios_ffmpeg_capabilities.md).
+The script uses the Flutter version in `.fvmrc` and audits the APK. Android
+Gradle builds the Rust native artifacts automatically.
 
 ### Android Crash Symbols
 
 Android release builds, including plain `flutter build apk --release`, keep Dart
-debug data in `build/symbols/android/app.<architecture>.symbols` to reduce APK
+debug data in `build/symbols/android/app.android-arm64.symbols` to reduce APK
 size. The release script also uses `--obfuscate` to shorten internal Dart names;
 when building directly, add `--obfuscate --split-debug-info=build/symbols/android`
 for the smaller APK. An explicit `--split-debug-info` path overrides the default;
@@ -129,7 +116,7 @@ when choosing symbols; equal version numbers do not guarantee a match.
 
 Create a Last.fm API account for Mornye at
 <https://www.last.fm/api/account/create>. Authorization uses a request token
-and a browser approval on every platform, so no callback URL is needed. Put
+and a browser approval, so no callback URL is needed. Put
 its API key and shared secret in the Git-ignored `.env.lastfm` file:
 
 ```dotenv
@@ -138,7 +125,7 @@ LASTFM_API_SECRET=your_application_shared_secret
 ```
 
 Pass `--dart-define-from-file=.env.lastfm` to `fvm flutter run`, a Flutter
-build or `scripts/build_android.sh`. The Android and iOS release jobs read
+build or `scripts/build_android.sh`. The Android release job reads
 the repository secrets `LASTFM_API_KEY` and `LASTFM_API_SECRET`; fork builds
 omit the integration's credentials. Never
 commit real values. Each listener's session is stored separately in the OS
@@ -147,8 +134,7 @@ connection finishes when the app comes back from the browser, also after the
 system ended the app meanwhile.
 
 The controls are in Settings > Playback > Last.fm. Only the local built-in
-player is observed, including music a paired device asks it to play. A Link
-remote session and catalog previews do not submit listening history.
+player is observed, including music a paired device asks it to play. Catalog previews do not submit listening history.
 
 ## Project Boundaries
 
@@ -156,12 +142,11 @@ remote session and catalog previews do not submit listening history.
 lib/          Flutter UI, state, models, and platform orchestration
 rust_backend/ Production backend, native bindings, and unit tests
 android/      Android platform bridge and foreground worker
-ios/          iOS platform bridge and application project
 test/         Flutter unit and widget tests
 integration_test/ Device and emulator tests (including performance drivers)
 third_party/  Vendored and patched packages (audio_service, audioplayers forks)
 assets/       Images, fonts, and bundled resources
-docs/         Local documentation and migration archives (gitignored)
+docs/         Local documentation and design notes
 scripts/      Reproducible project build helpers
 ```
 
@@ -197,7 +182,7 @@ ones.
 | `widgets/` | Reusable widgets and design-system components | Any folder except `screens/`; exceptions: `library_search_results.dart`, `artist_concerts_button.dart`, `mini_player.dart` |
 | `controllers/` | UI logic shared by screens and widgets: selection mixins, batch actions, the metadata editor | controllers, widgets, providers, services, models, utils, theme, l10n; `clickable_metadata.dart` also imports `screens/` |
 | `providers/` | Riverpod notifiers and state; large notifiers split into `part` files | providers, services, models, utils, constants |
-| `services/` | `PlatformBridge`, SQLite stores, the music player, FFmpeg, network storage, notifications | services, models, utils, constants; exceptions: re-export stubs into `providers/` and `controllers/`, and `notification_service.dart` imports `l10n/` |
+| `services/` | `PlatformBridge`, SQLite stores, the music player, FFmpeg, notifications | services, models, utils, constants; exceptions: re-export stubs into `providers/` and `controllers/`, and `notification_service.dart` imports `l10n/` |
 | `models/` | Data classes and their `json_serializable` output (`*.g.dart`) | models, utils; `library_database_models.dart` imports `sqlite_helpers.dart` from `services/` |
 | `utils/` | Small helpers, pure policies, and the settings search catalog | utils, models, constants, l10n; seven files import `services/` (for example `file_access.dart`, `logger.dart`), `saf_download_tree.dart` imports `providers/`, three re-export stubs point into `controllers/` |
 | `theme/` | `AppTheme`, `AppTokens`, motion, icons, and the Mornye theme | theme, models; `dynamic_color_wrapper.dart` imports `providers/`, `cover_palette.dart` imports `widgets/` and `services/` |
@@ -221,7 +206,7 @@ Workspace dependencies point only downward:
 | `network/` | `mornye-network` | Shared, cancellable HTTP transport | none |
 | `providers/` | `mornye-providers` | Built-in clients: Deezer, MusicBrainz, platform resolver, lyrics | core, network |
 | `extensions/` | `mornye-extensions` | Extension JavaScript runtime (rquickjs), host functions, manager, repository, and backend operations such as downloads, library scan, and tags | core, network, providers |
-| `mobile/` | `mornye-mobile` | UniFFI API, mostly methods on `ExtensionManager`; built as `cdylib` and `staticlib`; Kotlin package `com.mornye.backend`, Swift module `MornyeBackend` | core, network, extensions |
+| `mobile/` | `mornye-mobile` | UniFFI API, mostly methods on `ExtensionManager`; built as `cdylib`; Kotlin package `com.mornye.backend` | core, network, extensions |
 | `bindgen/` | `mornye-bindgen` | UniFFI bindgen CLI used by `scripts/build_rust_backend.sh` | none |
 
 ### Native
@@ -241,13 +226,6 @@ and the generated bindings to the same source set.
 | `PlayerWidget*.kt`, `DownloadQueueWidgetProvider.kt` | Home-screen widgets |
 | `CoreBackend.kt`; `SelectedCoreBackend.kt`, `RustCoreBackendApplication.kt`, `NativeDataJobs.kt` | The `CoreBackend` interface and its Rust implementation `RustCoreBackend`, which maps method names to UniFFI calls |
 
-iOS code lives in `ios/Runner/`: `AppDelegate.swift` (backend channel,
-`handleMethodCall` and its `osMethods` set, progress EventChannels, background
-tasks), `CoreBackend.swift` (Rust calls through `MornyeBackend`,
-`invokeApplication`), and smaller bridges such as `PlayerWidgetBridge.swift`
-and `ConcertCalendarBridge.swift`. The WidgetKit extension is in
-`ios/PlayerWidget/`.
-
 ## Where Each Feature Lives
 
 Dart paths are under `lib/`, Rust paths under `rust_backend/crates/`, and
@@ -259,13 +237,13 @@ Kotlin files in the Android folders above.
 | Download | `providers/download_queue_provider.dart` and its `download_queue_provider_*.dart` parts, `services/download_request_payload.dart` | `extensions/src/backend/downloads.rs`, `mobile/src/manager.rs` | `DownloadService.kt`, `SafDownloadHandler.kt`, `NativeDownloadFinalizer.kt` |
 | Queue persistence and history | `services/download_queue_persistence.dart`, `providers/download_history_provider.dart`, `services/history_database.dart`, `services/history_schema.dart` | none | `NativeHistoryStore.kt`, `NativeFinalizerHistory.kt`, `DownloadServiceSnapshot.kt` |
 | Local library scan | `providers/local_library_provider.dart` and its `local_library_provider_*.dart` parts, `services/library_database.dart` | `extensions/src/backend/library/scan.rs`, `mobile/src/tags.rs`, `mobile/src/native_library.rs` | `MainActivityLibraryScanCalls.kt`; SAF trees in `MainActivitySafScan.kt` and the `Saf*.kt` files |
-| Playback and queue | `providers/playback_provider.dart`, `providers/music_player_provider.dart`, `services/music_player_service.dart` (automix and autoplay parts), `services/music_player_runtime.dart`, `services/music_playback_deck.dart` | AutoMix analysis: `core/src/native_audio_analysis.rs` via `mobile/src/data_jobs.rs` | `UsbBitPerfectPlugin.kt`; forks in `third_party/audio_service`, `third_party/audioplayers_android`, `third_party/audioplayers_darwin` |
-| Lyrics | `utils/lyrics_parser.dart`, `utils/lyrics_metadata_helper.dart`, `controllers/player_metadata_controller.dart` | `providers/src/lyrics/`, `core/src/lyrics/`, `extensions/src/lyrics.rs`, `mobile/src/lyrics.rs`, `mobile/src/native_lyrics.rs` | `SelectedCoreBackend.kt`, `CoreBackend.swift` |
+| Playback and queue | `providers/playback_provider.dart`, `providers/music_player_provider.dart`, `services/music_player_service.dart` (automix and autoplay parts), `services/music_player_runtime.dart`, `services/music_playback_deck.dart` | AutoMix analysis: `core/src/native_audio_analysis.rs` via `mobile/src/data_jobs.rs` | `UsbBitPerfectPlugin.kt`; forks in `third_party/audio_service` and `third_party/audioplayers_android` |
+| Lyrics | `utils/lyrics_parser.dart`, `utils/lyrics_metadata_helper.dart`, `controllers/player_metadata_controller.dart` | `providers/src/lyrics/`, `core/src/lyrics/`, `extensions/src/lyrics.rs`, `mobile/src/lyrics.rs`, `mobile/src/native_lyrics.rs` | `SelectedCoreBackend.kt` |
 | Metadata editing and conversion | `controllers/metadata_editor_controller.dart`, `screens/track_metadata_edit_sheet.dart`, `screens/track_metadata_convert.dart`, `services/ffmpeg_service.dart` (FFmpeg Kit through `services/ffmpeg_support.dart`) | `core/src/tags/`, `extensions/src/backend/tags.rs`, `mobile/src/tags.rs` | `MainActivityMetadataCalls.kt` |
 | Extensions and repository | `providers/extension_provider.dart`, `providers/repo_provider.dart`, `models/extension.dart`, `screens/settings/extensions_page.dart`, `screens/repo_tab.dart` | `extensions/src/manifest.rs`, `extensions/src/runtime.rs`, `extensions/src/manager/`, `extensions/src/repository/`, `mobile/src/extensions.rs`, `mobile/src/repository.rs` | `RustCoreBackendApplication.kt`, `ExtensionAuthCallbacks.kt`, `MainActivityExtensionIntents.kt`, `ExtensionCallbackParser.swift` |
 | Settings | `providers/settings_provider.dart`, `models/settings.dart`, `screens/settings/`, `utils/settings_search_catalog.dart` | none; values the backend needs are pushed by the `_sync*ToBackend` methods of `SettingsNotifier` | none |
 | Statistics and Rewind | `providers/listening_statistics_provider.dart`, `services/listening_statistics.dart`, `providers/listening_rewind_provider.dart`, `services/listening_rewind.dart` | none | none |
-| Widgets and notifications | `services/player_widget_service.dart`, `services/notification_service.dart`, `services/playback_notification.dart`, `providers/playback_notification_provider.dart` | none | `PlayerWidgetProvider.kt`, `DownloadQueueWidgetProvider.kt`, notifications in `DownloadService.kt`, `PlayerWidgetBridge.swift`, `ios/PlayerWidget/` |
+| Widgets and notifications | `services/player_widget_service.dart`, `services/notification_service.dart`, `services/playback_notification.dart`, `providers/playback_notification_provider.dart` | none | `PlayerWidgetProvider.kt`, `DownloadQueueWidgetProvider.kt`, notifications in `DownloadService.kt` |
 
 ## Data Flow
 
@@ -306,11 +284,11 @@ Kotlin files in the Android folders above.
    calls `reconcileNativeDownloadHistory` (`lib/services/native_download_history.dart`)
    so `DownloadHistoryNotifier` adopts or reloads the native row.
 
-Without the native worker (iOS, or when the gate fails), items run through
+Without the native worker (when the gate fails), items run through
 `_downloadSingleItem` (`lib/providers/download_queue_provider_single_item.dart`),
 which calls `PlatformBridge.downloadByStrategy`, finalizes in Dart, and records
 history with `DownloadHistoryNotifier.addToHistory`. Android handles that call
-in `handleDownloadByStrategy`; iOS in `CoreBackend.swift`.
+in `handleDownloadByStrategy`.
 
 ### Playback
 
@@ -329,8 +307,8 @@ in `handleDownloadByStrategy`; iOS in `CoreBackend.swift`.
 4. `_startResolvedSource` calls `MusicPlaybackDeck.setSource` or
    `setNetworkSource` and `resume` (`lib/services/music_playback_deck.dart`).
    The deck wraps an audioplayers `AudioPlayer`, served by the
-   `third_party/audioplayers_android` and `third_party/audioplayers_darwin`
-   overrides; with USB bit-perfect enabled on Android it first tries to
+   `third_party/audioplayers_android` override; with USB bit-perfect enabled it
+   first tries to
    prepare the file through `UsbBitPerfectPlugin.kt`.
 5. Player events reach `_broadcastState`, which updates `playbackState`.
    `MusicPlayerRuntime.playbackStateEvents`, `mediaItemEvents`, and
@@ -392,16 +370,12 @@ in `handleDownloadByStrategy`; iOS in `CoreBackend.swift`.
 - Rust-backed methods: on Android a name outside `nativeBackendMethods` goes
   through `dispatchBackendApplication` (`SelectedCoreBackend.kt`) to
   `RustCoreBackend.dispatchApplication` (`RustCoreBackendApplication.kt`); add
-  the case there. On iOS add it to `invokeApplication` in
-  `ios/Runner/CoreBackend.swift`.
+  the case there.
 - Android-only methods: add the name to `nativeBackendMethods` and a case to
   the `when (call.method)` block in `MainActivity.kt`, calling a
   `MainActivity.handleX` function in the matching `MainActivity*Calls.kt` file.
   `MainActivityRoutingTest.kt` fails when the set and the cases differ.
-- iOS-only methods: add the name to `osMethods` in `handleMethodCall`
-  (`ios/Runner/AppDelegate.swift`) and handle it there or in `invokeOsMethod`.
-  `test/source_contracts_test.dart` pins parts of that file.
-- Large JSON: `bridgeJsonResult` in `MainActivity.kt` and `AppDelegate.swift`
+- Large JSON: `bridgeJsonResult` in `MainActivity.kt`
   writes a result of 256 KiB or more to a temporary file and returns
   `{"__json_file": "<path>"}`; Dart reads and deletes it. Use it for any result
   that can grow with the library.
@@ -466,7 +440,6 @@ Commands are in [Validation](#validation).
 | Device and performance | `integration_test/` | [integration_test/README.md](integration_test/README.md) |
 | Kotlin JVM | `android/app/src/test/kotlin/com/zarz/mornye/` | Case tables in `android/app/src/test/resources/` are also read by Dart tests |
 | Rust | `tests.rs` modules beside the code, `rust_backend/crates/extensions/tests/` | For example `rust_backend/crates/extensions/src/runtime/tests.rs` |
-| iOS | `ios/RunnerTests/` | `RunnerTests.swift` |
 
 ## Conventions
 
@@ -483,7 +456,7 @@ Commands are in [Validation](#validation).
 - After moving a file, leave a one-line `export` of the new path at the old one
   while other files import it, as `lib/services/batch_track_actions.dart` does.
 - Source-text contracts: `test/source_contracts_test.dart` pins literal text in
-  files such as `ios/Runner/AppDelegate.swift`, `NativeDownloadFinalizer.kt`,
+  files such as `NativeDownloadFinalizer.kt`,
   `NativeHistoryStore.kt`, `DownloadServiceSnapshot.kt`, and
   `lib/services/history_schema.dart`; `test/design_system_test.dart` pins file
   names; `MainActivityRoutingTest.kt` reads `MainActivity.kt`. When code moves,
@@ -528,7 +501,7 @@ Test layers:
 | Dart unit and widget | `test/` | `fvm flutter test` |
 | Device and emulator | `integration_test/` | `fvm flutter test integration_test/<file>` |
 | Performance | `integration_test/*_performance_test.dart` | `fvm flutter drive --driver=integration_test/performance_driver.dart --target=integration_test/<file> --keep-app-running` |
-| Kotlin JVM | `android/app/src/test/` | `gradle -p android :app:testDebugUnitTest` |
+| Kotlin JVM | `android/app/src/test/` | `./android/gradlew -p android :app:testDebugUnitTest` |
 | Rust | `rust_backend/` | `bash scripts/check_rust_backend.sh` |
 | Python script tests | `scripts/test_*.py` | `python3 -m unittest discover -s scripts -p 'test_<name>.py'` |
 
@@ -544,8 +517,7 @@ Some Dart tests render audio and need `ffmpeg` and `ffprobe` on `PATH`. Set
 `MORNYE_TEST_FFMPEG` to an `ffmpeg` binary to override the path used by the
 automix renderer test; the other ffmpeg tests read `PATH` directly.
 
-Performance drive runs need a dedicated emulator, `--profile` on Android and
-`--debug` on iOS simulators. See the header of
+Performance drive runs need a dedicated emulator with `--profile`. See the header of
 `integration_test/performance_driver.dart`.
 
 Rust formatting, Clippy, and unit tests:
@@ -554,14 +526,13 @@ Rust formatting, Clippy, and unit tests:
 bash scripts/check_rust_backend.sh
 ```
 
-Android native code (Gradle builds the Rust artifacts automatically). The
-repository has no Gradle wrapper; install the Gradle version CI uses
-(`.github/workflows/ci.yml`) and generate the Flutter configuration first:
+Android native code (Gradle builds the Rust artifacts automatically). Use the
+wrapper in `android/` and generate the Flutter configuration first:
 
 ```bash
 fvm flutter pub get
 fvm flutter build apk --config-only
-gradle -p android :app:compileDebugKotlin :app:testDebugUnitTest
+./android/gradlew -p android :app:compileDebugKotlin :app:testDebugUnitTest
 ```
 
 For user-facing changes, add or update tests where practical and include

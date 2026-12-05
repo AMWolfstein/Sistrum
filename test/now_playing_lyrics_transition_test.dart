@@ -6,7 +6,6 @@ import 'dart:ui' as ui;
 import 'package:audio_service/audio_service.dart';
 import 'package:clock/clock.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart'
     show
@@ -636,35 +635,25 @@ void main() {
     }
   }
 
-  testWidgets(
-    'Material portrait Playing on row reaches into the home indicator inset',
-    (tester) async {
-      tester.view.padding = FakeViewPadding(top: 59, bottom: 34);
-      tester.view.viewPadding = FakeViewPadding(top: 59, bottom: 34);
-      addTearDown(tester.view.resetPadding);
-      addTearDown(tester.view.resetViewPadding);
-      await pumpNowPlaying(
-        tester,
-        theme: AppTheme.light(),
-        size: const Size(393, 852),
-      );
-      mediaItems.add(item('first'));
-      await settlePlayer(tester);
-      final row = tester.getRect(find.byKey(const ValueKey('playing-on-row')));
-      expect(row.height, 36);
-      // An iPhone keeps only the indicator's strip under the empty row;
-      // Android's navigation inset stays clear of it.
-      expect(
-        852 - row.bottom,
-        defaultTargetPlatform == TargetPlatform.iOS ? 12 : 34,
-      );
-      expect(tester.takeException(), isNull);
-    },
-    variant: const TargetPlatformVariant({
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-    }),
-  );
+  testWidgets('Material portrait Playing on row clears the navigation inset', (
+    tester,
+  ) async {
+    tester.view.padding = FakeViewPadding(top: 59, bottom: 34);
+    tester.view.viewPadding = FakeViewPadding(top: 59, bottom: 34);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewPadding);
+    await pumpNowPlaying(
+      tester,
+      theme: AppTheme.light(),
+      size: const Size(393, 852),
+    );
+    mediaItems.add(item('first'));
+    await settlePlayer(tester);
+    final row = tester.getRect(find.byKey(const ValueKey('playing-on-row')));
+    expect(row.height, 36);
+    expect(852 - row.bottom, 34);
+    expect(tester.takeException(), isNull);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
 
   testWidgets('landscape artwork preference leaves a wide portrait player '
       'unchanged', (tester) async {
@@ -1496,7 +1485,7 @@ void main() {
         final volume = tester.getRect(find.byType(PlayerVolumeControl));
         expect(playingCover.width, playingCover.height);
         // Room for the Playing on row comes out of the cover on this phone.
-        expect(playingCover.width, greaterThanOrEqualTo(393 * 0.81));
+        expect(playingCover.width, greaterThanOrEqualTo(393 * 0.79));
         expect(playingCover.left, greaterThan(0));
         expect(playingCover.bottom, lessThan(title.top));
         expect(
@@ -1531,7 +1520,6 @@ void main() {
         expect(tester.takeException(), isNull);
         await tester.pumpWidget(const SizedBox());
       },
-      variant: TargetPlatformVariant.only(TargetPlatform.iOS),
     );
   }
 

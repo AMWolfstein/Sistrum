@@ -44,8 +44,7 @@ mod usb_audio;
 #[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();
 
-// Plain Rust surface for the desktop C ABI crate (`crates/desktop`), which
-// dispatches the same calls without a UniFFI foreign binding.
+// Plain Rust surface used by the mobile bindings and native data jobs.
 pub use cancellation::{CancellationDomain, CancellationError, CancellationRegistry, RequestLease};
 pub use data_jobs::run_native_data_job;
 pub use extensions::{DownloadDirectoryScope, ExtensionEnvironment, JsExtensionError};

@@ -46,13 +46,9 @@ T? applyDesktopClickTo<T>(
   }
 }
 
-/// Command on macOS, Control elsewhere.
-bool get desktopPrimaryModifierPressed {
-  final keyboard = HardwareKeyboard.instance;
-  return defaultTargetPlatform == TargetPlatform.macOS
-      ? keyboard.isMetaPressed
-      : keyboard.isControlPressed;
-}
+/// Control selects with the keyboard on Android.
+bool get desktopPrimaryModifierPressed =>
+    HardwareKeyboard.instance.isControlPressed;
 
 /// The selection change for a click made with the modifiers held right now.
 DesktopClick desktopClickKind() {

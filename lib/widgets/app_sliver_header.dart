@@ -333,10 +333,7 @@ class AppSliverHeader extends StatelessWidget {
                   alignment: AlignmentDirectional.centerStart,
                   child: Semantics(
                     header: true,
-                    namesRoute: switch (Theme.of(context).platform) {
-                      TargetPlatform.iOS || TargetPlatform.macOS => false,
-                      _ => true,
-                    },
+                    namesRoute: true,
                     child: Text(
                       title,
                       style: Theme.of(

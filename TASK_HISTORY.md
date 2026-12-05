@@ -6,3 +6,4 @@
 - M001-T005 — Remove Windows, Linux and macOS support
 - M001-T006 — Remove iOS support
 - M001-T007 — Restrict builds, releases and updates to arm64-v8a
+- M001-T008 — Final dead-code, docs and localization cleanup

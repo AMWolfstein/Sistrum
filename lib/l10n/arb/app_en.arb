@@ -182,11 +182,6 @@
   "dapExclusive": "DAP hi-res (AAudio exclusive)",
   "dapExclusiveDescription": "Use Oboe/AAudio at the track's original rate and precision for FLAC/WAV PCM. Requires Android 8.1 or later and compatible hardware. Exclusive access is checked; unavailable formats use normal playback. DSD requires the direct USB driver. Applies from the next track.",
   "dapExclusiveUnavailable": "AAudio exclusive access is unavailable for this track and current output. Using normal playback. For a USB DAC, try the direct USB driver.",
-  "exclusiveOutputDevice": "Output device",
-  "windowsDolbyEngine": "Dolby Atmos through Windows",
-  "@windowsDolbyEngine": {
-    "description": "Title of the Windows switch that plays Dolby songs (E-AC-3, AC-4) through Windows' own media engine so Dolby Atmos is kept"
-  },
   "usbDirect": "Direct USB driver",
   "usbDirectDescription": "Use exclusive USB audio with Android USB permission. FLAC, WAV, ALAC, DSF/DFF and WavPack DSD stay bit-perfect; AAC, MP3, Opus and Vorbis are decoded by the phone and sent directly. Native DSD requires a recognized compatible DAC. Applies from the next track.",
   "usbDsdOverPcm": "DSD over PCM (DoP)",
@@ -1243,10 +1238,6 @@
   "@artistLatestRelease": {
     "description": "Artist page on desktop: heading above the newest album"
   },
-  "artistTopSongs": "Top Songs",
-  "@artistTopSongs": {
-    "description": "Artist page on desktop: heading above the artist's best known songs"
-  },
   "artistMonthlyListeners": "{count} monthly listeners",
   "@artistMonthlyListeners": {
     "description": "Monthly listener count display",
@@ -1383,10 +1374,6 @@
   "setupUseDefaultFolder": "Use Default Folder?",
   "@setupUseDefaultFolder": {
     "description": "Dialog title for default folder"
-  },
-  "setupNoFolderSelected": "No folder selected. Would you like to use the default Music folder?",
-  "@setupNoFolderSelected": {
-    "description": "Prompt when no folder selected"
   },
   "setupUseDefault": "Use Default",
   "@setupUseDefault": {
@@ -1601,15 +1588,6 @@
   "dialogImportPlaylistMessage": "{count, plural, =1{Found 1 track in the playlist file. Add it to the download queue?} other{Found {count} tracks in the playlist file. Add them to download queue?}}",
   "@dialogImportPlaylistMessage": {
     "description": "Import dialog - how many songs the picked playlist file holds",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "csvImportTracks": "{count} tracks from CSV",
-  "@csvImportTracks": {
-    "description": "Label shown in quality picker for CSV import",
     "placeholders": {
       "count": {
         "type": "int"
@@ -2035,10 +2013,6 @@
       }
     }
   },
-  "progressReadingCsv": "Reading CSV...",
-  "@progressReadingCsv": {
-    "description": "Progress indicator - parsing CSV file"
-  },
   "searchSongs": "Songs",
   "@searchSongs": {
     "description": "Search result category - songs"
@@ -2269,10 +2243,6 @@
   "metadataProviderPriorityDescription": "Drag to reorder metadata providers. The app will try providers from top to bottom when searching for tracks and fetching metadata.",
   "@metadataProviderPriorityDescription": {
     "description": "Metadata priority page description"
-  },
-  "metadataProviderPriorityInfo": "Deezer has no rate limits and is recommended as primary. Spotify may rate limit after many requests.",
-  "@metadataProviderPriorityInfo": {
-    "description": "Info tip about rate limits"
   },
   "logTitle": "Logs",
   "@logTitle": {
@@ -2904,18 +2874,6 @@
       "repository": {"type": "String"}
     }
   },
-  "storeRepoDialogTitle": "Extension Repository",
-  "@storeRepoDialogTitle": {
-    "description": "Title of the change/remove repository dialog"
-  },
-  "storeRepoDialogCurrent": "Current repository:",
-  "@storeRepoDialogCurrent": {
-    "description": "Label shown above the current repository URL in the dialog"
-  },
-  "storeNewRepoUrlLabel": "New Repository URL",
-  "@storeNewRepoUrlLabel": {
-    "description": "Label for the new repository URL field inside the dialog"
-  },
   "storeLoadError": "Failed to load repository",
   "@storeLoadError": {
     "description": "Error heading when the store cannot be loaded"
@@ -3199,10 +3157,6 @@
   "downloadAutoConvertFormat": "Output format",
   "@downloadAutoConvertFormat": {
     "description": "Automatic conversion output format setting"
-  },
-  "downloadAutoConvertFormatSubtitle": "Choose the lossy format used for newly completed downloads.",
-  "@downloadAutoConvertFormatSubtitle": {
-    "description": "Automatic conversion format picker explanation"
   },
   "downloadAutoConvertBitrate": "Output quality",
   "@downloadAutoConvertBitrate": {
@@ -3599,15 +3553,6 @@
   "discographyDownloadSelected": "Download Selected",
   "@discographyDownloadSelected": {
     "description": "Button - download selected albums"
-  },
-  "discographyAddedToQueue": "Added {count} tracks to queue",
-  "@discographyAddedToQueue": {
-    "description": "Snackbar - tracks added from discography",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
   },
   "discographySkippedDownloaded": "{added} added, {skipped} already downloaded or queued",
   "@discographySkippedDownloaded": {
@@ -4591,10 +4536,6 @@
   "@cacheClearAllConfirmTitle": {
     "description": "Dialog title before clearing all caches"
   },
-  "cacheClearAllConfirmMessage": "This will clear all cache categories on this page. Downloaded music files will not be deleted.",
-  "@cacheClearAllConfirmMessage": {
-    "description": "Dialog message before clearing all caches"
-  },
   "cacheClearAll": "Clear all cache",
   "@cacheClearAll": {
     "description": "Button label to clear all caches"
@@ -4630,10 +4571,6 @@
   "cacheCleanupUnused": "Cleanup unused data",
   "@cacheCleanupUnused": {
     "description": "Action title for cleaning unused entries"
-  },
-  "cacheCleanupUnusedSubtitle": "Remove orphaned download history and missing library entries",
-  "@cacheCleanupUnusedSubtitle": {
-    "description": "Subtitle for cleanup unused data action"
   },
   "cacheCleanupResult": "Cleanup completed: {downloadCount, plural, =1{1 orphaned download} other{{downloadCount} orphaned downloads}}, {libraryCount, plural, =1{1 missing library entry} other{{libraryCount} missing library entries}}",
   "@cacheCleanupResult": {
@@ -4939,10 +4876,6 @@
   "trackReEnrichLyricsDisabled": "Lyrics not updated: lyric downloading is disabled in Settings",
   "@trackReEnrichSuccess": {
     "description": "Snackbar after successful re-enrichment"
-  },
-  "trackReEnrichFfmpegFailed": "FFmpeg metadata embed failed",
-  "@trackReEnrichFfmpegFailed": {
-    "description": "Snackbar when FFmpeg embed fails for MP3/Opus"
   },
   "queueFlacAction": "Queue FLAC",
   "@queueFlacAction": {
@@ -5311,17 +5244,9 @@
   "@collectionWishlistEmptyTitle": {
     "description": "Wishlist empty state title"
   },
-  "collectionWishlistEmptySubtitle": "Tap + on tracks to save what you want to download later",
-  "@collectionWishlistEmptySubtitle": {
-    "description": "Wishlist empty state subtitle"
-  },
   "collectionLovedEmptyTitle": "Loved folder is empty",
   "@collectionLovedEmptyTitle": {
     "description": "Loved empty state title"
-  },
-  "collectionLovedEmptySubtitle": "Tap love on tracks to keep your favorites",
-  "@collectionLovedEmptySubtitle": {
-    "description": "Loved empty state subtitle"
   },
   "collectionFavoriteArtistsEmptyTitle": "No favorite artists yet",
   "@collectionFavoriteArtistsEmptyTitle": {
@@ -5334,10 +5259,6 @@
   "collectionPlaylistEmptyTitle": "Playlist is empty",
   "@collectionPlaylistEmptyTitle": {
     "description": "Playlist empty state title"
-  },
-  "collectionPlaylistEmptySubtitle": "Long-press + on any track to add it here",
-  "@collectionPlaylistEmptySubtitle": {
-    "description": "Playlist empty state subtitle"
   },
   "collectionRemoveFromPlaylist": "Remove from playlist",
   "@collectionRemoveFromPlaylist": {
@@ -8205,18 +8126,6 @@
       }
     }
   },
-  "a11yOpenItemCount": "Open {title}, {count} {count, plural, =1{item} other{items}}",
-  "@a11yOpenItemCount": {
-    "description": "Accessibility label for opening a grouped item with count",
-    "placeholders": {
-      "title": {
-        "type": "String"
-      },
-      "count": {
-        "type": "int"
-      }
-    }
-  },
   "a11yOpenAlbumByArtistTrackCount": "Open album {albumName} by {artistName}, {trackCount} tracks",
   "@a11yOpenAlbumByArtistTrackCount": {
     "description": "Accessibility label for opening an album item with track count",
@@ -10369,7 +10278,6 @@
   "@mornyeFavorite": {
     "description": "Compact context menu action that adds a track to Loved"
   },
-  "mornyeGetInfo": "Get Info",
   "mornyeFavorited": "Favorited",
   "@mornyeFavorited": {
     "description": "Selected state of the compact favorite action"
@@ -10414,10 +10322,6 @@
   "compactPlayerDescription": "When lyrics are left alone, shrink the player to a slim bar so the lyrics get more room. A tap brings the full player back",
   "@compactPlayerDescription": {
     "description": "Subtitle of the compact player setting"
-  },
-  "playerCoverStyleDefault": "Default",
-  "@playerCoverStyleDefault": {
-    "description": "Cover art style: artwork card above the controls"
   },
   "playerCoverStyleCard": "Card",
   "@playerCoverStyleCard": {
@@ -10491,8 +10395,6 @@
   "autoMixOff": "AutoMix off",
   "autoplayOn": "Autoplay on",
   "autoplayOff": "Autoplay off",
-  "queueAutoplay": "Autoplay",
-  "queueAutoMix": "AutoMix",
   "autoplayFromLibrary": "Autoplay from your Library",
   "autoplayDescription": "Continue with related songs from your Library when the queue ends.",
   "autoplayPersonalization": "Personalized autoplay",
@@ -11370,10 +11272,6 @@
   "@radioYourStationsEmptyMessage": {
     "description": "Message shown while the listener has saved no station, naming how to save one"
   },
-  "radioYourStationsEmptyMenuMessage": "Choose Add to your stations from a station's More menu to keep it here, or add one by its link.",
-  "@radioYourStationsEmptyMenuMessage": {
-    "description": "Message shown on a computer while the listener has saved no station; there a station is saved from its More menu, whose item is named Add to your stations"
-  },
   "radioRecentlyPlayed": "Recently played",
   "@radioRecentlyPlayed": {
     "description": "Heading of the stations the listener played lately"
@@ -11906,10 +11804,6 @@
   "homeNothingYetMessageNoPlayer": "Songs you add to your Library show up here.",
   "@homeNothingYetMessageNoPlayer": {
     "description": "Message under homeNothingYetTitle on an empty Home while another app plays music, so plays are not recorded"
-  },
-  "weeklyReleasesLoadErrorNoPull": "Could not check new releases.",
-  "@weeklyReleasesLoadErrorNoPull": {
-    "description": "Error on the New releases page on desktop, where the page cannot be pulled to refresh; a Retry button follows"
   },
   "homeContinueListeningGone": "The songs from your last session are no longer available.",
   "@homeContinueListeningGone": {
@@ -12476,10 +12370,6 @@
   "audioInfoBitPerfect": "Bit-perfect",
   "audioInfoBitPerfectActive": "Yes, unaltered samples",
   "audioInfoBitPerfectNo": "No, mixed by the system",
-  "audioInfoBitPerfectNoIos": "No, iOS mixes all app audio",
-  "@audioInfoBitPerfectNoIos": {
-    "description": "Audio info sheet, Bit-perfect row on iPhone and iPad: iOS sends every app's sound through its mixer, so no setting can make playback bit-perfect"
-  },
   "audioInfoBitPerfectUnverified": "Not verified",
   "audioInfoBitPerfectProcessed": "No, audio processing is active",
   "audioInfoBitPerfectLossy": "No, decoded from a lossy source",
@@ -12803,18 +12693,6 @@
   "@playlistFolderPickerEmpty": {
     "description": "Shown when no Library folder has tracks to create a playlist from"
   },
-  "playlistBrowseFolder": "Browse for a folder…",
-  "@playlistBrowseFolder": {
-    "description": "Desktop row in the create playlist folder sheet that opens the system folder picker"
-  },
-  "playlistBrowseFolderSubtitle": "Includes every subfolder inside it",
-  "@playlistBrowseFolderSubtitle": {
-    "description": "Subtitle of the browse for a folder row: the playlist gets the Library tracks of all nested folders"
-  },
-  "playlistBrowseFolderNoTracks": "No tracks from that folder are in your Library yet. Add it as a Library folder and scan it first.",
-  "@playlistBrowseFolderNoTracks": {
-    "description": "Snackbar when the picked folder holds no Library tracks"
-  },
   "playlistCreatedWithTracks": "Created {name} with {count, plural, =1{1 track} other{{count} tracks}}",
   "@playlistCreatedWithTracks": {
     "description": "Snackbar after creating a playlist from a folder",
@@ -13126,7 +13004,6 @@
     }
   },
   "listenBrainzInvalidToken": "This token was not accepted. Check it and try again.",
-  "listenBrainzReauthenticate": "Your ListenBrainz token no longer works. Connect again with a new token to resume scrobbling.",
   "audioOutputSystem": "This device and Bluetooth",
   "audioOutputCast": "Cast to TV",
   "audioOutputCastDescription": "{kinds} devices on the same Wi-Fi network",
@@ -13159,10 +13036,6 @@
   "audioOutputCastNetworkUnavailable": "Unable to reach cast devices. Check local network access.",
   "@audioOutputCastNetworkUnavailable": {
     "description": "Snackbar when the app's own receiver list or Stop casting fails"
-  },
-  "audioOutputAirPlay": "AirPlay and Bluetooth",
-  "@audioOutputAirPlay": {
-    "description": "iOS Audio output sheet row that opens the system picker for AirPlay, Bluetooth and this iPhone"
   },
   "audioOutputCastSearching": "Looking for {kinds} devices…",
   "@audioOutputCastSearching": {
@@ -13341,28 +13214,8 @@
     }
   },
   "offlineSave": "Save offline",
-  "offlineOnDevice": "On this device",
-  "offlineOnPhone": "On phone",
-  "offlineServerOnly": "Server only",
-  "offlineServerAndDevice": "Server + device",
-  "offlineDeviceOnly": "Device only",
   "offlineRemove": "Remove offline copy",
   "offlineRemoveMessage": "Remove the offline copy from this device? The server file will be kept.",
-  "offlineDeleteServer": "Delete server copy",
-  "offlineServerReadOnly": "This server connection does not support deleting files.",
-  "offlineDeleteServerMessage": "Delete the original file from the server? The offline copy on this device will be kept.",
-  "offlineSaving": "Saving offline",
-  "offlineResult": "Saved {saved}, already available {skipped}, failed {failed}",
-  "@offlineResult": {
-    "placeholders": {
-      "saved": {"type": "int"},
-      "skipped": {"type": "int"},
-      "failed": {"type": "int"}
-    }
-  },
-  "offlineFailed": "Couldn't save the offline copy. Check the server connection and download folder access.",
-  "offlineNoSongs": "No network Library songs in this selection.",
-  "offlineCopyUnavailable": "The offline copy is unavailable. Save it again before deleting the server copy.",
   "offlinePlayingLocal": "Playing from this device",
   "offlineStreaming": "Streaming from {server}",
   "@offlineStreaming": {"placeholders": {"server": {"type": "String"}}},

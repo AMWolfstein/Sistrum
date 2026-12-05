@@ -587,7 +587,7 @@ void main() {
       AudioServicePlatform.instance = original;
     });
 
-    test('filters the Android and Apple sessions only', () {
+    test('filters the Android session only', () {
       for (final platform in TargetPlatform.values) {
         final os = _Os();
         AudioServicePlatform.instance = os;
@@ -595,9 +595,7 @@ void main() {
         installMediaSessionFilter();
         installMediaSessionFilter();
         final installed = AudioServicePlatform.instance;
-        if (platform == TargetPlatform.android ||
-            platform == TargetPlatform.iOS ||
-            platform == TargetPlatform.macOS) {
+        if (platform == TargetPlatform.android) {
           expect(
             installed,
             isA<MediaSessionFilter>().having(

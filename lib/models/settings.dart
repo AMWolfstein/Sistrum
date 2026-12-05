@@ -323,7 +323,7 @@ class AppSettings {
   /// decodes to 16-bit, which its silence detection needs.
   final bool skipSilence;
 
-  /// Android, iOS and macOS: let the system spatialize songs (Android
+  /// Android: let the system spatialize songs (Android
   /// spatialization behavior auto, Apple mono, stereo and multichannel).
   /// Off asks the system never to spatialize them. The app renders nothing.
   final bool spatialAudio;
@@ -468,7 +468,7 @@ class AppSettings {
   final bool forceBackdropBlur;
 
   /// Interface size: scales the whole app, on top of the automatic tablet
-  /// and TV scale. 1 is the normal size.
+  /// and tablet scale. 1 is the normal size.
   @JsonKey(fromJson: interfaceScaleFromJson)
   final double interfaceScale;
 
@@ -543,8 +543,7 @@ class AppSettings {
 
   final bool localLibraryEnabled;
   final String localLibraryPath;
-  final String
-  localLibraryBookmark; // Base64-encoded iOS security-scoped bookmark
+  final String localLibraryBookmark; // Legacy stored iOS bookmark, ignored
   final bool localLibraryShowDuplicates;
   final String
   localLibraryAutoScan; // Auto-scan mode: 'off', 'on_open', 'daily', 'weekly'

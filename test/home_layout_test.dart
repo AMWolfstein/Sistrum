@@ -227,10 +227,6 @@ void main() {
           HomeSection.hiRes.availableIn(mornye: mornye, player: false),
           isFalse,
         );
-        expect(
-          HomeSection.hiRes.availableIn(mornye: mornye, ios: true),
-          isFalse,
-        );
       }
     });
   });

@@ -816,15 +816,13 @@ bool _inWidget = false;
 bool _widgetPresent = true;
 
 /// Installs [LockScreenLyrics] before `installMediaSessionFilter` and
-/// `AudioService.init`, which reads the platform instance once. Android and
-/// iOS only: elsewhere no lock screen shows the session.
+/// `AudioService.init`, which reads the platform instance once.
 void installLockScreenLyrics() {
   if (_installed != null) return;
-  final ios = defaultTargetPlatform == TargetPlatform.iOS;
-  if (!ios && defaultTargetPlatform != TargetPlatform.android) return;
+  if (defaultTargetPlatform != TargetPlatform.android) return;
   final installed = _installed = LockScreenLyrics(
     AudioServicePlatform.instance,
-    restatePosition: ios,
+    restatePosition: false,
   );
   AudioServicePlatform.instance = installed;
   _apply(installed);

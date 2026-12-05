@@ -17,17 +17,16 @@ import 'package:mornye/widgets/output_waves_glyph.dart';
 
 enum _OutputChoice { system, cast, otherCast, disconnect }
 
-/// The glyph for this device's own outputs: the pointer under rings on iOS
-/// and in the Mornye style, the speaker group in Material on Android.
+/// The glyph for this device's own outputs: the pointer under rings in the
+/// Mornye style, the speaker group in Material on Android.
 Widget systemOutputGlyph(BuildContext context, {double? size, Color? color}) =>
-    defaultTargetPlatform == TargetPlatform.iOS || context.isMornye
+    context.isMornye
     ? OutputWavesGlyph(size: size, color: color)
     : AppIcon(Icons.speaker_group_outlined, size: size, color: color);
 
-/// One sheet for both kinds of output: the system's routes (Android's
-/// output switcher, or AirPlay and Bluetooth on iOS) and casting. Android
-/// opens Google's device dialog for Google Cast and the app's list for the
-/// other kinds; iOS lists every kind in the app.
+/// One sheet for both kinds of output: Android's system routes and casting.
+/// Android opens Google's device dialog for Google Cast and the app's list for
+/// the other kinds.
 class AudioOutputButton extends StatefulWidget {
   const AudioOutputButton({
     super.key,
@@ -59,8 +58,6 @@ class _AudioOutputButtonState extends State<AudioOutputButton> {
 
   CastOutput get _output => widget.output ?? CastOutput.instance;
 
-  bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
-
   Future<void> _showPicker() async {
     if (_opening) return;
     _opening = true;
@@ -88,9 +85,7 @@ class _AudioOutputButtonState extends State<AudioOutputButton> {
                 AppSheetOptions(
                   children: [
                     AppSheetOption(
-                      title: Text(
-                        _ios ? l10n.audioOutputAirPlay : l10n.audioOutputSystem,
-                      ),
+                      title: Text(l10n.audioOutputSystem),
                       leading: systemOutputGlyph(context),
                       onTap: () => Navigator.pop(context, _OutputChoice.system),
                     ),
@@ -206,7 +201,7 @@ class _AudioOutputButtonState extends State<AudioOutputButton> {
   Widget build(BuildContext context) {
     if (kIsWeb) return const SizedBox.shrink();
     return switch (defaultTargetPlatform) {
-      TargetPlatform.android || TargetPlatform.iOS => ListenableBuilder(
+      TargetPlatform.android => ListenableBuilder(
         listenable: _output,
         builder: (context, _) => _button(context),
       ),

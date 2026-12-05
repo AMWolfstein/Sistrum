@@ -7,13 +7,10 @@ import 'package:mornye/services/playback_automation.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/audio_output_button.dart';
 
-/// The Bluetooth or AirPlay device music plays on, null on this phone's own
+/// The Bluetooth device music plays on, null on this phone's own
 /// speaker, on a wire and where the platform lists no devices.
 final wirelessOutputNameProvider = StreamProvider.autoDispose<String?>((ref) {
-  final mobile =
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+  final mobile = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
   return mobile ? wirelessOutputNames() : const Stream.empty();
 });
 

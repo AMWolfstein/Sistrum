@@ -622,7 +622,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     // Use a stable document identity for both direct playback and AutoMix.
     // Haptics opens its own SAF input; the player's descriptor is short-lived.
     final path = document ? source : (resolved.isNotEmpty ? resolved : source);
-    // Desktop has no vibration motor. A CUE track has no file of its own.
+    // A CUE track has no file of its own.
     final local =
         mediaKindOf(mediaItem.value).isSong &&
         path.isNotEmpty &&
@@ -660,7 +660,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   }
 
   /// Reads the connected outputs while learning is on. audio_session lists
-  /// them on Android and iOS; elsewhere only the player's own state counts.
+  /// them on Android; elsewhere only the player's own state counts.
   void _refreshOutputMonitoring() {
     final session = _audioSession;
     final watch =
@@ -736,7 +736,7 @@ class MusicPlayerHandler extends BaseAudioHandler
               state == PlaybackDeckState.playing &&
               _sourceReady &&
               _switchingGeneration == 0) {
-            // Playing from the TV's controls also releases a prior app pause.
+            // Playing from the remote output also releases a prior app pause.
             _userPaused = false;
           }
           if (state == PlaybackDeckState.paused && player.needsSourceReload) {
@@ -911,7 +911,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// pauses and the UI/notification reflect the real state instead of staying
   /// stuck on "playing".
   Future<void> _configureAudioSession() async {
-    // audio_session models mobile audio focus; desktop has no equivalent.
+    // audio_session models Android audio focus.
 
     try {
       final session = await _dependencies.audioSession();
@@ -998,13 +998,13 @@ class MusicPlayerHandler extends BaseAudioHandler
   void _refreshPlaybackAutomation() {
     if (_disposed) return;
     // Both follow mobile system volume and audio_session routes, which
-    // desktop does not use.
+    // the app does not use.
     final pauseOnMute =
         !_cast.active &&
         _settings.playerMode == 'internal' &&
         _settings.pauseOnMute &&
         !_settings.usbBitPerfect;
-    // Android and iOS, Android TV included: TVs pair Bluetooth or USB
+    // Android devices pair Bluetooth or USB
     // headphones too.
     final headphoneResume = !_cast.active && _settings.playerMode == 'internal'
         ? _settings.headphoneResume
@@ -2015,7 +2015,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   }
 
   /// Shows the restored song's cover from its file when the saved session
-  /// kept none, as playing it would. The desktop backend reads files only
+  /// kept none, as playing it would. The backend reads files only
   /// once extensions are ready, which may be after the restore.
   Future<void> recoverRestoredArtwork() async {
     if (_index < 0 || _index >= _media.length) return;
@@ -2465,7 +2465,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       media.source.toLowerCase().endsWith('.dff');
 
   /// Starts [path] and returns what plays: [path], or a FLAC copy when
-  /// AVPlayer cannot open it. A CUE track passes its [audio] file and [clip].
+  /// the player cannot open it. A CUE track passes its [audio] file and [clip].
   Future<String> _startResolvedSource(
     String path,
     int generation,
@@ -3694,7 +3694,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   }
 
   /// Release native file handles before unlinking a local song. Stop alone can
-  /// retain the source in AVPlayer/MediaPlayer, so retire the owning deck.
+  /// retain the source in the native player, so retire the owning deck.
   /// Keep the queue until deletion succeeds; a failed delete remains resumable.
   Future<void> prepareSourceDeletion(String source) async {
     if (_disposed ||
