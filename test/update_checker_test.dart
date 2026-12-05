@@ -24,13 +24,11 @@ Map<String, Object?> release(String version) => {
   'published_at': '2026-09-26T06:32:33Z',
   'html_url': 'https://github.com/mornyeapp/Mornye/releases/tag/v$version',
   'assets': [
-    for (final abi in ['arm32', 'arm64'])
-      {
-        'name': 'Mornye-v$version-$abi.apk',
-        'browser_download_url':
-            'https://example.test/Mornye-v$version-$abi.apk',
-        'digest': 'sha256:${List.filled(64, 'a').join()}',
-      },
+    {
+      'name': 'Mornye-v$version-arm64.apk',
+      'browser_download_url': 'https://example.test/Mornye-v$version-arm64.apk',
+      'digest': 'sha256:${List.filled(64, 'a').join()}',
+    },
   ],
 };
 
@@ -61,66 +59,59 @@ void main() {
     await root.delete(recursive: true);
   });
 
-  for (final (abi, asset) in [
-    ('arm64-v8a', 'arm64'),
-    ('armeabi-v7a', 'arm32'),
-  ]) {
-    test('5.0.0 discovers 5.0.5 despite a recent cache ($abi)', () async {
-      SharedPreferences.setMockInitialValues({
-        'update_checker_releases_json': jsonEncode([release('5.0.0')]),
-        'update_checker_releases_fetched_at':
-            DateTime.now().millisecondsSinceEpoch,
-        'update_checker_releases_etag': '"old-release-list"',
-      });
-      var requests = 0;
-      final checker = UpdateChecker(
-        installedVersion: '5.0.0',
-        isAndroid: true,
-        supportedAbis: [abi],
-        client: MockClient((request) async {
-          requests++;
-          expect(request.headers['If-None-Match'], '"old-release-list"');
-          return http.Response(
-            jsonEncode([release('5.0.5'), release('5.0.0')]),
-            200,
-            headers: {'etag': '"new-release-list"'},
-          );
-        }),
-      );
-
-      final update = await checker.checkForUpdate();
-      expect(requests, 1);
-      expect(update?.version, '5.0.5');
-      expect(update?.apkDownloadUrl, endsWith('v5.0.5-$asset.apk'));
-      expect(update?.releasesBehind, 1);
-      expect(update?.apkSha256, List.filled(64, 'a').join());
-      final prefs = await SharedPreferences.getInstance();
-      expect(
-        (await cached())['update_checker_releases_etag'],
-        '"new-release-list"',
-      );
-      expect(
-        (await cached())['update_checker_releases_json'],
-        contains('v5.0.5'),
-      );
-      expect(prefs.getKeys(), isEmpty);
+  test('5.0.0 discovers 5.0.5 despite a recent cache', () async {
+    SharedPreferences.setMockInitialValues({
+      'update_checker_releases_json': jsonEncode([release('5.0.0')]),
+      'update_checker_releases_fetched_at':
+          DateTime.now().millisecondsSinceEpoch,
+      'update_checker_releases_etag': '"old-release-list"',
     });
-  }
+    var requests = 0;
+    final checker = UpdateChecker(
+      installedVersion: '5.0.0',
+      supportedAbis: ['arm64-v8a'],
+      client: MockClient((request) async {
+        requests++;
+        expect(request.headers['If-None-Match'], '"old-release-list"');
+        return http.Response(
+          jsonEncode([release('5.0.5'), release('5.0.0')]),
+          200,
+          headers: {'etag': '"new-release-list"'},
+        );
+      }),
+    );
+
+    final update = await checker.checkForUpdate();
+    expect(requests, 1);
+    expect(update?.version, '5.0.5');
+    expect(update?.apkDownloadUrl, endsWith('v5.0.5-arm64.apk'));
+    expect(update?.releasesBehind, 1);
+    expect(update?.apkSha256, List.filled(64, 'a').join());
+    final prefs = await SharedPreferences.getInstance();
+    expect(
+      (await cached())['update_checker_releases_etag'],
+      '"new-release-list"',
+    );
+    expect(
+      (await cached())['update_checker_releases_json'],
+      contains('v5.0.5'),
+    );
+    expect(prefs.getKeys(), isEmpty);
+  });
 
   test('discovers Mornye release assets after the app rename', () async {
     final renamedRelease = release('5.2.1')
       ..['assets'] = [
         for (final abi in ['arm32', 'arm64'])
           {
-            'name': 'Mornye-5.2.1-$abi.apk',
+            'name': 'Mornye-v5.2.1-$abi.apk',
             'browser_download_url':
-                'https://example.test/Mornye-5.2.1-$abi.apk',
+                'https://example.test/Mornye-v5.2.1-$abi.apk',
             'digest': 'sha256:${List.filled(64, 'a').join()}',
           },
       ];
     final checker = UpdateChecker(
       installedVersion: '5.2.0',
-      isAndroid: true,
       supportedAbis: ['arm64-v8a'],
       client: MockClient(
         (_) async => http.Response(jsonEncode([renamedRelease]), 200),
@@ -129,10 +120,109 @@ void main() {
     final update = await checker.checkForUpdate();
     expect(
       update?.apkDownloadUrl,
-      'https://example.test/Mornye-5.2.1-arm64.apk',
+      'https://example.test/Mornye-v5.2.1-arm64.apk',
     );
     expect(update?.apkSha256, List.filled(64, 'a').join());
   });
+
+  for (final officialFirst in [false, true]) {
+    test(
+      'exact arm64 asset wins among mixed names (official first: $officialFirst)',
+      () async {
+        final assets = <Map<String, Object?>>[
+          {
+            'name': 'Mornye-v5.2.1-universal-arm64.apk',
+            'browser_download_url':
+                'https://example.test/Mornye-v5.2.1-universal-arm64.apk',
+            'digest': 'sha256:${List.filled(64, '1').join()}',
+          },
+          {
+            'name': 'Mornye-v5.2.1-arm64-v8a-debug.apk',
+            'browser_download_url':
+                'https://example.test/Mornye-v5.2.1-arm64-v8a-debug.apk',
+            'digest': 'sha256:${List.filled(64, '2').join()}',
+          },
+          {
+            'name': 'Mornye-v5.2.0-arm64.apk',
+            'browser_download_url':
+                'https://example.test/Mornye-v5.2.0-arm64.apk',
+            'digest': 'sha256:${List.filled(64, '3').join()}',
+          },
+          {
+            'name': 'Mornye-v5.2.1-arm64.apk.idsig',
+            'browser_download_url':
+                'https://example.test/Mornye-v5.2.1-arm64.apk.idsig',
+            'digest': 'sha256:${List.filled(64, '4').join()}',
+          },
+          {
+            'name': 'Mornye-v5.2.1-arm64.apk',
+            'browser_download_url':
+                'https://example.test/Mornye-v5.2.1-arm64.apk',
+            'digest': 'sha256:${List.filled(64, 'a').join()}',
+          },
+        ];
+        if (officialFirst) {
+          assets.insert(0, assets.removeLast());
+        }
+        final renamedRelease = release('5.2.1')..['assets'] = assets;
+        final checker = UpdateChecker(
+          installedVersion: '5.2.0',
+          supportedAbis: ['arm64-v8a'],
+          client: MockClient(
+            (_) async => http.Response(jsonEncode([renamedRelease]), 200),
+          ),
+        );
+        final update = await checker.checkForUpdate();
+        expect(
+          update?.apkDownloadUrl,
+          'https://example.test/Mornye-v5.2.1-arm64.apk',
+        );
+        expect(update?.apkSha256, List.filled(64, 'a').join());
+      },
+    );
+  }
+
+  test('a release without an arm64 APK offers no APK download', () async {
+    final withoutArm64 = release('5.2.1')
+      ..['assets'] = [
+        for (final abi in ['arm32', 'universal'])
+          {
+            'name': 'Mornye-v5.2.1-$abi.apk',
+            'browser_download_url':
+                'https://example.test/Mornye-v5.2.1-$abi.apk',
+            'digest': 'sha256:${List.filled(64, 'a').join()}',
+          },
+      ];
+    final checker = UpdateChecker(
+      installedVersion: '5.2.0',
+      supportedAbis: ['arm64-v8a'],
+      client: MockClient(
+        (_) async => http.Response(jsonEncode([withoutArm64]), 200),
+      ),
+    );
+    final update = await checker.checkForUpdate();
+    expect(update?.version, '5.2.1');
+    expect(update?.apkDownloadUrl, isNull);
+  });
+
+  for (final abis in [
+    ['armeabi-v7a'],
+    ['x86_64'],
+    ['arm64'],
+  ]) {
+    test('a device without arm64 gets no APK update: ${abis.single}', () async {
+      final checker = UpdateChecker(
+        installedVersion: '5.2.0',
+        supportedAbis: abis,
+        client: MockClient(
+          (_) async => http.Response(jsonEncode([release('5.2.1')]), 200),
+        ),
+      );
+      final update = await checker.checkForUpdate();
+      expect(update?.version, '5.2.1');
+      expect(update?.apkDownloadUrl, isNull);
+    });
+  }
 
   test(
     'checks again immediately and reuses the body only after GitHub 304',
@@ -140,7 +230,6 @@ void main() {
       var requests = 0;
       final checker = UpdateChecker(
         installedVersion: '5.0.0',
-        isAndroid: true,
         supportedAbis: ['arm64-v8a'],
         client: MockClient((request) async {
           requests++;
@@ -170,7 +259,6 @@ void main() {
     final requestStarted = Completer<void>();
     final response = Completer<http.Response>();
     final delayed = UpdateChecker(
-      isAndroid: true,
       installedVersion: '5.0.0',
       supportedAbis: ['arm64-v8a'],
       client: MockClient((request) {
@@ -182,7 +270,6 @@ void main() {
     final waiting = delayed.checkForUpdate();
     await requestStarted.future;
     final newer = UpdateChecker(
-      isAndroid: true,
       installedVersion: '5.0.0',
       supportedAbis: ['arm64-v8a'],
       client: MockClient(
@@ -210,7 +297,6 @@ void main() {
       });
       final checker = UpdateChecker(
         installedVersion: '5.0.0',
-        isAndroid: true,
         supportedAbis: ['arm64-v8a'],
         client: MockClient(
           (_) async => http.Response(jsonEncode([release('5.0.5')]), 200),
@@ -230,7 +316,6 @@ void main() {
       });
       final checker = UpdateChecker(
         installedVersion: '5.0.0',
-        isAndroid: true,
         supportedAbis: ['arm64-v8a'],
         client: MockClient((_) async {
           if (failure == 'offline') throw http.ClientException('Offline');
@@ -259,8 +344,7 @@ void main() {
       });
       final checker = UpdateChecker(
         installedVersion: '5.0.0',
-        isAndroid: true,
-        supportedAbis: ['armeabi-v7a'],
+        supportedAbis: ['arm64-v8a'],
         client: MockClient((_) async => throw http.ClientException('Offline')),
       );
       expect((await checker.checkForUpdate())?.version, '5.0.5');
@@ -276,7 +360,6 @@ void main() {
       });
       final checker = UpdateChecker(
         installedVersion: '5.0.0',
-        isAndroid: true,
         supportedAbis: ['arm64-v8a'],
         client: MockClient((request) async {
           expect(request.headers['If-None-Match'], isNull);
@@ -290,7 +373,6 @@ void main() {
   test('stable skips previews and counts only newer stable releases', () async {
     final checker = UpdateChecker(
       installedVersion: '4.9.5',
-      isAndroid: true,
       supportedAbis: ['arm64-v8a'],
       client: MockClient(
         (_) async => http.Response(
@@ -319,7 +401,6 @@ void main() {
     () async {
       final checker = UpdateChecker(
         installedVersion: '5.0.5',
-        isAndroid: true,
         client: MockClient(
           (_) async => http.Response(jsonEncode([release('5.0.5')]), 200),
         ),
@@ -327,17 +408,6 @@ void main() {
       expect(await checker.checkForUpdate(), isNull);
     },
   );
-
-  test('non-Android platforms do not request or offer an APK', () async {
-    final checker = UpdateChecker(
-      installedVersion: '5.0.0',
-      isAndroid: false,
-      client: MockClient(
-        (_) async => throw StateError('Unexpected network request'),
-      ),
-    );
-    expect(await checker.checkForUpdate(), isNull);
-  });
 
   for (final mornye in [false, true]) {
     testWidgets(
@@ -349,7 +419,6 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         final checker = UpdateChecker(
           installedVersion: '5.0.0',
-          isAndroid: true,
           supportedAbis: ['arm64-v8a'],
           client: MockClient(
             (_) async => http.Response(jsonEncode([release('5.0.5')]), 200),
@@ -422,7 +491,6 @@ void main() {
                     version: '5.3.0',
                     changelog: '- Desktop builds',
                     downloadUrl: 'https://example.test/releases/v5.3.0',
-                    installKind: UpdateInstallKind.releasePage,
                   ),
                   onDisableUpdates: () {},
                 ),
@@ -488,7 +556,6 @@ void main() {
                         '### New Features\n\n- **scope**: A commit subject\n\n'
                         '</details>\n\n---\n\n### Downloads\n',
                     downloadUrl: 'https://example.test/releases/v5.5.0',
-                    installKind: UpdateInstallKind.releasePage,
                   ),
                   onDisableUpdates: () {},
                 ),

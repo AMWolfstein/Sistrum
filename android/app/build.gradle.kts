@@ -44,17 +44,7 @@ if (keystorePropertiesFile.exists()) {
 
 val rustBackendDir = rootProject.file("../rust_backend")
 val dolbyDecoderDir = layout.buildDirectory.dir("generated/dolbyDecoder")
-val rustAndroidAbis = providers.environmentVariable("MORNYE_RUST_ANDROID_ABIS")
-    .orElse("arm64-v8a,armeabi-v7a")
-    .get()
-    .split(",")
-val supportedRustAndroidAbis = setOf("arm64-v8a", "armeabi-v7a")
-require(rustAndroidAbis.size == rustAndroidAbis.toSet().size) {
-    "MORNYE_RUST_ANDROID_ABIS must not contain duplicate ABIs"
-}
-require(rustAndroidAbis.all { it in supportedRustAndroidAbis }) {
-    "MORNYE_RUST_ANDROID_ABIS must contain only arm64-v8a and/or armeabi-v7a"
-}
+val rustAndroidAbis = listOf("arm64-v8a")
 
 android {
     namespace = "com.zarz.mornye"
@@ -83,7 +73,7 @@ android {
             "zh-rCN",
         )
         // AGP's default list, then Flutter assets Android never loads: desktop
-        // and merged-surface glass shaders and media_kit's web player script.
+        // and merged-surface glass shaders and web player scripts.
         ignoreAssetsPattern =
             "!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~" +
                 ":!metaball_*:!liquid_glass_desktop.frag:!liquid_glass_border.frag" +
@@ -209,23 +199,11 @@ android {
         }
     }
 
-    splits {
-        abi {
-            // ABI splits apply to APK builds only; AAB handles splits natively.
-            isEnable = !gradle.startParameter.taskNames.any {
-                it.contains("bundle", ignoreCase = true)
-            }
-            reset()
-            include(*rustAndroidAbis.toTypedArray())
-            isUniversalApk = true // Also generate universal APK
-        }
-    }
 }
 
 val buildRustBackend = tasks.register<Exec>("buildRustBackend") {
     workingDir(rootProject.projectDir.parentFile)
     commandLine("bash", "scripts/build_rust_backend.sh", "android")
-    environment("MORNYE_RUST_ANDROID_ABIS", rustAndroidAbis.joinToString(","))
     environment(
         "ANDROID_NDK_HOME",
         System.getenv("ANDROID_NDK_HOME")
@@ -235,7 +213,6 @@ val buildRustBackend = tasks.register<Exec>("buildRustBackend") {
         include("**/*.rs", "**/*.toml", "**/*.lock", "**/*.js", "**/*.tsv", "**/*.pem")
         exclude("target/**", "smoke/**")
     })
-    inputs.property("MORNYE_RUST_ANDROID_ABIS", rustAndroidAbis.joinToString(","))
     inputs.file(rootProject.file("../scripts/build_rust_backend.sh"))
     outputs.dir(rustBackendDir.resolve("target/bindings/kotlin"))
     outputs.dir(rustBackendDir.resolve("target/android/jniLibs"))

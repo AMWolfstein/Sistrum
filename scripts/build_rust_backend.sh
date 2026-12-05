@@ -13,18 +13,6 @@ case "$PLATFORM" in
   *) echo "Usage: bash scripts/build_rust_backend.sh [host|android]" >&2; exit 1 ;;
 esac
 
-if [[ "$PLATFORM" == "android" ]]; then
-  ANDROID_ABIS_RAW="${MORNYE_RUST_ANDROID_ABIS-arm64-v8a,armeabi-v7a}"
-  case "$ANDROID_ABIS_RAW" in
-    arm64-v8a|armeabi-v7a|arm64-v8a,armeabi-v7a|armeabi-v7a,arm64-v8a) ;;
-    *)
-      echo "Error: MORNYE_RUST_ANDROID_ABIS must contain arm64-v8a and/or armeabi-v7a, comma-separated without spaces or duplicates." >&2
-      exit 1
-      ;;
-  esac
-  IFS=',' read -r -a ANDROID_ABIS <<< "$ANDROID_ABIS_RAW"
-fi
-
 cd "$RUST_BACKEND_DIR"
 export CARGO_TARGET_DIR="$RUST_BACKEND_DIR/target"
 # Trim unused subsystems from the bundled SQLite on every platform, while
@@ -38,7 +26,7 @@ export LIBSQLITE3_FLAGS="${LIBSQLITE3_FLAGS:-} $BUNDLED_SQLITE_FLAGS"
 case "$(uname -s)" in
   Darwin)
     HOST_LIBRARY="$CARGO_TARGET_DIR/release/libmornye_mobile.dylib"
-    # Keep cc-rs (QuickJS) and Rust compatible with the Swift host executable.
+    # Keep cc-rs (QuickJS) and Rust compatible with the host executable.
     export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-11.0}"
     ;;
   Linux) HOST_LIBRARY="$CARGO_TARGET_DIR/release/libmornye_mobile.so" ;;
@@ -48,14 +36,12 @@ esac
 # Build separately from bindgen so CLI and cargo-metadata features are not
 # enabled in the shipped library through Cargo's workspace feature unification.
 cargo build --locked --release -p mornye-mobile
-# Bindgen discovers each crate's uniffi.toml through Cargo metadata.
-for language in kotlin swift; do
-  cargo run --locked -p mornye-bindgen -- generate \
-    --library "$HOST_LIBRARY" \
-    --language "$language" \
-    --out-dir "$CARGO_TARGET_DIR/bindings/$language" \
-    --no-format
-done
+# Bindgen discovers the crate's uniffi.toml through Cargo metadata.
+cargo run --locked -p mornye-bindgen -- generate \
+  --library "$HOST_LIBRARY" \
+  --language kotlin \
+  --out-dir "$CARGO_TARGET_DIR/bindings/kotlin" \
+  --no-format
 
 if [[ "$PLATFORM" == "android" ]]; then
   if [[ -z "${ANDROID_NDK_HOME:-}" ]]; then
@@ -68,60 +54,34 @@ if [[ "$PLATFORM" == "android" ]]; then
   esac
   NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$NDK_HOST/bin"
   NDK_SYSROOT="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$NDK_HOST/sysroot"
+  ANDROID_TARGET=aarch64-linux-android
+  ANDROID_LINKER="$NDK_BIN/aarch64-linux-android24-clang"
 
-  ANDROID_TARGETS=()
-  ANDROID_LINKERS=()
-  for ABI in "${ANDROID_ABIS[@]}"; do
-    case "$ABI" in
-      arm64-v8a)
-        ANDROID_TARGETS+=(aarch64-linux-android)
-        ANDROID_LINKERS+=("$NDK_BIN/aarch64-linux-android24-clang")
-        # QuickJS is compiled C. Configure cc-rs and libclang for the same
-        # target/API as Rust; the host SDK cannot supply Android headers or
-        # ABI layouts.
-        export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_BIN/aarch64-linux-android24-clang"
-        export CC_aarch64_linux_android="$CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER"
-        export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
-        export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--sysroot=\"$NDK_SYSROOT\" --target=aarch64-linux-android24"
-        ;;
-      armeabi-v7a)
-        ANDROID_TARGETS+=(armv7-linux-androideabi)
-        ANDROID_LINKERS+=("$NDK_BIN/armv7a-linux-androideabi24-clang")
-        export CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER="$NDK_BIN/armv7a-linux-androideabi24-clang"
-        export CC_armv7_linux_androideabi="$CARGO_TARGET_ARMV7_LINUX_ANDROIDEABI_LINKER"
-        export AR_armv7_linux_androideabi="$NDK_BIN/llvm-ar"
-        export BINDGEN_EXTRA_CLANG_ARGS_armv7_linux_androideabi="--sysroot=\"$NDK_SYSROOT\" --target=armv7a-linux-androideabi24"
-        ;;
-    esac
-  done
+  if [[ ! -x "$ANDROID_LINKER" ]]; then
+    echo "Error: Android API 24 linker was not found: $ANDROID_LINKER" >&2
+    exit 1
+  fi
 
-  for linker in "${ANDROID_LINKERS[@]}"; do
-    if [[ ! -x "$linker" ]]; then
-      echo "Error: Android API 24 linker was not found: $linker" >&2
-      exit 1
-    fi
-  done
-
-  rustup target add "${ANDROID_TARGETS[@]}"
+  rustup target add "$ANDROID_TARGET"
   # No -O flag here: C code takes its level from the Cargo profile of its crate.
   export CFLAGS_aarch64_linux_android="${CFLAGS_aarch64_linux_android:-} -fvisibility=hidden -ffunction-sections -fdata-sections"
-  export CFLAGS_armv7_linux_androideabi="${CFLAGS_armv7_linux_androideabi:-} -fvisibility=hidden -ffunction-sections -fdata-sections"
+  # QuickJS is compiled C. Configure cc-rs and libclang for the same
+  # target/API as Rust; the host SDK cannot supply Android headers or ABI
+  # layouts.
+  export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ANDROID_LINKER"
+  export CC_aarch64_linux_android="$ANDROID_LINKER"
+  export AR_aarch64_linux_android="$NDK_BIN/llvm-ar"
+  export BINDGEN_EXTRA_CLANG_ARGS_aarch64_linux_android="--sysroot=\"$NDK_SYSROOT\" --target=aarch64-linux-android24"
   # Align ELF segments for 16 KB pages, pack relocations (Android API 23+),
   # and fold identical functions whose addresses are not significant.
   # Keep APS2 rather than RELR, which requires API 28; our minimum is API 24.
-  for target in "${ANDROID_TARGETS[@]}"; do
-    cargo rustc --locked --release -p mornye-mobile --lib --target "$target" -- \
-      -C link-arg=-Wl,-z,max-page-size=16384 \
-      -C link-arg=-Wl,--pack-dyn-relocs=android \
-      -C link-arg=-Wl,--icf=safe
-    case "$target" in
-      aarch64-linux-android) ABI="arm64-v8a" ;;
-      armv7-linux-androideabi) ABI="armeabi-v7a" ;;
-    esac
-    mkdir -p "$CARGO_TARGET_DIR/android/jniLibs/$ABI"
-    cp "$CARGO_TARGET_DIR/$target/release/libmornye_mobile.so" \
-      "$CARGO_TARGET_DIR/android/jniLibs/$ABI/"
-  done
+  cargo rustc --locked --release -p mornye-mobile --lib --target "$ANDROID_TARGET" -- \
+    -C link-arg=-Wl,-z,max-page-size=16384 \
+    -C link-arg=-Wl,--pack-dyn-relocs=android \
+    -C link-arg=-Wl,--icf=safe
+  mkdir -p "$CARGO_TARGET_DIR/android/jniLibs/arm64-v8a"
+  cp "$CARGO_TARGET_DIR/$ANDROID_TARGET/release/libmornye_mobile.so" \
+    "$CARGO_TARGET_DIR/android/jniLibs/arm64-v8a/"
 fi
 
 echo "Rust $PLATFORM artifacts are staged in $CARGO_TARGET_DIR."

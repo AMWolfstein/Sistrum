@@ -176,45 +176,41 @@ jobs:
           apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           apk_dir=build/app/outputs/flutter-apk
 
-          for target in arm64-v8a:arm64 armeabi-v7a:arm32; do
-            abi="${target%%:*}"
-            label="${target##*:}"
-            apk="$apk_dir/Mornye-${VERSION}-${label}.apk"
-            "$apksigner" sign \
-              --ks "$signing_dir/release.jks" \
-              --ks-key-alias "$KEY_ALIAS" \
-              --ks-pass env:KEYSTORE_PASSWORD \
-              --key-pass env:KEY_PASSWORD \
-              --v1-signing-enabled true \
-              --v2-signing-enabled true \
-              --v3-signing-enabled true \
-              --v4-signing-enabled true \
-              --out "$apk" "$apk_dir/app-${abi}-release.apk"
+          apk="$apk_dir/Mornye-${VERSION}-arm64.apk"
+          "$apksigner" sign \
+            --ks "$signing_dir/release.jks" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --key-pass env:KEY_PASSWORD \
+            --v1-signing-enabled true \
+            --v2-signing-enabled true \
+            --v3-signing-enabled true \
+            --v4-signing-enabled true \
+            --out "$apk" "$apk_dir/app-release.apk"
 
-            # V4 is written beside the APK as "$apk.idsig" for incremental
-            # ADB installs; normal installers keep using V1-V3 inside the APK.
-            if [ ! -s "$apk.idsig" ]; then
-              echo "ERROR: APK signature V4 file was not created: $apk.idsig" >&2
+          # V4 is written beside the APK as "$apk.idsig" for incremental
+          # ADB installs; normal installers keep using V1-V3 inside the APK.
+          if [ ! -s "$apk.idsig" ]; then
+            echo "ERROR: APK signature V4 file was not created: $apk.idsig" >&2
+            exit 1
+          fi
+
+          # Verify the app's supported Android versions, then explicitly
+          # exercise V1 too: the manifest's minSdk 24 normally skips it.
+          "$apksigner" verify "$apk"
+          report="$("$apksigner" verify --verbose --print-certs --min-sdk-version 21 \
+            --v4-signature-file "$apk.idsig" "$apk")"
+          for scheme in 1 2 3 4; do
+            if ! grep -Eq "Verified using v${scheme} scheme.*: true" <<< "$report"; then
+              echo "ERROR: APK signature V${scheme} did not verify: $apk" >&2
               exit 1
             fi
-
-            # Verify the app's supported Android versions, then explicitly
-            # exercise V1 too: the manifest's minSdk 24 normally skips it.
-            "$apksigner" verify "$apk"
-            report="$("$apksigner" verify --verbose --print-certs --min-sdk-version 21 \
-              --v4-signature-file "$apk.idsig" "$apk")"
-            for scheme in 1 2 3 4; do
-              if ! grep -Eq "Verified using v${scheme} scheme.*: true" <<< "$report"; then
-                echo "ERROR: APK signature V${scheme} did not verify: $apk" >&2
-                exit 1
-              fi
-            done
-            if grep -qi "Android Debug" <<< "$report"; then
-              echo "ERROR: Refusing to publish a debug-signed APK" >&2
-              exit 1
-            fi
-            printf '%s\n' "$report" | grep -E '^Verifies$|^Verified using v[1234] scheme|certificate SHA-256 digest:'
           done
+          if grep -qi "Android Debug" <<< "$report"; then
+            echo "ERROR: Refusing to publish a debug-signed APK" >&2
+            exit 1
+          fi
+          printf '%s\n' "$report" | grep -E '^Verifies$|^Verified using v[1234] scheme|certificate SHA-256 digest:'
 
       - name: Audit signed Rust APKs before upload
         env:
@@ -222,23 +218,24 @@ jobs:
         run: |
           python3 -m unittest discover -s scripts -p 'test_check_backend_apk.py'
           apk_dir=build/app/outputs/flutter-apk
+          test -s "$apk_dir/Mornye-${VERSION}-arm64.apk"
+          test -s "$apk_dir/Mornye-${VERSION}-arm64.apk.idsig"
           python3 scripts/check_backend_apk.py "$apk_dir/Mornye-${VERSION}-arm64.apk" \
             --backend rust --abis arm64-v8a
-          python3 scripts/check_backend_apk.py "$apk_dir/Mornye-${VERSION}-arm32.apk" \
-            --backend rust --abis armeabi-v7a
-          for abi in arm64 arm32; do
-            "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 \
-              "$apk_dir/Mornye-${VERSION}-${abi}.apk"
-          done
-          (cd "$apk_dir" && sha256sum Mornye-*.apk > SHA256SUMS.txt)
+          "$ANDROID_HOME/build-tools/37.0.0/zipalign" -c -P 16 4 \
+            "$apk_dir/Mornye-${VERSION}-arm64.apk"
+          (cd "$apk_dir" && sha256sum "Mornye-${VERSION}-arm64.apk" "Mornye-${VERSION}-arm64.apk.idsig" > SHA256SUMS.txt)
 
       - name: Record Android symbol provenance
+        env:
+          VERSION: ${{ needs.get-version.outputs.version }}
         run: |
           test -s build/symbols/android/app.android-arm64.symbols
-          test -s build/symbols/android/app.android-arm.symbols
           test -s build/app/outputs/mapping/release/mapping.txt
           git rev-parse HEAD > build/symbols/android/commit.txt
-          sha256sum build/app/outputs/flutter-apk/Mornye-*.apk > build/symbols/android/apk-sha256.txt
+          sha256sum "build/app/outputs/flutter-apk/Mornye-${VERSION}-arm64.apk" \
+            "build/app/outputs/flutter-apk/Mornye-${VERSION}-arm64.apk.idsig" \
+            > build/symbols/android/apk-sha256.txt
 
       - name: Retain Android debug symbols
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -256,8 +253,8 @@ jobs:
           name: android-apk
           if-no-files-found: error
           path: |
-            build/app/outputs/flutter-apk/Mornye-*.apk
-            build/app/outputs/flutter-apk/Mornye-*.apk.idsig
+            build/app/outputs/flutter-apk/Mornye-${{ needs.get-version.outputs.version }}-arm64.apk
+            build/app/outputs/flutter-apk/Mornye-${{ needs.get-version.outputs.version }}-arm64.apk.idsig
             build/app/outputs/flutter-apk/SHA256SUMS.txt
 
   # The phone release.
@@ -300,11 +297,14 @@ jobs:
       # The Android job's checksums are verified, then one SHA256SUMS.txt
       # covering every asset replaces them.
       - name: Verify downloaded artifacts and write SHA256SUMS.txt
+        env:
+          VERSION: ${{ needs.get-version.outputs.version }}
         run: |
           cd release
           sha256sum --check SHA256SUMS.txt
           rm -f SHA256SUMS.txt
-          sha256sum Mornye-* > SHA256SUMS.txt
+          sha256sum "Mornye-${VERSION}-arm64.apk" \
+            "Mornye-${VERSION}-arm64.apk.idsig" > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Prepare release body
@@ -335,9 +335,8 @@ jobs:
           ### Downloads
 
           #### Android
-          - **arm64**: \`Mornye-${VERSION}-arm64.apk\` (recommended for modern devices)
-          - **arm32**: \`Mornye-${VERSION}-arm32.apk\` (older devices)
-          - \`*.apk.idsig\`: V4 signatures for \`adb install --incremental\` only; normal installs do not need them
+          - **arm64**: \`Mornye-${VERSION}-arm64.apk\` (arm64-v8a devices)
+          - \`Mornye-${VERSION}-arm64.apk.idsig\`: V4 signature for \`adb install --incremental\` only; normal installs do not need it
 
           \`SHA256SUMS.txt\` lists the SHA-256 of every file above.
 
@@ -354,7 +353,10 @@ jobs:
           tag_name: ${{ needs.get-version.outputs.version }}
           name: Mornye ${{ needs.get-version.outputs.version }}
           body_path: /tmp/release_body.txt
-          files: ./release/*
+          files: |
+            ./release/Mornye-${{ needs.get-version.outputs.version }}-arm64.apk
+            ./release/Mornye-${{ needs.get-version.outputs.version }}-arm64.apk.idsig
+            ./release/SHA256SUMS.txt
           draft: false
           prerelease: ${{ needs.get-version.outputs.is_prerelease == 'true' }}
         env:
@@ -408,8 +410,7 @@ jobs:
         run: |
           CHANGELOG=$(cat /tmp/changelog.txt)
 
-          ARM64_APK=$(find ./release -name "*arm64*.apk" | head -1)
-          ARM32_APK=$(find ./release -name "*arm32*.apk" | head -1)
+          ARM64_APK="./release/Mornye-${VERSION}-arm64.apk"
 
           # Prepare message with changelog (HTML format)
           printf '%s\n' \
@@ -438,14 +439,6 @@ jobs:
               -F chat_id="${TELEGRAM_CHANNEL_ID}" \
               -F document=@"${ARM64_APK}" \
               -F caption="Mornye ${VERSION} - arm64 (recommended)"
-          fi
-
-          if [ -f "$ARM32_APK" ]; then
-            echo "Uploading arm32 APK to Telegram..."
-            curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument" \
-              -F chat_id="${TELEGRAM_CHANNEL_ID}" \
-              -F document=@"${ARM32_APK}" \
-              -F caption="Mornye ${VERSION} - arm32"
           fi
 
           echo "Telegram notification sent!"

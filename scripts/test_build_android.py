@@ -27,9 +27,7 @@ else:
     assert args[:2] == ['build', 'apk']
     output = Path('build/app/outputs/flutter-apk')
     output.mkdir(parents=True, exist_ok=True)
-    for abi in os.environ['MORNYE_RUST_ANDROID_ABIS'].split(','):
-        (output / ('app-' + abi + '-release.apk')).write_bytes(b'fixture split')
-    (output / 'app-release.apk').write_bytes(b'fixture universal')
+    (output / 'app-release.apk').write_bytes(b'fixture apk')
 """
 
 PYTHON_STUB = """import json, os, sys
@@ -53,7 +51,6 @@ class AndroidBuildScriptTest(unittest.TestCase):
         self.tools.mkdir()
         self.log = self.project / "calls.jsonl"
         self.env = os.environ.copy()
-        self.env.pop("MORNYE_RUST_ANDROID_ABIS", None)
         self.env.update(PATH=str(self.tools) + os.pathsep + os.defpath, BUILD_TEST_LOG=str(self.log))
         self.tool(self.tools / "python3", PYTHON_STUB)
         git = self.tools / "git"
@@ -77,7 +74,7 @@ class AndroidBuildScriptTest(unittest.TestCase):
     def calls(self):
         return [json.loads(line) for line in self.log.read_text().splitlines()]
 
-    def test_default_audits_two_splits_and_universal(self):
+    def test_default_builds_and_audits_arm64(self):
         result = self.run_build("--verbose")
         self.assertEqual(result.returncode, 0, result.stderr)
         calls = self.calls()
@@ -85,30 +82,16 @@ class AndroidBuildScriptTest(unittest.TestCase):
         preparation = next(call for call in calls if call["args"] == ["scripts/prepare_flutter_sdk.dart"])
         self.assertEqual(preparation["tool"], "dart")
         self.assertLess(calls.index(preparation), calls.index(build))
-        self.assertIn("android-arm64,android-arm", build["args"])
+        self.assertIn("android-arm64", build["args"])
+        self.assertNotIn("android-arm", build["args"])
+        self.assertNotIn("--split-per-abi", build["args"])
         self.assertIn("--dart-define=MORNYE_MOBILE=true", build["args"])
         self.assertIn("--verbose", build["args"])
         audits = [call["args"] for call in calls if call["tool"] == "audit"]
         self.assertEqual([Path(args[0]).name for args in audits], [
-            "app-arm64-v8a-release.apk", "app-armeabi-v7a-release.apk", "app-release.apk",
+            "app-release.apk",
         ])
-        self.assertEqual(audits[-1][audits[-1].index("--abis") + 1], "arm64-v8a,armeabi-v7a")
-
-    def test_single_abi_ignores_and_preserves_previous_artifacts(self):
-        self.env["MORNYE_RUST_ANDROID_ABIS"] = "arm64-v8a"
-        output = self.project / "build/app/outputs/flutter-apk"
-        output.mkdir(parents=True)
-        previous = output / "app-armeabi-v7a-release.apk"
-        previous.write_bytes(b"previous build")
-        result = self.run_build()
-        self.assertEqual(result.returncode, 0, result.stderr)
-        calls = self.calls()
-        build = next(call for call in calls if call["args"][:2] == ["build", "apk"])
-        self.assertIn("android-arm64", build["args"])
-        audits = [call["args"] for call in calls if call["tool"] == "audit"]
-        self.assertEqual(len(audits), 2)
-        self.assertTrue(all(args[args.index("--abis") + 1] == "arm64-v8a" for args in audits))
-        self.assertEqual(previous.read_bytes(), b"previous build")
+        self.assertEqual(audits[0][audits[0].index("--abis") + 1], "arm64-v8a")
 
     def test_fvm_fallback_uses_pinned_version(self):
         self.pinned.unlink()
@@ -135,13 +118,22 @@ class AndroidBuildScriptTest(unittest.TestCase):
             ["scripts/prepare_flutter_sdk.dart"],
         ])
 
-    def test_invalid_or_overridden_abis_stop_before_flutter(self):
-        for abis in ("", "x86_64", "arm64-v8a,arm64-v8a", "armeabi-v7a, arm64-v8a"):
-            with self.subTest(abis=abis):
-                self.env["MORNYE_RUST_ANDROID_ABIS"] = abis
-                self.assertNotEqual(self.run_build().returncode, 0)
-        self.env.pop("MORNYE_RUST_ANDROID_ABIS")
-        self.assertNotEqual(self.run_build("--target-platform=android-x64").returncode, 0)
+    def test_workflows_publish_only_exact_arm64_apk(self):
+        repo = Path(__file__).resolve().parent.parent
+        release = (repo / ".github/workflows/release.yml").read_text()
+        ci = (repo / ".github/workflows/ci.yml").read_text()
+        self.assertNotIn("Mornye-*", release)
+        self.assertNotIn("Mornye-*.apk", release)
+        self.assertNotIn("app-arm64-v8a-release.apk", release)
+        self.assertIn("Mornye-${VERSION}-arm64.apk", release)
+        self.assertIn("./release/Mornye-${{ needs.get-version.outputs.version }}-arm64.apk", release)
+        self.assertNotIn("app-arm64-v8a-release.apk", ci)
+        self.assertIn("app-release.apk", ci)
+
+    def test_abi_overrides_stop_before_flutter(self):
+        for argument in ("--target-platform=android-x64", "--split-per-abi"):
+            with self.subTest(argument=argument):
+                self.assertNotEqual(self.run_build(argument).returncode, 0)
         self.assertFalse(self.log.exists())
 
 

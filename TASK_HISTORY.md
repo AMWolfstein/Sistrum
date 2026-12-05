@@ -5,3 +5,4 @@
 - M001-T004 — Remove Android TV support
 - M001-T005 — Remove Windows, Linux and macOS support
 - M001-T006 — Remove iOS support
+- M001-T007 — Restrict builds, releases and updates to arm64-v8a

@@ -1,4 +1,4 @@
-"""Verify native backend payloads in release APKs."""
+"""Verify native backend payloads in the arm64-v8a release APK."""
 
 import struct
 import tempfile
@@ -24,21 +24,14 @@ class BackendApkAuditTest(unittest.TestCase):
             ):
                 self.entries[f"lib/{abi}/{library}"] = bytes(header)
 
-    def audit(self, abis=("arm64-v8a", "armeabi-v7a")):
+    def audit(self, abis=("arm64-v8a",)):
         with zipfile.ZipFile(self.apk, "w") as zf:
             for name, data in self.entries.items():
                 zf.writestr(name, data)
         return checker.audit(self.apk, "rust", abis)
 
-    def test_universal_passes(self):
+    def test_arm64_apk_passes(self):
         self.assertEqual(len(self.audit()), 64)
-
-    def test_split_apks_pass(self):
-        original = self.entries.copy()
-        for abi in checker.ABI_LAYOUT:
-            self.entries = {name: data for name, data in original.items()
-                            if not name.startswith("lib/") or name.startswith(f"lib/{abi}/")}
-            self.assertEqual(len(self.audit((abi,))), 64)
 
     def test_compressed_assets_pass(self):
         self.entries["assets/flutter_assets/test.txt"] = b"resource contents" * 1024
@@ -80,21 +73,30 @@ class BackendApkAuditTest(unittest.TestCase):
         with self.assertRaisesRegex(checker.AuditError, "corrupt APK entry " + path):
             checker.audit(self.apk, "rust", tuple(checker.ABI_LAYOUT))
 
-    def test_missing_backend_in_either_abi_fails(self):
-        for abi in checker.ABI_LAYOUT:
-            for library in ("libmornye_mobile.so", "libjnidispatch.so"):
-                with self.subTest(abi=abi, library=library):
-                    path = f"lib/{abi}/{library}"
-                    data = self.entries.pop(path)
-                    with self.assertRaisesRegex(checker.AuditError, "missing APK entry"):
-                        self.audit()
-                    self.entries[path] = data
+    def test_missing_backend_fails(self):
+        for library in ("libmornye_mobile.so", "libjnidispatch.so"):
+            with self.subTest(library=library):
+                path = f"lib/arm64-v8a/{library}"
+                data = self.entries.pop(path)
+                with self.assertRaisesRegex(checker.AuditError, "missing APK entry"):
+                    self.audit()
+                self.entries[path] = data
 
     def test_wrong_architecture_fails(self):
-        self.entries["lib/armeabi-v7a/libmornye_mobile.so"] = self.entries[
-            "lib/arm64-v8a/libmornye_mobile.so"
-        ]
+        header = bytearray(20)
+        header[:6] = b"\x7fELF\x01\x01"
+        struct.pack_into("<H", header, 18, 40)
+        self.entries["lib/arm64-v8a/libmornye_mobile.so"] = bytes(header)
         with self.assertRaisesRegex(checker.AuditError, "ELF class"):
+            self.audit()
+
+    def test_arm32_abi_is_rejected(self):
+        with self.assertRaisesRegex(checker.AuditError, "unsupported ABI"):
+            checker.parse_abis("armeabi-v7a")
+
+    def test_unexpected_abi_directory_is_rejected(self):
+        self.entries["lib/armeabi-v7a/libapp.so"] = b"32-bit library"
+        with self.assertRaisesRegex(checker.AuditError, "unexpected lib ABI directory"):
             self.audit()
 
 

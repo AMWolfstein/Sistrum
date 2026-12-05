@@ -7,7 +7,7 @@
       "title": "Android arm64-only Mornye"
     }
   },
-  "next_completion": 6,
+  "next_completion": 7,
   "next_mission": 2,
   "next_tor": 3,
   "tasks": {
@@ -3273,13 +3273,94 @@
       "title": "Remove iOS support"
     },
     "M001-T007": {
-      "completion": null,
+      "completion": 6,
+      "evidence": {
+        "checks": "All three blockers fixed. Gradle has a single arm64-v8a NDK filter and no split configuration. Existing app-release.apk independently audited: 78058617 bytes, SHA-256 3a38b5c9484b112df3dafbd6eaacdbcf4bd491f8a03b51f260849b46333095ed, 18 native libs all arm64-v8a, debug signature and 16 KiB alignment verified, expected Flutter symbols and R8 mapping present. Build/CI audit and signing input match, exact tag-based APK/idsig/checksum release paths match the updater and Telegram; old filename only in negative tests/history. 59 targeted Flutter tests, 14 Python tests, shell syntax, Dart format, Rust fmt/offline check, YAML and git diff check passed. Device, live CI, production signing and full suite not run.",
+        "independence": "checked",
+        "result": "PASS",
+        "reviewer": "Anubis",
+        "round": 2
+      },
       "final": false,
       "kind": "T",
       "mission": "M001",
       "nonce": "2b6234a4cacb41c0819fe8d8925421b4",
       "record": "specs/001-android-arm64-only/tasks.md",
-      "status": "reserved",
+      "reviews": [
+        {
+          "at": "2026-12-05T19:30:44Z",
+          "checks": "RED: AGP 9.5.3 ApplicationVariantFactory.checkSplitsConflicts rejects nonempty ndk.abiFilters plus ABI splits with isUniversalApk=false (android/app/build.gradle.kts:161,202); checked installed AGP bytecode without running Gradle. RED: updater accepts universal-arm64.apk ahead of the canonical release APK (reproduced with isolated Flutter fixture); match canonical release asset and exact Android ABI. RED: release Mornye-*.apk checksum/upload patterns accept unaudited arm32/universal files alongside the single signed and audited APK; use exact versioned paths through upload, release and Telegram. 56 affected Flutter tests, 13 Python script tests, bash syntax, offline Rust fmt/check, workflow YAML and needs checks, diff check passed. Real APK, Gradle, device, CI and full Flutter suite not run.",
+          "diff": {
+            "base": "33561b19b031b5979d3b71b5a2be59d7d700173a",
+            "files": [
+              ".github/workflows/ci.yml",
+              ".github/workflows/release.yml",
+              "android/app/build.gradle.kts",
+              "lib/constants/app_info.dart",
+              "lib/main.dart",
+              "lib/providers/runtime_profile_provider.dart",
+              "lib/services/update_checker.dart",
+              "rust_backend/crates/mobile/Cargo.toml",
+              "rust_backend/crates/mobile/uniffi.toml",
+              "scripts/build_android.sh",
+              "scripts/build_android_dolby.sh",
+              "scripts/build_rust_backend.sh",
+              "scripts/check_android_statx.sh",
+              "scripts/check_backend_apk.py",
+              "scripts/test_build_android.py",
+              "scripts/test_check_backend_apk.py",
+              "test/mornye_glass_level_test.dart",
+              "test/update_checker_test.dart"
+            ],
+            "hash": "014cb4072e4ac340c2594952da80240ba01a33baa03d056735c3f8e13bb20df9",
+            "head": "33561b19b031b5979d3b71b5a2be59d7d700173a",
+            "partially_staged": [],
+            "untracked": 0
+          },
+          "implementer": "Ptah",
+          "result": "NEEDS_FIXES",
+          "reviewer": "Anubis",
+          "round": 1,
+          "self_review": false
+        },
+        {
+          "at": "2026-12-05T19:56:54Z",
+          "checks": "All three blockers fixed. Gradle has a single arm64-v8a NDK filter and no split configuration. Existing app-release.apk independently audited: 78058617 bytes, SHA-256 3a38b5c9484b112df3dafbd6eaacdbcf4bd491f8a03b51f260849b46333095ed, 18 native libs all arm64-v8a, debug signature and 16 KiB alignment verified, expected Flutter symbols and R8 mapping present. Build/CI audit and signing input match, exact tag-based APK/idsig/checksum release paths match the updater and Telegram; old filename only in negative tests/history. 59 targeted Flutter tests, 14 Python tests, shell syntax, Dart format, Rust fmt/offline check, YAML and git diff check passed. Device, live CI, production signing and full suite not run.",
+          "diff": {
+            "base": "33561b19b031b5979d3b71b5a2be59d7d700173a",
+            "files": [
+              ".github/workflows/ci.yml",
+              ".github/workflows/release.yml",
+              "android/app/build.gradle.kts",
+              "lib/constants/app_info.dart",
+              "lib/main.dart",
+              "lib/providers/runtime_profile_provider.dart",
+              "lib/services/update_checker.dart",
+              "rust_backend/crates/mobile/Cargo.toml",
+              "rust_backend/crates/mobile/uniffi.toml",
+              "scripts/build_android.sh",
+              "scripts/build_android_dolby.sh",
+              "scripts/build_rust_backend.sh",
+              "scripts/check_android_statx.sh",
+              "scripts/check_backend_apk.py",
+              "scripts/test_build_android.py",
+              "scripts/test_check_backend_apk.py",
+              "test/mornye_glass_level_test.dart",
+              "test/update_checker_test.dart"
+            ],
+            "hash": "dc28369072b73d6dfe6af067e66023ecedff22fb0081b216f4b14884c032c6a7",
+            "head": "33561b19b031b5979d3b71b5a2be59d7d700173a",
+            "partially_staged": [],
+            "untracked": 0
+          },
+          "implementer": "Ptah",
+          "result": "PASS",
+          "reviewer": "Anubis",
+          "round": 2,
+          "self_review": false
+        }
+      ],
+      "status": "complete",
       "title": "Restrict builds, releases and updates to arm64-v8a"
     },
     "M001-T008": {
