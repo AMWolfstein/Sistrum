@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/audiobook_provider.dart';
 import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/desktop_folders.dart';
 import 'package:mornye/utils/saf_display_path.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -89,14 +88,7 @@ Future<AudiobookPickedFolder?> pickAudiobookDeviceFolder(
       bookmark: picked.bookmark.isEmpty ? null : picked.bookmark,
     );
   }
-  final path = await pickDesktopDirectoryPath();
-  if (path == null) return null;
-  return (
-    kind: AudiobookFolderKind.localPath,
-    location: path,
-    name: null,
-    bookmark: null,
-  );
+  return null;
 }
 
 enum _FolderPlace { device }

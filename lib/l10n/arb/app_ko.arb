@@ -1,9 +1,4 @@
 {
-  "extensionsUnsecuredStorage": "Use unsecured extension storage",
-  "extensionsUnsecuredStorageDescription": "Run extensions without a Linux keyring. The key is saved locally, so anyone with access to your app files can read extension credentials. Off uses the system keyring.",
-  "extensionsStorageKeyringRequired": "Existing extension data needs its original key. Unlock the system keyring once, then enable unsecured storage again. Your data has been preserved.",
-  "extensionsStorageKeyConflict": "The local and system keyring keys differ. Storage was not changed and both keys were preserved.",
-  "extensionsStorageKeyringUnavailable": "The system keyring is unavailable or locked. Start or unlock it before switching to secure storage. Your local key has been preserved.",
   "trackBpm": "BPM",
   "trackMood": "분위기",
   "extensionAccountTitle": "확장 계정",
@@ -28,20 +23,7 @@
   "dapExclusive": "DAP hi-res (AAudio 전용)",
   "dapExclusiveDescription": "FLAC/WAV PCM 파일을 트랙의 원본 샘플레이트와 정밀도 그대로 재생하려면 Oboe/AAudio를 사용합니다. Android 8.1 이상과 호환되는 하드웨어가 필요합니다. 전용 접근 가능 여부를 확인하며, 지원되지 않는 형식은 일반 재생 방식으로 처리됩니다. DSD는 다이렉트 USB 드라이버가 필요합니다. 이 설정은 다음 트랙부터 적용됩니다",
   "dapExclusiveUnavailable": "이 트랙과 현재 출력에서는 AAudio 전용 접근을 사용할 수 없습니다. 일반 재생 방식으로 전환합니다. USB DAC을 사용하는 경우 다이렉트 USB 드라이버를 사용해 보세요",
-  "exclusiveOutputWindows": "WASAPI exclusive mode",
-  "exclusiveOutputMacos": "Exclusive access (hog mode)",
-  "exclusiveOutputLinux": "Direct ALSA output",
-  "exclusiveOutputDescriptionWindows": "Bypass the Windows mixer so the output follows each track's sample rate and bit depth. Other apps cannot play sound while Mornye holds the device. AutoMix and previews are off in this mode. For bit-perfect output, keep the volume at 100% with the equalizer and normalization off.",
-  "exclusiveOutputDescriptionMacos": "Hold the output device for Mornye alone and switch it to each track's sample rate and bit depth, so Core Audio does not resample. Other apps cannot play sound while Mornye holds the device. AutoMix and previews are off in this mode. For bit-perfect output, keep the volume at 100% with the equalizer and normalization off.",
-  "exclusiveOutputDescriptionLinux": "Play straight to an ALSA hardware device, bypassing PipeWire or PulseAudio, so the output follows each track's sample rate and bit depth. The device must be free: the sound server releases an idle card after a few seconds, or set its profile to Off. AutoMix and previews are off in this mode.",
-  "exclusiveOutputPending": "Takes the device when a track plays.",
-  "exclusiveOutputActive": "Playing in exclusive mode.",
-  "exclusiveOutputUnavailableWindows": "The device refused exclusive access, so this track plays through the Windows mixer. Close other apps using the device, or allow exclusive control in the device's Windows sound properties.",
-  "exclusiveOutputUnavailableMacos": "Another app holds the output device, so this track plays through the system mixer.",
-  "exclusiveOutputUnavailableLinux": "The ALSA device is busy, usually held by the sound server, so this track plays through it. Set the card's profile to Off in the sound settings, or choose another device.",
   "exclusiveOutputDevice": "Output device",
-  "exclusiveOutputDeviceFirst": "First sound card",
-  "exclusiveOutputNoDevices": "No ALSA playback devices found",
   "usbDirect": "다이렉트 USB 드라이버",
   "usbDirectDescription": "FLAC/WAV, DSF/DFF 및 WavPack DSD를 재생하려면 독점 USB 오디오를 사용하며, Android의 USB 권한이 필요합니다. 네이티브 DSD는 인식된 호환 DAC이 필요합니다. 그 외의 PCM 형식은 일반 재생 방식을 사용합니다. 이 설정은 다음 트랙부터 적용됩니다",
   "usbDsdOverPcm": "DSD over PCM (DoP)",
@@ -1552,26 +1534,6 @@
   "updateViewRelease": "릴리스 보기",
   "@updateViewRelease": {
     "description": "Update button - open the release page when this install cannot update itself (deb, Flatpak, no matching package)"
-  },
-  "updateStartingInstaller": "설치 프로그램을 시작하는 중...",
-  "@updateStartingInstaller": {
-    "description": "Update status on Windows - the downloaded installer is starting and the app will close"
-  },
-  "updateMacInstallHint": "디스크 이미지가 Finder에서 열려 있습니다. Mornye를 종료한 다음, 디스크 이미지에서 Mornye를 응용 프로그램으로 드래그하여 이전 복사본을 대체하세요",
-  "@updateMacInstallHint": {
-    "description": "Update instructions on macOS after the downloaded disk image opens"
-  },
-  "updateQuitApp": "Mornye 종료",
-  "@updateQuitApp": {
-    "description": "Update button on macOS - quit the app so the new version can replace it"
-  },
-  "updateReadyToRestart": "업데이트가 설치되었습니다. 사용하려면 Mornye를 다시 시작하세요",
-  "@updateReadyToRestart": {
-    "description": "Update status on Linux after the AppImage was replaced"
-  },
-  "updateRestartNow": "지금 다시 시작",
-  "@updateRestartNow": {
-    "description": "Update button on Linux - restart the app after the AppImage was replaced"
   },
   "providerPriorityTitle": "제공자 우선순위",
   "@providerPriorityTitle": {
@@ -8473,24 +8435,6 @@
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
   },
-  "desktopShortcutTooltip": "{action} ({shortcut})",
-  "@desktopShortcutTooltip": {
-    "description": "Desktop tooltip that names an action and its keyboard shortcut, for example 'Next track (Ctrl+Right)'",
-    "placeholders": {
-      "action": {
-        "type": "String"
-      },
-      "shortcut": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopPlayerIdle": "재생 중이 아님",
-  "@desktopPlayerIdle": {
-    "description": "Desktop player bar text when no track is loaded"
-  },
-  "desktopVolumeUp": "볼륨 올리기",
-  "desktopVolumeDown": "볼륨 낮추기",
   "desktopTableSortedAscending": "{column}, 오름차순 정렬",
   "@desktopTableSortedAscending": {
     "description": "Screen reader label of a song table column header that sorts the table A to Z",
@@ -8516,102 +8460,6 @@
   "desktopMenuShowDetails": "세부 정보 표시",
   "@desktopMenuShowDetails": {
     "description": "Context menu item that opens a track's metadata page"
-  },
-  "desktopDropToImport": "드롭하여 라이브러리에 추가",
-  "@desktopDropToImport": {
-    "description": "Overlay shown while music files or folders are dragged over the desktop window"
-  },
-  "desktopDropImported": "라이브러리에 {count} 개의 {count, plural, =1{폴더} other{폴더}} 추가하는 중",
-  "@desktopDropImported": {
-    "description": "Snackbar after dropping music onto the desktop window; the folders are scanned into the library",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "desktopDropNothingToImport": "음악 파일이나 폴더를 드롭하여 라이브러리에 추가하세요",
-  "@desktopDropNothingToImport": {
-    "description": "Snackbar when the dropped items contain no folders or audio files"
-  },
-  "desktopAllPlaylists": "모든 재생목록",
-  "@desktopAllPlaylists": {
-    "description": "Desktop sidebar row that opens the list of every playlist"
-  },
-  "desktopMenuSettings": "설정…",
-  "@desktopMenuSettings": {
-    "description": "macOS app menu item that opens Settings"
-  },
-  "desktopMenuFile": "파일",
-  "desktopMenuEdit": "편집",
-  "desktopMenuView": "보기",
-  "desktopWindowMode": "창 모드",
-  "desktopWindowed": "창 모드",
-  "desktopWindowFullscreen": "전체 화면",
-  "desktopWindowBorderless": "테두리 없음",
-  "desktopExitFullscreen": "전체 화면 종료",
-  "desktopMinimizeWindow": "창 최소화",
-  "desktopZoomWindow": "창 최소화 및 복원",
-  "desktopWindowModeUnavailable": "창 모드를 변경할 수 없습니다. 현재 진행 중인 창 전환이 완료된 후 다시 시도하세요",
-  "desktopMenuControls": "컨트롤",
-  "desktopMenuWindow": "창",
-  "desktopMenuHelp": "도움말",
-  "desktopMenuPlayPause": "재생/일시정지",
-  "desktopMenuMiniPlayer": "미니 플레이어",
-  "@desktopMenuMiniPlayer": {
-    "description": "Window menu item, player bar button and Keyboard Shortcuts row that shrink the window into a small player floating above other windows"
-  },
-  "desktopMiniPlayerExpand": "전체 화면 창 보기",
-  "@desktopMiniPlayerExpand": {
-    "description": "Mini player button that returns the window to its full size"
-  },
-  "desktopMenuRefresh": "새로고침",
-  "@desktopMenuRefresh": {
-    "description": "View menu item and Keyboard Shortcuts row that reloads the page on screen (Home, Repo, statistics)"
-  },
-  "desktopMenuProjectPage": "프로젝트 페이지",
-  "@desktopMenuProjectPage": {
-    "description": "Help menu item that opens the app's source repository"
-  },
-  "desktopDownloadsShowAll": "모두 보기",
-  "@desktopDownloadsShowAll": {
-    "description": "Button in the desktop downloads popover that opens the full download queue"
-  },
-  "desktopDownloadsQueued": "기다리는 중",
-  "@desktopDownloadsQueued": {
-    "description": "Status of a download in the desktop downloads popover that has not started yet"
-  },
-  "desktopDownloadsCancel": "다운로드를 취소하시겠습니까",
-  "@desktopDownloadsCancel": {
-    "description": "Tooltip of the button that cancels one download in the desktop downloads popover"
-  },
-  "desktopScrollBack": "뒤로 스크롤",
-  "@desktopScrollBack": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists back"
-  },
-  "desktopScrollForward": "앞으로 스크롤",
-  "@desktopScrollForward": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists forward"
-  },
-  "settingsKeyboardShortcuts": "키보드 단축기",
-  "@settingsKeyboardShortcuts": {
-    "description": "Desktop Settings page that lists the app's keyboard shortcuts"
-  },
-  "settingsKeyboardShortcutsSubtitle": "재생, 탐색 및 패널용 키",
-  "@settingsKeyboardShortcutsSubtitle": {
-    "description": "Subtitle of the Keyboard Shortcuts entry in desktop Settings"
-  },
-  "desktopShortcutsNavigation": "탐색",
-  "@desktopShortcutsNavigation": {
-    "description": "Keyboard Shortcuts section for moving between pages"
-  },
-  "desktopShortcutDismiss": "대화 상자 또는 페이지 닫기",
-  "@desktopShortcutDismiss": {
-    "description": "Keyboard Shortcuts row for Escape, which leaves a text field or closes the top dialog or page"
-  },
-  "desktopShortcutToggleSidebar": "사이드바 표시 또는 숨기기",
-  "@desktopShortcutToggleSidebar": {
-    "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
   },
   "playlistEditOrder": "Edit order",
   "@playlistEditOrder": {

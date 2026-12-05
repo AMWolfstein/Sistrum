@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,8 +12,6 @@ import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/spatial_audio.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
 const _title = 'Spatial audio';
@@ -101,7 +98,6 @@ void main() {
   tearDown(() {
     debugAndroidAudioSettingsOverride = null;
     debugSpatialAudioPlatformOverride = null;
-    debugDesktopPlatformOverride = null;
     usbAudioStatus.value = const UsbAudioStatus();
   });
 
@@ -112,47 +108,6 @@ void main() {
     expect(off.toJson()['spatialAudio'], isFalse);
     expect(AppSettings.fromJson(off.toJson()).spatialAudio, isFalse);
     expect(off.copyWith().spatialAudio, isFalse);
-  });
-
-  group('platform', () {
-    test('mobile hosts are neither platform in tests', () {
-      expect(spatialAudioPlatform, SpatialAudioPlatform.none);
-    });
-
-    for (final (platform, expected) in [
-      (TargetPlatform.macOS, SpatialAudioPlatform.macos),
-      (TargetPlatform.windows, SpatialAudioPlatform.none),
-      (TargetPlatform.linux, SpatialAudioPlatform.none),
-    ]) {
-      test('desktop $platform is $expected', () {
-        debugDesktopPlatformOverride = true;
-        debugDefaultTargetPlatformOverride = platform;
-        addTearDown(() => debugDefaultTargetPlatformOverride = null);
-        expect(spatialAudioPlatform, expected);
-      });
-    }
-
-    test('settings search lists it except on Windows and Linux', () {
-      bool listed({bool androidAudio = false}) => SettingsSearchCatalog(
-        _l10n,
-        androidAudio: androidAudio,
-      ).playback.any((entry) => entry.title == _l10n.spatialAudio);
-      expect(listed(androidAudio: true), isTrue);
-      expect(listed(), isFalse);
-      debugSpatialAudioPlatformOverride = SpatialAudioPlatform.ios;
-      expect(listed(), isTrue);
-      debugSpatialAudioPlatformOverride = null;
-      debugDesktopPlatformOverride = true;
-      for (final (platform, shown) in [
-        (TargetPlatform.macOS, true),
-        (TargetPlatform.windows, false),
-        (TargetPlatform.linux, false),
-      ]) {
-        debugDefaultTargetPlatformOverride = platform;
-        expect(listed(), shown, reason: '$platform');
-      }
-      debugDefaultTargetPlatformOverride = null;
-    });
   });
 
   group('state', () {
@@ -284,17 +239,6 @@ void main() {
       expect(ios(null), isNull);
     });
 
-    test('macOS names exclusive output only', () {
-      SpatialAudioStatus? macos({required bool exclusive}) =>
-          spatialAudioStatus(
-            enabled: true,
-            platform: SpatialAudioPlatform.macos,
-            exclusiveOutput: exclusive,
-          );
-      expect(macos(exclusive: true), SpatialAudioStatus.exclusiveOutput);
-      expect(macos(exclusive: false), isNull);
-    });
-
     test('every status has its message', () {
       expect(
         {
@@ -305,7 +249,6 @@ void main() {
           SpatialAudioStatus.directUsb: 'Not used with direct USB output.',
           SpatialAudioStatus.directAAudio:
               'Not used with AAudio exclusive output.',
-          SpatialAudioStatus.exclusiveOutput: 'Not used with exclusive output.',
           SpatialAudioStatus.systemOff:
               'Spatial audio is off in system settings.',
           SpatialAudioStatus.unavailable:
@@ -364,50 +307,6 @@ void main() {
     });
   }
 
-  testWidgets('the old Android engine applies it from the next song', (
-    tester,
-  ) async {
-    debugAndroidAudioSettingsOverride = true;
-    _mockState(_android(enabled: false, stereo: true));
-    await _pumpPage(
-      tester,
-      mornye: false,
-      settings: const AppSettings(media3Engine: false),
-    );
-    final item = await _scrollToRow(tester);
-    expect(item.enabled, isTrue);
-    expect(
-      item.subtitle,
-      [
-        _l10n.spatialAudioDescription,
-        _l10n.spatialAudioNextSong,
-        'Spatial audio is off in system settings.',
-      ].join('\n\n'),
-    );
-  });
-
-  testWidgets('a state change updates the status line', (tester) async {
-    debugAndroidAudioSettingsOverride = true;
-    MockStreamHandlerEventSink? sink;
-    _messenger.setMockStreamHandler(
-      _events,
-      MockStreamHandler.inline(
-        onListen: (_, events) {
-          sink = events;
-          events.success(_android(multichannel: true));
-        },
-      ),
-    );
-    addTearDown(() => _messenger.setMockStreamHandler(_events, null));
-    await _pumpPage(tester, mornye: false);
-    var item = await _scrollToRow(tester);
-    expect(item.subtitle, endsWith(_l10n.spatialAudioMultichannelOnly));
-    sink!.success(_android(available: false));
-    await tester.pumpAndSettle();
-    item = tester.widget<SettingsSwitchItem>(_row);
-    expect(item.subtitle, endsWith(_l10n.spatialAudioUnavailable));
-  });
-
   for (final mornye in [false, true]) {
     testWidgets('iOS has its own Audio output group ($mornye)', (tester) async {
       debugSpatialAudioPlatformOverride = SpatialAudioPlatform.ios;
@@ -420,37 +319,4 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
-
-  testWidgets(
-    'macOS names exclusive output in the desktop group',
-    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
-    (tester) async {
-      debugDesktopPlatformOverride = true;
-      await _pumpPage(
-        tester,
-        mornye: false,
-        settings: const AppSettings(exclusiveOutput: true),
-      );
-      final item = await _scrollToRow(tester);
-      expect(item.subtitle, endsWith('Not used with exclusive output.'));
-      expect(item.showDivider, isFalse);
-    },
-  );
-
-  testWidgets(
-    'Windows and Linux have no spatial audio row',
-    variant: TargetPlatformVariant({
-      TargetPlatform.windows,
-      TargetPlatform.linux,
-    }),
-    (tester) async {
-      debugDesktopPlatformOverride = true;
-      await _pumpPage(tester, mornye: false);
-      for (var i = 0; i < 10; i++) {
-        await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
-        await tester.pumpAndSettle();
-        expect(_row, findsNothing);
-      }
-    },
-  );
 }

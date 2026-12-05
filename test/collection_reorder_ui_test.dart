@@ -12,7 +12,6 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/collection_reorder_sliver.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -100,7 +99,6 @@ class _History extends DownloadHistoryNotifier {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  tearDown(() => debugDesktopPlatformOverride = null);
 
   // The header's More button, on a phone and on desktop.
   final more = findByTooltip('Show menu').hitTestable().first;
@@ -112,7 +110,6 @@ void main() {
     LibraryTracksFolderMode mode = LibraryTracksFolderMode.loved,
     bool editOrder = true,
   }) async {
-    debugDesktopPlatformOverride = desktop;
     tester.view.physicalSize = desktop
         ? const Size(1200, 900)
         : const Size(430, 1000);
@@ -191,7 +188,7 @@ void main() {
     );
   }
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       for (final mode in LibraryTracksFolderMode.values) {
         testWidgets(
@@ -230,12 +227,7 @@ void main() {
     }
   }
 
-  for (final (desktop, mornye) in [
-    (false, false),
-    (false, true),
-    (true, false),
-    (true, true),
-  ]) {
+  for (final (desktop, mornye) in [(false, false), (false, true)]) {
     testWidgets('playlist actions open from one More button '
         '(desktop: $desktop, Mornye: $mornye)', (tester) async {
       await open(

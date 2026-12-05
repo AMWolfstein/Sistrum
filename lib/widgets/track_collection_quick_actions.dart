@@ -13,7 +13,6 @@ import 'package:mornye/services/cover_cache_manager.dart';
 import 'package:mornye/services/suggestion_outcomes.dart' show SuggestionAction;
 import 'package:mornye/controllers/clickable_metadata.dart';
 import 'package:mornye/controllers/local_playback.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/service_track_link.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
@@ -56,24 +55,6 @@ class TrackCollectionQuickActions extends ConsumerWidget {
     bool held = false,
     ValueChanged<SuggestionAction>? onAction,
   }) {
-    if (isDesktopPlatform) {
-      final origin =
-          position ??
-          contextMenuOriginOf(context) ??
-          MediaQuery.sizeOf(context).center(Offset.zero);
-      showContextMenu(
-        context,
-        position: origin,
-        groups: trackOptionMenuGroups(
-          context,
-          ref,
-          track,
-          hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
-          onAction: onAction,
-        ),
-      );
-      return;
-    }
     if (context.isMornye) {
       showMornyeContextMenu<void>(
         context: context,

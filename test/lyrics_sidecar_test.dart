@@ -8,7 +8,6 @@ import 'package:mornye/controllers/player_metadata_controller.dart';
 import 'package:mornye/services/lyrics_sidecar.dart';
 import 'package:mornye/services/lyrics_translation.dart';
 import 'package:mornye/services/source_metadata_events.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/lyric_supplement_tags.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 
@@ -243,8 +242,6 @@ void main() {
   });
 
   group('store', () {
-    tearDown(() => debugDesktopPlatformOverride = null);
-
     test('writes and reads the file next to a local song', () async {
       final dir = await Directory.systemTemp.createTemp('mlrc_store_');
       addTearDown(() => dir.delete(recursive: true));
@@ -283,9 +280,6 @@ void main() {
       expect(store.canWrite('network://share/Song.flac'), isFalse);
       expect(store.canWrite('/music/Album.flac#track01'), isFalse);
       expect(store.canWrite('https://example.com/song.flac'), isFalse);
-      debugDesktopPlatformOverride = true;
-      expect(store.canWrite('content://docs/tree/a/document/b'), isFalse);
-      debugDesktopPlatformOverride = false;
       expect(store.canWrite('content://docs/tree/a/document/b'), isTrue);
     });
   });

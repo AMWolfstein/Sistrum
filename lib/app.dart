@@ -17,11 +17,8 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/android_keyboard_lifecycle.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/desktop/desktop_shortcuts.dart';
-import 'package:mornye/widgets/desktop/library_drop_target.dart';
 import 'package:mornye/widgets/mornye_glass_preparation.dart';
 import 'package:mornye/widgets/playback_feedback.dart';
 
@@ -114,9 +111,7 @@ ScrollBehavior appScrollBehavior({
   if (disableOverscrollEffects) {
     return const _VerticalScrollbarBehavior().copyWith(overscroll: false);
   }
-  if (isDesktopPlatform && defaultTargetPlatform != TargetPlatform.macOS) {
-    return const _VerticalScrollbarBehavior();
-  }
+
   return _FluidScrollBehavior(
     androidGlide:
         materialStyle && defaultTargetPlatform == TargetPlatform.android,
@@ -200,13 +195,9 @@ Widget buildAppContent(
   required bool heroAnimationsEnabled,
 }) {
   Widget appContent = AppScaffoldMessenger(
-    child: PlaybackFeedback(
-      child: DesktopLibraryDropTarget(child: child ?? const SizedBox.shrink()),
-    ),
+    child: PlaybackFeedback(child: child ?? const SizedBox.shrink()),
   );
-  if (!isDesktopPlatform) {
-    appContent = _OrientationFade(child: appContent);
-  }
+  appContent = _OrientationFade(child: appContent);
   // HeroMode only affects heroes below a *route* subtree. At this level it
   // sits above the router's Navigator, so the controller never encounters it
   // while collecting heroes. Removing the inherited controller disables
@@ -218,9 +209,7 @@ Widget buildAppContent(
   // Now Playing, dialogs and pushed pages. It stays outside every conditional
   // wrapper: remounting it would mount a second macOS menu bar before the
   // first is gone.
-  if (isDesktopPlatform) {
-    appContent = DesktopShortcuts(child: appContent);
-  }
+
   return AndroidKeyboardLifecycle(child: _AppMediaQuery(child: appContent));
 }
 

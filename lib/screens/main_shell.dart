@@ -25,15 +25,10 @@ import 'package:mornye/providers/playback_notification_provider.dart';
 import 'package:mornye/providers/repo_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/track_provider.dart';
-import 'package:mornye/providers/user_profile_provider.dart';
 import 'package:mornye/providers/preview_player_provider.dart';
 import 'package:mornye/screens/home_tab.dart';
-import 'package:mornye/screens/library_directory_screen.dart';
-import 'package:mornye/screens/library_tracks_folder_screen.dart';
-import 'package:mornye/screens/mornye_library_screen.dart';
 import 'package:mornye/screens/repo_tab.dart';
 import 'package:mornye/screens/queue_tab.dart';
-import 'package:mornye/screens/settings/profile_settings_page.dart';
 import 'package:mornye/screens/settings/settings_tab.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
@@ -60,7 +55,6 @@ import 'package:mornye/widgets/expressive_navigation_bar.dart';
 import 'package:mornye/widgets/mornye_bottom_bar.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/material_expressive.dart';
@@ -69,11 +63,8 @@ import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
 import 'package:mornye/widgets/search_moved_hint.dart';
-import 'package:mornye/widgets/desktop/desktop_inspector.dart';
-import 'package:mornye/widgets/desktop/desktop_navigation.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/saf_download_tree.dart';
 
 part 'main_shell_startup_prompts.dart';
@@ -156,11 +147,7 @@ class _MainShellState extends ConsumerState<MainShell>
   late final _PreviewStopNavigatorObserver _repoPreviewStopObserver;
   late final _PreviewStopNavigatorObserver _searchPreviewStopObserver;
 
-  /// Desktop: whether Library shows its root page, so the Mornye sidebar
-  /// returns to the Library root's link and the Material rail to Library.
-  late final _libraryDepthObserver = _PageDepthObserver(
-    onRoot: () => desktopSidebarLink.value = null,
-  );
+  late final _libraryDepthObserver = _PageDepthObserver();
   late final Listenable _chromeSurfaceListenable = Listenable.merge([
     ShellNavigationService.chromeBrightness,
     ShellNavigationService.chromeSurface,
@@ -574,7 +561,7 @@ class _MainShellState extends ConsumerState<MainShell>
 
   void _onShellTabRequested(ShellTab tab) {
     // Picking a destination returns from Now Playing to the content pane.
-    if (isDesktopPlatform) desktopNowPlayingOpen.value = false;
+
     if (tab == ShellTab.settings && !_settingsTab) {
       unawaited(_openProfileSettings());
       return;
@@ -742,7 +729,6 @@ class _MainShellState extends ConsumerState<MainShell>
 
   /// Whether scrolling may collapse the Mornye tab bar at [width].
   bool _canMinimizeChromeAt(double width, TextScaler textScaler) =>
-      !isDesktopPlatform &&
       context.isMornye &&
       !useNavigationRailForWidth(width) &&
       textScaler.scale(15) <= 20;
@@ -845,226 +831,10 @@ class _MainShellState extends ConsumerState<MainShell>
     }
   }
 
-  List<DesktopDestination> _desktopDestinations({
-    required List<ShellTab> tabs,
-    required int queueCount,
-    required int repoUpdatesCount,
-  }) {
-    final l10n = context.l10n;
-    final mornye = context.isMornye;
-    return [
-      for (final tab in tabs)
-        switch (tab) {
-          ShellTab.home => DesktopDestination(
-            tab: tab,
-            icon: mornye ? CupertinoIcons.house : Icons.home_outlined,
-            selectedIcon: mornye ? CupertinoIcons.house_fill : Icons.home,
-            label: l10n.navHome,
-          ),
-          ShellTab.library => DesktopDestination(
-            tab: tab,
-            icon: mornye
-                ? CupertinoIcons.square_stack
-                : Icons.library_music_outlined,
-            selectedIcon: mornye
-                ? CupertinoIcons.square_stack_fill
-                : Icons.library_music,
-            label: l10n.navLibrary,
-            badgeCount: queueCount,
-          ),
-          ShellTab.radio => DesktopDestination(
-            tab: tab,
-            icon: mornye
-                ? CupertinoIcons.dot_radiowaves_left_right
-                : Icons.radio_outlined,
-            selectedIcon: mornye
-                ? CupertinoIcons.dot_radiowaves_left_right
-                : Icons.radio,
-            label: l10n.navRadio,
-          ),
-          ShellTab.repository => DesktopDestination(
-            tab: tab,
-            icon: mornye
-                ? CupertinoIcons.square_grid_2x2
-                : Icons.extension_outlined,
-            selectedIcon: mornye
-                ? CupertinoIcons.square_grid_2x2_fill
-                : Icons.extension,
-            label: l10n.navStore,
-            badgeCount: repoUpdatesCount,
-          ),
-          ShellTab.search => DesktopDestination(
-            tab: tab,
-            icon: mornye ? CupertinoIcons.search : Icons.search,
-            selectedIcon: mornye ? CupertinoIcons.search : Icons.search,
-            label: l10n.mornyeSearch,
-          ),
-          ShellTab.settings => DesktopDestination(
-            tab: tab,
-            icon: mornye ? CupertinoIcons.gear_alt : Icons.settings_outlined,
-            selectedIcon: mornye
-                ? CupertinoIcons.gear_alt_fill
-                : Icons.settings,
-            label: l10n.navSettings,
-          ),
-        },
-    ];
-  }
-
-  /// The pages under the Mornye desktop sidebar's Library heading.
-  /// Recently Added is the Library root.
-  List<DesktopSidebarLink> _desktopLibraryLinks({required int queueCount}) {
-    final l10n = context.l10n;
-    return [
-      DesktopSidebarLink(
-        id: 'recent',
-        icon: CupertinoIcons.clock,
-        label: l10n.libraryRecentlyAdded,
-      ),
-      DesktopSidebarLink(
-        id: 'artists',
-        icon: CupertinoIcons.music_mic,
-        label: l10n.searchArtists,
-      ),
-      DesktopSidebarLink(
-        id: 'albums',
-        icon: CupertinoIcons.square_stack,
-        label: l10n.searchAlbums,
-      ),
-      DesktopSidebarLink(
-        id: 'songs',
-        icon: CupertinoIcons.music_note,
-        label: l10n.searchSongs,
-      ),
-      DesktopSidebarLink(
-        id: 'genres',
-        icon: CupertinoIcons.guitars,
-        label: l10n.libraryGenres,
-      ),
-      DesktopSidebarLink(
-        id: 'folders',
-        icon: CupertinoIcons.folder,
-        label: l10n.libraryFolders,
-      ),
-      DesktopSidebarLink(
-        id: 'downloads',
-        icon: CupertinoIcons.arrow_down_circle,
-        label: l10n.libraryDownloads,
-        badgeCount: queueCount,
-      ),
-    ];
-  }
-
-  /// The page a desktop sidebar or rail link opens in the Library tab, or
-  /// null for the Library root.
-  Widget? _desktopLibraryPage(String id) {
-    const playlistPrefix = 'playlist:';
-    if (id.startsWith(playlistPrefix)) {
-      return LibraryTracksFolderScreen(
-        mode: LibraryTracksFolderMode.playlist,
-        playlistId: id.substring(playlistPrefix.length),
-      );
-    }
-    // Only the Library root links to sections from its own page.
-    return switch (id) {
-      'artists' => Scaffold(
-        body: MornyeLibraryScreen(
-          page: MornyeLibraryPage.artists,
-          onOpenSection: (_) {},
-        ),
-      ),
-      'albums' => Scaffold(
-        body: MornyeLibraryScreen(
-          page: MornyeLibraryPage.albums,
-          onOpenSection: (_) {},
-        ),
-      ),
-      'songs' => const Scaffold(body: QueueTab(librarySection: 'all')),
-      'genres' => Scaffold(
-        body: MornyeLibraryScreen(
-          page: MornyeLibraryPage.genres,
-          onOpenSection: (_) {},
-        ),
-      ),
-      'folders' => const LibraryDirectoryScreen(),
-      'downloads' => const Scaffold(
-        body: QueueTab(librarySection: 'downloads'),
-      ),
-      DesktopSidebarLink.allPlaylistsId => const Scaffold(
-        body: QueueTab(librarySection: 'playlists'),
-      ),
-      _ => null,
-    };
-  }
-
-  /// Shows a Library page or playlist picked in the Mornye desktop sidebar,
-  /// or a playlist picked in the Material rail, in the Library tab, in place
-  /// of the page it showed.
-  void _openDesktopLibraryLink(String id) {
-    final page = _desktopLibraryPage(id);
-    // A link replaces the Library page at once, as in a source list, so the
-    // Library root never shows on the way from another tab. Material fades
-    // the new page in like a destination change; Mornye cuts.
-    void show(NavigatorState navigator) {
-      navigator.popUntil((route) => route.isFirst);
-      if (page != null) {
-        unawaited(
-          navigator.push(
-            PageRouteBuilder<void>(
-              transitionDuration: Duration.zero,
-              reverseTransitionDuration: Duration.zero,
-              pageBuilder: (_, _, _) => SidebarRootPage(child: page),
-            ),
-          ),
-        );
-      }
-      desktopSidebarLink.value = page == null ? null : id;
-      if (!context.isMornye) _playTabFadeThrough();
-    }
-
-    final navigator = _libraryTabNavigatorKey.currentState;
-    if (navigator != null) show(navigator);
-    _onShellTabRequested(ShellTab.library);
-    if (navigator != null) return;
-    // The Library navigator mounts with the tab on its first visit.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final navigator = _libraryTabNavigatorKey.currentState;
-      if (mounted && navigator != null) show(navigator);
-    });
-    WidgetsBinding.instance.ensureVisualUpdate();
-  }
-
   /// Only the Mornye desktop sidebar has Library links; Material keeps a
   /// plain Library tab request.
   bool _requestDesktopLibraryLink(String id) {
-    if (!mounted || !isDesktopPlatform || !context.isMornye) return false;
-    _openDesktopLibraryLink(id);
-    return true;
-  }
-
-  /// Opens the profile from the Mornye desktop sidebar's account row: in
-  /// the Settings detail pane, or as a page when Settings shows only its
-  /// list.
-  void _openDesktopProfile() {
-    final profile = ref.read(userProfileProvider).value;
-    _onShellTabRequested(ShellTab.settings);
-    if (profile == null) return;
-    // Settings registers its detail pane once it has built.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final navigator =
-          ShellNavigationService.activeBackNavigator() ?? Navigator.of(context);
-      unawaited(
-        navigator.push(
-          SteadyPageRoute<void>(
-            builder: (_) => MornyeSettingsTheme(
-              child: ProfileSettingsPage(profile: profile),
-            ),
-          ),
-        ),
-      );
-    });
-    WidgetsBinding.instance.ensureVisualUpdate();
+    return false;
   }
 
   NavigatorState? _navigatorForTab(int index) => switch (_tabAt(index)) {
@@ -1137,10 +907,7 @@ class _MainShellState extends ConsumerState<MainShell>
         shown: _currentIndex == 1,
         child: _TabNavigator(
           navigatorKey: _libraryTabNavigatorKey,
-          observers: [
-            _libraryPreviewStopObserver,
-            if (isDesktopPlatform) _libraryDepthObserver,
-          ],
+          observers: [_libraryPreviewStopObserver],
           heroAnimationsEnabled: heroAnimationsEnabled,
           child: const _LibraryTabRoot(),
         ),
@@ -1253,40 +1020,6 @@ class _MainShellState extends ConsumerState<MainShell>
     // badge counts. It gets the same tab view each time, so none of them
     // rebuilds the shell or the routes of its tabs; pages read them
     // themselves.
-    if (isDesktopPlatform) {
-      // Desktop windows: a rail (Material) or source-list sidebar (Mornye)
-      // with a persistent player; no bottom tabs or touch gestures.
-      final mornye = context.isMornye;
-      final selectedTab = order[selectedDestination];
-      return DownloadQueueFeedback(
-        child: Scaffold(
-          body: Consumer(
-            // The selection bar floats over the pages, not the sidebar.
-            child: SelectionOverlayHost(child: pageView),
-            builder: (context, ref, body) {
-              final queuedCount = _watchQueuedCount(ref);
-              return DesktopShellLayout(
-                destinations: _desktopDestinations(
-                  tabs: order,
-                  // Mornye shows the queue on its Downloads link instead.
-                  queueCount: mornye ? 0 : queuedCount,
-                  repoUpdatesCount: _watchRepoUpdatesCount(ref),
-                ),
-                selected: selectedTab,
-                onSelected: _onShellTabRequested,
-                libraryLinks: mornye
-                    ? _desktopLibraryLinks(queueCount: queuedCount)
-                    : const [],
-                // The Material rail opens playlists alone.
-                onOpenLibraryLink: _openDesktopLibraryLink,
-                onOpenProfile: mornye ? _openDesktopProfile : null,
-                body: body!,
-              );
-            },
-          ),
-        ),
-      );
-    }
 
     final shell = SelectionOverlayHost(
       bottomBarKey: _bottomBarKey,
@@ -1694,7 +1427,6 @@ class _TabNavigatorState extends State<_TabNavigator> {
   // Hero widgets on routes pushed inside a tab never fly.
   final HeroController _heroController =
       MaterialApp.createMaterialHeroController();
-  final _nowPlayingCloser = DesktopNowPlayingCloser();
 
   /// The navigator as last built. A [Navigator] that is built again builds
   /// the page of every route on it again, so every tab's pages would follow
@@ -1734,7 +1466,7 @@ class _TabNavigatorState extends State<_TabNavigator> {
       observers: [
         _chromeObserver,
         if (widget.heroAnimationsEnabled) _heroController,
-        if (isDesktopPlatform) _nowPlayingCloser,
+
         ...widget.observers,
       ],
       onGenerateInitialRoutes: (_, _) => [
@@ -1771,9 +1503,8 @@ class _PreviewStopNavigatorObserver extends NavigatorObserver {
 /// push their first page while building, so [depth] and [onRoot] follow
 /// after the frame rather than marking the shell dirty mid-build.
 class _PageDepthObserver extends NavigatorObserver {
-  _PageDepthObserver({this.onRoot});
+  _PageDepthObserver();
 
-  final VoidCallback? onRoot;
   final depth = ValueNotifier<int>(0);
   int _pages = 0;
   bool _scheduled = false;
@@ -1787,7 +1518,6 @@ class _PageDepthObserver extends NavigatorObserver {
       _scheduled = false;
       if (_disposed) return;
       depth.value = _pages;
-      if (_pages <= 1) onRoot?.call();
     });
     WidgetsBinding.instance.ensureVisualUpdate();
   }

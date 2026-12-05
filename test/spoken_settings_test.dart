@@ -16,7 +16,6 @@ import 'package:mornye/screens/settings/podcasts_settings_page.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -125,8 +124,6 @@ void main() {
     testWidgets('the Radio tab is off until switched on ($style)', (
       tester,
     ) async {
-      debugDesktopPlatformOverride = false;
-      addTearDown(() => debugDesktopPlatformOverride = null);
       final container = await _pump(
         tester,
         const PodcastsSettingsPage(),

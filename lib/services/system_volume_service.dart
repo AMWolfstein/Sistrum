@@ -1,8 +1,6 @@
 import 'dart:async';
 
 import 'package:mornye/services/playback_deck.dart';
-import 'package:mornye/services/playback_output_volume.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:volume_controller/volume_controller.dart';
 
 /// The volume plugin owns one listener. Share it between background playback
@@ -22,13 +20,7 @@ class SystemVolumeService {
     _listeners.add(listener);
     if (_latest case final value?) listener.add(value);
     if (_subscription == null) {
-      // Desktop never changes the system volume; it reports the in-app gain,
-      // restored from the previous launch.
-      if (_source == null && isDesktopPlatform) {
-        unawaited(PlaybackOutputVolumeStore.ensureRestored());
-      }
-      final source =
-          _source ?? (isDesktopPlatform ? playbackOutputVolumeChanges() : null);
+      final source = _source;
       _subscription = source == null
           ? VolumeController.instance.addListener(_publish)
           : source.listen(_publish);

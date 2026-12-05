@@ -15,7 +15,6 @@ import 'package:mornye/services/re_enrich_undo.dart';
 import 'package:mornye/services/re_enrich_undo_store.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_switch.dart';
 import 'package:mornye/widgets/re_enrich_review_sheet.dart';
 
@@ -174,8 +173,6 @@ void main() {
     testWidgets('a desktop dialog shows them side by side ($mornye)', (
       tester,
     ) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
       await open(tester, size: const Size(1400, 1000));
       final current = tester.getRect(find.text('Original Album'));
       final proposed = tester.getRect(find.text('Greatest Hits Collection'));

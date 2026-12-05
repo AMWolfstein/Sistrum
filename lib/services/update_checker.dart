@@ -6,7 +6,6 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/constants/app_info.dart';
 import 'package:mornye/services/preference_blob_store.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('UpdateChecker');
@@ -77,25 +76,7 @@ class UpdateHost {
 
   factory UpdateHost.current() {
     if (Platform.isAndroid) return android;
-    if (!isDesktopPlatform) return unsupported;
-    final arch = archForAbi(Abi.current());
-    if (!Platform.isLinux) {
-      return UpdateHost(os: Platform.operatingSystem, arch: arch);
-    }
-    final environment = Platform.environment;
-    final package = detectLinuxPackage(
-      environment: environment,
-      resolvedExecutable: Platform.resolvedExecutable,
-      flatpakInfoExists: File('/.flatpak-info').existsSync(),
-    );
-    return UpdateHost(
-      os: 'linux',
-      arch: arch,
-      linuxPackage: package,
-      appImagePath: package == LinuxPackageKind.appImage
-          ? environment['APPIMAGE']
-          : null,
-    );
+    return unsupported;
   }
 
   static String archForAbi(Abi abi) {

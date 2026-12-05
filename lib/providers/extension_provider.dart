@@ -9,7 +9,6 @@ import 'package:mornye/models/extension.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/extension_storage_service.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/providers/repo_provider.dart';
@@ -219,7 +218,7 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
         loadProviderPriority(),
         loadMetadataProviderPriority(),
       ]);
-      if (Platform.isAndroid || isDesktopPlatform) {
+      if (Platform.isAndroid) {
         // Exchange a cold-start browser callback before restored downloads can
         // bootstrap a replacement challenge and invalidate its original state.
         // Desktop queues a launch URL in the backend before this point.

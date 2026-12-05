@@ -21,7 +21,6 @@ import 'package:mornye/services/local_track_redownload_service.dart';
 import 'package:mornye/services/playable_media.dart' show PlayableMedia;
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_choice_chip.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
@@ -674,9 +673,8 @@ class _LibrarySearchResultsState extends ConsumerState<LibrarySearchResults> {
       child: DesktopContextMenuRegion(
         onContextMenu: (position) => _showHitMenu(hit, position),
         child: GestureDetector(
-          onSecondaryTapUp: isDesktopPlatform
-              ? null
-              : (details) => _showHitMenu(hit, details.globalPosition),
+          onSecondaryTapUp: (details) =>
+              _showHitMenu(hit, details.globalPosition),
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
             // While selecting, song taps toggle and other results stay inert.
@@ -816,8 +814,7 @@ class _LibrarySearchResultsState extends ConsumerState<LibrarySearchResults> {
   @override
   Widget build(BuildContext context) {
     // Phones keep their rows in landscape too, as the extension search does.
-    final coverAllowed =
-        isDesktopPlatform || MediaQuery.sizeOf(context).shortestSide >= 600;
+    final coverAllowed = MediaQuery.sizeOf(context).shortestSide >= 600;
     final inset = wideListInset(context);
     return PopScope(
       canPop: !_selecting,

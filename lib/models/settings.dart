@@ -328,12 +328,6 @@ class AppSettings {
   /// Off asks the system never to spatialize them. The app renders nothing.
   final bool spatialAudio;
 
-  /// Windows: play Dolby songs (E-AC-3, AC-4) through Windows' own media
-  /// engine, which keeps Dolby Atmos, instead of libmpv. On by default;
-  /// exclusive output keeps every song on libmpv. Applies from the next
-  /// song.
-  final bool windowsDolbyEngine;
-
   /// Adding a song already coming up in the queue moves that entry instead
   /// of queueing a second copy. The current and played entries stay.
   final bool queueNoDuplicates;
@@ -342,15 +336,6 @@ class AppSettings {
   /// from elsewhere still works. Toggled from the queue header too.
   final bool queueLocked;
 
-  /// Desktop: take the output device for the music player alone, bypassing
-  /// the system mixer (WASAPI exclusive on Windows, hog mode on macOS, an
-  /// ALSA `hw:` device on Linux). AutoMix and previews stay off while it is
-  /// on.
-  final bool exclusiveOutput;
-
-  /// Linux: the ALSA device [exclusiveOutput] opens, as an mpv device name
-  /// (`alsa/hw:CARD=…,DEV=…`). Empty picks the first card.
-  final String exclusiveOutputDevice;
   final bool autoplay;
   final bool autoplayPersonalization;
   @JsonKey(fromJson: autoplayRandomnessFromJson)
@@ -710,11 +695,8 @@ class AppSettings {
     this.media3Engine = false,
     this.skipSilence = false,
     this.spatialAudio = true,
-    this.windowsDolbyEngine = true,
     this.queueNoDuplicates = false,
     this.queueLocked = false,
-    this.exclusiveOutput = false,
-    this.exclusiveOutputDevice = '',
     this.autoplay = false,
     this.autoplayPersonalization = true,
     this.autoplayRandomness = 0,
@@ -946,11 +928,8 @@ class AppSettings {
     bool? media3Engine,
     bool? skipSilence,
     bool? spatialAudio,
-    bool? windowsDolbyEngine,
     bool? queueNoDuplicates,
     bool? queueLocked,
-    bool? exclusiveOutput,
-    String? exclusiveOutputDevice,
     bool? autoplay,
     bool? autoplayPersonalization,
     double? autoplayRandomness,
@@ -1146,12 +1125,8 @@ class AppSettings {
       media3Engine: media3Engine ?? this.media3Engine,
       skipSilence: skipSilence ?? this.skipSilence,
       spatialAudio: spatialAudio ?? this.spatialAudio,
-      windowsDolbyEngine: windowsDolbyEngine ?? this.windowsDolbyEngine,
       queueNoDuplicates: queueNoDuplicates ?? this.queueNoDuplicates,
       queueLocked: queueLocked ?? this.queueLocked,
-      exclusiveOutput: exclusiveOutput ?? this.exclusiveOutput,
-      exclusiveOutputDevice:
-          exclusiveOutputDevice ?? this.exclusiveOutputDevice,
       autoplay: autoplay ?? this.autoplay,
       autoplayPersonalization:
           autoplayPersonalization ?? this.autoplayPersonalization,

@@ -8,7 +8,6 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/album_description.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
@@ -18,7 +17,6 @@ import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/detail_header.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
@@ -262,14 +260,11 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
             child: AlbumDescription(
               title: show.title,
               description: show.description,
-              underSheetEdge: !context.isMornye && !isDesktopPlatform,
+              underSheetEdge: !context.isMornye,
             ),
           ),
         ..._episodes(context, show, followed, listed),
-        if (isDesktopPlatform)
-          const SliverToBoxAdapter(
-            child: SizedBox(height: desktopDetailBottomInset),
-          ),
+
         const NavBarSliverSpacer(),
       ],
     );
@@ -391,15 +386,13 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
                 textAlign: TextAlign.center,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: isDesktopPlatform
-                    ? desktopDetailSubtitleStyle(header)
-                    : TextStyle(
-                        color: HeaderPalette.of(header).primary,
-                        fontSize: context.tokens.headerSubtitleSize,
-                        fontWeight: context.isMornye
-                            ? FontWeight.w400
-                            : FontWeight.w600,
-                      ),
+                style: TextStyle(
+                  color: HeaderPalette.of(header).primary,
+                  fontSize: context.tokens.headerSubtitleSize,
+                  fontWeight: context.isMornye
+                      ? FontWeight.w400
+                      : FontWeight.w600,
+                ),
               ),
             ),
       meta: ConstrainedBox(
@@ -668,16 +661,7 @@ class PodcastShowActions extends StatelessWidget {
         tonal: true,
         onPressed: onFollow,
       );
-      if (isDesktopPlatform) {
-        return Row(
-          mainAxisSize: MainAxisSize.min,
-          spacing: 10,
-          children: [
-            SizedBox(width: 160, child: play),
-            SizedBox(width: 160, child: follow),
-          ],
-        );
-      }
+
       return Row(
         children: [
           Expanded(child: play),
@@ -708,13 +692,7 @@ class PodcastShowActions extends StatelessWidget {
       ),
       child: Text(followLabel, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
-    if (isDesktopPlatform) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: 8,
-        children: [play, follow],
-      );
-    }
+
     return ExpressiveButtonGroup(
       flexible: const {0, 1},
       spacing: tokens.gapMd,

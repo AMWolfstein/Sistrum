@@ -17,7 +17,6 @@ import 'package:mornye/screens/mornye_library_screen.dart';
 import 'package:mornye/services/playable_media.dart' show PlayableMedia;
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
 import 'package:mornye/widgets/track_card.dart';
 
@@ -101,8 +100,6 @@ Future<_Player> _pump(
   bool desktop = false,
   List<LibraryBrowseEntry> genres = const [_rock, _jazz],
 }) async {
-  debugDesktopPlatformOverride = desktop;
-  addTearDown(() => debugDesktopPlatformOverride = null);
   tester.view.physicalSize = desktop
       ? const Size(1280, 900)
       : const Size(390, 844);
@@ -148,7 +145,7 @@ Future<void> _settle(WidgetTester tester) async {
 
 void main() {
   tearDownAll(() => _music.deleteSync(recursive: true));
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     testWidgets('the Mornye Library lists genres and opens one '
         '(desktop: $desktop)', (tester) async {
       await _pump(
@@ -200,7 +197,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       testWidgets('a genre lists exactly its songs, and Play and Shuffle '
           'queue them (desktop: $desktop, Mornye: $mornye)', (tester) async {

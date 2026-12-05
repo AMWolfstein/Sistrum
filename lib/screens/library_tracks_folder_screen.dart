@@ -6,10 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
@@ -465,14 +463,7 @@ class _LibraryTracksFolderScreenState
     slideSelectIds = ids;
     // The desktop table builds every row at once, so one lookup answers the
     // covers the rows cannot load from their own stored path.
-    List<String?>? resolvedCovers;
-    if (isDesktopPlatform &&
-        !_editingOrder &&
-        _folderData.needsDesktopCoverLookup) {
-      resolvedCovers = ref
-          .watch(localLibraryCoversProvider(_folderData.coverRequest))
-          .maybeWhen(data: (covers) => covers, orElse: () => null);
-    }
+
     final scaffold = CollectionScaffold(
       scrollController: scrollController,
       isSelectionMode: showsSelectionBar,
@@ -539,30 +530,6 @@ class _LibraryTracksFolderScreenState
                 _orderDraft = next;
               });
             },
-          )
-        else if (isDesktopPlatform)
-          TrackListTable(
-            tracks: folderTracks,
-            ids: ids,
-            isInHistory: inHistory,
-            selectedIds: selectedIds,
-            onSelect: applyDesktopClick,
-            onActivate: (index) =>
-                _activateEntry(entries, folderTracks, inHistory, index),
-            onContextMenu: (index, position) => showSelectionMenu(
-              entries[index].key,
-              () => _showEntryMenu(
-                context,
-                entries,
-                folderTracks,
-                inHistory,
-                index,
-                position,
-              ),
-            ),
-            showArtwork: true,
-            showAlbum: true,
-            covers: _folderData.desktopCovers(resolvedCovers),
           )
         else
           SliverPadding(
@@ -759,110 +726,6 @@ class _LibraryTracksFolderScreenState
     }
   }
 
-  /// The right-click menu of a desktop row: the selection bar's actions for
-  /// the selection the row joins, after the row's own Play and details, which
-  /// end the selection.
-  Future<bool> _showEntryMenu(
-    BuildContext context,
-    List<CollectionTrackEntry> entries,
-    List<Track> tracks,
-    List<bool> inHistory,
-    int index,
-    Offset position,
-  ) async {
-    final l10n = context.l10n;
-    final count = selectedIds.length;
-    final isPlaylist = widget.mode == LibraryTracksFolderMode.playlist;
-    final request = _selectedTrackFiles(entries);
-    final flacCandidates = ref
-        .read(collectionTrackFlacCandidatesProvider(request).future)
-        .catchError((Object _) => <LocalLibraryItem>[]);
-    final media = await ref
-        .read(collectionTrackFilesProvider(request).future)
-        .catchError((Object _) => <PlayableMedia>[]);
-    final flacEligible = await flacCandidates;
-    final canPlay = inHistory[index] || await _hasFile(tracks[index]);
-    if (!mounted ||
-        !context.mounted ||
-        request != _selectedTrackFiles(entries)) {
-      return false;
-    }
-    final showPlayer = ref.read(playerUiEnabledProvider);
-    final localCount = media
-        .where((item) => !item.isNetwork && !isCueVirtualPath(item.source))
-        .map((item) => item.source)
-        .toSet()
-        .length;
-    return showContextMenu(
-      context,
-      position: position,
-      groups: [
-        [
-          if (canPlay)
-            ContextMenuAction(
-              icon: Icons.play_arrow,
-              label: l10n.tooltipPlay,
-              onSelected: () {
-                exitSelectionMode();
-                _playFrom(tracks, index);
-              },
-            ),
-          if (count == 1)
-            ContextMenuAction(
-              icon: Icons.info_outline,
-              label: l10n.desktopMenuShowDetails,
-              onSelected: () {
-                exitSelectionMode();
-                _openCollectionTrack(this.context, ref, tracks[index]);
-              },
-            ),
-        ],
-        [
-          if (flacEligible.isNotEmpty)
-            ContextMenuAction(
-              icon: Icons.download_for_offline_outlined,
-              label: '${l10n.queueFlacAction} (${flacEligible.length})',
-              onSelected: () => _queueSelectedAsFlac(flacEligible),
-            ),
-          if (showPlayer && media.isNotEmpty)
-            for (final next in [true, false])
-              ContextMenuAction(
-                icon: next ? Icons.playlist_play : Icons.queue_music,
-                label: next ? l10n.trackPlayNext : l10n.trackAddToQueue,
-                onSelected: () => _playSelectedFiles(media, playNext: next),
-              ),
-          if (widget.mode == LibraryTracksFolderMode.wishlist)
-            ContextMenuAction(
-              icon: Icons.download,
-              label: '${l10n.settingsDownload} ($count)',
-              onSelected: () => _downloadSelected(entries),
-            ),
-          ContextMenuAction(
-            icon: Icons.playlist_add,
-            label: '${l10n.collectionAddToPlaylist} ($count)',
-            onSelected: () => _addSelectedToPlaylist(entries),
-          ),
-        ],
-        [
-          ContextMenuAction(
-            icon: Icons.remove_circle_outline,
-            label:
-                '${isPlaylist ? l10n.collectionRemoveFromPlaylist : l10n.collectionRemoveFromFolder} ($count)',
-            destructive: true,
-            onSelected: () => _removeSelected(entries),
-          ),
-          if (localCount > 0)
-            ContextMenuAction(
-              icon: Icons.delete_outline,
-              label: l10n.selectionDeleteTracksCount(localCount),
-              destructive: true,
-              onSelected: () => _deleteSelectedFiles(media),
-            ),
-        ],
-      ],
-    );
-  }
-
   Widget _buildSelectionBottomBar(
     BuildContext context,
     ColorScheme colorScheme,
@@ -956,19 +819,9 @@ class _LibraryTracksFolderScreenState
                   ? context.l10n.collectionRemoveFromPlaylist
                   : context.l10n.collectionRemoveFromFolder,
             ),
-            if (isDesktopPlatform && localCount > 0)
-              SelectionActionButton(
-                icon: Icons.delete_outline,
-                label: deleteLabel,
-                colorScheme: colorScheme,
-                destructive: true,
-                onPressed: _trackActionInProgress
-                    ? null
-                    : () => _deleteSelectedFiles(files),
-              ),
           ],
         ),
-        if (!isDesktopPlatform && localCount > 0) ...[
+        if (localCount > 0) ...[
           const SizedBox(height: 8),
           DestructiveSelectionButton(
             count: _trackActionInProgress ? 0 : localCount,
@@ -1101,11 +954,10 @@ class _LibraryTracksFolderScreenState
               : _saveOrder,
           child: Text(context.l10n.dialogSave),
         ),
-      if (sortable && isDesktopPlatform)
-        CollectionTrackSortButton(sortKey: _sortKey),
+
       // Phones: Share stays a button; Sort and the rest share More. The
       // desktop header adds its own More from [moreMenu].
-      if (moreMenu != null && !isDesktopPlatform)
+      if (moreMenu != null)
         Builder(
           builder: (toolbar) => HeaderShareMore(
             onShare: entries.isEmpty

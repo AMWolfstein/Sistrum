@@ -9,8 +9,8 @@ RUST_BACKEND_DIR="$PROJECT_DIR/rust_backend"
 PLATFORM="${1:-host}"
 
 case "$PLATFORM" in
-  host|android|ios|desktop) ;;
-  *) echo "Usage: bash scripts/build_rust_backend.sh [host|android|ios|desktop]" >&2; exit 1 ;;
+  host|android|ios) ;;
+  *) echo "Usage: bash scripts/build_rust_backend.sh [host|android|ios]" >&2; exit 1 ;;
 esac
 
 if [[ "$PLATFORM" == "android" ]]; then
@@ -34,78 +34,6 @@ export LIBSQLITE3_FLAGS="${LIBSQLITE3_FLAGS:-} $BUNDLED_SQLITE_FLAGS"
 # AES 0.9 detects ARM64 AES at runtime and retains the software fallback;
 # do not force target-feature=+aes on Android.
 
-# Desktop: the C ABI library loaded by dart:ffi (crates/desktop). It needs no
-# UniFFI bindings. Output: target/desktop/<os>/libmornye_desktop.{dylib,so}.
-# The macOS app embeds it from an Xcode build phase
-# (scripts/embed_rust_backend_macos.sh); linux/CMakeLists.txt installs it.
-#
-# Windows is built by the PowerShell companion script
-# scripts/build_rust_backend_windows.ps1 (cargo build of mornye-desktop for
-# x86_64-pc-windows-msvc, or aarch64-pc-windows-msvc with -Target, staged as
-# target\desktop\windows\mornye_desktop.dll for windows/CMakeLists.txt).
-if [[ "$PLATFORM" == "desktop" ]]; then
-  case "$(uname -s)" in
-    Darwin)
-      # Same default as the host build. The Flutter macOS runner's deployment
-      # target must not be older than this.
-      export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-11.0}"
-      # C dependencies (ring) need the SDK headers. Inside Xcode, `cc` is the
-      # toolchain clang rather than the /usr/bin shim, which finds no SDK on
-      # its own; naming it here also keeps Xcode and command line builds on
-      # one Cargo cache.
-      export SDKROOT="${SDKROOT:-$(xcrun --sdk macosx --show-sdk-path)}"
-      MACOS_ARCH="${MORNYE_MACOS_ARCH:-universal}"
-      case "$MACOS_ARCH" in
-        arm64) MACOS_TARGETS=(aarch64-apple-darwin) ;;
-        x86_64|x64) MACOS_TARGETS=(x86_64-apple-darwin) ;;
-        universal) MACOS_TARGETS=(aarch64-apple-darwin x86_64-apple-darwin) ;;
-        *)
-          echo "Error: MORNYE_MACOS_ARCH must be arm64, x86_64, x64, or universal." >&2
-          exit 1
-          ;;
-      esac
-      DESKTOP_DIR="$CARGO_TARGET_DIR/desktop/macos"
-      export CFLAGS_aarch64_apple_darwin="${CFLAGS_aarch64_apple_darwin:-} -fvisibility=hidden"
-      export CFLAGS_x86_64_apple_darwin="${CFLAGS_x86_64_apple_darwin:-} -fvisibility=hidden"
-      rustup target add "${MACOS_TARGETS[@]}"
-      for target in "${MACOS_TARGETS[@]}"; do
-        cargo rustc --locked --release -p mornye-desktop --lib --target "$target" -- \
-          -C link-arg=-Wl,-dead_strip
-      done
-      mkdir -p "$DESKTOP_DIR"
-      if [[ "${#MACOS_TARGETS[@]}" -eq 1 ]]; then
-        cp "$CARGO_TARGET_DIR/${MACOS_TARGETS[0]}/release/libmornye_desktop.dylib" \
-          "$DESKTOP_DIR/libmornye_desktop.dylib"
-      else
-        xcrun lipo -create \
-          "$CARGO_TARGET_DIR/aarch64-apple-darwin/release/libmornye_desktop.dylib" \
-          "$CARGO_TARGET_DIR/x86_64-apple-darwin/release/libmornye_desktop.dylib" \
-          -output "$DESKTOP_DIR/libmornye_desktop.dylib"
-      fi
-      # Load by rpath from the app bundle's Frameworks directory.
-      install_name_tool -id "@rpath/libmornye_desktop.dylib" \
-        "$DESKTOP_DIR/libmornye_desktop.dylib"
-      # Strip local symbols from the shipped dylib before ad hoc signing.
-      xcrun strip -x "$DESKTOP_DIR/libmornye_desktop.dylib"
-      # install_name_tool and strip drop the linker's ad hoc signature, and
-      # arm64 refuses unsigned code. The app build re-signs with its identity.
-      codesign --force --sign - "$DESKTOP_DIR/libmornye_desktop.dylib"
-      ;;
-    Linux)
-      DESKTOP_DIR="$CARGO_TARGET_DIR/desktop/linux"
-      export CFLAGS="${CFLAGS:-} -fvisibility=hidden"
-      cargo rustc --locked --release -p mornye-desktop --lib -- \
-        -C link-arg=-Wl,--gc-sections \
-        -C link-arg=-Wl,-O2
-      mkdir -p "$DESKTOP_DIR"
-      cp "$CARGO_TARGET_DIR/release/libmornye_desktop.so" "$DESKTOP_DIR/"
-      strip --strip-unneeded "$DESKTOP_DIR/libmornye_desktop.so"
-      ;;
-    *) echo "Error: use macOS or Linux for desktop builds (Windows: scripts/build_rust_backend_windows.ps1)." >&2; exit 1 ;;
-  esac
-  echo "Rust desktop library is staged in $DESKTOP_DIR."
-  exit 0
-fi
 
 case "$(uname -s)" in
   Darwin)

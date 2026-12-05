@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,13 +7,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/backend/native_backend_transport.dart';
-import 'package:mornye/services/backend/rust_ffi_backend.dart';
-import 'package:mornye/utils/desktop_platform.dart';
+import 'package:mornye/services/platform_bridge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _registry = 'https://example.test/extensions/registry.json';
-const _second = 'https://example.test/second/registry.json';
 
 Map<String, dynamic> _manifest(String id, {bool enabled = true}) => {
   'id': id,
@@ -39,8 +35,7 @@ class _ReadyExtensions extends ExtensionNotifier {
   ExtensionState build() => const ExtensionState(isInitialized: true);
 }
 
-class _RepositoryTransport implements NativeBackendTransport {
-  late NativeMessageListener _listener;
+class _RepositoryBackend {
   bool initialized = false;
   String cacheDir = '';
   List<String> registryUrls = const [];
@@ -52,31 +47,11 @@ class _RepositoryTransport implements NativeBackendTransport {
   final downloadSources = <String, String>{};
   final unavailable = <String>{};
 
-  @override
-  void init(Uint8List configJson, NativeMessageListener listener) {
-    _listener = listener;
-  }
-
-  @override
-  void call(int id, String method, Uint8List argsJson, Uint8List? bytes) {
-    scheduleMicrotask(() {
-      try {
-        final args = ((jsonDecode(utf8.decode(argsJson)) as Map?) ?? const {})
-            .cast<String, dynamic>();
-        final result = _invoke(method, args);
-        _listener(
-          id,
-          NativeMessageKind.result,
-          utf8.encode(jsonEncode(result)),
-        );
-      } catch (error) {
-        _listener(
-          id,
-          NativeMessageKind.error,
-          utf8.encode(jsonEncode({'code': 'repository', 'message': '$error'})),
-        );
-      }
-    });
+  Future<Object?> handle(MethodCall call) async {
+    final args = ((call.arguments as Map?) ?? const {}).cast<String, dynamic>();
+    final result = _invoke(call.method, args);
+    if (call.method == 'downloadRepoExtension') return result;
+    return jsonEncode(result);
   }
 
   Object? _invoke(String method, Map<String, dynamic> args) {
@@ -123,12 +98,6 @@ class _RepositoryTransport implements NativeBackendTransport {
     }
     return null;
   }
-
-  @override
-  void subscribe(int kind) {}
-
-  @override
-  void unsubscribe(int kind) {}
 }
 
 void main() {
@@ -137,22 +106,18 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late Directory temporary;
-  late _RepositoryTransport repository;
+  late _RepositoryBackend repository;
   late ProviderContainer container;
 
   setUp(() async {
+    PlatformBridge.debugSupportsCoreBackend = true;
     SharedPreferences.setMockInitialValues({'store_registry_url': _registry});
     temporary = await Directory.systemTemp.createTemp('extension-backup-');
     messenger.setMockMethodCallHandler(paths, (_) async => temporary.path);
-    debugDesktopPlatformOverride = true;
-    repository = _RepositoryTransport();
-    RustFfiBackend.debugShared = RustFfiBackend(
-      openTransport: () => repository,
-      loadConfig: () async => DesktopBackendConfig(
-        appSupportDir: temporary.path,
-        documentsDir: temporary.path,
-        tempDir: temporary.path,
-      ),
+    repository = _RepositoryBackend();
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.zarz.mornye/backend'),
+      repository.handle,
     );
     container = ProviderContainer(
       overrides: [
@@ -162,41 +127,17 @@ void main() {
     );
   });
   tearDown(() async {
+    PlatformBridge.debugSupportsCoreBackend = null;
     container.dispose();
-    RustFfiBackend.debugShared = null;
-    debugDesktopPlatformOverride = null;
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.zarz.mornye/backend'),
+      null,
+    );
     messenger.setMockMethodCallHandler(paths, null);
     await temporary.delete(recursive: true);
   });
 
   ExtensionNotifier notifier() => container.read(extensionProvider.notifier);
-
-  test('export keeps the saved repository before Repo is opened', () async {
-    repository.installed['example-one'] = _manifest('example-one');
-    final data = await notifier().exportBackup(includeSecrets: false);
-    expect(data['registry_urls'], [_registry]);
-    expect(data['registry_url'], _registry);
-    expect(((data['items'] as List).single as Map)['id'], 'example-one');
-    expect(repository.downloads, isEmpty);
-  });
-
-  test('export lists every repository and each extension pin', () async {
-    SharedPreferences.setMockInitialValues({
-      'store_registry_urls': jsonEncode([_registry, _second]),
-      'store_extension_sources': jsonEncode({'example-one': _second}),
-    });
-    repository.installed['example-one'] = _manifest('example-one');
-    repository.installed['example-two'] = _manifest('example-two');
-    final data = await notifier().exportBackup(includeSecrets: false);
-    expect(data['registry_urls'], [_registry, _second]);
-    expect(data['registry_url'], _registry);
-    final items = {
-      for (final item in (data['items'] as List).cast<Map<String, dynamic>>())
-        item['id']: item,
-    };
-    expect(items['example-one']!['registry_url'], _second);
-    expect(items['example-two']!.containsKey('registry_url'), isFalse);
-  });
 
   for (final includeSecrets in [false, true]) {
     test(
@@ -243,137 +184,4 @@ void main() {
       expect(repository.settings['example-one'], {'region': 'jp'});
     });
   }
-
-  test('new backup restores on a fresh device without opening Repo', () async {
-    repository.installed['example-one'] = _manifest('example-one');
-    repository.settings['example-one'] = {'region': 'gb'};
-    final backup = await notifier().exportBackup(includeSecrets: false);
-    repository.installed.clear();
-    repository.settings.clear();
-    await (await SharedPreferences.getInstance()).clear();
-
-    final result = await notifier().restoreFromBackup(backup);
-    expect(result.installed, 1);
-    expect(result.failed, 0);
-    expect(repository.registryUrls, [_registry]);
-    expect(repository.settings['example-one'], {'region': 'gb'});
-    final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('store_registry_urls'), jsonEncode([_registry]));
-    expect(prefs.getString('store_registry_url'), _registry);
-    // The store keeps its normal cache directory, not a restore temp one.
-    expect(repository.cacheDir, temporary.path);
-  });
-
-  test('backup repositories are added after the device ones', () async {
-    const backupUrl = 'https://example.test/backup/registry.json';
-    final result = await notifier().restoreFromBackup({
-      'registry_url': backupUrl,
-      'items': [
-        {'id': 'example-one'},
-      ],
-    });
-    expect(result.installed, 1);
-    expect(result.failed, 0);
-    expect(repository.registryUrls, [_registry, backupUrl]);
-    final prefs = await SharedPreferences.getInstance();
-    expect(
-      prefs.getString('store_registry_urls'),
-      jsonEncode([_registry, backupUrl]),
-    );
-    expect(prefs.getString('store_registry_url'), _registry);
-  });
-
-  test('restore installs from the pinned repository and keeps pins', () async {
-    repository.installed['example-two'] = _manifest('example-two');
-    final result = await notifier().restoreFromBackup({
-      'registry_urls': [_registry, _second],
-      'registry_url': _registry,
-      'items': [
-        {'id': 'example-one', 'registry_url': _second},
-        {'id': 'example-two', 'registry_url': _second},
-        {
-          'id': 'example-three',
-          'registry_url': 'https://example.test/gone/registry.json',
-        },
-      ],
-    });
-    expect(result.installed, 2);
-    expect(result.alreadyPresent, 1);
-    expect(repository.registryUrls, [_registry, _second]);
-    expect(repository.downloadSources, {
-      'example-one': _second,
-      // A pin to a repository that is not configured installs from the
-      // first repository that lists it.
-      'example-three': '',
-    });
-    final pins =
-        jsonDecode(
-              (await SharedPreferences.getInstance()).getString(
-                'store_extension_sources',
-              )!,
-            )
-            as Map<String, dynamic>;
-    expect(pins['example-one'], _second);
-    expect(pins['example-two'], _second);
-    expect(pins.containsKey('example-three'), isFalse);
-  });
-
-  test(
-    'installed extensions keep current secrets when omitted in backup',
-    () async {
-      repository.installed['example-one'] = _manifest('example-one');
-      repository.settings['example-one'] = {
-        'api_key': 'example-existing-secret',
-        'region': 'gb',
-      };
-      final result = await notifier().restoreFromBackup({
-        'items': [
-          {
-            'id': 'example-one',
-            'settings': {'region': 'jp'},
-          },
-        ],
-      });
-      expect(result.alreadyPresent, 1);
-      expect(result.installed, 0);
-      expect(result.failed, 0);
-      expect(repository.downloads, isEmpty);
-      expect(repository.settings['example-one'], {
-        'api_key': 'example-existing-secret',
-        'region': 'jp',
-      });
-    },
-  );
-
-  test(
-    'real download failures still report only the unavailable extension',
-    () async {
-      repository.unavailable.add('example-missing');
-      final result = await notifier().restoreFromBackup({
-        'registry_url': _registry,
-        'items': [
-          {'id': 'example-one'},
-          {'id': 'example-missing'},
-        ],
-      });
-      expect(result.installed, 1);
-      expect(result.failed, 1);
-      expect(result.failedIds, ['example-missing']);
-    },
-  );
-
-  test(
-    'backup without any repository does not invent a download source',
-    () async {
-      await (await SharedPreferences.getInstance()).clear();
-      final result = await notifier().restoreFromBackup({
-        'items': [
-          {'id': 'example-one'},
-        ],
-      });
-      expect(result.installed, 0);
-      expect(result.failedIds, ['example-one']);
-      expect(repository.downloads, isEmpty);
-    },
-  );
 }

@@ -1,9 +1,4 @@
 {
-  "extensionsUnsecuredStorage": "Güvenli olmayan uzantı depolaması kullan",
-  "extensionsUnsecuredStorageDescription": "Uzantıları Linux anahtarlığı olmadan çalıştırın. Anahtar yerel olarak kaydedilir, bu nedenle uygulama dosyalarınıza erişimi olan herkes uzantı kimlik bilgilerini okuyabilir. Kapalı seçeneği sistem anahtarlığını kullanır.",
-  "extensionsStorageKeyringRequired": "Mevcut uzantı verileri özgün anahtarını gerektiriyor. Sistem anahtarlığının kilidini bir kez açın, ardından güvenli olmayan depolamayı yeniden etkinleştirin. Verileriniz korundu.",
-  "extensionsStorageKeyConflict": "Yerel ve sistem anahtarlığı anahtarları farklı. Depolama değiştirilmedi ve her iki anahtar da korundu.",
-  "extensionsStorageKeyringUnavailable": "Sistem anahtarlığı kullanılamıyor veya kilitli. Güvenli depolamaya geçmeden önce başlatın veya kilidini açın. Yerel anahtarınız korundu.",
   "trackBpm": "BPM",
   "trackMood": "Ruh hali",
   "extensionAccountTitle": "Eklenti hesabı",
@@ -28,20 +23,7 @@
   "dapExclusive": "DAP hi-res (AAudio özel)",
   "dapExclusiveDescription": "FLAC/WAV PCM için parçanın orijinal hızında ve hassasiyetinde Oboe/AAudio kullanır. Android 8.1 veya üstü ve uyumlu donanım gerektirir. Özel erişim kontrol edilir; kullanılamayan formatlar normal oynatmayı kullanır. DSD, doğrudan USB sürücüsü gerektirir. Bir sonraki parçadan itibaren uygulanır.",
   "dapExclusiveUnavailable": "Bu parça ve mevcut çıkış için AAudio özel erişimi kullanılamıyor. Normal oynatma kullanılıyor. USB DAC için doğrudan USB sürücüsünü deneyin.",
-  "exclusiveOutputWindows": "WASAPI özel modu",
-  "exclusiveOutputMacos": "Özel erişim (hog modu)",
-  "exclusiveOutputLinux": "Doğrudan ALSA çıkışı",
-  "exclusiveOutputDescriptionWindows": "Çıkışın her parçanın örnekleme hızını ve bit derinliğini izlemesi için Windows mikserini atlayın. Mornye aygıtı tutarken diğer uygulamalar ses çalamaz. Bu modda AutoMix ve önizlemeler kapalıdır. Bit-perfect çıkış için sesi %100'de tutun ve ekolayzer ile normalizasyonu kapatın.",
-  "exclusiveOutputDescriptionMacos": "Çıkış aygıtını yalnızca Mornye için tutun ve her parçanın örnekleme hızına ve bit derinliğine geçirin; böylece Core Audio yeniden örnekleme yapmaz. Mornye aygıtı tutarken diğer uygulamalar ses çalamaz. Bu modda AutoMix ve önizlemeler kapalıdır. Bit-perfect çıkış için sesi %100'de tutun ve ekolayzer ile normalizasyonu kapatın.",
-  "exclusiveOutputDescriptionLinux": "PipeWire veya PulseAudio'yu atlayarak doğrudan bir ALSA donanım aygıtına çalın; böylece çıkış her parçanın örnekleme hızını ve bit derinliğini izler. Aygıt boşta olmalıdır: ses sunucusu boştaki kartı birkaç saniye sonra bırakır veya profilini Kapalı olarak ayarlayın. Bu modda AutoMix ve önizlemeler kapalıdır.",
-  "exclusiveOutputPending": "Bir parça çalındığında aygıtı alır.",
-  "exclusiveOutputActive": "Özel modda çalıyor.",
-  "exclusiveOutputUnavailableWindows": "Aygıt özel erişimi reddetti, bu nedenle bu parça Windows mikseri üzerinden çalıyor. Aygıtı kullanan diğer uygulamaları kapatın veya aygıtın Windows ses özelliklerinde özel denetime izin verin.",
-  "exclusiveOutputUnavailableMacos": "Başka bir uygulama çıkış aygıtını tutuyor, bu nedenle bu parça sistem mikseri üzerinden çalıyor.",
-  "exclusiveOutputUnavailableLinux": "ALSA aygıtı meşgul; genellikle ses sunucusu tarafından tutuluyor, bu nedenle bu parça onun üzerinden çalıyor. Ses ayarlarında kartın profilini Kapalı olarak ayarlayın veya başka bir aygıt seçin.",
   "exclusiveOutputDevice": "Çıkış aygıtı",
-  "exclusiveOutputDeviceFirst": "İlk ses kartı",
-  "exclusiveOutputNoDevices": "ALSA oynatma aygıtı bulunamadı",
   "usbDirect": "Doğrudan USB sürücüsü",
   "usbDirectDescription": "Android USB izniyle FLAC/WAV, DSF/DFF ve WavPack DSD için özel USB sesi kullanır. Yerel DSD, tanınan uyumlu bir DAC gerektirir. Diğer PCM formatları normal oynatmayı kullanır. Bir sonraki parçadan itibaren uygulanır.",
   "usbDsdOverPcm": "DSD over PCM (DoP)",
@@ -1552,26 +1534,6 @@
   "updateViewRelease": "Sürümü Görüntüle",
   "@updateViewRelease": {
     "description": "Update button - open the release page when this install cannot update itself (deb, Flatpak, no matching package)"
-  },
-  "updateStartingInstaller": "Yükleyici başlatılıyor...",
-  "@updateStartingInstaller": {
-    "description": "Update status on Windows - the downloaded installer is starting and the app will close"
-  },
-  "updateMacInstallHint": "Disk görüntüsü Finder'da açıldı. Mornye'den çıkın, ardından Mornye'yi disk görüntüsünden Uygulamalar'a sürükleyip eski kopyanın yerine koyun.",
-  "@updateMacInstallHint": {
-    "description": "Update instructions on macOS after the downloaded disk image opens"
-  },
-  "updateQuitApp": "Mornye'den Çık",
-  "@updateQuitApp": {
-    "description": "Update button on macOS - quit the app so the new version can replace it"
-  },
-  "updateReadyToRestart": "Güncelleme yüklendi. Kullanmak için Mornye'yi yeniden başlatın.",
-  "@updateReadyToRestart": {
-    "description": "Update status on Linux after the AppImage was replaced"
-  },
-  "updateRestartNow": "Şimdi Yeniden Başlat",
-  "@updateRestartNow": {
-    "description": "Update button on Linux - restart the app after the AppImage was replaced"
   },
   "providerPriorityTitle": "İndirme hizmetleri öncelik sırası",
   "@providerPriorityTitle": {
@@ -8473,24 +8435,6 @@
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
   },
-  "desktopShortcutTooltip": "{action} ({shortcut})",
-  "@desktopShortcutTooltip": {
-    "description": "Desktop tooltip that names an action and its keyboard shortcut, for example 'Next track (Ctrl+Right)'",
-    "placeholders": {
-      "action": {
-        "type": "String"
-      },
-      "shortcut": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopPlayerIdle": "Çalmıyor",
-  "@desktopPlayerIdle": {
-    "description": "Desktop player bar text when no track is loaded"
-  },
-  "desktopVolumeUp": "Sesi artır",
-  "desktopVolumeDown": "Sesi azalt",
   "desktopTableSortedAscending": "{column}, artan sırada sıralandı",
   "@desktopTableSortedAscending": {
     "description": "Screen reader label of a song table column header that sorts the table A to Z",
@@ -8516,102 +8460,6 @@
   "desktopMenuShowDetails": "Ayrıntıları göster",
   "@desktopMenuShowDetails": {
     "description": "Context menu item that opens a track's metadata page"
-  },
-  "desktopDropToImport": "Kitaplığınıza eklemek için bırakın",
-  "@desktopDropToImport": {
-    "description": "Overlay shown while music files or folders are dragged over the desktop window"
-  },
-  "desktopDropImported": "{count} {count, plural, =1{klasör} other{klasör}} kitaplığınıza ekleniyor",
-  "@desktopDropImported": {
-    "description": "Snackbar after dropping music onto the desktop window; the folders are scanned into the library",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "desktopDropNothingToImport": "Kitaplığınıza eklemek için müzik dosyalarını veya klasörleri bırakın",
-  "@desktopDropNothingToImport": {
-    "description": "Snackbar when the dropped items contain no folders or audio files"
-  },
-  "desktopAllPlaylists": "Tüm Çalma Listeleri",
-  "@desktopAllPlaylists": {
-    "description": "Desktop sidebar row that opens the list of every playlist"
-  },
-  "desktopMenuSettings": "Ayarlar…",
-  "@desktopMenuSettings": {
-    "description": "macOS app menu item that opens Settings"
-  },
-  "desktopMenuFile": "Dosya",
-  "desktopMenuEdit": "Düzen",
-  "desktopMenuView": "Görünüm",
-  "desktopWindowMode": "Pencere modu",
-  "desktopWindowed": "Pencereli",
-  "desktopWindowFullscreen": "Tam ekran",
-  "desktopWindowBorderless": "Kenarlıksız",
-  "desktopExitFullscreen": "Tam ekrandan çık",
-  "desktopMinimizeWindow": "Pencereyi küçült",
-  "desktopZoomWindow": "Pencereyi büyüt veya geri yükle",
-  "desktopWindowModeUnavailable": "Pencere modu değiştirilemedi. Geçerli pencere geçişi tamamlandıktan sonra tekrar deneyin.",
-  "desktopMenuControls": "Kontroller",
-  "desktopMenuWindow": "Pencere",
-  "desktopMenuHelp": "Yardım",
-  "desktopMenuPlayPause": "Çal/Duraklat",
-  "desktopMenuMiniPlayer": "Mini Oynatıcı",
-  "@desktopMenuMiniPlayer": {
-    "description": "Window menu item, player bar button and Keyboard Shortcuts row that shrink the window into a small player floating above other windows"
-  },
-  "desktopMiniPlayerExpand": "Tam Pencereyi Göster",
-  "@desktopMiniPlayerExpand": {
-    "description": "Mini player button that returns the window to its full size"
-  },
-  "desktopMenuRefresh": "Yenile",
-  "@desktopMenuRefresh": {
-    "description": "View menu item and Keyboard Shortcuts row that reloads the page on screen (Home, Repo, statistics)"
-  },
-  "desktopMenuProjectPage": "Proje sayfası",
-  "@desktopMenuProjectPage": {
-    "description": "Help menu item that opens the app's source repository"
-  },
-  "desktopDownloadsShowAll": "Tümünü göster",
-  "@desktopDownloadsShowAll": {
-    "description": "Button in the desktop downloads popover that opens the full download queue"
-  },
-  "desktopDownloadsQueued": "Bekliyor",
-  "@desktopDownloadsQueued": {
-    "description": "Status of a download in the desktop downloads popover that has not started yet"
-  },
-  "desktopDownloadsCancel": "İndirme iptal edilsin mi",
-  "@desktopDownloadsCancel": {
-    "description": "Tooltip of the button that cancels one download in the desktop downloads popover"
-  },
-  "desktopScrollBack": "Geri kaydır",
-  "@desktopScrollBack": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists back"
-  },
-  "desktopScrollForward": "İleri kaydır",
-  "@desktopScrollForward": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists forward"
-  },
-  "settingsKeyboardShortcuts": "Klavye Kısayolları",
-  "@settingsKeyboardShortcuts": {
-    "description": "Desktop Settings page that lists the app's keyboard shortcuts"
-  },
-  "settingsKeyboardShortcutsSubtitle": "Oynatma, gezinme ve paneller için tuşlar",
-  "@settingsKeyboardShortcutsSubtitle": {
-    "description": "Subtitle of the Keyboard Shortcuts entry in desktop Settings"
-  },
-  "desktopShortcutsNavigation": "Gezinme",
-  "@desktopShortcutsNavigation": {
-    "description": "Keyboard Shortcuts section for moving between pages"
-  },
-  "desktopShortcutDismiss": "İletişim kutusunu veya sayfayı kapat",
-  "@desktopShortcutDismiss": {
-    "description": "Keyboard Shortcuts row for Escape, which leaves a text field or closes the top dialog or page"
-  },
-  "desktopShortcutToggleSidebar": "Kenar çubuğunu göster veya gizle",
-  "@desktopShortcutToggleSidebar": {
-    "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
   },
   "playlistEditOrder": "Sırayı düzenle",
   "@playlistEditOrder": {

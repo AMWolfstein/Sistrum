@@ -9,7 +9,6 @@ const _homeMornyeShelfGap = 16.0;
 
 /// Measured on the reference app's desktop Home: 204pt covers 20pt apart.
 const _homeMornyeDesktopCoverSize = 204.0;
-const _homeMornyeDesktopShelfGap = 20.0;
 
 /// The pane width from which the Material desktop Home sets Continue
 /// listening and Shortcuts side by side.
@@ -17,8 +16,7 @@ const _homeDesktopColumnsMinWidth = 720.0;
 
 /// Whether Home lays out for a pointer and a wide pane rather than a phone:
 /// the Material desktop app. The Mornye style keeps its own Home.
-bool _homeDesktop(BuildContext context) =>
-    isDesktopPlatform && !context.isMornye;
+bool _homeDesktop(BuildContext context) => false;
 
 double _homeShelfCoverSizeOf(BuildContext context) =>
     _homeDesktop(context) ? _homeDesktopShelfCoverSize : _homeShelfCoverSize;
@@ -28,8 +26,7 @@ double _homeMixCoverSizeOf(BuildContext context) =>
 
 double _homeShelfRadiusOf(BuildContext context) => context.isMornye ? 10 : 20;
 
-bool _homeCompactText(BuildContext context) =>
-    context.isMornye && isDesktopPlatform;
+bool _homeCompactText(BuildContext context) => false;
 
 bool _libraryItemExplicit(UnifiedLibraryItem? item) =>
     item?.localItem?.explicit == true || item?.historyItem?.explicit == true;
@@ -833,14 +830,14 @@ class _HomeSections extends ConsumerWidget {
     }
 
     // Mornye desktop spaces its sections as the reference app does.
-    final desktopMornye = mornye && isDesktopPlatform;
+
     return Padding(
-      padding: EdgeInsets.only(top: desktopMornye ? 2 : 8, bottom: 24),
+      padding: EdgeInsets.only(top: 8, bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final (index, section) in sections.indexed) ...[
-            if (index > 0) SizedBox(height: desktopMornye ? 23 : 28),
+            if (index > 0) SizedBox(height: 28),
             section,
           ],
           ?nothingYet,
@@ -1059,14 +1056,10 @@ class _HomeContinueListeningCardState
   bool _resuming = false;
 
   void _openPlayer() {
-    if (isDesktopPlatform) {
-      openDesktopNowPlaying();
-    } else {
-      Navigator.of(
-        context,
-        rootNavigator: true,
-      ).push(NowPlayingRoute(child: const NowPlayingScreen()));
-    }
+    Navigator.of(
+      context,
+      rootNavigator: true,
+    ).push(NowPlayingRoute(child: const NowPlayingScreen()));
   }
 
   Future<void> _resume({bool openPlayer = false}) async {
@@ -1378,13 +1371,8 @@ class _HomeShelf extends StatelessWidget {
           scrollDirection: Axis.horizontal,
           padding: EdgeInsets.symmetric(horizontal: inset),
           itemCount: itemCount,
-          separatorBuilder: (_, _) => SizedBox(
-            width: !context.isMornye
-                ? 12
-                : isDesktopPlatform
-                ? _homeMornyeDesktopShelfGap
-                : _homeMornyeShelfGap,
-          ),
+          separatorBuilder: (_, _) =>
+              SizedBox(width: !context.isMornye ? 12 : _homeMornyeShelfGap),
           itemBuilder: itemBuilder,
         ),
       ),
@@ -1405,8 +1393,7 @@ class _HomeShelfSize extends StatelessWidget {
     if (!context.isMornye) {
       return builder(context, _homeShelfCoverSizeOf(context));
     }
-    if (!isDesktopPlatform) return builder(context, 160);
-    return builder(context, _homeMornyeDesktopCoverSize);
+    return builder(context, 160);
   }
 }
 
@@ -1642,7 +1629,7 @@ class _HomeRecommendationTileState
         coverAction: PreviewButton(
           track: track,
           size: 28,
-          dense: isDesktopPlatform,
+          dense: false,
           overArtwork: true,
           onPreview: () => _acted(SuggestionAction.previewed),
         ),
@@ -2514,16 +2501,10 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
     return LayoutBuilder(
       builder: (context, constraints) {
         final inset = widget.inset;
-        final content = constraints.maxWidth - 2 * inset;
-        final mornyeDesktop = isDesktopPlatform && context.isMornye;
+
         // Measured on the reference app: 260pt cards 20pt apart.
-        final gap = mornyeDesktop ? 20.0 : _gap;
-        final width = mornyeDesktop
-            ? math.min(260.0, content)
-            : isDesktopPlatform
-            ? ((content + _gap) / 4.6 - _gap).clamp(180.0, 320.0)
-            // A phone shows one card and a good part of the next.
-            : math.min(constraints.maxWidth * 0.61, 280.0);
+        final gap = _gap;
+        final width = math.min(constraints.maxWidth * 0.61, 280.0);
         // ListView keeps neighboring cards in its cache. Start the clock
         // only when some part of an animated card is actually visible.
         void updateBanners(double offset) {

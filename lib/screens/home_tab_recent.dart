@@ -2,10 +2,7 @@ part of 'home_tab.dart';
 
 extension _HomeTabRecentUI on _HomeTabState {
   /// The Mornye desktop Search page lays recents out as a horizontal card shelf.
-  bool get _recentAccessAsCards =>
-      context.isMornye &&
-      isDesktopPlatform &&
-      widget.mode == HomeTabMode.search;
+  bool get _recentAccessAsCards => false;
 
   Widget _buildRecentAccess(_RecentAccessView view, ColorScheme colorScheme) {
     return SliverMainAxisGroup(
@@ -47,16 +44,11 @@ extension _HomeTabRecentUI on _HomeTabState {
     final hasHiddenDownloads = view.hasHiddenDownloads;
 
     // Mornye desktop sets the heading on Home's section margin and size.
-    final desktopMornye = context.isMornye && isDesktopPlatform;
-    final side = desktopMornye ? 24.0 : 16.0;
+
+    final side = 16.0;
     return Padding(
       padding:
-          EdgeInsets.fromLTRB(
-            side,
-            desktopMornye ? 13 : 8,
-            side,
-            uniqueItems.isEmpty ? 8 : 0,
-          ) +
+          EdgeInsets.fromLTRB(side, 8, side, uniqueItems.isEmpty ? 8 : 0) +
           EdgeInsets.symmetric(horizontal: homeContentInset(context)),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -69,14 +61,9 @@ extension _HomeTabRecentUI on _HomeTabState {
                 child: _recentAccessAsCards
                     ? Text(
                         context.l10n.searchRecentlySearched,
-                        style: desktopMornye
-                            ? Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w600,
-                              )
-                            : Theme.of(context).textTheme.titleLarge?.copyWith(
-                                fontWeight: FontWeight.w700,
-                              ),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       )
                     : Text(
                         context.l10n.homeRecent,

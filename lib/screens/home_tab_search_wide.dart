@@ -731,7 +731,6 @@ class _SearchSongCoverCell extends ConsumerWidget {
       ),
     );
 
-    final desktopMaterial = isDesktopPlatform && !mornye;
     return DesktopContextMenuRegion(
       onContextMenu: (position) => showOptions(position: position),
       child: Material(
@@ -753,10 +752,8 @@ class _SearchSongCoverCell extends ConsumerWidget {
           hoverColor: mornye
               ? null
               : colorScheme.onSurface.withValues(alpha: 0.08),
-          highlightColor: desktopMaterial
-              ? colorScheme.onSurface.withValues(alpha: 0.1)
-              : null,
-          splashFactory: desktopMaterial ? NoSplash.splashFactory : null,
+          highlightColor: null,
+          splashFactory: null,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -771,7 +768,7 @@ class _SearchSongCoverCell extends ConsumerWidget {
                       child: PreviewButton(
                         track: track,
                         size: 28,
-                        dense: isDesktopPlatform,
+                        dense: false,
                         overArtwork: true,
                       ),
                     ),
@@ -887,7 +884,7 @@ class _SearchCoverCell extends StatelessWidget {
     );
 
     final textAlign = isArtist ? TextAlign.center : TextAlign.start;
-    final desktopMaterial = isDesktopPlatform && !mornye;
+
     return DesktopContextMenuRegion(
       onContextMenu: (position) => showContextMenu(
         context,
@@ -918,10 +915,8 @@ class _SearchCoverCell extends StatelessWidget {
           hoverColor: mornye
               ? null
               : colorScheme.onSurface.withValues(alpha: 0.08),
-          highlightColor: desktopMaterial
-              ? colorScheme.onSurface.withValues(alpha: 0.1)
-              : null,
-          splashFactory: desktopMaterial ? NoSplash.splashFactory : null,
+          highlightColor: null,
+          splashFactory: null,
           child: Column(
             crossAxisAlignment: isArtist
                 ? CrossAxisAlignment.center

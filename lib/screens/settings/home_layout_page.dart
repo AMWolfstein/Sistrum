@@ -7,7 +7,6 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/home_sections.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -87,7 +86,7 @@ class HomeLayoutPage extends ConsumerWidget {
       mornye: mornye,
       player: player,
       radio: settings.showRadioTab,
-      desktop: isDesktopPlatform,
+      desktop: false,
       ios: defaultTargetPlatform == TargetPlatform.iOS,
     );
     final sections = settings.homeLayout.sections.where(available).toList();

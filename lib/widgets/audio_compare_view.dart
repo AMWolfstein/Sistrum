@@ -16,9 +16,7 @@ bool isSameAudioCompareFile({
   if (!referencePath.contains('://')) {
     String normalize(String path) {
       final value = p.normalize(File(path).absolute.path);
-      return Platform.isWindows || Platform.isMacOS
-          ? value.toLowerCase()
-          : value;
+      return value;
     }
 
     if (normalize(referencePath) == normalize(otherPath)) return true;

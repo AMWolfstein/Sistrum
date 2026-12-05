@@ -1,9 +1,4 @@
 {
-  "extensionsUnsecuredStorage": "Sử dụng bộ lưu trữ tiện ích mở rộng không bảo mật",
-  "extensionsUnsecuredStorageDescription": "Chạy tiện ích mở rộng không cần chuỗi khóa Linux. Khóa được lưu cục bộ, nghĩa là bất kỳ ai có quyền truy cập vào file ứng dụng đều có thể đọc thông tin đăng nhập của tiện ích. Tắt nghĩa là sử dụng chuỗi khóa hệ thống.",
-  "extensionsStorageKeyringRequired": "Dữ liệu tiện ích mở rộng hiện có cần khóa gốc của nó. Hãy mở khóa chuỗi khóa hệ thống một lần, sau đó bật lại bộ lưu trữ không bảo mật. Dữ liệu của bạn đã được giữ nguyên.",
-  "extensionsStorageKeyConflict": "Khóa cục bộ và khóa chuỗi khóa hệ thống khác nhau. Bộ lưu trữ chưa bị thay đổi và cả hai khóa đã được giữ nguyên.",
-  "extensionsStorageKeyringUnavailable": "Chuỗi khóa hệ thống không khả dụng hoặc đang bị khóa. Hãy khởi động hoặc mở khóa nó trước khi chuyển sang bộ lưu trữ bảo mật. Khóa cục bộ của bạn đã được giữ nguyên.",
   "trackBpm": "BPM",
   "trackMood": "Tâm trạng",
   "extensionAccountTitle": "Tài khoản tiện ích mở rộng",
@@ -28,20 +23,7 @@
   "dapExclusive": "DAP Hi-Res (AAudio độc quyền)",
   "dapExclusiveDescription": "Sử dụng Oboe/AAudio ở đúng tần số lấy mẫu và độ sâu bit gốc của bản nhạc cho tệp FLAC/WAV PCM. Yêu cầu Android 8.1 trở lên và phần cứng tương thích. Ứng dụng sẽ ưu tiên kiểm tra chế độ truy cập độc quyền (Exclusive); các định dạng không hỗ trợ sẽ phát bình thường. Nhạc DSD cần trình điều khiển Direct USB. Áp dụng từ bài hát tiếp theo.",
   "dapExclusiveUnavailable": "Chế độ AAudio độc quyền không khả dụng cho bài hát và đầu ra hiện tại. Đang phát ở chế độ thông thường. Nếu dùng USB DAC, hãy thử bật trình điều khiển Direct USB.",
-  "exclusiveOutputWindows": "Chế độ độc quyền WASAPI",
-  "exclusiveOutputMacos": "Truy cập độc quyền (chế độ chiếm quyền độc quyền)",
-  "exclusiveOutputLinux": "Đầu ra ALSA trực tiếp",
-  "exclusiveOutputDescriptionWindows": "Bỏ qua bộ trộn Windows để đầu ra khớp với tần số lấy mẫu và độ sâu bit của từng bài hát. Các ứng dụng khác không thể phát âm thanh khi Mornye đang giữ thiết bị. Tự động trộn và bản xem trước sẽ tắt ở chế độ này. Để có đầu ra chuẩn bit (bit-perfect), hãy giữ âm lượng ở mức 100% với bộ cân chỉnh âm thanh (equalizer) và tính năng chuẩn hóa (normalization) tắt.",
-  "exclusiveOutputDescriptionMacos": "Giữ thiết bị đầu ra chỉ dành riêng cho Mornye và chuyển đổi theo tần số lấy mẫu và độ sâu bit của từng bài hát, để Core Audio không thực hiện việc lấy mẫu lại. Các ứng dụng khác không thể phát âm thanh khi Mornye đang giữ thiết bị. Tự động trộn (AutoMix) và các bản xem trước sẽ tắt ở chế độ này. Để có đầu ra chuẩn bit (bit-perfect), hãy giữ âm lượng ở mức 100% với bộ cân chỉnh âm thanh (equalizer) và tính năng chuẩn hóa (normalization) tắt.\n",
-  "exclusiveOutputDescriptionLinux": "Phát trực tiếp tới thiết bị phần cứng ALSA, bỏ qua PipeWire hoặc PulseAudio, để đầu ra khớp với tần số lấy mẫu và độ sâu bit của từng bài hát. Thiết bị phải ở trạng thái rảnh: máy chủ âm thanh sẽ giải phóng card đang nhàn rỗi sau vài giây, hoặc đặt cấu hình của card thành Tắt. Tự động trộn (AutoMix) và các bản xem trước sẽ tắt ở chế độ này.",
-  "exclusiveOutputPending": "Chiếm thiết bị khi phát",
-  "exclusiveOutputActive": "Đang phát ở chế độ độc quyền",
-  "exclusiveOutputUnavailableWindows": "Thiết bị từ chối quyền truy cập độc quyền, vì vậy bài hát này được phát qua bộ trộn Windows. Hãy đóng các ứng dụng khác đang sử dụng thiết bị, hoặc cho phép điều khiển độc quyền trong thuộc tính âm thanh Windows của thiết bị.",
-  "exclusiveOutputUnavailableMacos": "Ứng dụng khác đang giữ thiết bị đầu ra, vì vậy bài hát này được phát qua bộ trộn hệ thống.",
-  "exclusiveOutputUnavailableLinux": "Thiết bị ALSA đang bận, thường do máy chủ âm thanh chiếm giữ, vì vậy bài hát này được phát qua đó. Hãy đặt cấu hình của card thành Tắt trong cài đặt âm thanh, hoặc chọn thiết bị khác.",
   "exclusiveOutputDevice": "Thiết bị đầu ra",
-  "exclusiveOutputDeviceFirst": "Card âm thanh đầu tiên",
-  "exclusiveOutputNoDevices": "Không tìm thấy thiết bị phát ALSA nào",
   "usbDirect": "Trình điều khiển Direct USB",
   "usbDirectDescription": "Sử dụng chế độ âm thanh USB độc quyền cho FLAC/WAV, DSF/DFF và WavPack DSD thông qua quyền USB của Android. Phát Native DSD yêu cầu DAC tương thích được nhận diện. Các định dạng PCM khác sẽ phát ở chế độ thông thường. Áp dụng từ bài hát tiếp theo.",
   "usbDsdOverPcm": "DSD over PCM (DoP)",
@@ -1552,26 +1534,6 @@
   "updateViewRelease": "Xem bản phát hành",
   "@updateViewRelease": {
     "description": "Update button - open the release page when this install cannot update itself (deb, Flatpak, no matching package)"
-  },
-  "updateStartingInstaller": "Đang khởi chạy trình cài đặt...",
-  "@updateStartingInstaller": {
-    "description": "Update status on Windows - the downloaded installer is starting and the app will close"
-  },
-  "updateMacInstallHint": "Tệp ảnh đĩa đã mở trong Finder. Hãy thoát Mornye, sau đó kéo Mornye từ ảnh đĩa vào Applications và thay thế bản cũ.",
-  "@updateMacInstallHint": {
-    "description": "Update instructions on macOS after the downloaded disk image opens"
-  },
-  "updateQuitApp": "Thoát Mornye",
-  "@updateQuitApp": {
-    "description": "Update button on macOS - quit the app so the new version can replace it"
-  },
-  "updateReadyToRestart": "Bản cập nhật đã được cài đặt. Hãy khởi động lại Mornye để sử dụng.",
-  "@updateReadyToRestart": {
-    "description": "Update status on Linux after the AppImage was replaced"
-  },
-  "updateRestartNow": "Khởi động lại ngay",
-  "@updateRestartNow": {
-    "description": "Update button on Linux - restart the app after the AppImage was replaced"
   },
   "providerPriorityTitle": "Thứ tự ưu tiên nguồn",
   "@providerPriorityTitle": {
@@ -8473,24 +8435,6 @@
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
   },
-  "desktopShortcutTooltip": "{action} ({shortcut})",
-  "@desktopShortcutTooltip": {
-    "description": "Desktop tooltip that names an action and its keyboard shortcut, for example 'Next track (Ctrl+Right)'",
-    "placeholders": {
-      "action": {
-        "type": "String"
-      },
-      "shortcut": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopPlayerIdle": "Không phát nhạc",
-  "@desktopPlayerIdle": {
-    "description": "Desktop player bar text when no track is loaded"
-  },
-  "desktopVolumeUp": "Tăng âm lượng",
-  "desktopVolumeDown": "Giảm âm lượng",
   "desktopTableSortedAscending": "{column}, sắp xếp tăng dần",
   "@desktopTableSortedAscending": {
     "description": "Screen reader label of a song table column header that sorts the table A to Z",
@@ -8516,102 +8460,6 @@
   "desktopMenuShowDetails": "Xem chi tiết",
   "@desktopMenuShowDetails": {
     "description": "Context menu item that opens a track's metadata page"
-  },
-  "desktopDropToImport": "Thả để thêm vào thư viện",
-  "@desktopDropToImport": {
-    "description": "Overlay shown while music files or folders are dragged over the desktop window"
-  },
-  "desktopDropImported": "Đang thêm {count} {count, plural, =1{thư mục} other{thư mục}} vào thư viện của bạn",
-  "@desktopDropImported": {
-    "description": "Snackbar after dropping music onto the desktop window; the folders are scanned into the library",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "desktopDropNothingToImport": "Kéo thả tệp nhạc hoặc thư mục để thêm vào thư viện của bạn",
-  "@desktopDropNothingToImport": {
-    "description": "Snackbar when the dropped items contain no folders or audio files"
-  },
-  "desktopAllPlaylists": "Tất cả danh sách phát",
-  "@desktopAllPlaylists": {
-    "description": "Desktop sidebar row that opens the list of every playlist"
-  },
-  "desktopMenuSettings": "Cài đặt...",
-  "@desktopMenuSettings": {
-    "description": "macOS app menu item that opens Settings"
-  },
-  "desktopMenuFile": "Tệp",
-  "desktopMenuEdit": "Chỉnh sửa",
-  "desktopMenuView": "Xem",
-  "desktopWindowMode": "Chế độ cửa sổ",
-  "desktopWindowed": "Cửa sổ",
-  "desktopWindowFullscreen": "Toàn màn hình",
-  "desktopWindowBorderless": "Không viền",
-  "desktopExitFullscreen": "Thoát toàn màn hình",
-  "desktopMinimizeWindow": "Thu nhỏ cửa sổ",
-  "desktopZoomWindow": "Phóng to hoặc khôi phục cửa sổ",
-  "desktopWindowModeUnavailable": "Không thể thay đổi chế độ cửa sổ. Vui lòng thử lại sau khi hiệu ứng chuyển cửa sổ kết thúc.",
-  "desktopMenuControls": "Điều khiển",
-  "desktopMenuWindow": "Cửa sổ",
-  "desktopMenuHelp": "Trợ giúp",
-  "desktopMenuPlayPause": "Phát/Dừng",
-  "desktopMenuMiniPlayer": "Trình phát thu nhỏ",
-  "@desktopMenuMiniPlayer": {
-    "description": "Window menu item, player bar button and Keyboard Shortcuts row that shrink the window into a small player floating above other windows"
-  },
-  "desktopMiniPlayerExpand": "Hiện thị toàn bộ cửa sổ",
-  "@desktopMiniPlayerExpand": {
-    "description": "Mini player button that returns the window to its full size"
-  },
-  "desktopMenuRefresh": "Làm mới",
-  "@desktopMenuRefresh": {
-    "description": "View menu item and Keyboard Shortcuts row that reloads the page on screen (Home, Repo, statistics)"
-  },
-  "desktopMenuProjectPage": "Trang dự án",
-  "@desktopMenuProjectPage": {
-    "description": "Help menu item that opens the app's source repository"
-  },
-  "desktopDownloadsShowAll": "Hiện thị tất cả",
-  "@desktopDownloadsShowAll": {
-    "description": "Button in the desktop downloads popover that opens the full download queue"
-  },
-  "desktopDownloadsQueued": "Chờ",
-  "@desktopDownloadsQueued": {
-    "description": "Status of a download in the desktop downloads popover that has not started yet"
-  },
-  "desktopDownloadsCancel": "Hủy tải xuống",
-  "@desktopDownloadsCancel": {
-    "description": "Tooltip of the button that cancels one download in the desktop downloads popover"
-  },
-  "desktopScrollBack": "Cuộn trở lại",
-  "@desktopScrollBack": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists back"
-  },
-  "desktopScrollForward": "Cuộn lên trước",
-  "@desktopScrollForward": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists forward"
-  },
-  "settingsKeyboardShortcuts": "Phím tắt",
-  "@settingsKeyboardShortcuts": {
-    "description": "Desktop Settings page that lists the app's keyboard shortcuts"
-  },
-  "settingsKeyboardShortcutsSubtitle": "Các phím dùng cho phát lại, điều hướng và bảng điều khiển",
-  "@settingsKeyboardShortcutsSubtitle": {
-    "description": "Subtitle of the Keyboard Shortcuts entry in desktop Settings"
-  },
-  "desktopShortcutsNavigation": "Điều hướng",
-  "@desktopShortcutsNavigation": {
-    "description": "Keyboard Shortcuts section for moving between pages"
-  },
-  "desktopShortcutDismiss": "Đóng hộp thoại hoặc trang",
-  "@desktopShortcutDismiss": {
-    "description": "Keyboard Shortcuts row for Escape, which leaves a text field or closes the top dialog or page"
-  },
-  "desktopShortcutToggleSidebar": "Hiển thị hoặc ẩn thanh bên",
-  "@desktopShortcutToggleSidebar": {
-    "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
   },
   "playlistEditOrder": "Edit order",
   "@playlistEditOrder": {

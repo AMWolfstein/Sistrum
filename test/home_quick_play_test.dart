@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/home_layout.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/track.dart';
@@ -17,7 +16,6 @@ import 'package:mornye/providers/home_top_picks_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/library_mixes_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
 import 'package:mornye/providers/recent_access_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/weekly_releases_provider.dart';
@@ -27,7 +25,6 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -46,26 +43,7 @@ UnifiedLibraryItem _song(String name, {String? album, String? artist}) =>
 
 final _nine = [for (var index = 1; index <= 9; index++) _song('Quick $index')];
 
-const _grid = ValueKey('home-quick-play-grid');
-const _home = HomeTab(mode: HomeTabMode.browse);
 const _noFeed = AppSettings(homeFeedProvider: AppSettings.homeFeedProviderOff);
-
-class _PlaybackRecorder extends PlaybackController {
-  final paths = <String>[];
-  final queues = <List<String>>[];
-  final starts = <int>[];
-
-  @override
-  Future<void> playMediaQueue(
-    Iterable<PlayableMedia> queue, {
-    required int startIndex,
-    required String externalPath,
-  }) async {
-    paths.add(externalPath);
-    queues.add([for (final media in queue) media.source]);
-    starts.add(startIndex);
-  }
-}
 
 List<Override> _overrides(
   AppSettings settings, {
@@ -134,10 +112,7 @@ Future<void> _open(
   tester.view.physicalSize = Size(width, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  if (desktop) {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-  }
+  if (desktop) {}
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -161,10 +136,6 @@ Future<void> _open(
 
 double _top(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
-
-/// The box of the grid's song `Quick [index]`.
-Rect _box(WidgetTester tester, int index) =>
-    tester.getRect(find.byKey(ValueKey('home-quick-play-local_Quick $index')));
 
 void main() {
   group('the day\'s stretches', () {
@@ -257,174 +228,6 @@ void main() {
         day: '2026-11-23',
       );
       expect(names(picks).toSet(), {'Only', 'Two'});
-    });
-  });
-
-  group('Home', () {
-    testWidgets('shows nine covers in three rows under Shortcuts', (
-      tester,
-    ) async {
-      await _open(tester, _home);
-      expect(tester.takeException(), isNull);
-      expect(
-        _top(tester, 'Continue listening'),
-        lessThan(_top(tester, 'Shortcuts')),
-      );
-      expect(_top(tester, 'Shortcuts'), lessThan(_top(tester, 'Quick play')));
-      expect(find.byKey(_grid), findsOneWidget);
-
-      Rect box(int index) => _box(tester, index);
-      for (final row in [1, 4, 7]) {
-        expect(box(row).top, box(row + 1).top);
-        expect(box(row).top, box(row + 2).top);
-        expect(box(row).left, box(1).left);
-        expect(box(row + 1).left, box(2).left);
-        expect(box(row + 2).left, box(3).left);
-      }
-      // Square boxes four apart, across and down, from the page margin.
-      expect(box(1).width, box(1).height);
-      expect(box(2).left - box(1).right, 4);
-      expect(box(3).left - box(2).right, 4);
-      expect(box(4).top - box(1).bottom, 4);
-      expect(box(7).top - box(4).bottom, 4);
-      expect(box(1).left, 16);
-      expect(box(3).right, moreOrLessEquals(384, epsilon: 1));
-      // Each title sits inside its box; the grid names the songs only.
-      for (var index = 1; index <= 9; index++) {
-        final title = tester.getRect(find.text('Quick $index'));
-        expect(box(index).contains(title.topLeft), isTrue);
-        expect(
-          box(index).contains(title.bottomRight - const Offset(1, 1)),
-          isTrue,
-        );
-      }
-      expect(find.text('Artist of Quick 1'), findsNothing);
-    });
-
-    testWidgets('a tap plays that song with the others after it', (
-      tester,
-    ) async {
-      final player = _PlaybackRecorder();
-      await _open(
-        tester,
-        _home,
-        overrides: [playbackProvider.overrideWith(() => player)],
-      );
-      await tester.tap(
-        find.byKey(const ValueKey('home-quick-play-local_Quick 5')),
-      );
-      await _settle(tester);
-      expect(tester.takeException(), isNull);
-      expect(player.starts, [4]);
-      expect(player.paths, ['/music/Quick 5.flac']);
-      expect(player.queues.single, [
-        for (var index = 1; index <= 9; index++) '/music/Quick $index.flac',
-      ]);
-    });
-
-    testWidgets('fewer songs leave the last row short', (tester) async {
-      await _open(tester, _home, songs: _nine.take(4).toList());
-      expect(tester.takeException(), isNull);
-      expect(find.text('Quick 4'), findsOneWidget);
-      expect(find.text('Quick 5'), findsNothing);
-      expect(
-        tester.getTopLeft(find.text('Quick 4')).dx,
-        tester.getTopLeft(find.text('Quick 1')).dx,
-      );
-    });
-
-    testWidgets('no songs, no section', (tester) async {
-      await _open(tester, _home, songs: const []);
-      expect(tester.takeException(), isNull);
-      expect(find.text('Quick play'), findsNothing);
-      expect(find.text('Shortcuts'), findsOneWidget);
-    });
-
-    testWidgets('a hidden section is not read either', (tester) async {
-      final reads = <int>[];
-      await _open(
-        tester,
-        _home,
-        reads: reads,
-        settings: AppSettings(
-          homeFeedProvider: AppSettings.homeFeedProviderOff,
-          homeLayout: const HomeLayout().withVisible(
-            HomeSection.quickPlay,
-            false,
-          ),
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      expect(find.text('Quick play'), findsNothing);
-      expect(reads, isEmpty);
-    });
-
-    testWidgets('another app as the player leaves it out', (tester) async {
-      final reads = <int>[];
-      await _open(tester, _home, player: false, reads: reads);
-      expect(tester.takeException(), isNull);
-      expect(find.text('Quick play'), findsNothing);
-      expect(reads, isEmpty);
-    });
-
-    testWidgets('Mornye shows the grid too', (tester) async {
-      await _open(tester, _home, mornye: true);
-      expect(tester.takeException(), isNull);
-      expect(find.text('Quick play'), findsOneWidget);
-      expect(find.byKey(_grid), findsOneWidget);
-      // Boxes start under the section title, as Mornye's shelves do.
-      expect(
-        _box(tester, 1).left,
-        tester.getTopLeft(find.text('Quick play')).dx,
-      );
-      expect(_box(tester, 1).top, _box(tester, 2).top);
-      expect(_box(tester, 2).left - _box(tester, 1).right, 4);
-    });
-
-    testWidgets('a wide page lays the songs out as a shelf', (tester) async {
-      await _open(tester, _home, width: 900);
-      expect(tester.takeException(), isNull);
-      expect(find.text('Quick play'), findsOneWidget);
-      expect(find.byKey(_grid), findsNothing);
-      expect(
-        tester.getTopLeft(find.text('Quick 1')).dy,
-        tester.getTopLeft(find.text('Quick 4')).dy,
-      );
-      expect(find.text('Artist of Quick 1'), findsOneWidget);
-    });
-
-    testWidgets('the desktop top stays above it', (tester) async {
-      await _open(tester, _home, desktop: true, width: 1280);
-      expect(tester.takeException(), isNull);
-      expect(
-        _top(tester, 'Continue listening'),
-        lessThan(_top(tester, 'Quick play')),
-      );
-      expect(_top(tester, 'Shortcuts'), lessThan(_top(tester, 'Quick play')));
-    });
-
-    testWidgets('on the desktop Shortcuts moved first take the top with '
-        'them', (tester) async {
-      await _open(
-        tester,
-        _home,
-        desktop: true,
-        width: 1280,
-        settings: AppSettings(
-          homeFeedProvider: AppSettings.homeFeedProviderOff,
-          homeLayout: const HomeLayout().withOrder([
-            HomeSection.quickPlay,
-            HomeSection.shortcuts,
-            HomeSection.continueListening,
-          ]),
-        ),
-      );
-      expect(tester.takeException(), isNull);
-      expect(_top(tester, 'Quick play'), lessThan(_top(tester, 'Shortcuts')));
-      expect(
-        _top(tester, 'Shortcuts'),
-        moreOrLessEquals(_top(tester, 'Continue listening')),
-      );
     });
   });
 

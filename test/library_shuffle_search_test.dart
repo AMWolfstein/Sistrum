@@ -21,7 +21,6 @@ import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/playable_media.dart' show PlayableMedia;
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:mornye/widgets/app_search_field.dart';
@@ -149,7 +148,6 @@ void main() {
     });
     addTearDown(() => messenger.setMockMethodCallHandler(sqlite, null));
   });
-  tearDown(() => debugDesktopPlatformOverride = null);
 
   Future<void> settle(WidgetTester tester, [int frames = 20]) async {
     // A loading indicator spins while the database page is pending, so the
@@ -170,7 +168,6 @@ void main() {
     String? librarySection,
     List<Override> overrides = const [],
   }) async {
-    debugDesktopPlatformOverride = desktop;
     tester.view.physicalSize = const Size(1280, 900);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -264,7 +261,7 @@ void main() {
     await settle(tester, 40);
   }
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       final views = mornye ? ['list'] : ['list', 'grid'];
       for (final viewMode in views) {
@@ -475,7 +472,7 @@ void main() {
     });
   }
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       for (final reduceMotion in [false, true]) {
         testWidgets('a hidden search field comes back from the header '

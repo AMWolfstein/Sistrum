@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/services/direct_usb_handover.dart';
 import 'package:mornye/services/playback_deck.dart';
@@ -185,9 +184,9 @@ PlaybackDeckState _deckState(PlayerState state) => switch (state) {
   PlayerState.disposed => PlaybackDeckState.disposed,
 };
 
-/// The audioplayers deck (Android, iOS, macOS), with Android's native USB
-/// path. Each prepare owns a token so delayed native events cannot affect a
-/// new song.
+/// The audioplayers deck (Android and iOS), with Android's native USB path.
+/// Each prepare owns a token so delayed native events cannot affect a new
+/// song.
 class AudioplayersPlaybackDeck implements PlaybackDeck {
   AudioplayersPlaybackDeck({
     required String playerId,
@@ -196,30 +195,15 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     bool? spatialAudioAvailable,
     bool? pitchAvailable,
   }) : _ordinary = AudioPlayer(playerId: playerId),
-       // The Darwin fork's tap is shared source, so macOS has it as well.
-       // isDesktopPlatform keeps host-run tests on the mobile default.
        _equalizerAvailable =
-           equalizerAvailable ??
-           (Platform.isAndroid ||
-               Platform.isIOS ||
-               (isDesktopPlatform && Platform.isMacOS)),
-       _platformChainsPlayers =
-           Platform.isAndroid ||
-           Platform.isIOS ||
-           (isDesktopPlatform && Platform.isMacOS),
+           equalizerAvailable ?? (Platform.isAndroid || Platform.isIOS),
+       _platformChainsPlayers = Platform.isAndroid || Platform.isIOS,
        // Both forks carry `setSpatialAudio`.
        _spatialAudioAvailable =
-           spatialAudioAvailable ??
-           (Platform.isAndroid ||
-               Platform.isIOS ||
-               (isDesktopPlatform && Platform.isMacOS)),
-       // Both forks carry `setPitch`; the Windows and Linux plugins (the
-       // fallback without libmpv) change only the speed.
+           spatialAudioAvailable ?? (Platform.isAndroid || Platform.isIOS),
+       // Both forks carry `setPitch`.
        _pitchAvailable =
-           pitchAvailable ??
-           (Platform.isAndroid ||
-               Platform.isIOS ||
-               (isDesktopPlatform && Platform.isMacOS)),
+           pitchAvailable ?? (Platform.isAndroid || Platform.isIOS),
        _nativeAvailable = nativeAvailable ?? Platform.isAndroid {
     playbackEqualizer.addListener(_equalizerChanged);
     playbackOutputVolume.addListener(_outputVolumeChanged);
@@ -336,12 +320,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     if (!_equalizerAvailable) {
       // Windows and Linux get the equalizer with their own deck. Until then
       // the editor must not claim it is active.
-      if (isDesktopPlatform) {
-        reportEqualizerError(
-          _ordinary.playerId,
-          settings.enabled ? 'Equalizer is not available on this system' : null,
-        );
-      }
+
       return;
     }
     final own = settings.copyWith(
@@ -644,11 +623,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     _routeLost = false;
     _nativeStarted = false;
     await _setOrdinarySource(
-      UrlSource(
-        arriving && (Platform.isMacOS || Platform.isIOS)
-            ? darwinArrivingUrl(url)
-            : url,
-      ),
+      UrlSource(arriving && (Platform.isIOS) ? darwinArrivingUrl(url) : url),
     );
   }
 

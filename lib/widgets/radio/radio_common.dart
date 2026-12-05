@@ -4,7 +4,6 @@ import 'package:mornye/providers/radio_provider.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/error_card.dart';
@@ -18,8 +17,7 @@ double radioHeadingInset(BuildContext context) =>
 
 /// How far a Mornye computer moves the Radio tab's pages in, lining them up
 /// with Home's columns as the reference app does.
-double radioDesktopShift(BuildContext context) =>
-    context.isMornye && isDesktopPlatform ? 14 : 0;
+double radioDesktopShift(BuildContext context) => 0;
 
 /// The list inset of the Radio tab's pages.
 double radioPageInset(BuildContext context) =>
@@ -58,7 +56,7 @@ class RadioSectionHeading extends StatelessWidget {
       style: mornye
           ? theme.textTheme.titleMedium?.copyWith(
               color: colors.onSurface,
-              fontSize: isDesktopPlatform ? 15 : null,
+              fontSize: null,
               fontWeight: FontWeight.w600,
             )
           : theme.textTheme.titleLarge?.copyWith(
@@ -85,13 +83,13 @@ class RadioSectionHeading extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: isDesktopPlatform ? 1 : 4,
+                spacing: 4,
                 children: [
                   Flexible(child: heading),
                   // On a computer the chevron spans the cap height.
                   AppIcon.adaptive(
                     Icons.chevron_right,
-                    size: isDesktopPlatform ? 16 : 15,
+                    size: 15,
                     color: colors.onSurfaceVariant,
                   ),
                 ],

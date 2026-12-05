@@ -16,7 +16,6 @@ import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/swipe_progress_haptic.dart';
@@ -39,16 +38,11 @@ class QueueSwipeActions {
   final bool addToQueue;
 }
 
-/// Phones and tablets offer the swipe and its setting. Desktop keeps its
-/// pointer menus only.
-bool get queueSwipeOffered => !isDesktopPlatform;
-
 /// Shared derived provider for whether song rows accept the queue swipe, so
 /// scrolling row consumers share one subscription to [settingsProvider]
 /// instead of registering a fresh selector closure per row.
 final queueSwipeEnabledProvider = Provider<bool>(
   (ref) =>
-      queueSwipeOffered &&
       ref.watch(settingsProvider.select((s) => s.swipeToQueue)) &&
       ref.watch(playerUiEnabledProvider),
 );

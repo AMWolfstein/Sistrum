@@ -76,8 +76,8 @@ The About footer shows the short commit supplied through `GIT_COMMIT` at
 compile time. Android Gradle and the iOS Flutter build phase supply it
 automatically, including direct mobile Flutter builds and Xcode builds.
 An explicit `--dart-define` takes precedence. Supply it when building from
-a source archive without Git metadata or running desktop Flutter commands
-directly; without a revision, the footer shows only the copyright.
+a source archive without Git metadata; without a revision, the footer shows
+only the copyright.
 
 ## Building the App
 
@@ -138,9 +138,9 @@ LASTFM_API_SECRET=your_application_shared_secret
 ```
 
 Pass `--dart-define-from-file=.env.lastfm` to `fvm flutter run`, a Flutter
-build or `scripts/build_android.sh`. Desktop CI and the Android, iOS and
-desktop release jobs read the repository secrets `LASTFM_API_KEY` and
-`LASTFM_API_SECRET`; fork builds omit the integration's credentials. Never
+build or `scripts/build_android.sh`. The Android and iOS release jobs read
+the repository secrets `LASTFM_API_KEY` and `LASTFM_API_SECRET`; fork builds
+omit the integration's credentials. Never
 commit real values. Each listener's session is stored separately in the OS
 secure storage and is not part of the offline queue. On a phone the
 connection finishes when the app comes back from the browser, also after the

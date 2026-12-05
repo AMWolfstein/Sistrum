@@ -21,7 +21,6 @@ import 'package:mornye/providers/theme_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/utils/lyrics_timeline.dart';
 import 'package:mornye/utils/synced_lyrics_scroll.dart';
@@ -42,8 +41,8 @@ const _mornyeLyricFontSize = 34.0;
 
 /// Material lyric sizes on desktop, where the lyrics panel is far wider than
 /// a phone. Null keeps the text theme's size (phones and tablets).
-double? get _materialLyricFontSize => isDesktopPlatform ? 32 : null;
-double get _materialBackgroundLyricFontSize => isDesktopPlatform ? 24 : 18;
+double? get _materialLyricFontSize => null;
+double get _materialBackgroundLyricFontSize => 18;
 const mornyeLyricsContentInset = 28.0 + MornyePlayerSlider.horizontalInset;
 
 /// How much of the lyrics area's bottom the player's controls cover. The

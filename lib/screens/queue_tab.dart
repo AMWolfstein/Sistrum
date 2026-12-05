@@ -112,12 +112,10 @@ import 'package:mornye/widgets/smoothed_progress.dart';
 import 'package:mornye/widgets/song_row_tap.dart';
 import 'package:mornye/widgets/track_collection_quick_actions.dart';
 import 'package:mornye/widgets/two_finger_pinch_listener.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart' show CompactMenuPress;
 import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/desktop_table_columns.dart';
 import 'package:mornye/widgets/desktop/hover_play_button.dart';
 import 'package:mornye/widgets/desktop/library_track_menu.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
@@ -158,9 +156,9 @@ class _QueueTabState extends ConsumerState<QueueTab> {
   late final CompletionBridgePlayableProbeCache _completionBridgePlayableProbe;
   // Desktop windows are much wider than a phone, so covers start larger
   // there; pinching (or a trackpad pinch) resizes within the range.
-  static double get _libraryGridMinExtent => isDesktopPlatform ? 140 : 92;
-  static double get _libraryGridDefaultExtent => isDesktopPlatform ? 180 : 126;
-  static double get _libraryGridMaxExtent => isDesktopPlatform ? 260 : 190;
+  static double get _libraryGridMinExtent => 92;
+  static double get _libraryGridDefaultExtent => 126;
+  static double get _libraryGridMaxExtent => 190;
   bool _embeddedCoverRefreshScheduled = false;
   // One extracted embedded cover rebuilds only the rows showing that file,
   // not every visible cover in the tab.
@@ -328,7 +326,6 @@ class _QueueTabState extends ConsumerState<QueueTab> {
     (List<UnifiedLibraryItem>, List<DownloadHistoryItem>, _LibraryNavigation)
   >
   _navigationByMode = {};
-  final Map<String, _LibrarySongTableRows> _songTableByMode = {};
 
   final QueueLibraryPager<
     LibraryCountsRequest,
@@ -343,9 +340,10 @@ class _QueueTabState extends ConsumerState<QueueTab> {
   double _queueCoverSize() {
     // A desktop pane's shortest side is always past 390, so desktop skips
     // the size read and resizes do not rebuild Library through it.
-    final scale = isDesktopPlatform
-        ? 1.0
-        : (MediaQuery.sizeOf(context).shortestSide / 390).clamp(0.82, 1.0);
+    final scale = (MediaQuery.sizeOf(context).shortestSide / 390).clamp(
+      0.82,
+      1.0,
+    );
     final textScale = effectiveTextScale(context);
     return (56 * scale * (1 + ((textScale - 1) * 0.12))).clamp(46.0, 56.0);
   }
@@ -580,11 +578,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
 
   /// Mornye on a computer lists Songs in a desktop music library app's
   /// striped table, with the page's tools in the toolbar.
-  bool _songsTableLayout(BuildContext context, String filterMode) =>
-      context.isMornye &&
-      isDesktopPlatform &&
-      widget.librarySection != null &&
-      (filterMode == 'all' || filterMode == 'singles');
+  bool _songsTableLayout(BuildContext context, String filterMode) => false;
 
   /// The Songs table's toolbar: More with Shuffle and Create playlist, then
   /// Filters and the library search field.
@@ -899,9 +893,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
       return MornyeLibraryScreen(
         // The desktop sidebar lists the sections, so its root is Recently
         // Added, as in the reference app.
-        page: isDesktopPlatform
-            ? MornyeLibraryPage.recent
-            : MornyeLibraryPage.overview,
+        page: MornyeLibraryPage.overview,
         onOpenSection: (section) => pushPage<void>(
           context,
           (_) => Scaffold(body: QueueTab(librarySection: section)),

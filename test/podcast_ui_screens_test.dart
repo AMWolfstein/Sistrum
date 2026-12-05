@@ -14,13 +14,8 @@ import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/audio_quality_badges.dart' show ExplicitCutMark;
-import 'package:mornye/widgets/desktop/desktop_row_grid.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/podcasts/podcast_common.dart';
-import 'package:mornye/widgets/podcasts/podcast_episode_row.dart'
-    show PodcastEpisodeGridCell;
 import 'package:mornye/widgets/podcasts/podcasts_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -578,74 +573,5 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Open this feed'), findsOneWidget);
-  });
-
-  group('Mornye computer', () {
-    setUp(() => debugDesktopPlatformOverride = true);
-    tearDown(() => debugDesktopPlatformOverride = null);
-
-    testWidgets('sets episodes in three rows with a More menu', (tester) async {
-      final show = _show(1);
-      final world = _World(
-        state: PodcastsState(
-          isLoaded: true,
-          shows: [PodcastShowSummary(show: show, episodes: 4)],
-        ),
-        inProgress: [
-          _view(show, 5, position: const Duration(minutes: 10), explicit: true),
-        ],
-        latest: [for (var n = 4; n >= 1; n--) _view(show, n, isNew: n == 4)],
-      );
-      await _pump(
-        tester,
-        world,
-        mornye: true,
-        home: _mainView(),
-        size: const Size(1000, 1400),
-      );
-
-      expect(find.byType(DesktopRowGrid), findsNWidgets(2));
-      expect(find.byType(PodcastEpisodeGridCell), findsNWidgets(5));
-      expect(find.textContaining('20 min left'), findsOneWidget);
-      // Only the explicit episode ends its title with the mark.
-      expect(
-        find.descendant(
-          of: find.byType(DesktopRowGrid).first,
-          matching: find.byType(ExplicitCutMark),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byType(ExplicitCutMark), findsOneWidget);
-      expect(find.bySemanticsLabel(RegExp('Episode 5, Explicit')), findsOne);
-      // The show sits over each title, as the reference app's grid has it.
-      expect(find.text('SHOW 1'), findsNWidgets(5));
-      Finder latest(String title) => find.descendant(
-        of: find.byType(DesktopRowGrid).last,
-        matching: find.text(title),
-      );
-      // Three rows a column: the fourth episode starts the next one.
-      final top = tester.getTopLeft(latest('Episode 4'));
-      expect(tester.getTopLeft(latest('Episode 3')).dy, greaterThan(top.dy));
-      expect(tester.getTopLeft(latest('Episode 1')).dx, greaterThan(top.dx));
-
-      await tester.tap(
-        find
-            .descendant(
-              of: find.byType(DesktopRowGrid).last,
-              matching: findByTooltip('Show menu'),
-            )
-            .first,
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Mark as played'), findsOneWidget);
-      await tester.tapAt(const Offset(5, 5));
-      await tester.pumpAndSettle();
-
-      await tester.tap(latest('Episode 2'));
-      await tester.pump();
-      final (queue, index) = world.player!.plays.single;
-      expect(queue.length, 4);
-      expect(index, 2);
-    });
   });
 }

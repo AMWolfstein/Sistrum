@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/page_transitions.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/mornye_page_sheet.dart'
     show MornyePageSheetScope, mornyePageSheetColor;
 import 'package:mornye/widgets/settings_form.dart' show MornyeSettingsForm;
@@ -151,7 +150,7 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
   }) {
     final key = (
       defaultTargetPlatform,
-      isDesktopPlatform,
+      false,
       brightness,
       chromeSurface,
       accent,
@@ -262,20 +261,12 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     final foreground = dark ? Colors.white : Colors.black;
     // Dark desktop windows use the reference app's graphite, not black, so
     // grouped surfaces step lighter than the page instead of darker.
-    final desktopDark = dark && isDesktopPlatform;
+
     // There, text and glyphs take the system label color, white at 85%
     // (221 on the page); the sidebar's rows stay fully white.
-    final label = desktopDark ? const Color(0xd9ffffff) : foreground;
-    final surface = desktopDark
-        ? const Color(0xff232323)
-        : dark
-        ? Colors.black
-        : Colors.white;
-    final grouped = desktopDark
-        ? const Color(0xff2c2c2c)
-        : dark
-        ? const Color(0xff1c1c1e)
-        : const Color(0xfff2f2f7);
+    final label = foreground;
+    final surface = dark ? Colors.black : Colors.white;
+    final grouped = dark ? const Color(0xff1c1c1e) : const Color(0xfff2f2f7);
     final secondary = dark ? const Color(0xff98989f) : const Color(0xff6c6c70);
     final scheme =
         ColorScheme.fromSeed(
@@ -299,16 +290,10 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
           surfaceContainerLowest: surface,
           surfaceContainerLow: grouped,
           surfaceContainer: grouped,
-          surfaceContainerHigh: desktopDark
-              ? const Color(0xff363636)
-              : dark
-              ? const Color(0xff2c2c2e)
-              : grouped,
-          surfaceContainerHighest: desktopDark
-              ? const Color(0xff404040)
-              : dark
+          surfaceContainerHigh: (dark ? const Color(0xff2c2c2e) : grouped),
+          surfaceContainerHighest: (dark
               ? const Color(0xff3a3a3c)
-              : const Color(0xffe5e5ea),
+              : const Color(0xffe5e5ea)),
           onSurfaceVariant: secondary,
           outline: secondary,
           outlineVariant: dark
@@ -406,9 +391,7 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
       pageTransitionsTheme: mornyePageTransitionsTheme,
       // Desktop help tags wait for a deliberate hover, as the sidebar rows
       // already do, instead of flashing while the pointer passes.
-      tooltipTheme: isDesktopPlatform
-          ? const TooltipThemeData(waitDuration: Duration(milliseconds: 800))
-          : null,
+      tooltipTheme: null,
       appBarTheme: AppBarTheme(
         backgroundColor: surface,
         foregroundColor: accent,

@@ -11,7 +11,6 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/lyrics_draft.dart';
 import 'package:mornye/utils/string_utils.dart';
@@ -357,20 +356,18 @@ class _LyricsEditorSheetState extends ConsumerState<LyricsEditorSheet> {
     // On phones the sheet takes most of the screen and rises with the
     // keyboard; isolate viewInsets so keyboard animation frames do not rebuild
     // the lyric line list.
-    if (!isDesktopPlatform) {
-      final inner = body;
-      body = SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.92,
-        child: Builder(
-          builder: (context) => Padding(
-            padding: EdgeInsets.only(
-              bottom: MediaQuery.viewInsetsOf(context).bottom,
-            ),
-            child: inner,
+    final inner = body;
+    body = SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.92,
+      child: Builder(
+        builder: (context) => Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
           ),
+          child: inner,
         ),
-      );
-    }
+      ),
+    );
     return PopScope(
       canPop: !_dirty && !_saving,
       onPopInvokedWithResult: (didPop, _) {

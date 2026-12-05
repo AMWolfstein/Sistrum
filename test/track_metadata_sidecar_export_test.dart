@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -14,11 +13,8 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/screens/track_metadata_screen.dart';
-import 'package:mornye/services/backend/native_backend_transport.dart';
-import 'package:mornye/services/backend/rust_ffi_backend.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/app_icon_finder.dart';
@@ -45,30 +41,6 @@ class _FolderPicker extends FilePickerPlatform {
   }) async => result;
 }
 
-class _Transport implements NativeBackendTransport {
-  _Transport(this.handler);
-  final Future<Object?> Function(MethodCall) handler;
-  late NativeMessageListener listener;
-
-  @override
-  void init(Uint8List configJson, NativeMessageListener listener) =>
-      this.listener = listener;
-  @override
-  void call(int id, String method, Uint8List argsJson, Uint8List? bytes) {
-    unawaited(() async {
-      final result = await handler(
-        MethodCall(method, jsonDecode(utf8.decode(argsJson))),
-      );
-      listener(id, NativeMessageKind.result, utf8.encode(jsonEncode(result)));
-    }());
-  }
-
-  @override
-  void subscribe(int kind) {}
-  @override
-  void unsubscribe(int kind) {}
-}
-
 Future<void> _settleIo(WidgetTester tester) async {
   await tester.runAsync(() async {
     for (var i = 0; i < 6; i++) {
@@ -87,12 +59,10 @@ void main() {
   );
 
   for (final scenario in [
-    for (final desktop in [false, true])
-      for (final mornye in [false, true])
-        (desktop: desktop, mornye: mornye, saf: false, cached: false),
     for (final mornye in [false, true])
-      (desktop: false, mornye: mornye, saf: true, cached: false),
-    (desktop: true, mornye: false, saf: false, cached: true),
+      (mornye: mornye, saf: false, cached: false),
+    for (final mornye in [false, true])
+      (mornye: mornye, saf: true, cached: false),
   ]) {
     testWidgets('imported file exports JPG and LRC: $scenario', (tester) async {
       final (directory, source) = (await tester.runAsync(() async {
@@ -157,34 +127,18 @@ void main() {
 
       SharedPreferences.setMockInitialValues({});
       FlutterSecureStorage.setMockInitialValues({});
-      debugDesktopPlatformOverride = scenario.desktop;
       const channel = MethodChannel('com.zarz.mornye/backend');
       const paths = MethodChannel('plugins.flutter.io/path_provider');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, backend);
       messenger.setMockMethodCallHandler(paths, (_) async => directory.path);
-      if (scenario.desktop) {
-        final transport = _Transport(backend);
-        RustFfiBackend.debugShared = RustFfiBackend(
-          openTransport: () => transport,
-          loadConfig: () async => DesktopBackendConfig(
-            appSupportDir: directory.path,
-            documentsDir: directory.path,
-            tempDir: directory.path,
-          ),
-        );
-      }
       addTearDown(() async {
-        debugDesktopPlatformOverride = null;
-        RustFfiBackend.debugShared = null;
         messenger.setMockMethodCallHandler(channel, null);
         messenger.setMockMethodCallHandler(paths, null);
         await directory.delete(recursive: true);
       });
-      tester.view.physicalSize = scenario.desktop
-          ? const Size(1200, 900)
-          : const Size(900, 1800);
+      tester.view.physicalSize = const Size(900, 1800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
@@ -268,8 +222,6 @@ void main() {
   for (final scenario in const [
     (platform: TargetPlatform.android, picks: true),
     (platform: TargetPlatform.iOS, picks: true),
-    (platform: TargetPlatform.macOS, picks: true),
-    (platform: TargetPlatform.macOS, picks: false),
   ]) {
     testWidgets('a moved library song exports to a chosen folder: $scenario', (
       tester,
@@ -318,8 +270,6 @@ void main() {
 
       SharedPreferences.setMockInitialValues({});
       FlutterSecureStorage.setMockInitialValues({});
-      final desktop = platform == TargetPlatform.macOS;
-      debugDesktopPlatformOverride = desktop;
       debugDefaultTargetPlatformOverride = platform;
       final picker = FilePickerPlatform.instance;
       FilePickerPlatform.instance = _FolderPicker(
@@ -331,21 +281,8 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, backend);
       messenger.setMockMethodCallHandler(paths, (_) async => directory.path);
-      if (desktop) {
-        final transport = _Transport(backend);
-        RustFfiBackend.debugShared = RustFfiBackend(
-          openTransport: () => transport,
-          loadConfig: () async => DesktopBackendConfig(
-            appSupportDir: directory.path,
-            documentsDir: directory.path,
-            tempDir: directory.path,
-          ),
-        );
-      }
       addTearDown(() async {
-        debugDesktopPlatformOverride = null;
         FilePickerPlatform.instance = picker;
-        RustFfiBackend.debugShared = null;
         messenger.setMockMethodCallHandler(channel, null);
         messenger.setMockMethodCallHandler(paths, null);
         await directory.delete(recursive: true);

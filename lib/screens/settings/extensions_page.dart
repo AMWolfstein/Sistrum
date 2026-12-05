@@ -85,7 +85,6 @@ class _ExtensionsPageState extends ConsumerState<ExtensionsPage> {
               AppSliverHeader.page(title: context.l10n.extensionsTitle),
 
               const SliverToBoxAdapter(child: ExtensionStorageRecoveryNotice()),
-              const SliverToBoxAdapter(child: ExtensionStorageSetting()),
 
               if (extState.isLoading)
                 const SliverToBoxAdapter(

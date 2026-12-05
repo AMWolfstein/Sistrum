@@ -24,7 +24,6 @@ import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/artist_utils.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/provider_resource_ids.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -382,7 +381,7 @@ class _ShelvesSliver extends StatelessWidget {
   }
   // Measured on the reference app's album page: 204pt covers 20pt apart,
   // as on its Home.
-  if (isDesktopPlatform) return (cover: 204.0, gap: 20.0, radius: 10);
+
   return (cover: 160.0, gap: 16.0, radius: 10);
 }
 
@@ -391,8 +390,7 @@ double _lineHeight(BuildContext context, TextStyle? style) =>
     (style?.height ?? 1.35);
 
 /// A Mornye computer sets the caption's lines on their own 15pt pitch.
-double _subtitleGap(BuildContext context) =>
-    context.isMornye && isDesktopPlatform ? 0 : 2;
+double _subtitleGap(BuildContext context) => 2;
 
 class _AlbumShelf extends StatelessWidget {
   const _AlbumShelf({
@@ -519,21 +517,15 @@ class _ShelfHeading extends StatelessWidget {
     final colors = theme.colorScheme;
     final l10n = context.l10n;
     // A computer sets the heading as Home's, as the reference app does.
-    final desktop = context.isMornye && isDesktopPlatform;
+
     final heading = Text(
       title,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      style: desktop
-          ? theme.textTheme.titleMedium?.copyWith(
-              color: colors.onSurface,
-              fontSize: 15,
-              fontWeight: FontWeight.w600,
-            )
-          : theme.textTheme.titleLarge?.copyWith(
-              color: colors.onSurface,
-              fontWeight: FontWeight.bold,
-            ),
+      style: theme.textTheme.titleLarge?.copyWith(
+        color: colors.onSurface,
+        fontWeight: FontWeight.bold,
+      ),
     );
     final onShowAll = this.onShowAll;
     if (onShowAll == null) {
@@ -574,12 +566,12 @@ class _ShelfHeading extends StatelessWidget {
               constraints: const BoxConstraints(minHeight: 44),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                spacing: desktop ? 1 : 4,
+                spacing: 4,
                 children: [
                   Flexible(child: heading),
                   Icon(
                     mornyeArrowForward,
-                    size: desktop ? 16 : 17,
+                    size: 17,
                     color: colors.onSurfaceVariant,
                   ),
                 ],

@@ -32,10 +32,6 @@ import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/desktop/desktop_commands.dart';
-import 'package:mornye/widgets/desktop/desktop_navigation.dart';
-import 'package:mornye/widgets/desktop/desktop_window.dart';
 import 'package:mornye/widgets/expressive_navigation_bar.dart';
 import 'package:mornye/widgets/mini_player.dart';
 import 'package:mornye/widgets/mornye_bottom_bar.dart';
@@ -56,16 +52,10 @@ void main() {
         ({required priority, required scheduler}) => true;
     SharedPreferences.setMockInitialValues({});
     messenger.setMockMethodCallHandler(backend, (_) async => null);
-    desktopSidebarCollapsed.value = false;
-    desktopSidebarLink.value = null;
   });
   tearDown(() {
     SchedulerBinding.instance.schedulingStrategy = schedulingStrategy;
     messenger.setMockMethodCallHandler(backend, null);
-    debugDesktopPlatformOverride = null;
-    debugDesktopTitleBarInContentOverride = null;
-    desktopSidebarCollapsed.value = false;
-    desktopSidebarLink.value = null;
   });
 
   late _Queue queue;
@@ -91,8 +81,6 @@ void main() {
     // Whether the Mornye style is on; a test may change it while it runs.
     final mornyeStyle = style ?? ValueNotifier(mornye);
     if (style == null) addTearDown(mornyeStyle.dispose);
-    debugDesktopPlatformOverride = desktop;
-    debugDesktopTitleBarInContentOverride = false;
     tester.view.physicalSize = desktop
         ? const Size(1280, 800)
         : const Size(430, 932);
@@ -124,8 +112,6 @@ void main() {
           if (items != null)
             musicPlayerControllerProvider.overrideWithValue(_Controller()),
           systemVolumeProvider.overrideWith((ref) => Stream.value(0.5)),
-          desktopSidebarPlaylistsProvider.overrideWithValue(const []),
-          desktopSidebarProfileProvider.overrideWithValue(null),
         ],
         child: ValueListenableBuilder<bool>(
           valueListenable: mornyeStyle,
@@ -689,69 +675,6 @@ void main() {
       });
     }
   }
-
-  testWidgets('desktop Material width changes rebuild neither Home nor a '
-      'hidden Library', (tester) async {
-    await pumpShell(tester, desktop: true, mornye: false);
-    ShellNavigationService.requestTab(ShellTab.library);
-    await settle(tester);
-    ShellNavigationService.requestTab(ShellTab.home);
-    await settle(tester);
-    final home = builtBy(tester, HomeTab);
-    final library = builtBy(tester, QueueTab);
-    Size librarySize() => MediaQuery.sizeOf(
-      tester.element(find.byType(QueueTab, skipOffstage: false).first),
-    );
-    final hiddenSize = librarySize();
-
-    // Width-only frames, as in a live edge drag or the rail expanding.
-    for (var frame = 1; frame <= 10; frame++) {
-      tester.view.physicalSize = Size(1280.0 + frame * 12, 800);
-      await tester.pump(const Duration(milliseconds: 16));
-    }
-    await settle(tester);
-    expect(builtBy(tester, HomeTab), same(home));
-    expect(builtBy(tester, QueueTab), same(library));
-
-    // Home follows a height change; the hidden Library keeps its size.
-    tester.view.physicalSize = const Size(1400, 760);
-    await settle(tester);
-    expect(builtBy(tester, HomeTab), isNot(same(home)));
-    expect(builtBy(tester, QueueTab), same(library));
-    expect(librarySize(), hiddenSize);
-
-    // Library takes the new size when it shows again.
-    ShellNavigationService.requestTab(ShellTab.library);
-    await settle(tester);
-    expect(librarySize(), isNot(hiddenSize));
-    expect(
-      librarySize().height,
-      MediaQuery.sizeOf(
-        tester.element(find.byType(HomeTab, skipOffstage: false).first),
-      ).height,
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a Material rail playlist link fades in like a destination', (
-    tester,
-  ) async {
-    await pumpShell(tester, desktop: true, mornye: false);
-    ShellNavigationService.requestTab(ShellTab.library);
-    await settle(tester);
-    expect(tabOpacity(tester), 1);
-
-    tester
-        .widget<DesktopShellLayout>(find.byType(DesktopShellLayout))
-        .onOpenLibraryLink!(DesktopSidebarLink.allPlaylistsId);
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(desktopSidebarLink.value, DesktopSidebarLink.allPlaylistsId);
-    expect(tabOpacity(tester), inExclusiveRange(0, 1));
-    await settle(tester);
-    expect(tabOpacity(tester), 1);
-    expect(tester.takeException(), isNull);
-  });
 
   for (final mornye in [false, true]) {
     testWidgets('a phone turned into a tablet still swaps the bar for the '

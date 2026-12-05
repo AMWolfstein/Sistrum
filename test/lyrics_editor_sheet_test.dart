@@ -11,7 +11,6 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/services/source_metadata_events.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:mornye/widgets/lyrics_editor_sheet.dart';
 import 'package:mornye/widgets/playback_seek_slider.dart';
@@ -78,8 +77,6 @@ void main() {
         : const Size(400, 860);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    debugDesktopPlatformOverride = desktop;
-    addTearDown(() => debugDesktopPlatformOverride = null);
     final metadata = PlayerMetadataController(
       readMetadata: (path) async => {
         'lyrics': path.contains('next') ? '[00:02.00]Next lyrics' : lyrics,
@@ -126,7 +123,7 @@ void main() {
     _source,
     'content://example.documents/tree/music/document/original.flac',
   ]) {
-    for (final desktop in [false, true]) {
+    for (final desktop in [false]) {
       testWidgets(
         'saves the original song after playback advances ($source, desktop: $desktop)',
         (tester) async {
@@ -343,22 +340,6 @@ void main() {
       find.descendant(of: field, matching: find.byType(EditableText)),
     );
     expect(editable.renderEditable.offset.pixels, 0);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a line can be inserted and deleted from its menu', (
-    tester,
-  ) async {
-    await open(tester, '[00:01.00]One\n[00:02.00]Two', desktop: true);
-    expect(find.byKey(const ValueKey('app-sheet-dialog')), findsOneWidget);
-    await tester.tap(findByTooltip('Line actions').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Delete line'));
-    await tester.pumpAndSettle();
-    expect(find.text('One'), findsNothing);
-    await tester.tap(find.byKey(const ValueKey('lyrics-editor-save')));
-    await tester.pumpAndSettle();
-    expect(saved, ['[00:02.00]Two']);
     expect(tester.takeException(), isNull);
   });
 }

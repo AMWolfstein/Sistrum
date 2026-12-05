@@ -38,9 +38,6 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/expressive_icon_button.dart';
 import 'package:mornye/widgets/audio_output_button.dart';
-import 'package:mornye/widgets/desktop/desktop_commands.dart'
-    show DesktopCommand, desktopTooltip;
-import 'package:mornye/widgets/desktop/desktop_inspector.dart';
 import 'package:mornye/widgets/playback_route_label.dart';
 import 'package:mornye/widgets/playback_source_label.dart';
 import 'package:mornye/widgets/playback_tempo_sheet.dart';
@@ -138,7 +135,6 @@ class NowPlayingScreen extends ConsumerStatefulWidget {
     super.key,
     this.metadataControllerFactory,
     this.initialPage = 0,
-    this.embedded = false,
   });
 
   final PlayerMetadataController Function()? metadataControllerFactory;
@@ -146,11 +142,6 @@ class NowPlayingScreen extends ConsumerStatefulWidget {
   /// The page shown first: 0 is the player, 1 the lyrics and 2 Up Next
   /// (Mornye only).
   final int initialPage;
-
-  /// Shown in the desktop content pane rather than as a route. Minimizing
-  /// returns to the content, and lyrics and Up Next open in the desktop
-  /// inspector beside the player instead of replacing it.
-  final bool embedded;
 
   @override
   ConsumerState<NowPlayingScreen> createState() => _NowPlayingScreenState();
@@ -235,7 +226,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   void initState() {
     super.initState();
     _lyricsTranslation = ref.read(lyricsTranslationProvider.notifier);
-    if (widget.embedded) desktopInspectorPanel.addListener(_onInspectorChanged);
     _mediaItemSub = ref.listenManual<AsyncValue<MediaItem?>>(
       currentMediaItemProvider,
       (previous, next) {
@@ -351,10 +341,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     _scheduleLyricsControlsHide(restart: false);
   }
 
-  void _onInspectorChanged() {
-    if (mounted) setState(() {});
-  }
-
   void _warmColours(String? artUri) {
     if (!mounted || artUri == null) return;
     if (context.isMornye) {
@@ -364,46 +350,15 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     }
   }
 
-  /// Whether the lyrics (1) or Up Next (2) toggle shows as selected. The
-  /// embedded player shows them in the desktop inspector instead.
-  bool _showsPage(int page) => widget.embedded
-      ? desktopInspectorPanel.value ==
-            (page == 1
-                ? DesktopInspectorPanel.lyrics
-                : DesktopInspectorPanel.upNext)
-      : _currentPage == page;
-
-  /// Opens lyrics (1) or Up Next (2) in the desktop inspector when embedded.
-  /// Returns false when the player should switch pages itself.
-  bool _toggleInspector(int page) {
-    if (!widget.embedded) return false;
-    if (page == 1 || page == 2) {
-      toggleDesktopInspector(
-        page == 1 ? DesktopInspectorPanel.lyrics : DesktopInspectorPanel.upNext,
-      );
-    }
-    return true;
-  }
-
-  String _minimizeTooltip(BuildContext context) => desktopTooltip(
-    context,
-    context.l10n.nowPlayingMinimize,
-    DesktopCommand.dismiss,
-  );
+  /// Whether the lyrics (1) or Up Next (2) toggle shows as selected.
+  bool _showsPage(int page) => _currentPage == page;
 
   void _minimize() {
-    if (widget.embedded) {
-      desktopNowPlayingOpen.value = false;
-    } else {
-      unawaited(Navigator.of(context).maybePop());
-    }
+    unawaited(Navigator.of(context).maybePop());
   }
 
   @override
   void dispose() {
-    if (widget.embedded) {
-      desktopInspectorPanel.removeListener(_onInspectorChanged);
-    }
     _artworkRoute?.readArtwork = null;
     _lyricsIdleTimer?.cancel();
     _coverControls.dispose();
@@ -496,7 +451,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       return Scaffold(
         appBar: AppBar(
           leading: AppIconButton(
-            tooltip: _minimizeTooltip(context),
+            tooltip: context.l10n.nowPlayingMinimize,
             icon: const AppIcon(Icons.keyboard_arrow_down),
             onPressed: _minimize,
           ),
@@ -555,7 +510,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         fullBleed &&
         motionArtwork != null &&
         !_landscape &&
-        !widget.embedded &&
         kind.isSong &&
         _currentPage == 0 &&
         ref.watch(settingsProvider.select((s) => s.fullScreenMotionArtwork));
@@ -686,19 +640,15 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         ? route.contentOpacity(contentFade)
         : routeAnimation.drive(contentFade);
 
-    // The embedded desktop player keeps a toolbar for its minimize button,
-    // which a route reaches by swiping down instead. Landscape and short
-    // windows have no height for the handle.
+    // The Mornye player keeps a toolbar for its minimize handle. Landscape
+    // and short windows have no height for the handle.
     final double? mornyeToolbarHeight = !mornye
         ? null
-        : widget.embedded
-        ? 48
         : _twoPane || _short
         ? 0
         : 36;
     final materialLandscapeArtwork =
         !mornye &&
-        !widget.embedded &&
         _twoPane &&
         ref.watch(settingsProvider.select((s) => s.landscapeLyricsArtwork));
     // The Material page background is painted below the scaffold, where it
@@ -728,7 +678,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           toolbarHeight: mornyeToolbarHeight ?? kToolbarHeight,
           automaticallyImplyLeading: false,
           title: mornye
-              ? _twoPane || _short || widget.embedded
+              ? _twoPane || _short
                     ? null
                     : PlayerLyricsControlsVisibility(
                         hidden: coverFills,
@@ -753,11 +703,11 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       : null,
                 ),
           centerTitle: true,
-          leading: mornye && !widget.embedded
+          leading: mornye
               ? null
               : AppIconButton(
                   key: const ValueKey('now-playing-minimize'),
-                  tooltip: _minimizeTooltip(context),
+                  tooltip: context.l10n.nowPlayingMinimize,
                   color: overCover || mornye ? Colors.white : null,
                   icon: const AppIcon(Icons.keyboard_arrow_down),
                   onPressed: _minimize,
@@ -794,14 +744,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           bottom: homeIndicatorBelowRow == null,
           child: Column(
             children: [
-              // The desktop inspector's cover is small and stays still.
-              if (!widget.embedded)
-                PlayerNextArtworkPrewarmer(
-                  coverWidth: mornye || materialFullScreen
-                      ? PlayerArtwork.transitionCacheWidth(context)
-                      : null,
-                  motion: mornye,
-                ),
+              PlayerNextArtworkPrewarmer(
+                coverWidth: mornye || materialFullScreen
+                    ? PlayerArtwork.transitionCacheWidth(context)
+                    : null,
+                motion: mornye,
+              ),
               if (materialLandscapeArtwork) ...[
                 SizedBox(height: MediaQuery.viewPaddingOf(context).top),
                 PlayerLyricsControlsCollapse(
@@ -832,8 +780,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                               : null,
                           insetArtwork: !fullBleed,
                           artworkTopInset:
-                              MediaQuery.paddingOf(context).top +
-                              (widget.embedded ? mornyeToolbarHeight! : 36),
+                              MediaQuery.paddingOf(context).top + 36,
                           artworkKeys: (
                             header: _artworkHeaderKey,
                             controls: _artworkControlsKey,
@@ -1180,12 +1127,11 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                           // not rebuild the player.
                           Consumer(
                             builder: (context, ref, _) =>
-                                widget.embedded ||
-                                    !ref.watch(
-                                      settingsProvider.select(
-                                        (s) => s.playerMovingBackground,
-                                      ),
-                                    )
+                                !ref.watch(
+                                  settingsProvider.select(
+                                    (s) => s.playerMovingBackground,
+                                  ),
+                                )
                                 ? const SizedBox.shrink()
                                 : MornyeMovingBackdrop(
                                     artUri: mediaItem.artUri?.toString(),
@@ -1322,7 +1268,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   );
 
   void _toggleMaterialLyrics() {
-    if (_toggleInspector(1)) return;
     setState(() {
       _currentPage = _currentPage == 1 ? 0 : 1;
       _showLyricsControls();
@@ -1345,7 +1290,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   }
 
   void _setMornyePage(int page) {
-    if (_toggleInspector(page)) return;
     setState(() {
       _currentPage = page;
       _showLyricsControls();
@@ -1374,8 +1318,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
 
   bool get _lyricsAutoHideLayout => context.isMornye
       ? !_landscape
-      : !widget.embedded &&
-            (!_twoPane || ref.read(settingsProvider).landscapeLyricsArtwork);
+      : !_twoPane || ref.read(settingsProvider).landscapeLyricsArtwork;
 
   bool get _lyricsAutoHideEnabled => ref
       .read(settingsProvider)
@@ -1392,8 +1335,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   /// Names what keeps the controls from hiding when lyrics open, so a log
   /// from a device where automatic fullscreen lyrics never starts says why.
   void _logLyricsAutoHideBlockers() {
-    // The desktop player has no automatic fullscreen lyrics.
-    if (widget.embedded) return;
     final size = MediaQuery.sizeOf(context);
     final blockers = [
       if (!_lyricsAutoHideLayout)
@@ -2041,7 +1982,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   /// Opens Up Next. The Material sheet captures the theme of [context], the
   /// player's artwork scope.
   void _showQueueSheet(BuildContext context, ColorScheme colorScheme) {
-    if (_toggleInspector(2)) return;
     if (context.isMornye) {
       _setMornyePage(2);
       return;

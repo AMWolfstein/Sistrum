@@ -13,9 +13,7 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/collection_reorder_sliver.dart';
-import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -113,7 +111,6 @@ Future<void> _open(
   bool mornye = false,
   LibraryTracksFolderMode mode = LibraryTracksFolderMode.playlist,
 }) async {
-  debugDesktopPlatformOverride = desktop;
   tester.view.physicalSize = desktop
       ? const Size(1200, 900)
       : const Size(430, 1000);
@@ -149,14 +146,7 @@ Future<void> _open(
 }
 
 /// The song titles from the top of the page down.
-List<String> _shown(WidgetTester tester, {bool desktop = false}) {
-  if (desktop) {
-    return [
-      for (final track
-          in tester.widget<TrackListTable>(find.byType(TrackListTable)).tracks)
-        track.name,
-    ];
-  }
+List<String> _shown(WidgetTester tester) {
   final names = ['Zebra', 'apple 10', 'Apple 2'];
   return names..sort(
     (a, b) => tester
@@ -172,14 +162,10 @@ Future<void> _openMore(WidgetTester tester) async {
 }
 
 Future<void> _pick(WidgetTester tester, String label) async {
-  if (isDesktopPlatform) {
-    await tester.tap(findByTooltip('Sort Songs').hitTestable().first);
-  } else {
-    // A phone keeps Sort as the first row of More.
-    expect(findByTooltip('Sort Songs'), findsNothing);
-    await _openMore(tester);
-    await tester.tap(find.text('Sort Songs'));
-  }
+  // A phone keeps Sort as the first row of More.
+  expect(findByTooltip('Sort Songs'), findsNothing);
+  await _openMore(tester);
+  await tester.tap(find.text('Sort Songs'));
   await tester.pumpAndSettle();
   // The last choices start below the menu's edge.
   await tester.ensureVisible(find.text(label));
@@ -190,7 +176,6 @@ Future<void> _pick(WidgetTester tester, String label) async {
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
-  tearDown(() => debugDesktopPlatformOverride = null);
 
   test('each sort orders the songs and ties keep the saved order', () {
     List<String> sorted(CollectionTrackSort sort) =>
@@ -240,29 +225,17 @@ void main() {
       testWidgets('a playlist lists its songs by the chosen sort and keeps '
           'the choice (desktop: $desktop, Mornye: $mornye)', (tester) async {
         await _open(tester, desktop: desktop, mornye: mornye);
-        expect(_shown(tester, desktop: desktop), [
-          'Zebra',
-          'apple 10',
-          'Apple 2',
-        ]);
+        expect(_shown(tester), ['Zebra', 'apple 10', 'Apple 2']);
 
         await _pick(tester, 'Title (A-Z)');
-        expect(_shown(tester, desktop: desktop), [
-          'Apple 2',
-          'apple 10',
-          'Zebra',
-        ]);
+        expect(_shown(tester), ['Apple 2', 'apple 10', 'Zebra']);
         final prefs = await SharedPreferences.getInstance();
         expect(jsonDecode(prefs.getString('collection_track_sorts')!), {
           'playlist:mix': 'title',
         });
 
         await _pick(tester, 'Custom Order');
-        expect(_shown(tester, desktop: desktop), [
-          'Zebra',
-          'apple 10',
-          'Apple 2',
-        ]);
+        expect(_shown(tester), ['Zebra', 'apple 10', 'Apple 2']);
         expect(jsonDecode(prefs.getString('collection_track_sorts')!), isEmpty);
         expect(tester.takeException(), isNull);
       });

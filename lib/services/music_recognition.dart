@@ -10,7 +10,6 @@ import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:record/record.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 final _log = AppLogger('MusicRecognition');
 
@@ -250,7 +249,7 @@ class RecordMicrophone implements RecognitionMicrophone {
       }
       if (await _active.hasPermission()) return MicrophoneAccess.granted;
       // Apple platforms prompt once; afterwards only Settings can allow it.
-      return Platform.isIOS || Platform.isMacOS
+      return Platform.isIOS
           ? MicrophoneAccess.blocked
           : MicrophoneAccess.denied;
     } on Object catch (error) {
@@ -286,26 +285,14 @@ class RecordMicrophone implements RecognitionMicrophone {
   }
 
   @override
-  bool get canOpenSettings =>
-      Platform.isAndroid ||
-      Platform.isIOS ||
-      Platform.isMacOS ||
-      Platform.isWindows;
+  bool get canOpenSettings => Platform.isAndroid || Platform.isIOS;
 
   @override
   Future<void> openSettings() async {
     try {
       if (Platform.isAndroid || Platform.isIOS) {
         await openAppSettings();
-      } else if (Platform.isMacOS) {
-        await launchUrl(
-          Uri.parse(
-            'x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone',
-          ),
-        );
-      } else if (Platform.isWindows) {
-        await launchUrl(Uri.parse('ms-settings:privacy-microphone'));
-      }
+      } else {}
     } on Object catch (error) {
       _log.w('Could not open microphone settings (${error.runtimeType})');
     }

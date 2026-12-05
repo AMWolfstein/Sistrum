@@ -14,7 +14,6 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/image_cache_utils.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/animation_utils.dart';
@@ -29,7 +28,6 @@ import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/detail_header.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/mornye_artist_header.dart';
@@ -373,20 +371,18 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
           : Builder(
               builder: (header) => Text(
                 book.author,
-                style: isDesktopPlatform
-                    ? desktopDetailSubtitleStyle(header)
-                    : TextStyle(
-                        fontFamily: Theme.of(
-                          header,
-                        ).textTheme.titleMedium?.fontFamily,
-                        color: context.isMornye
-                            ? colorScheme.primary
-                            : HeaderPalette.of(header).onSurfaceVariant,
-                        fontSize: context.tokens.headerSubtitleSize,
-                        fontWeight: context.isMornye
-                            ? FontWeight.w400
-                            : FontWeight.w600,
-                      ),
+                style: TextStyle(
+                  fontFamily: Theme.of(
+                    header,
+                  ).textTheme.titleMedium?.fontFamily,
+                  color: context.isMornye
+                      ? colorScheme.primary
+                      : HeaderPalette.of(header).onSurfaceVariant,
+                  fontSize: context.tokens.headerSubtitleSize,
+                  fontWeight: context.isMornye
+                      ? FontWeight.w400
+                      : FontWeight.w600,
+                ),
                 textAlign: TextAlign.center,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -408,18 +404,14 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
             ),
         ],
       ),
-      actions: isDesktopPlatform
-          ? mainAction
-          : Align(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 480),
-                child: SizedBox(width: double.infinity, child: mainAction),
-              ),
-            ),
-      appBarActions: isDesktopPlatform
-          ? null
-          : [HeaderMoreButton(groups: menu)],
-      moreMenu: isDesktopPlatform ? menu : null,
+      actions: Align(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 480),
+          child: SizedBox(width: double.infinity, child: mainAction),
+        ),
+      ),
+      appBarActions: [HeaderMoreButton(groups: menu)],
+      moreMenu: null,
     );
   }
 }

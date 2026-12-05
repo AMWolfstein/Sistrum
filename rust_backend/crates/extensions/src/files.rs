@@ -3,8 +3,6 @@
 mod index;
 #[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
 mod unix;
-#[cfg(windows)]
-mod windows;
 
 use cap_std::ambient_authority;
 use cap_std::fs::{Dir, File, OpenOptions};
@@ -485,104 +483,7 @@ impl FilePath {
         ))
     }
 
-    /// Windows twin of the Unix walk: open each component below its parent
-    /// handle with `FILE_FLAG_OPEN_REPARSE_POINT`, so a symlink, junction or
-    /// mount point opens as itself and is rejected instead of followed. The
-    /// next component is opened through the verified handle, never by path.
-    #[cfg(windows)]
-    pub(crate) fn open_native_read(&self) -> io::Result<File> {
-        use cap_std::fs::OpenOptionsExt;
-        use std::os::windows::fs::MetadataExt;
-        use windows_sys::Win32::Storage::FileSystem::{
-            FILE_ATTRIBUTE_REPARSE_POINT, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
-        };
-
-        let special =
-            || io::Error::other("native media path must not contain symlinks or special files");
-        let not_regular = || io::Error::new(io::ErrorKind::InvalidInput, "not a regular file");
-        let mut directory: Option<Dir> = None;
-        let mut components = self.relative.components().peekable();
-        while let Some(component) = components.next() {
-            let last = components.peek().is_none();
-            let name = match component {
-                Component::Normal(name) => name,
-                Component::CurDir if last => return Err(not_regular()),
-                Component::CurDir => continue,
-                _ => {
-                    return Err(io::Error::new(
-                        io::ErrorKind::InvalidInput,
-                        "invalid native path",
-                    ));
-                }
-            };
-            let parent = directory.as_ref().unwrap_or(&self.root.directory);
-            let mut options = OpenOptions::new();
-            // Backup semantics are required to open a directory handle.
-            options.read(true).custom_flags(if last {
-                FILE_FLAG_OPEN_REPARSE_POINT
-            } else {
-                FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_BACKUP_SEMANTICS
-            });
-            let file = match parent.open_with(name, &options) {
-                Ok(file) => file,
-                Err(error) => {
-                    // Match the Unix errors for a final directory, links and
-                    // special files that refuse a plain read open.
-                    if error.kind() != io::ErrorKind::NotFound
-                        && let Ok(info) = parent.symlink_metadata(name)
-                    {
-                        if last && info.is_dir() {
-                            return Err(not_regular());
-                        }
-                        if !info.is_file() && !info.is_dir() {
-                            return Err(special());
-                        }
-                    }
-                    return Err(error);
-                }
-            };
-            // Metadata comes from the opened handle, so it describes the
-            // object this walk continues from. A link reports neither a
-            // file nor a directory.
-            let metadata = file.metadata()?;
-            if last {
-                if metadata.is_dir() {
-                    return Err(not_regular());
-                }
-                if !metadata.is_file() {
-                    return Err(special());
-                }
-                let file = file.into_std();
-                if file.metadata()?.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT == 0 {
-                    return Ok(File::from_std(file));
-                }
-                // A reparse point that is not a link (a cloud placeholder or
-                // deduplicated file) needs its filter driver to supply data,
-                // which the flag bypasses. Reopen it through the verified
-                // parent; cap-std keeps a racing replacement inside the root.
-                let reopened = parent.open_with(name, OpenOptions::new().read(true))?;
-                return if reopened.metadata()?.is_file() {
-                    Ok(reopened)
-                } else {
-                    Err(special())
-                };
-            }
-            if !metadata.is_dir() {
-                return Err(if metadata.is_file() {
-                    io::Error::new(io::ErrorKind::NotADirectory, "not a directory")
-                } else {
-                    special()
-                });
-            }
-            directory = Some(Dir::from_std_file(file.into_std()));
-        }
-        Err(io::Error::new(
-            io::ErrorKind::InvalidInput,
-            "empty native path",
-        ))
-    }
-
-    #[cfg(not(any(unix, windows)))]
+    #[cfg(not(unix))]
     pub(crate) fn open_native_read(&self) -> io::Result<File> {
         self.native_display().map_err(io::Error::other)?;
         self.open(OpenOptions::new().read(true))
@@ -740,14 +641,7 @@ impl StagedFile {
         check().map_err(io::Error::other)?;
         #[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
         unix::publish_new(&self.parent, &self.name, &self.target)?;
-        #[cfg(windows)]
-        windows::publish_new(&self.parent, &self.name, &self.target)?;
-        #[cfg(not(any(
-            target_vendor = "apple",
-            target_os = "linux",
-            target_os = "android",
-            windows
-        )))]
+        #[cfg(not(any(target_vendor = "apple", target_os = "linux", target_os = "android")))]
         {
             self.parent
                 .hard_link(&self.name, &self.parent, &self.target)?;

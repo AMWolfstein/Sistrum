@@ -6,8 +6,6 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/desktop/desktop_window.dart'
-    show DesktopNoWindowDrag, desktopWindowActive;
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/settings_form.dart';
 
@@ -253,55 +251,43 @@ class _CompactFieldFrameState extends State<_CompactFieldFrame>
     final colorScheme = Theme.of(context).colorScheme;
     final dark = colorScheme.brightness == Brightness.dark;
     final ringColor = Color.lerp(colorScheme.primary, Colors.white, 0.3)!;
-    // In the title bar row, a drag on the field selects its text instead of
-    // moving the window.
-    return DesktopNoWindowDrag(
-      child: Focus(
-        canRequestFocus: false,
-        skipTraversal: true,
-        onFocusChange: _focusChanged,
-        child: AnimatedBuilder(
-          animation: _ring,
-          builder: (context, child) {
-            final t = Curves.easeOut.transform(_ring.value);
-            return DecoratedBox(
-              position: DecorationPosition.foreground,
-              decoration: _ring.value == 0
-                  ? const BoxDecoration()
-                  : ShapeDecoration(
-                      shape: StadiumBorder(
-                        side: BorderSide(
-                          color: ringColor.withValues(alpha: 0.5 * t),
-                          width: 3.5,
-                          // Starts 24pt out and settles on the edge.
-                          strokeAlign:
-                              BorderSide.strokeAlignOutside +
-                              (1 - t) * 24 / 1.75,
-                        ),
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: _focusChanged,
+      child: AnimatedBuilder(
+        animation: _ring,
+        builder: (context, child) {
+          final t = Curves.easeOut.transform(_ring.value);
+          return DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: _ring.value == 0
+                ? const BoxDecoration()
+                : ShapeDecoration(
+                    shape: StadiumBorder(
+                      side: BorderSide(
+                        color: ringColor.withValues(alpha: 0.5 * t),
+                        width: 3.5,
+                        // Starts 24pt out and settles on the edge.
+                        strokeAlign:
+                            BorderSide.strokeAlignOutside + (1 - t) * 24 / 1.75,
                       ),
                     ),
-              child: child,
-            );
-          },
-          // An inactive window flattens the fill, as it does the discs.
-          child: ValueListenableBuilder<bool>(
-            valueListenable: desktopWindowActive,
-            child: widget.child,
-            builder: (context, active, child) => DecoratedBox(
-              decoration: ShapeDecoration(
-                color: colorScheme.onSurface.withValues(
-                  alpha: (dark ? 0.1 : 0.05) * (active ? 1 : 0.6),
-                ),
-                shape: StadiumBorder(
-                  side: BorderSide(
-                    color: Colors.black.withValues(alpha: dark ? 0.6 : 0.1),
-                    width: 0.5,
                   ),
-                ),
+            child: child,
+          );
+        },
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            color: colorScheme.onSurface.withValues(alpha: dark ? 0.1 : 0.05),
+            shape: StadiumBorder(
+              side: BorderSide(
+                color: Colors.black.withValues(alpha: dark ? 0.6 : 0.1),
+                width: 0.5,
               ),
-              child: child,
             ),
           ),
+          child: widget.child,
         ),
       ),
     );

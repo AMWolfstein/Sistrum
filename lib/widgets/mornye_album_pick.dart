@@ -6,7 +6,6 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
@@ -218,9 +217,7 @@ class _MornyeAlbumPickState extends State<MornyeAlbumPick>
   void _resolveAtWidth() {
     final rawWidth = (widget.width * MediaQuery.devicePixelRatioOf(context))
         .round();
-    final cacheWidth = isDesktopPlatform
-        ? ((rawWidth + 63) ~/ 64) * 64
-        : rawWidth;
+    final cacheWidth = rawWidth;
     if (cacheWidth == _cacheWidth) return;
     _cacheWidth = cacheWidth;
     _resolve();
@@ -480,7 +477,7 @@ class _MornyeAlbumPickState extends State<MornyeAlbumPick>
     );
     final textTheme = Theme.of(context).textTheme;
     // One small size for all three lines; pointer layouts go one smaller.
-    final captionSize = isDesktopPlatform ? 12.0 : 13.0;
+    final captionSize = 13.0;
     return RepaintBoundary(
       child: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.2,

@@ -24,13 +24,8 @@ class _MusicFormats {
 
   bool owns(String? path) => path != null && _copies.ownsPath(path);
 
-  /// AVPlayer plays the main and prepared decks: not a cast device, nor
-  /// macOS exclusive output, which libmpv plays.
-  bool get _avPlayer =>
-      (handler._dependencies.isIOS || handler._dependencies.isMacOS) &&
-      playbackEngine == PlaybackEngine.audioplayers &&
-      !handler._cast.active &&
-      !playbackExclusiveOutput.value;
+  /// AVPlayer plays the main and prepared decks: not a cast device.
+  bool get _avPlayer => handler._dependencies.isIOS && !handler._cast.active;
 
   static AvPlayerFormat? _format(PlayableMedia media) =>
       avPlayerFormat(name: media.source, codec: media.format) ??

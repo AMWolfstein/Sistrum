@@ -13,7 +13,6 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/settings/library_settings_page.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -80,8 +79,6 @@ Future<ProviderContainer> _pumpPage(
 Finder _option(String label) => find.text(label).first;
 
 void main() {
-  tearDown(() => debugDesktopPlatformOverride = null);
-
   for (final mornye in [false, true]) {
     testWidgets('album duration choices apply in place and persist ($mornye)', (
       tester,
@@ -195,7 +192,6 @@ void main() {
   }
 
   testWidgets('desktop shows the choice too', (tester) async {
-    debugDesktopPlatformOverride = true;
     await _pumpPage(tester);
     expect(find.text(_title), findsOneWidget);
   });
@@ -255,7 +251,6 @@ void main() {
 
   for (final desktop in [false, true]) {
     testWidgets('settings search finds it (desktop: $desktop)', (tester) async {
-      debugDesktopPlatformOverride = desktop;
       await tester.pumpWidget(
         MaterialApp(
           localizationsDelegates: appLocalizationsDelegates,

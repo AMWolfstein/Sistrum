@@ -5,7 +5,6 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/screens/podcasts/podcast_list_screens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/desktop/desktop_scroll_arrows.dart';
 import 'package:mornye/widgets/podcasts/podcast_common.dart';
@@ -108,13 +107,9 @@ class PodcastTileShelf extends StatelessWidget {
   Widget build(BuildContext context) {
     final builder = itemBuilder;
     // A Mornye computer takes the reference app's 204pt tiles, 20 apart.
-    final desktopMornye = isDesktopPlatform && context.isMornye;
-    final size = desktopMornye
-        ? 204.0
-        : isDesktopPlatform
-        ? 168.0
-        : (context.isMornye ? 160.0 : 128.0);
-    final gap = desktopMornye ? 20.0 : (context.isMornye ? 16.0 : 12.0);
+
+    final size = (context.isMornye ? 160.0 : 128.0);
+    final gap = (context.isMornye ? 16.0 : 12.0);
     final height = size + MediaQuery.textScalerOf(context).scale(52);
     if (builder == null) {
       return SizedBox(
@@ -165,7 +160,7 @@ class PodcastShowGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final mornye = context.isMornye;
     final spacing = mornye ? 16.0 : 12.0;
-    final maxExtent = isDesktopPlatform ? 200.0 : (mornye ? 170.0 : 150.0);
+    final maxExtent = (mornye ? 170.0 : 150.0);
     final textHeight = MediaQuery.textScalerOf(context).scale(52);
     final builder = itemBuilder;
     if (builder == null) {

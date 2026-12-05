@@ -113,12 +113,7 @@ import 'package:mornye/services/cover_download_service.dart';
 import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/desktop/desktop_commands.dart'
-    show openDesktopNowPlaying;
-import 'package:mornye/widgets/desktop/desktop_window.dart'
-    show desktopTitleBarHeightFor, desktopTitleBarInContentFor;
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/home_greeting.dart';
 import 'package:mornye/screens/playlist_screen.dart';
@@ -212,17 +207,14 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
   /// The Mornye desktop Search page can switch between the library and the
   /// selected online provider.
-  bool get _offersLibraryScope =>
-      widget.mode == HomeTabMode.search &&
-      context.isMornye &&
-      isDesktopPlatform;
+  bool get _offersLibraryScope => false;
   bool _searchesLibrary = false;
   String _libraryQuery = '';
   Timer? _libraryQueryDebounce;
   bool get _searchingLibrary => _searchesLibrary && _offersLibraryScope;
 
   /// Mornye's desktop field uses the compact toolbar size.
-  bool get _compactSearchField => context.isMornye && isDesktopPlatform;
+  bool get _compactSearchField => false;
 
   bool _embeddedCoverRefreshScheduled = false;
   List<Extension>? _thumbnailSizesExtensionsCache;
@@ -260,9 +252,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
     // always wider than the 515 that reaches the cap, and one shorter than
     // that takes the height cap below, so desktop skips the size read and
     // width-only resizes do not rebuild Home.
-    final scale = isDesktopPlatform
-        ? 1.32
-        : responsiveScale(context: context, min: 0.82, max: 1.32);
+    final scale = responsiveScale(context: context, min: 0.82, max: 1.32);
     final textScale = effectiveTextScale(context);
     final size = 145 * scale * (1 + (textScale - 1) * 0.12);
     // Landscape tablets are short: one carousel row should not take over a
@@ -276,9 +266,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
   /// less the collapsed rail, or a 1200 window less the expanded rail and
   /// the inspector beside it), so only its height counts there.
   bool _usesTabletSizes(BuildContext context) =>
-      isDesktopPlatform && !context.isMornye
-      ? MediaQuery.heightOf(context) >= 600
-      : MediaQuery.sizeOf(context).shortestSide >= 600;
+      MediaQuery.sizeOf(context).shortestSide >= 600;
 
   /// The square artwork of an explore card. Each card pads 6 on both sides,
   /// so the artwork takes the width that is left rather than the full card.
@@ -715,7 +703,6 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
   void _clearAndRefresh() {
     _resetSearchSurface();
-    if (isDesktopPlatform) _searchFocusNode.requestFocus();
   }
 
   void _resetSearchSurface({bool clearText = true}) {
@@ -726,7 +713,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
       _searchGeneration++;
       _lastSearchQuery = null;
       _activeSearchInput = null;
-      if (!isDesktopPlatform) FocusManager.instance.primaryFocus?.unfocus();
+      FocusManager.instance.primaryFocus?.unfocus();
       if (clearText && _urlController.text.isNotEmpty) {
         _urlController.clear();
       }
@@ -1225,16 +1212,13 @@ class _HomeTabState extends ConsumerState<HomeTab>
       ),
     );
     // Mornye sets the controls in the 52pt toolbar row, as the reference app
-    // does. Material keeps them below the window's title bar row.
+    // does. Material keeps them below the app bar.
     final mornye = context.isMornye;
-    final titleBarInset = !mornye && desktopTitleBarInContentFor(context)
-        ? desktopTitleBarHeightFor(context)
-        : 0.0;
     final side = mornye ? 8.0 : 24.0;
     return SliverAppBar(
       pinned: true,
       automaticallyImplyLeading: false,
-      toolbarHeight: mornye ? 52 : titleBarInset + 60,
+      toolbarHeight: mornye ? 52 : 60,
       backgroundColor: Theme.of(context).colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       titleSpacing: 0,
@@ -1246,7 +1230,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
             width - 2 * (scopeWidth + gap),
           );
           return Padding(
-            padding: EdgeInsets.fromLTRB(side, titleBarInset, side, 0),
+            padding: EdgeInsets.fromLTRB(side, 0, side, 0),
             child: centeredField >= 280
                 ? Stack(
                     alignment: Alignment.center,
@@ -1323,15 +1307,14 @@ class _HomeTabState extends ConsumerState<HomeTab>
       // to tab; Material on Home while Settings has no tab. The desktop
       // sidebar's account row already opens the profile.
       titleTrailing:
-          !isDesktopPlatform &&
-              (context.isMornye ||
-                  (_showsHome &&
-                      !shellSettingsIsTab(
-                        mornye: false,
-                        showRadio: ref.watch(
-                          settingsProvider.select((s) => s.showsRadioTab),
-                        ),
-                      )))
+          (context.isMornye ||
+              (_showsHome &&
+                  !shellSettingsIsTab(
+                    mornye: false,
+                    showRadio: ref.watch(
+                      settingsProvider.select((s) => s.showsRadioTab),
+                    ),
+                  )))
           ? const HomeProfileButton()
           : null,
     );
@@ -1413,9 +1396,8 @@ class _HomeTabState extends ConsumerState<HomeTab>
           );
           // Section headers are shortcuts; the compact filter menu keeps
           // every extension-declared filter reachable, even without results.
-          final noChips = wide && isDesktopPlatform && context.isMornye;
-          final showBack = noChips && displayFilter != 'all';
-          if (!showTools && !showBack && searchFilters.isEmpty) {
+
+          if (!showTools && searchFilters.isEmpty) {
             return const SliverToBoxAdapter(child: SizedBox.shrink());
           }
           final tools = showTools
@@ -1429,20 +1411,12 @@ class _HomeTabState extends ConsumerState<HomeTab>
                 )
               : null;
           return SliverToBoxAdapter(
-            child: noChips
-                ? _buildSearchBackBar(
-                    colorScheme,
-                    showBack: showBack,
-                    filters: searchFilters,
-                    selectedFilter: displayFilter,
-                    tools: tools,
-                  )
-                : _buildSearchFilterBar(
-                    searchFilters,
-                    displayFilter,
-                    colorScheme,
-                    tools: tools,
-                  ),
+            child: _buildSearchFilterBar(
+              searchFilters,
+              displayFilter,
+              colorScheme,
+              tools: tools,
+            ),
           );
         },
       ),
@@ -1537,8 +1511,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
   ) {
     // Phones keep their rows in landscape too. Read here, since the select
     // below runs during layout.
-    final coverLayoutAllowed =
-        isDesktopPlatform || MediaQuery.sizeOf(context).shortestSide >= 600;
+    final coverLayoutAllowed = MediaQuery.sizeOf(context).shortestSide >= 600;
     final inset = homeContentInset(context);
     // Rebuilds only when the layout crosses the breakpoint, not on every
     // scroll frame.

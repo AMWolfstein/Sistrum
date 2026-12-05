@@ -6,13 +6,10 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/playlist_sources.dart';
-import 'package:mornye/utils/desktop_folders.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/error_card.dart';
@@ -212,49 +209,6 @@ class _FolderList extends StatefulWidget {
 }
 
 class _FolderListState extends State<_FolderList> {
-  bool _browsing = false;
-
-  /// Why the last browse added nothing. It shows on the Browse row, as a
-  /// page snackbar would be painted behind this sheet.
-  String? _browseNotice;
-
-  /// Picks any folder with the system dialog and returns it with the tracks
-  /// of all its subfolders.
-  Future<void> _browse() async {
-    final l10n = context.l10n;
-    final String? dir;
-    try {
-      dir = await pickDesktopDirectoryPath();
-    } catch (e) {
-      _log.e('Folder picker failed: $e');
-      if (!mounted) return;
-      setState(() => _browseNotice = l10n.snackbarFolderPickerFailed('$e'));
-      return;
-    }
-    if (dir == null || dir.isEmpty || !mounted) return;
-    setState(() {
-      _browsing = true;
-      _browseNotice = null;
-    });
-    LibraryFolder? folder;
-    try {
-      folder = await libraryFolderTree(dir, LibraryDatabase.instance);
-    } catch (e) {
-      _log.e('Failed to read Library folder $dir: $e');
-    }
-    if (!mounted) return;
-    if (folder != null && folder.ids.isNotEmpty) {
-      Navigator.pop(context, folder);
-      return;
-    }
-    setState(() {
-      _browsing = false;
-      _browseNotice = folder == null
-          ? l10n.libraryFoldersLoadFailed
-          : l10n.playlistBrowseFolderNoTracks;
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final controller = widget.controller;
@@ -301,27 +255,13 @@ class _FolderListState extends State<_FolderList> {
         }
         // Desktop can also pick any folder with the system dialog, even
         // when no Library folder is listed yet.
-        final browse = isDesktopPlatform
-            ? AppSheetOption(
-                leading: const AppIcon(Icons.folder_open),
-                title: Text(context.l10n.playlistBrowseFolder),
-                subtitle: Text(
-                  _browseNotice ?? context.l10n.playlistBrowseFolderSubtitle,
-                ),
-                trailing: _browsing
-                    ? const AppLoadingIndicator(size: 24)
-                    : null,
-                enabled: !_browsing,
-                onTap: _browse,
-              )
-            : null;
+
         if (folders.isEmpty) {
           return SingleChildScrollView(
             controller: controller,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                if (browse != null) AppSheetOptions(children: [browse]),
                 Padding(
                   padding: const EdgeInsets.only(bottom: 24),
                   child: EmptyState(
@@ -334,7 +274,7 @@ class _FolderListState extends State<_FolderList> {
             ),
           );
         }
-        final offset = browse == null ? 0 : 1;
+        final offset = 0;
         return ListView.builder(
           controller: controller,
           padding: const EdgeInsets.only(bottom: 16),
@@ -345,7 +285,7 @@ class _FolderListState extends State<_FolderList> {
               count: folders.length + offset,
               child: option,
             );
-            if (browse != null && index == 0) return row(browse);
+
             final folder = folders[index - offset];
             final count = context.l10n.tracksCount(folder.ids.length);
             return row(

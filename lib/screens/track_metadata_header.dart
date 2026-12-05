@@ -208,9 +208,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
         ),
       ],
       // Centered so the tight leading slot of Material cannot stretch it.
-      leading: context.isMornye || isDesktopPlatform
-          ? back
-          : Center(child: back),
+      leading: context.isMornye ? back : Center(child: back),
     ).buildSlivers(context);
   }
 
@@ -219,27 +217,23 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
   Widget _buildHeaderSubtitle(BuildContext header) {
     final scheme = HeaderPalette.of(header);
     final mornye = header.isMornye;
-    final artistStyle = isDesktopPlatform
-        ? desktopDetailSubtitleStyle(header)
-        : Theme.of(header).textTheme.titleMedium?.copyWith(
-            color: mornye
-                ? Theme.of(header).colorScheme.primary
-                : scheme.onSurfaceVariant,
-            fontWeight: mornye ? FontWeight.w400 : FontWeight.w600,
-          );
+    final artistStyle = Theme.of(header).textTheme.titleMedium?.copyWith(
+      color: mornye
+          ? Theme.of(header).colorScheme.primary
+          : scheme.onSurfaceVariant,
+      fontWeight: mornye ? FontWeight.w400 : FontWeight.w600,
+    );
     final album = albumName.trim();
     Text line(String text, {TextStyle? style}) => Text(
       text,
       style: style,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      textAlign: isDesktopPlatform ? TextAlign.start : TextAlign.center,
+      textAlign: TextAlign.center,
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: isDesktopPlatform
-          ? CrossAxisAlignment.start
-          : CrossAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         line(artistName, style: artistStyle),
         if (album.isNotEmpty)
@@ -291,13 +285,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
             onPressed: () => _enqueueThis(ref, playNext: false),
           )
         : null;
-    if (isDesktopPlatform) {
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        spacing: tokens.gapSm,
-        children: [play, ?edit, ?queue],
-      );
-    }
+
     if (header.isMornye) {
       return Row(
         spacing: tokens.gapMd,

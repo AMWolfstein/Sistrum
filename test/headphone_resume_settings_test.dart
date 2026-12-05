@@ -11,7 +11,6 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -81,9 +80,7 @@ Future<Set<String>> _searchTitles(WidgetTester tester) async {
 }
 
 void main() {
-  tearDown(() {
-    debugDesktopPlatformOverride = null;
-  });
+  tearDown(() {});
 
   for (final mornye in [false, true]) {
     testWidgets('one three-way choice, off by default ($mornye)', (
@@ -198,19 +195,6 @@ void main() {
       expect(saved['headphoneResume'], expected);
     });
   }
-
-  testWidgets('desktop hides it', (tester) async {
-    debugDesktopPlatformOverride = true;
-    await _pumpPage(tester);
-    // Walk the whole page; rows below the fold are built lazily.
-    for (var page = 0; page < 30; page++) {
-      expect(find.text(_title), findsNothing);
-      expect(find.text('Reconnect'), findsNothing);
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
-      await tester.pumpAndSettle();
-    }
-    expect(await _searchTitles(tester), isNot(contains(_title)));
-  });
 
   testWidgets('settings search finds it on a phone', (tester) async {
     final titles = await _searchTitles(tester);

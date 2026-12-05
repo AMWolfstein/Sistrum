@@ -5,7 +5,6 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/screens/radio_tab.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 
 /// A stand-in page that scrolls like the real ones.
@@ -157,39 +156,9 @@ void main() {
     );
   });
 
-  testWidgets('on a desktop, Mornye pages change only by the segmented '
-      'control', (tester) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    await _pump(tester, mornye: true);
-    await tester.fling(find.text('station 2'), const Offset(-300, 0), 1000);
-    await tester.pumpAndSettle();
-    expect(find.text('station 2'), findsOneWidget);
-    expect(radioTabPage.value, RadioTabPage.stations);
-  });
-
-  testWidgets('a Mornye computer takes a compact control, centered', (
-    tester,
-  ) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    await _pump(tester, mornye: true);
-    tester.view.physicalSize = const Size(1000, 900);
-    await tester.pumpAndSettle();
-    final control = find.byType(MornyeSegmentedControl);
-    expect(tester.widget<MornyeSegmentedControl>(control).compact, isTrue);
-    final rect = tester.getRect(control);
-    expect(rect.height, 36);
-    // As wide as its labels, not the page.
-    expect(rect.width, lessThanOrEqualTo(480));
-    expect(rect.center.dx, closeTo(500, 0.5));
-  });
-
   testWidgets('on a Mornye computer the title leaves with the page', (
     tester,
   ) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
     final l10n = await _pump(tester, mornye: true);
     tester.view.physicalSize = const Size(1000, 900);
     await tester.pumpAndSettle();

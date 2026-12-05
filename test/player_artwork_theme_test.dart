@@ -17,9 +17,6 @@ import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/desktop/desktop_downloads_button.dart';
-import 'package:mornye/widgets/desktop/desktop_player_bar.dart';
-import 'package:mornye/widgets/expressive_playback_transport.dart';
 import 'package:mornye/widgets/mini_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -421,23 +418,6 @@ void main() {
     );
     final cover = _seeded(Colors.teal);
 
-    /// The fill the Material desktop player bar paints behind its controls.
-    Color barFill(WidgetTester tester) => tester
-        .widget<ColoredBox>(
-          find
-              .descendant(
-                of: find
-                    .descendant(
-                      of: find.byType(DesktopPlayerBar),
-                      matching: find.byType(PlayerArtworkSurface),
-                    )
-                    .first,
-                matching: find.byType(ColoredBox),
-              )
-              .first,
-        )
-        .color;
-
     Widget app(
       Widget home, {
       required bool mornye,
@@ -475,75 +455,6 @@ void main() {
         home: home,
       ),
     );
-
-    testWidgets('the Material player bar takes the cover scheme', (
-      tester,
-    ) async {
-      palette.cached[_coverA] = cover;
-      await tester.pumpWidget(
-        app(
-          const Scaffold(bottomNavigationBar: DesktopPlayerBar()),
-          mornye: false,
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      final bar = find.byType(DesktopPlayerBar);
-      // Resting chrome keeps its container tier, now from the cover.
-      expect(barFill(tester), cover.surfaceContainer);
-      expect(Theme.of(tester.element(find.text('Song'))).colorScheme, cover);
-      final transport = tester.widget<ExpressivePlaybackTransport>(
-        find.descendant(
-          of: bar,
-          matching: find.byType(ExpressivePlaybackTransport),
-        ),
-      );
-      expect(transport.colorScheme, cover);
-      expect(transport.dense, isTrue);
-      // Downloads are app chrome hosted in the bar.
-      expect(
-        Theme.of(
-          tester.element(find.byType(DesktopDownloadsButton)),
-        ).colorScheme,
-        AppTheme.light().colorScheme,
-      );
-    });
-
-    testWidgets('a song change swaps the Material player bar scheme at once '
-        'and fades only its fill', (tester) async {
-      final items = StreamController<MediaItem?>.broadcast();
-      addTearDown(items.close);
-      final red = _seeded(Colors.red);
-      palette.cached[_coverA] = cover;
-      palette.cached[_coverB] = red;
-      await tester.pumpWidget(
-        app(
-          const Scaffold(bottomNavigationBar: DesktopPlayerBar()),
-          mornye: false,
-          items: items.stream,
-        ),
-      );
-      items.add(track);
-      await tester.pumpAndSettle();
-      // The transport stays put while the title crossfades.
-      ColorScheme scheme() => Theme.of(
-        tester.element(find.byType(ExpressivePlaybackTransport)),
-      ).colorScheme;
-      expect(scheme(), cover);
-      expect(barFill(tester), cover.surfaceContainer);
-
-      items.add(track.copyWith(id: 'b', artUri: Uri.file(_coverB)));
-      await tester.pump();
-      await tester.pump();
-      expect(scheme(), red);
-      await tester.pump(const Duration(milliseconds: 48));
-      expect(scheme(), red);
-      final moving = barFill(tester);
-      expect(moving, isNot(cover.surfaceContainer));
-      expect(moving, isNot(red.surfaceContainer));
-      await tester.pumpAndSettle();
-      expect(barFill(tester), red.surfaceContainer);
-    });
 
     testWidgets('the Material mini player takes the cover scheme', (
       tester,
@@ -710,7 +621,6 @@ void main() {
     });
 
     for (final (name, home) in [
-      ('player bar', const Scaffold(bottomNavigationBar: DesktopPlayerBar())),
       ('mini player', const Scaffold(bottomNavigationBar: MiniPlayer())),
     ]) {
       testWidgets('the Mornye $name keeps its own theme', (tester) async {

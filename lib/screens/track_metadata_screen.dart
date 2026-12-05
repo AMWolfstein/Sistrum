@@ -57,8 +57,6 @@ import 'package:mornye/utils/audio_conversion_utils.dart';
 import 'package:mornye/utils/audio_format_utils.dart';
 import 'package:mornye/utils/artist_utils.dart';
 import 'package:mornye/utils/cover_art_utils.dart';
-import 'package:mornye/utils/desktop_folders.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/lyrics_metadata_helper.dart';
 import 'package:mornye/utils/mime_utils.dart';
@@ -82,11 +80,6 @@ import 'package:mornye/widgets/album_detail_header.dart'
         HeaderMetaItem,
         HeaderCircleButton,
         HeaderFilledButton;
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/utils/reveal_in_file_manager.dart';
-import 'package:mornye/widgets/desktop/reveal_action.dart';
-import 'package:mornye/widgets/desktop/detail_header.dart'
-    show desktopDetailSubtitleStyle;
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';

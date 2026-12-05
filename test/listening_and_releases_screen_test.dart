@@ -11,7 +11,6 @@ import 'package:mornye/screens/weekly_releases_screen.dart';
 import 'package:mornye/services/listening_statistics.dart';
 import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/player_artwork.dart';
 
 import 'support/fixed_settings.dart';
@@ -250,31 +249,6 @@ void main() {
       },
     );
   }
-
-  testWidgets('a failed check on desktop asks for Retry, not a pull', (
-    tester,
-  ) async {
-    debugDesktopPlatformOverride = true;
-    addTearDown(() => debugDesktopPlatformOverride = null);
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          weeklyReleasesProvider.overrideWith(
-            (ref, refresh) async => throw StateError('offline'),
-          ),
-        ],
-        child: const MaterialApp(
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: WeeklyReleasesScreen(),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Could not check new releases.'), findsOneWidget);
-    expect(find.textContaining('Pull to refresh'), findsNothing);
-    expect(find.text('Retry'), findsOneWidget);
-  });
 }
 
 class _NoFavorites extends LibraryCollectionsNotifier {

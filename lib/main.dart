@@ -15,7 +15,6 @@ import 'package:mornye/app.dart';
 import 'package:mornye/constants/app_info.dart';
 import 'package:mornye/controllers/extension_auth_launcher.dart';
 import 'package:mornye/l10n/supported_locales.dart';
-import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
@@ -35,53 +34,17 @@ import 'package:mornye/services/app_orientation.dart';
 import 'package:mornye/services/activity_attachment.dart';
 import 'package:mornye/services/app_crash_service.dart';
 import 'package:mornye/services/background_favorites.dart';
-import 'package:mornye/services/desktop_deep_links.dart';
-import 'package:mornye/services/desktop_diagnostics.dart';
-import 'package:mornye/services/desktop_library_watcher.dart';
-import 'package:mornye/services/media_kit_playback_deck.dart';
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/services/player_widget_service.dart';
 import 'package:mornye/screens/now_playing_screen.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/local_library_scan_prefs.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
 import 'package:mornye/utils/view_display.dart';
-import 'package:mornye/widgets/desktop/desktop_commands.dart'
-    show restoreDesktopSidebar;
-import 'package:mornye/widgets/desktop/desktop_inspector.dart'
-    show bindDesktopFullScreenLyrics;
-import 'package:mornye/widgets/desktop/desktop_table_columns.dart'
-    show restoreDesktopSongsColumns;
-import 'package:mornye/widgets/desktop/desktop_wheel_smoother.dart';
-import 'package:mornye/widgets/desktop/desktop_window.dart'
-    show listenDesktopWindowFullScreen;
 
 final _log = AppLogger('Main');
 _StartupBenchmark? _startupBenchmark;
-
-/// Desktop binding: eases mouse wheel notches before they reach the
-/// scrollables (see [DesktopWheelSmoother]).
-class _DesktopBinding extends WidgetsFlutterBinding {
-  static _DesktopBinding? _instance;
-
-  static WidgetsBinding ensureInitialized() => _instance ??= _DesktopBinding();
-
-  late final _wheel = DesktopWheelSmoother.forBinding(
-    this,
-    dispatch: _handlePointerEvent,
-  );
-
-  void _handlePointerEvent(PointerEvent event) =>
-      super.handlePointerEvent(event);
-
-  @override
-  void handlePointerEvent(PointerEvent event) {
-    if (_wheel.handlePointerEvent(event)) return;
-    super.handlePointerEvent(event);
-  }
-}
 
 void main() {
   if (const bool.fromEnvironment('CORE_BACKEND_STARTUP_BENCHMARK')) {
@@ -91,15 +54,10 @@ void main() {
   // Native backend crashes still can't be caught here.
   runZonedGuarded(
     () async {
-      final binding = isDesktopPlatform && kDesktopWheelSmoothing
-          ? _DesktopBinding.ensureInitialized()
-          : WidgetsFlutterBinding.ensureInitialized();
+      final binding = WidgetsFlutterBinding.ensureInitialized();
       // The preferences plugin answers without an Activity, so on Android
       // the load overlaps the Activity's creation.
       final preferences = SharedPreferences.getInstance();
-      // Desktop: log files and the unclean-exit marker, awaited before the
-      // error hooks below start writing to them.
-      final desktopDiagnostics = DesktopDiagnostics.initialize();
       Future<(InstallationState?, Object?)>? installMarker;
       if (Platform.isAndroid) {
         // A media service can start the engine before MainActivity registers
@@ -127,7 +85,7 @@ void main() {
       final dynamicColors = DynamicColors.request();
       // Awaited before runApp, which reports a failure once.
       final orientation = _initializeOrientation()..ignore();
-      if (isDesktopPlatform) MediaKitPlaybackDeck.releaseOutputsOnExit();
+
       LicenseRegistry.addLicense(() async* {
         yield LicenseEntryWithLineBreaks(
           const [AppInfo.appName],
@@ -182,7 +140,6 @@ void main() {
       });
       _startupBenchmark?.observeFirstFrame();
 
-      await desktopDiagnostics;
       final previousOnError = FlutterError.onError;
       FlutterError.onError = (details) {
         previousOnError?.call(details);
@@ -217,10 +174,7 @@ void main() {
       }
       musicPlayerRuntime.configure(bootstrapSettings);
       installMediaKindPlayback();
-      if (isDesktopPlatform) {
-        restoreDesktopSidebar(prefs);
-        restoreDesktopSongsColumns(prefs);
-      }
+
       final bootstrapTheme = loadBootstrapThemeSettings(prefs);
       final initialSafValidation = safValidation == null
           ? null
@@ -606,10 +560,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
   bool _autoScanTriggeredOnLaunch = false;
   StreamSubscription<void>? _verificationNotificationSubscription;
   StreamSubscription<void>? _extensionAuthCallbackSubscription;
-  DesktopDeepLinks? _desktopDeepLinks;
-  DesktopLibraryWatcher? _desktopLibraryWatcher;
-  ProviderSubscription<bool>? _desktopLibraryWatchSub;
-  ProviderSubscription<List<LocalLibrarySource>>? _desktopLibrarySourcesSub;
   ProviderSubscription<Object?>? _stationMovesSub;
 
   @override
@@ -628,11 +578,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
             (_) => unawaited(_completeExtensionCallback()),
           );
       // After the callback subscription, so a launch URL is not missed.
-      if (isDesktopPlatform) {
-        _desktopDeepLinks = DesktopDeepLinks()..start();
-        listenDesktopWindowFullScreen();
-        bindDesktopFullScreenLyrics();
-      }
+
       _initializeAppServices();
       _initializeExtensions();
       _initializeDeferredProviders();
@@ -650,10 +596,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
     _localLibraryWarmupTimer?.cancel();
     _verificationNotificationSubscription?.cancel();
     _extensionAuthCallbackSubscription?.cancel();
-    unawaited(_desktopDeepLinks?.dispose());
-    _desktopLibraryWatchSub?.close();
     _stationMovesSub?.close();
-    _stopDesktopLibraryWatcher();
     NotificationService().verificationNotifications.setHandler(null);
     super.dispose();
   }
@@ -753,47 +696,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
         }
       },
     );
-
-    if (isDesktopPlatform) {
-      _desktopLibraryWatchSub = ref.listenManual<bool>(
-        settingsProvider.select(_desktopLibraryWatchEnabled),
-        (_, _) => _updateDesktopLibraryWatcher(),
-      );
-    }
-  }
-
-  /// Desktop watches library folders unless automatic scans are off.
-  static bool _desktopLibraryWatchEnabled(AppSettings settings) =>
-      settings.localLibraryEnabled && settings.localLibraryAutoScan != 'off';
-
-  /// Starts or stops the desktop folder watcher. Starts only once the
-  /// library provider is warm, so watching never delays startup.
-  void _updateDesktopLibraryWatcher() {
-    if (!isDesktopPlatform || !mounted) return;
-    if (!_desktopLibraryWatchEnabled(ref.read(settingsProvider)) ||
-        !ref.read(localLibraryProvider.exists)) {
-      _stopDesktopLibraryWatcher();
-      return;
-    }
-    if (_desktopLibraryWatcher != null) return;
-    final watcher = _desktopLibraryWatcher = DesktopLibraryWatcher(
-      scanSource: (sourceId) => ref
-          .read(localLibraryProvider.notifier)
-          .startSourceScan(sourceId, notify: false, waitForCurrentScan: true),
-      isScanning: () => ref.read(localLibraryProvider).isScanning,
-    );
-    _desktopLibrarySourcesSub = ref.listenManual<List<LocalLibrarySource>>(
-      localLibraryProvider.select((state) => state.sources),
-      (_, sources) => unawaited(watcher.updateSources(sources)),
-      fireImmediately: true,
-    );
-  }
-
-  void _stopDesktopLibraryWatcher() {
-    _desktopLibrarySourcesSub?.close();
-    _desktopLibrarySourcesSub = null;
-    unawaited(_desktopLibraryWatcher?.dispose());
-    _desktopLibraryWatcher = null;
   }
 
   Timer _scheduleProviderWarmup(Duration delay, VoidCallback action) {
@@ -814,7 +716,6 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
           return;
         }
         ref.read(localLibraryProvider);
-        _updateDesktopLibraryWatcher();
         if (!_autoScanTriggeredOnLaunch) {
           _autoScanTriggeredOnLaunch = true;
           Future.delayed(const Duration(milliseconds: 500), () {

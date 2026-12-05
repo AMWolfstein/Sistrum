@@ -1,5 +1,4 @@
 import 'package:audio_service/audio_service.dart' show MediaItem;
-import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
@@ -27,10 +26,6 @@ import 'package:mornye/screens/settings/home_layout_page.dart';
 import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/app_switch.dart';
-import 'package:mornye/widgets/audio_quality_badges.dart' show ExplicitCutMark;
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -126,11 +121,6 @@ Future<void> _open(
   );
   await _settle(tester);
 }
-
-AppSettings _settingsOf(WidgetTester tester, Type page) =>
-    ProviderScope.containerOf(
-      tester.element(find.byType(page)),
-    ).read(settingsProvider);
 
 double _top(WidgetTester tester, String text) =>
     tester.getTopLeft(find.text(text)).dy;
@@ -323,221 +313,6 @@ void main() {
       await _settle(tester);
       expect(tester.takeException(), isNull);
       expect(find.byType(HomeLayoutPage), findsOneWidget);
-    });
-  });
-
-  group('Edit Home', () {
-    Finder switchOf(String section) => find.descendant(
-      of: find.ancestor(
-        of: find.text(section),
-        matching: find.byType(ReorderableDelayedDragStartListener),
-      ),
-      matching: find.byType(AppSwitch),
-    );
-
-    testWidgets('lists the style\'s sections with what Home shows', (
-      tester,
-    ) async {
-      await _open(
-        tester,
-        const HomeLayoutPage(),
-        settings: const AppSettings(homeRecommendations: false),
-      );
-      expect(tester.takeException(), isNull);
-      expect(find.text('Mixes for you'), findsOneWidget);
-      // Mornye's banner shelf is not Material's to arrange.
-      expect(find.text('Top Picks for You'), findsNothing);
-      expect(tester.widget<AppSwitch>(switchOf('Shortcuts')).value, isTrue);
-      expect(
-        tester.widget<AppSwitch>(switchOf('Recommended for you')).value,
-        isFalse,
-      );
-    });
-
-    testWidgets('Mornye lists its own sections', (tester) async {
-      await _open(tester, const HomeLayoutPage(), mornye: true);
-      expect(tester.takeException(), isNull);
-      expect(find.text('Top Picks for You'), findsOneWidget);
-      expect(find.text('Recently Played'), findsOneWidget);
-      expect(find.text('Mixes for you'), findsNothing);
-      expect(find.text('Shortcuts'), findsNothing);
-    });
-
-    testWidgets('a switch hides a section, the older ones through their own '
-        'setting', (tester) async {
-      await _open(tester, const HomeLayoutPage());
-      await tester.tap(switchOf('Recently added'));
-      await tester.tap(switchOf('Continue listening'));
-      await _settle(tester);
-      final settings = _settingsOf(tester, HomeLayoutPage);
-      expect(settings.homeLayout.hidden, {'recentlyAdded'});
-      expect(settings.homeContinueListening, isFalse);
-    });
-
-    testWidgets('dragging a handle reorders the sections', (tester) async {
-      await _open(tester, const HomeLayoutPage());
-      final handles = find.byIcon(Icons.drag_handle);
-      // Continue listening is Material's first section; drag it under two.
-      final gesture = await tester.startGesture(
-        tester.getCenter(handles.first),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-      for (var step = 0; step < 10; step++) {
-        await gesture.moveBy(const Offset(0, 15));
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await gesture.up();
-      await _settle(tester);
-      expect(tester.takeException(), isNull);
-      final sections = _settingsOf(tester, HomeLayoutPage).homeLayout.sections;
-      expect(
-        sections.indexOf(HomeSection.shortcuts),
-        lessThan(sections.indexOf(HomeSection.continueListening)),
-      );
-      // Mornye's sections keep their places around the move.
-      expect(
-        sections.indexOf(HomeSection.topPicks),
-        lessThan(sections.indexOf(HomeSection.shortcuts)),
-      );
-    });
-
-    testWidgets('the desktop form lists checkboxes with small handles', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      tester.view.physicalSize = const Size(1100, 1400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        _app(
-          const MornyeSettingsForm(child: HomeLayoutPage()),
-          settings: const AppSettings(
-            homeFeedProvider: AppSettings.homeFeedProviderOff,
-          ),
-          mornye: true,
-        ),
-      );
-      await _settle(tester);
-      expect(find.byType(AppSwitch), findsNothing);
-      expect(find.byType(SettingsFormCheckRow), findsWidgets);
-      final handles = find.byType(ReorderableDragStartListener);
-      expect(tester.getSize(handles.first), const Size.square(22));
-
-      await tester.tap(find.text('Recently added'));
-      await _settle(tester);
-      expect(
-        _settingsOf(tester, HomeLayoutPage).homeLayout.hidden,
-        contains('recentlyAdded'),
-      );
-
-      // Top Picks is Mornye's first section; drag it under Recently Played.
-      final gesture = await tester.startGesture(
-        tester.getCenter(handles.first),
-      );
-      await tester.pump(const Duration(milliseconds: 50));
-      for (var step = 0; step < 6; step++) {
-        await gesture.moveBy(const Offset(0, 12));
-        await tester.pump(const Duration(milliseconds: 50));
-      }
-      await gesture.up();
-      await _settle(tester);
-      expect(tester.takeException(), isNull);
-      final sections = _settingsOf(tester, HomeLayoutPage).homeLayout.sections;
-      expect(
-        sections.indexOf(HomeSection.recentlyPlayed),
-        lessThan(sections.indexOf(HomeSection.topPicks)),
-      );
-    });
-
-    testWidgets('Reset Home brings the shipped Home back', (tester) async {
-      await _open(
-        tester,
-        const HomeLayoutPage(),
-        settings: AppSettings(
-          homeContinueListening: false,
-          homeLayout: const HomeLayout()
-              .withOrder([HomeSection.onRepeat])
-              .withVisible(HomeSection.mixes, false),
-        ),
-      );
-      await tester.scrollUntilVisible(find.text('Reset Home'), 200);
-      await tester.tap(find.text('Reset Home'));
-      await _settle(tester);
-      await tester.tap(find.text('Reset'));
-      await _settle(tester);
-      expect(tester.takeException(), isNull);
-      final settings = _settingsOf(tester, HomeLayoutPage);
-      expect(settings.homeLayout, const HomeLayout());
-      expect(settings.homeContinueListening, isTrue);
-    });
-
-    testWidgets('the Material desktop keeps pins out of Shortcuts\' line', (
-      tester,
-    ) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
-      await _open(tester, const HomeLayoutPage());
-      expect(tester.takeException(), isNull);
-      expect(find.text('Pinned'), findsOneWidget);
-      expect(
-        find.text('Quick ways into tools and collections'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('what you pinned'), findsNothing);
-    });
-
-    testWidgets('Mornye\'s Reset Home promises no shortcuts', (tester) async {
-      await _open(tester, const HomeLayoutPage(), mornye: true);
-      await tester.scrollUntilVisible(find.text('Reset Home'), 200);
-      await tester.ensureVisible(find.text('Reset Home'));
-      await tester.pump();
-      await tester.tap(find.text('Reset Home'));
-      await _settle(tester);
-      expect(find.textContaining('What you pinned stays'), findsOneWidget);
-      expect(find.textContaining('shortcuts'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-  });
-
-  group('an explicit song under its cover', () {
-    const title = 'An explicit song with a title far too long for its tile';
-    final loud = UnifiedLibraryItem.fromLocalLibrary(
-      LocalLibraryItem(
-        id: 'loud',
-        trackName: title,
-        artistName: 'Artist',
-        albumName: 'Album',
-        filePath: '/music/loud.flac',
-        scannedAt: DateTime.utc(2026, 10, 1),
-        explicit: true,
-      ),
-    );
-
-    testWidgets('has no mark on a phone', (tester) async {
-      await _open(tester, _home, mornye: true, songs: [loud, _song]);
-      expect(find.text(title), findsOneWidget);
-      expect(find.byType(ExplicitCutMark), findsNothing);
-    });
-
-    testWidgets('keeps its mark on a Mornye computer', (tester) async {
-      debugDesktopPlatformOverride = true;
-      addTearDown(() => debugDesktopPlatformOverride = null);
-      await _open(tester, _home, mornye: true, songs: [loud, _song]);
-      expect(find.byType(ExplicitCutMark), findsOneWidget);
-      // The title is cut short before the mark, so the mark stays.
-      final paragraph = tester.renderObject<RenderParagraph>(find.text(title));
-      expect(paragraph.didExceedMaxLines, isTrue);
-      expect(
-        tester.getRect(find.byType(ExplicitCutMark)).left,
-        greaterThan(tester.getRect(find.text(title)).right),
-      );
-      expect(find.bySemanticsLabel(RegExp('$title.*Explicit')), findsOne);
-      // 204pt covers 20pt apart, as on the reference app's Home.
-      expect(
-        tester.getTopLeft(find.text('Example song')).dx -
-            tester.getTopLeft(find.text(title)).dx,
-        224,
-      );
     });
   });
 

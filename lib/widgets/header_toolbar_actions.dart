@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
 
@@ -24,9 +23,7 @@ class HeaderToolbarActions extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final all = actions(context, ref);
-    final fits =
-        isDesktopPlatform ||
-        (sort == null ? 0 : 1) + all.length <= headerToolbarLimit;
+    final fits = (sort == null ? 0 : 1) + all.length <= headerToolbarLimit;
     return HeaderToolbarGroup(
       children: [
         ?sort,
@@ -105,9 +102,7 @@ class HeaderToolbarGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();
     if (children.length == 1) return children.single;
-    if (isDesktopPlatform) {
-      return Row(mainAxisSize: MainAxisSize.min, children: children);
-    }
+
     if (context.isMornye) return MornyeActionCapsule(children: children);
     return Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: children);
   }

@@ -6,13 +6,10 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/desktop/desktop_window.dart'
-    show desktopWindowActive;
 import 'package:mornye/widgets/mornye_page_sheet.dart';
 import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/app_bar_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 /// The collapsing header used by every top-level tab and every settings-style
 /// sub-page.
@@ -101,7 +98,6 @@ class AppSliverHeader extends StatelessWidget {
 
   /// How much higher a Mornye desktop tab root sets its large title, to sit
   /// where the reference app's does.
-  static const double _mornyeDesktopRootLift = 11.5;
 
   static final _titleLineHeightCache = <Object, double>{};
 
@@ -251,23 +247,7 @@ class AppSliverHeader extends StatelessWidget {
       );
     }
     // Mornye desktop pages take a 52pt toolbar with a small title.
-    if (_showLeading && context.isMornye && isDesktopPlatform) {
-      return _MornyeDesktopToolbar(
-        title: title,
-        actions: actions,
-        band: desktopBand,
-        leading: showLeading
-            ? leading ??
-                  MornyeToolbarDisc(
-                    tooltip: MaterialLocalizations.of(
-                      context,
-                    ).backButtonTooltip,
-                    icon: Icons.arrow_back,
-                    onPressed: onBack ?? () => Navigator.pop(context),
-                  )
-            : null,
-      );
-    }
+
     // Short landscape windows give the large title less headroom so content
     // starts higher. Portrait phones, even small ones, keep the full header.
     final screenSize = MediaQuery.sizeOf(context);
@@ -282,20 +262,13 @@ class AppSliverHeader extends StatelessWidget {
       fontSize: tokens.headerExpandedTitleSize,
       fontWeight: FontWeight.bold,
       // A Mornye computer spaces the title as the reference app's (+0.4pt).
-      letterSpacing: !context.isMornye
-          ? null
-          : isDesktopPlatform
-          ? 0.4
-          : -0.7,
+      letterSpacing: !context.isMornye ? null : (-0.7),
       color: colorScheme.onSurface,
     );
     // A Mornye tab root on a phone has nothing in its toolbar row, so the
     // large title starts right under the status bar, as on iOS.
     final titleLed =
-        context.isMornye &&
-        !isDesktopPlatform &&
-        !_showLeading &&
-        (actions?.isEmpty ?? true);
+        context.isMornye && !_showLeading && (actions?.isEmpty ?? true);
     late final lineHeight = _titleLineHeight(
       context,
       title,
@@ -307,20 +280,14 @@ class AppSliverHeader extends StatelessWidget {
         ? math.max(kToolbarHeight, _tabRootTopGap + lineHeight + tokens.gapLg)
         : showLeading
         ? math.max(shortened, AppTokens.standard.headerExpandedHeight)
-        : context.isMornye && isDesktopPlatform
-        ? shortened - _mornyeDesktopRootLift
         : shortened;
     final maxHeight = expandedHeight + (titleLed ? 0 : topPadding);
     // A Mornye computer's tab root keeps no bar either: its title leaves
     // with the page, as on the reference app's Home and Radio.
-    final desktopRoot =
-        context.isMornye &&
-        isDesktopPlatform &&
-        !_showLeading &&
-        (actions?.isEmpty ?? true);
+
     // That title is part of its page: it keeps its size and leaves with the
     // page, and only the status bar's band stays.
-    final scrollsAway = (titleLed || desktopRoot) && !isShortWindow(screenSize);
+    final scrollsAway = (titleLed) && !isShortWindow(screenSize);
     final edgeInset = detailHeaderEdgeInset(context);
     final contentOffset = alignToContent
         ? contentInset ?? wideListInset(context)
@@ -569,113 +536,6 @@ class SidebarRootPage extends InheritedWidget {
   bool updateShouldNotify(SidebarRootPage oldWidget) => false;
 }
 
-/// The Mornye desktop page toolbar, as in the reference app: a pinned 52pt
-/// row, optionally on a band a step lighter than the page with a hairline
-/// under it, a 13pt secondary title and round glass buttons.
-class _MornyeDesktopToolbar extends StatelessWidget {
-  const _MornyeDesktopToolbar({
-    required this.title,
-    required this.actions,
-    required this.leading,
-    required this.band,
-  });
-
-  static const double height = 52;
-
-  final String title;
-  final List<Widget>? actions;
-  final Widget? leading;
-  final bool band;
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: desktopWindowActive,
-    builder: (context, active, _) => _build(context, active),
-  );
-
-  Widget _build(BuildContext context, bool active) {
-    final colorScheme = Theme.of(context).colorScheme;
-    // The reference app's toolbar buttons show no tooltip. A hover delay
-    // that never ends hides them and, unlike TooltipVisibility, keeps their
-    // labels for screen readers.
-    return TooltipTheme(
-      data: TooltipTheme.of(
-        context,
-      ).copyWith(waitDuration: const Duration(days: 1)),
-      child: _bar(context, colorScheme, active),
-    );
-  }
-
-  Widget _bar(BuildContext context, ColorScheme colorScheme, bool active) {
-    return SliverAppBar(
-      pinned: true,
-      toolbarHeight: height,
-      backgroundColor: band
-          ? Color.alphaBlend(
-              colorScheme.onSurface.withValues(alpha: 0.035),
-              colorScheme.surface,
-            )
-          : colorScheme.surface,
-      surfaceTintColor: Colors.transparent,
-      scrolledUnderElevation: 0,
-      elevation: 0,
-      automaticallyImplyLeading: false,
-      shape: band
-          ? Border(
-              bottom: BorderSide(
-                color: colorScheme.onSurface.withValues(alpha: 0.07),
-                width: 0.5,
-              ),
-            )
-          : null,
-      leadingWidth: leading == null ? 0 : 8 + MornyeToolbarDisc.size + 4,
-      leading: leading == null
-          ? null
-          : Padding(
-              padding: const EdgeInsetsDirectional.only(start: 8, end: 4),
-              child: Center(child: leading),
-            ),
-      centerTitle: false,
-      titleSpacing: leading == null ? 17 : 8,
-      title: Semantics(
-        header: true,
-        child: Text(
-          title,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontFamily: Theme.of(context).textTheme.bodyMedium?.fontFamily,
-            fontSize: 13,
-            fontWeight: FontWeight.w600,
-            color: colorScheme.onSurfaceVariant.withValues(
-              alpha: active ? 1 : 0.5,
-            ),
-          ),
-        ),
-      ),
-      actionsPadding: const EdgeInsetsDirectional.only(end: 8),
-      actions: actions == null
-          ? null
-          : [
-              IconButtonTheme(
-                data: IconButtonThemeData(
-                  style: MornyeToolbarDisc.style(colorScheme, active: active),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final (index, action) in actions!.indexed) ...[
-                      if (index > 0) const SizedBox(width: 9),
-                      action,
-                    ],
-                  ],
-                ),
-              ),
-            ],
-    );
-  }
-}
-
 /// A round glass toolbar button of the Mornye desktop toolbar.
 class MornyeToolbarDisc extends StatelessWidget {
   const MornyeToolbarDisc({
@@ -729,14 +589,11 @@ class MornyeToolbarDisc extends StatelessWidget {
   final VoidCallback onPressed;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: desktopWindowActive,
-    builder: (context, active, _) => IconButton(
-      tooltip: tooltip,
-      style: style(Theme.of(context).colorScheme, active: active),
-      icon: AppIcon.adaptive(icon),
-      onPressed: onPressed,
-    ),
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    style: style(Theme.of(context).colorScheme, active: true),
+    icon: AppIcon.adaptive(icon),
+    onPressed: onPressed,
   );
 }
 

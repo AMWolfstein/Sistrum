@@ -227,7 +227,7 @@ Future<void> openLyricsShare(
         initialSelection: {if (selected >= 0) selected},
         style: style,
         // The Linux share target takes text only, never an image file.
-        canShare: !Platform.isLinux,
+        canShare: !false,
       ),
     ),
   );

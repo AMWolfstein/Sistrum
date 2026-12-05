@@ -14,7 +14,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/audio_quality_badge_policy.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_row_ink.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
 import 'package:mornye/widgets/now_playing_indicator.dart';
 
@@ -33,10 +32,6 @@ enum TrackTableColumn {
 
 /// The column a [SliverTrackTable] is sorted by, and its direction.
 typedef TrackTableSort = ({TrackTableColumn column, bool ascending});
-
-/// [column]'s name, as its header or a screen reader gives it.
-String trackTableColumnLabel(BuildContext context, TrackTableColumn column) =>
-    _TrackTableHeader._label(context, column);
 
 /// One song in a [SliverTrackTable]. Plain values drive sorting; the widgets
 /// only decorate the row.
@@ -577,13 +572,6 @@ class _SliverTrackTableState extends State<SliverTrackTable> {
     );
   }
 }
-
-/// Orders two rows by [column], ascending, with missing values last.
-int compareTrackTableRows(
-  TrackTableRow a,
-  TrackTableRow b,
-  TrackTableColumn column,
-) => _compareKeys(_sortKey(a, column), _sortKey(b, column));
 
 /// The order of [rows] under [sort], as indexes into [rows]. Each key is
 /// computed once rather than in every comparison.
@@ -1141,7 +1129,6 @@ class _TrackTableRowViewState extends State<_TrackTableRowView> {
     final selectedFill = context.isMornye
         ? colorScheme.primary.withValues(alpha: 0.16)
         : colorScheme.secondaryContainer;
-    final press = desktopRowInk(context, content: content);
     final ink = InkWell(
       onTap: onTap,
       onHover: (hovered) => _hovered.value = hovered,
@@ -1149,8 +1136,6 @@ class _TrackTableRowViewState extends State<_TrackTableRowView> {
       hoverColor: material
           ? (content ?? colorScheme.onSurface).withValues(alpha: 0.08)
           : null,
-      splashFactory: press.splashFactory,
-      highlightColor: press.highlightColor,
       child: ConstrainedBox(
         constraints: BoxConstraints(
           minHeight: TrackTableLayout.rowMinHeightFor(context),

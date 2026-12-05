@@ -7,10 +7,8 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/backend/backend_channel.dart';
-import 'package:mornye/services/desktop_diagnostics.dart';
 import 'package:mornye/services/download_request_payload.dart';
 import 'package:mornye/utils/audio_format_utils.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/hash_utils.dart';
 import 'package:mornye/utils/logger.dart';
@@ -220,8 +218,12 @@ class PlatformBridge {
 
   /// The Rust backend answers on Android and iOS through the MethodChannel
   /// and on desktop through dart:ffi, with plain filesystem paths.
+  /// Lets host-side tests stand in for a phone that has the backend.
+  @visibleForTesting
+  static bool? debugSupportsCoreBackend;
+
   static bool get supportsCoreBackend =>
-      Platform.isAndroid || Platform.isIOS || isDesktopPlatform;
+      debugSupportsCoreBackend ?? (Platform.isAndroid || Platform.isIOS);
 
   static bool get supportsExtensionSystem => supportsCoreBackend;
 
@@ -251,12 +253,7 @@ class PlatformBridge {
   /// Returns false when it is not an extension callback. The backend then
   /// raises `extensionAuthCallbackReceived`, as the mobile hosts do.
   static Future<bool> queueExtensionCallbackUrl(String url) async {
-    if (!isDesktopPlatform) return false;
-    final queued = await _channel.invokeMethod<bool>(
-      'queueExtensionCallbackUrl',
-      {'url': url},
-    );
-    return queued == true;
+    return false;
   }
 
   /// Desktop only: keeps the computer from idle sleeping while downloads
@@ -264,33 +261,22 @@ class PlatformBridge {
   static Future<bool> beginKeepAwake({
     String reason = 'Downloading music',
   }) async {
-    if (!isDesktopPlatform) return false;
-    final granted = await _channel.invokeMethod<bool>('beginKeepAwake', {
-      'reason': reason,
-    });
-    return granted == true;
+    return false;
   }
 
   /// Desktop only: releases [beginKeepAwake]. Safe without a prior begin.
   static Future<void> endKeepAwake() async {
-    if (!isDesktopPlatform) return;
-    await _channel.invokeMethod<bool>('endKeepAwake');
+    return;
   }
 
   /// Desktop only: replaces the watched library folders. Returns the folders
   /// that are being watched.
   static Future<List<String>> watchLibraryFolders(List<String> paths) async {
-    if (!isDesktopPlatform) return const [];
-    final watched = await _channel.invokeMethod<List<dynamic>>(
-      'watchLibraryFolders',
-      {'paths': paths},
-    );
-    return [for (final path in watched ?? const []) path.toString()];
+    return const [];
   }
 
   static Future<void> unwatchLibraryFolders() async {
-    if (!isDesktopPlatform) return;
-    await _channel.invokeMethod<void>('unwatchLibraryFolders');
+    return;
   }
 
   /// Desktop watched library roots whose content changed (throttled).
@@ -2454,33 +2440,21 @@ class PlatformBridge {
   // in DesktopDiagnostics.
 
   static Future<Map<String, dynamic>?> getPendingAppCrash() async {
-    if (isDesktopPlatform) {
-      return (await DesktopDiagnostics.ready)?.pendingCrash();
-    }
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
     return _invokeDecoded(_decodeNullableMapResult, 'getPendingAppCrash');
   }
 
   static Future<void> dismissAppCrash(String id) async {
-    if (isDesktopPlatform) {
-      return (await DesktopDiagnostics.ready)?.dismiss(id);
-    }
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     await _channel.invokeMethod<void>('dismissAppCrash', {'id': id});
   }
 
   static Future<Map<String, dynamic>?> getLatestAppCrash() async {
-    if (isDesktopPlatform) {
-      return (await DesktopDiagnostics.ready)?.latestCrash();
-    }
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
     return _invokeDecoded(_decodeNullableMapResult, 'getLatestAppCrash');
   }
 
   static Future<void> markAppCrashShown(String id) async {
-    if (isDesktopPlatform) {
-      return (await DesktopDiagnostics.ready)?.markShown(id);
-    }
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     await _channel.invokeMethod<void>('markAppCrashShown', {'id': id});
   }
@@ -2490,13 +2464,6 @@ class PlatformBridge {
     required String stack,
     required String logs,
   }) async {
-    if (isDesktopPlatform) {
-      return (await DesktopDiagnostics.ready)?.recordRuntimeError(
-        error: error,
-        stack: stack,
-        logs: logs,
-      );
-    }
     if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     await _channel.invokeMethod<void>('recordAppRuntimeError', {
       'error': error,

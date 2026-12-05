@@ -340,7 +340,7 @@ void main() {
     await repository.close();
     await Process.run('chmod', ['644', file.path]);
     expect(file.readAsBytesSync(), written);
-  }, skip: Platform.isWindows ? 'needs POSIX permissions' : null);
+  });
 
   test('a corrupt index is reported and replaced', () async {
     await file.writeAsString('[{"_id": 1, "url": ');

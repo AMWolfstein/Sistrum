@@ -24,7 +24,6 @@ import 'package:mornye/screens/settings/donate_page.dart';
 import 'package:mornye/screens/settings/download_settings_page.dart';
 import 'package:mornye/screens/settings/extensions_page.dart';
 import 'package:mornye/screens/settings/files_settings_page.dart';
-import 'package:mornye/screens/settings/keyboard_shortcuts_page.dart';
 import 'package:mornye/screens/settings/library_settings_page.dart';
 import 'package:mornye/screens/settings/log_screen.dart';
 import 'package:mornye/screens/settings/lyrics_settings_page.dart';
@@ -38,7 +37,6 @@ import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -65,7 +63,6 @@ enum _Page {
   files,
   metadata,
   app,
-  keyboard,
   cache,
   backup,
   logs,
@@ -174,7 +171,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   /// Settings first opens.
   bool _fadeDetail = false;
 
-  bool get _supportsListDetail => isDesktopPlatform && !widget.asPage;
+  bool get _supportsListDetail => false;
 
   @override
   void initState() {
@@ -380,17 +377,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       searchEntries: searchCatalog.app,
       pageBuilder: () => const AppSettingsPage(),
     );
-    final keyboard = isDesktopPlatform
-        ? _Destination(
-            id: _Page.keyboard,
-            icon: Icons.keyboard_outlined,
-            iconColor: Colors.blueGrey,
-            title: l10n.settingsKeyboardShortcuts,
-            subtitle: l10n.settingsKeyboardShortcutsSubtitle,
-            keywords: const ['hotkey', 'keys', 'keybinding', 'pintasan'],
-            pageBuilder: () => const KeyboardShortcutsPage(),
-          )
-        : null;
+
     final cache = _Destination(
       id: _Page.cache,
       icon: Icons.storage_outlined,
@@ -445,7 +432,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
         sources,
         _Group(destinations: [appearance, playback]),
       ],
-      _Group(destinations: [app, ?keyboard, cache, backup]),
+      _Group(destinations: [app, ?null, cache, backup]),
       _Group(destinations: [logs, about]),
     ];
     // The list changes with the player choice; the open category stays open.

@@ -9,8 +9,6 @@ import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/desktop_window.dart'
-    show desktopWindowActive;
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/mornye_squircle_border.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
@@ -74,10 +72,7 @@ class _MornyeQueuePanelRowState extends State<MornyeQueuePanelRow> {
   }
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
-    valueListenable: desktopWindowActive,
-    builder: (context, active, _) => _buildRow(context, active: active),
-  );
+  Widget build(BuildContext context) => _buildRow(context, active: true);
 
   /// In a window in the background a marked row turns gray and keeps its
   /// text colors, as the reference's does.

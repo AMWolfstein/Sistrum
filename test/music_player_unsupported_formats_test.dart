@@ -112,7 +112,7 @@ class _Player {
           autoplay: false,
         ),
         dependencies: PlaybackDependencies(
-          isMacOS: avPlayer,
+          isIOS: avPlayer,
           isAndroid: android,
           synchronizePlaybackState: () async {},
           recoverMissingFile: recoverMissingFile ?? (_) async => null,

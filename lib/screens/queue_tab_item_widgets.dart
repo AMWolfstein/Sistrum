@@ -2,17 +2,6 @@ part of 'queue_tab.dart';
 
 final _libraryRowDateFormats = <String, DateFormat>{};
 
-/// The striped desktop Songs table's columns, before any are hidden.
-const _stripedSongColumns = [
-  TrackTableColumn.title,
-  TrackTableColumn.duration,
-  TrackTableColumn.artist,
-  TrackTableColumn.album,
-  TrackTableColumn.genre,
-  TrackTableColumn.favorite,
-  TrackTableColumn.quality,
-];
-
 /// "May 5, 14:30" in the app language, for the date on a Library row.
 String libraryRowDate(BuildContext context, DateTime date) {
   final locale = Localizations.localeOf(context).toLanguageTag();
@@ -426,54 +415,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
     // is already next.
     final canMove = isQueued && waiting.skip(1).isNotEmpty;
     final isNext = waiting.firstOrNull?.id == item.id;
-    if (position != null && isDesktopPlatform) {
-      return showContextMenu(
-        context,
-        position: position,
-        groups: [
-          if (canMove)
-            [
-              if (!isNext)
-                ContextMenuAction(
-                  icon: Icons.skip_next,
-                  label: context.l10n.queueDownloadNext,
-                  onSelected: () => notifier.downloadNext(item.id),
-                ),
-              ContextMenuAction(
-                icon: Icons.arrow_upward,
-                label: context.l10n.queueMoveUp,
-                onSelected: () => notifier.moveQueuedItem(item.id, -1),
-              ),
-              ContextMenuAction(
-                icon: Icons.arrow_downward,
-                label: context.l10n.queueMoveDown,
-                onSelected: () => notifier.moveQueuedItem(item.id, 1),
-              ),
-            ],
-          [
-            ContextMenuAction(
-              icon: Icons.album_outlined,
-              label: context.l10n.homeGoToAlbum,
-              onSelected: () => navigateToTrackAlbum(root, track),
-            ),
-            ContextMenuAction(
-              icon: Icons.copy_all_rounded,
-              label: context.l10n.trackOptionCopyTrackAndArtist,
-              onSelected: () => copyTrackText(root, trackAndArtistText(track)),
-            ),
-          ],
-          if (isQueued)
-            [
-              ContextMenuAction(
-                icon: Icons.close,
-                label: context.l10n.dialogCancel,
-                destructive: true,
-                onSelected: () => notifier.cancelItem(item.id),
-              ),
-            ],
-        ],
-      );
-    }
+
     return showAppBottomSheet<void>(
       context: context,
       title: item.track.name,
@@ -962,262 +904,6 @@ extension _QueueTabItemWidgets on _QueueTabState {
     );
   }
 
-  /// A desktop click on a library song runs [open], what a tap does on a
-  /// phone; modifier clicks select.
-  void _desktopLibraryItemClick(
-    UnifiedLibraryItem item,
-    List<UnifiedLibraryItem> libraryItems,
-    VoidCallback open,
-  ) {
-    handleDesktopRowClick(
-      item.id,
-      select: (kind) => _applyDesktopClick(item.id, kind, [
-        for (final song in libraryItems) song.id,
-      ]),
-      activate: open,
-    );
-  }
-
-  /// The striped Songs header's menu, as the reference app's: every column
-  /// but Title by name, checked while shown; a choice shows or hides it.
-  void _showSongColumnsMenu(
-    BuildContext context,
-    Offset position,
-    Set<String> hidden,
-  ) {
-    final columns = [
-      for (final column in _stripedSongColumns)
-        if (column != TrackTableColumn.title)
-          (column: column, label: trackTableColumnLabel(context, column)),
-    ]..sort((a, b) => a.label.compareTo(b.label));
-    showContextMenu(
-      context,
-      position: position,
-      groups: [
-        [
-          for (final (:column, :label) in columns)
-            ContextMenuAction(
-              icon: Icons.view_column_outlined,
-              label: label,
-              checked: !hidden.contains(column.name),
-              onSelected: () => setDesktopSongsColumnHidden(
-                column.name,
-                !hidden.contains(column.name),
-              ),
-            ),
-        ],
-      ],
-    );
-  }
-
-  /// The desktop Songs table, after the [leadCount] active downloads. Songs
-  /// load in pages already sorted, so the header sorts through the Library
-  /// sort modes.
-  Widget _buildLibrarySongTable(
-    BuildContext context, {
-    required String filterMode,
-    required List<UnifiedLibraryItem> items,
-    required int leadCount,
-    required Widget Function(int index) leadBuilder,
-    required VoidCallback Function(UnifiedLibraryItem item) openAction,
-  }) {
-    final table = _librarySongTableRows(
-      filterMode,
-      items,
-      Theme.of(context).colorScheme,
-      openAction,
-    );
-    final byId = table.byId;
-    final sort = switch (_sortMode) {
-      'a-z' => (column: TrackTableColumn.title, ascending: true),
-      'z-a' => (column: TrackTableColumn.title, ascending: false),
-      'artist-asc' => (column: TrackTableColumn.artist, ascending: true),
-      'artist-desc' => (column: TrackTableColumn.artist, ascending: false),
-      'album-asc' => (column: TrackTableColumn.album, ascending: true),
-      'album-desc' => (column: TrackTableColumn.album, ascending: false),
-      _ => null,
-    };
-    // The striped table spans the pane, as a native table does.
-    final striped = _songsTableLayout(context, filterMode);
-    final inset = EdgeInsets.symmetric(
-      horizontal: striped ? 0 : wideListInset(context),
-    );
-    return SliverMainAxisGroup(
-      slivers: [
-        if (leadCount > 0)
-          SliverPadding(
-            padding: inset,
-            sliver: SliverList.builder(
-              itemCount: leadCount,
-              itemBuilder: (context, index) => leadBuilder(index),
-            ),
-          ),
-        SliverPadding(
-          padding: inset,
-          sliver: ValueListenableBuilder<Set<String>>(
-            valueListenable: desktopSongsHiddenColumns,
-            builder: (context, hidden, _) => SliverTrackTable(
-              rows: table.rows,
-              uniformRowHeight: true,
-              libraryLayout: striped,
-              // The striped table shows quality last, as nothing else on the
-              // page does.
-              columns: striped
-                  ? [
-                      for (final column in _stripedSongColumns)
-                        if (!hidden.contains(column.name)) column,
-                    ]
-                  : const [
-                      TrackTableColumn.title,
-                      TrackTableColumn.artist,
-                      TrackTableColumn.album,
-                      TrackTableColumn.quality,
-                      TrackTableColumn.duration,
-                    ],
-              selectedIds: _selectedIds,
-              onSelect: _applyDesktopClick,
-              // A click does what a tap does on a phone, by the song tap
-              // setting; the striped table plays on a double click or Enter.
-              onActivate: (id) {
-                final item = byId[id];
-                if (item == null) return;
-                void play() => _LibraryPlaybackButton.run(
-                  ref,
-                  _libraryPlaybackKey(item),
-                  () => _playLibraryItem(item, items),
-                );
-                if (striped) return play();
-                songRowTap(ref, openDetails: openAction(item), play: play)();
-              },
-              onContextMenu: (id, position) {
-                final item = byId[id];
-                if (item == null) return;
-                _showLibraryItemMenu(
-                  context,
-                  item,
-                  items,
-                  position,
-                  onOpenDetails: openAction(item),
-                );
-              },
-              onHeaderContextMenu: striped
-                  ? (position) =>
-                        _showSongColumnsMenu(context, position, hidden)
-                  : null,
-              sort: sort,
-              sortableColumns: const {
-                TrackTableColumn.title,
-                TrackTableColumn.artist,
-                TrackTableColumn.album,
-              },
-              onSort: (next) {
-                final mode = switch (next) {
-                  null => 'latest',
-                  (column: TrackTableColumn.title, ascending: true) => 'a-z',
-                  (column: TrackTableColumn.title, ascending: false) => 'z-a',
-                  (column: TrackTableColumn.artist, ascending: true) =>
-                    'artist-asc',
-                  (column: TrackTableColumn.artist, ascending: false) =>
-                    'artist-desc',
-                  (column: TrackTableColumn.album, ascending: true) =>
-                    'album-asc',
-                  (column: TrackTableColumn.album, ascending: false) =>
-                    'album-desc',
-                  _ => _sortMode,
-                };
-                _setSortMode(mode);
-              },
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  /// The Songs table rows for [items], kept while the songs, the quality
-  /// label mode and [colorScheme] stay the same. A new list, such as one
-  /// with another page loaded, reuses the rows of the songs it keeps.
-  _LibrarySongTableRows _librarySongTableRows(
-    String filterMode,
-    List<UnifiedLibraryItem> items,
-    ColorScheme colorScheme,
-    VoidCallback Function(UnifiedLibraryItem item) openAction,
-  ) {
-    final qualityMode = _libraryQualityLabelMode;
-    final cached = _songTableByMode[filterMode];
-    final reusable =
-        cached != null &&
-        cached.qualityMode == qualityMode &&
-        cached.colorScheme == colorScheme;
-    if (reusable && identical(cached.items, items)) {
-      return cached..openAction = openAction;
-    }
-    final previous = reusable ? cached.rowByItem : null;
-    final rows = <TrackTableRow>[];
-    final rowByItem = Map<UnifiedLibraryItem, TrackTableRow>.identity();
-    final byId = <String, UnifiedLibraryItem>{};
-    for (final item in items) {
-      final row =
-          previous?[item] ??
-          TrackTableRow(
-            id: item.id,
-            title: item.trackName,
-            artist: item.artistName,
-            album: item.albumName,
-            quality: item.qualityForMode(qualityMode),
-            duration: switch (item.historyItem?.duration ??
-                item.localItem?.duration) {
-              final seconds? when seconds > 0 => Duration(seconds: seconds),
-              _ => null,
-            },
-            leading: _buildUnifiedCoverImage(item, colorScheme, 32),
-            titleTrailing: Builder(
-              builder: (context) => SongRowButton(
-                playButton: _LibraryPlaybackButton(
-                  playbackKey: _libraryPlaybackKey(item),
-                  playTooltip: context.l10n.a11yPlayTrackByArtist(
-                    item.trackName,
-                    item.artistName,
-                  ),
-                  // Cached rows must use the current page and sort order.
-                  onPlay: () => _playLibraryItem(
-                    item,
-                    _songTableByMode[filterMode]?.items ?? items,
-                  ),
-                  inline: true,
-                ),
-                onOpenDetails: () =>
-                    (_songTableByMode[filterMode]?.openAction ?? openAction)(
-                      item,
-                    )(),
-              ),
-            ),
-            playback: mediaItemPlaybackUiProvider(_libraryPlaybackKey(item)),
-            genre: item.historyItem?.genre ?? item.localItem?.genre,
-            favorite: libraryCollectionsProvider.select(
-              (state) => state.containsLovedKey(item.collectionKey),
-            ),
-            onToggleFavorite: () => ref
-                .read(libraryCollectionsProvider.notifier)
-                .toggleLoved(item.toTrack()),
-            explicit:
-                item.localItem?.explicit ?? item.historyItem?.explicit ?? false,
-          );
-      rows.add(row);
-      rowByItem[item] = row;
-      byId[item.id] = item;
-    }
-    return _songTableByMode[filterMode] = _LibrarySongTableRows(
-      items: items,
-      qualityMode: qualityMode,
-      colorScheme: colorScheme,
-      rows: rows,
-      rowByItem: rowByItem,
-      byId: byId,
-      openAction: openAction,
-    );
-  }
-
   Widget _buildUnifiedLibraryItem(
     BuildContext context,
     UnifiedLibraryItem item,
@@ -1368,11 +1054,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
       isCurrent: current,
       isPlaying: playing,
       leadingArtwork: true,
-      onTap: isDesktopPlatform
-          ? () => _desktopLibraryItemClick(item, libraryItems, tap)
-          : _isSelectionMode
-          ? () => _toggleSelection(item.id)
-          : tap,
+      onTap: (_isSelectionMode ? () => _toggleSelection(item.id) : tap),
       onContextMenu: (position) => _showLibraryItemMenu(
         context,
         item,
@@ -1447,11 +1129,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
         item.trackName,
         item.artistName,
       ),
-      onTap: isDesktopPlatform
-          ? () => _desktopLibraryItemClick(item, libraryItems, tap)
-          : _isSelectionMode
-          ? () => _toggleSelection(item.id)
-          : tap,
+      onTap: (_isSelectionMode ? () => _toggleSelection(item.id) : tap),
       onContextMenu: (position) => _showLibraryItemMenu(
         context,
         item,
@@ -1495,7 +1173,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
             ),
           ),
         // A desktop click selects, so the play button stays during selection.
-        if (!_isSelectionMode || isDesktopPlatform)
+        if (!_isSelectionMode)
           PositionedDirectional(
             end: 4,
             bottom: 4,
@@ -1577,14 +1255,12 @@ class _LibraryPlaybackButton extends ConsumerWidget {
     required this.playTooltip,
     required this.onPlay,
     this.grid = false,
-    this.inline = false,
   });
 
   final PlaybackRowKey playbackKey;
   final String playTooltip;
   final VoidCallback onPlay;
   final bool grid;
-  final bool inline;
 
   /// What the button does for [playback]: nothing while its song loads,
   /// pause or resume for the current song, and [onPlay] for any other.
@@ -1632,35 +1308,6 @@ class _LibraryPlaybackButton extends ConsumerWidget {
     }
 
     final colorScheme = Theme.of(context).colorScheme;
-    if (inline) {
-      return AppIconButton(
-        tooltip: tooltip,
-        onPressed: onPressed,
-        iconSize: 24,
-        padding: EdgeInsets.zero,
-        constraints: BoxConstraints.tightFor(
-          width: context.tokens.minTouchTarget,
-          height: context.tokens.minTouchTarget,
-        ),
-        icon: playback.isLoading
-            ? AppLoadingIndicator(
-                size: 18,
-                strokeWidth: 2,
-                color: colorScheme.primary,
-              )
-            : Icon(
-                playback.isPlaying
-                    ? Icons.pause_circle_filled_rounded
-                    : playback.isCurrent
-                    ? Icons.play_circle_fill_rounded
-                    : Icons.play_circle_outline_rounded,
-                color: playback.isCurrent
-                    ? colorScheme.primary
-                    : colorScheme.onSurfaceVariant,
-              ),
-      );
-    }
-
     // Material draws a filled tonal icon button: a solid role pair rather
     // than a faded primary container.
     final material = !context.isMornye;
@@ -1681,31 +1328,6 @@ class _LibraryPlaybackButton extends ConsumerWidget {
       ),
     );
   }
-}
-
-/// The desktop Songs table rows of one song list, with the inputs they were
-/// built from.
-class _LibrarySongTableRows {
-  _LibrarySongTableRows({
-    required this.items,
-    required this.qualityMode,
-    required this.colorScheme,
-    required this.rows,
-    required this.rowByItem,
-    required this.byId,
-    required this.openAction,
-  });
-
-  final List<UnifiedLibraryItem> items;
-  final String qualityMode;
-  final ColorScheme colorScheme;
-  final List<TrackTableRow> rows;
-  final Map<UnifiedLibraryItem, TrackTableRow> rowByItem;
-  final Map<String, UnifiedLibraryItem> byId;
-
-  /// Opens a song's details with the latest build's navigation lists, for
-  /// the details buttons of rows kept from an earlier build.
-  VoidCallback Function(UnifiedLibraryItem item) openAction;
 }
 
 /// Fades a decoded local cover in over [backdrop], then drops the backdrop

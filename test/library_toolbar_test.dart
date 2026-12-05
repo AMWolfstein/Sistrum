@@ -30,7 +30,6 @@ import 'package:mornye/services/library_search.dart';
 import 'package:mornye/services/playable_media.dart' show PlayableMedia;
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_search_field.dart';
 import 'package:mornye/widgets/animated_library_sliver_grid.dart';
 import 'package:mornye/widgets/library_directory_view.dart';
@@ -190,7 +189,6 @@ void main() {
     });
     addTearDown(() => messenger.setMockMethodCallHandler(sqlite, null));
   });
-  tearDown(() => debugDesktopPlatformOverride = null);
 
   Future<void> pumpLibrary(
     WidgetTester tester, {
@@ -212,7 +210,6 @@ void main() {
     final mornyeStyle = style ?? ValueNotifier(mornye);
     if (style == null) addTearDown(mornyeStyle.dispose);
     final preferences = await SharedPreferences.getInstance();
-    debugDesktopPlatformOverride = desktop;
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -317,7 +314,7 @@ void main() {
       )
       .hitTestable();
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final trackCount in <int?>[null, 0, 143]) {
       testWidgets(
         'Material opens Playlists without downloaded or local songs '
@@ -457,7 +454,7 @@ void main() {
     expect(tester.getRect(oldest).top, greaterThanOrEqualTo(sortRect.bottom));
   });
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       testWidgets('title sort survives a fresh Library and settings scope '
           '(desktop: $desktop, Mornye: $mornye)', (tester) async {

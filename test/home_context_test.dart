@@ -29,7 +29,6 @@ import 'package:mornye/services/library_row_mapper.dart';
 import 'package:mornye/services/library_mixes.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/music_player_runtime.dart';
-import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
 import 'package:mornye/services/suggestion_outcomes.dart';
 import 'package:mornye/services/weekly_releases.dart';
@@ -205,27 +204,6 @@ void main() {
           true,
           const UsbAudioStatus(reason: 'no_usb'),
           enabled: true,
-        ),
-        isFalse,
-      );
-    });
-
-    test('is the desktop exclusive output while it holds the device', () {
-      var on = false;
-      for (final (status, expected) in [
-        (ExclusiveOutputStatus.pending, false),
-        (ExclusiveOutputStatus.active, true),
-        (ExclusiveOutputStatus.pending, true),
-        (ExclusiveOutputStatus.unavailable, false),
-      ]) {
-        on = homeExclusiveHiResOutput(on, status, enabled: true);
-        expect(on, expected, reason: status.name);
-      }
-      expect(
-        homeExclusiveHiResOutput(
-          true,
-          ExclusiveOutputStatus.active,
-          enabled: false,
         ),
         isFalse,
       );

@@ -1,6 +1,4 @@
 import 'package:audio_service/audio_service.dart' show MediaItem;
-import 'package:flutter/gestures.dart'
-    show PointerDeviceKind, kSecondaryMouseButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,7 +17,6 @@ import 'package:mornye/screens/weekly_releases_screen.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/player_artwork.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -100,8 +97,6 @@ Future<void> _open(
   tester.view.physicalSize = Size(width, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  debugDesktopPlatformOverride = desktop;
-  addTearDown(() => debugDesktopPlatformOverride = null);
   await tester.pumpWidget(_home(saved: saved, card: card, releases: releases));
   await tester.pump();
   await tester.pump();
@@ -135,81 +130,6 @@ void main() {
     expect(tester.widget<PlayerArtwork>(artwork).artUri, cover);
   });
 
-  testWidgets('desktop Home sets the shortcuts beside Continue listening', (
-    tester,
-  ) async {
-    await _open(tester, desktop: true);
-    expect(tester.takeException(), isNull);
-
-    final continueHeader = tester.getRect(find.text('Continue listening'));
-    final shortcutsHeader = tester.getRect(find.text('Shortcuts'));
-    expect(shortcutsHeader.top, continueHeader.top);
-    expect(shortcutsHeader.left, greaterThan(continueHeader.left + 400));
-
-    // The shortcuts stack in one list as tall as the card beside it.
-    final card = tester.getRect(
-      find
-          .ancestor(of: find.text('Saved song'), matching: find.byType(InkWell))
-          .first,
-    );
-    final first = tester.getRect(
-      find
-          .ancestor(
-            of: find.text('Shuffle library'),
-            matching: find.byType(InkWell),
-          )
-          .first,
-    );
-    final last = tester.getRect(
-      find
-          .ancestor(of: find.text('Loved'), matching: find.byType(InkWell))
-          .first,
-    );
-    expect(first.left, last.left);
-    expect(first.top, card.top);
-    expect(last.bottom, card.bottom);
-    expect(first.height, greaterThanOrEqualTo(48));
-  });
-
-  testWidgets('desktop Home stacks both sections in a narrow pane', (
-    tester,
-  ) async {
-    await _open(tester, desktop: true, width: 700);
-    expect(tester.takeException(), isNull);
-    expect(
-      tester.getRect(find.text('Shortcuts')).top,
-      greaterThan(tester.getRect(find.text('Saved song')).bottom),
-    );
-    // One row of shortcuts.
-    Rect tile(String label) => tester.getRect(
-      find.ancestor(of: find.text(label), matching: find.byType(InkWell)).first,
-    );
-    expect(tile('Loved').top, tile('Shuffle library').top);
-  });
-
-  testWidgets('desktop Home without a session shows the shortcuts in a row', (
-    tester,
-  ) async {
-    await _open(tester, desktop: true, saved: false);
-    expect(tester.takeException(), isNull);
-    expect(find.text('Continue listening'), findsNothing);
-    // Labels may wrap; the tiles share one row and one height.
-    final tiles = {
-      for (final label in [
-        'Shuffle library',
-        'Equalizer',
-        'Listening statistics',
-        'Loved',
-      ])
-        tester.getRect(
-          find
-              .ancestor(of: find.text(label), matching: find.byType(InkWell))
-              .first,
-        ),
-    };
-    expect({for (final tile in tiles) (tile.top, tile.height)}, hasLength(1));
-  });
-
   testWidgets('phones keep two columns of shortcuts under the card', (
     tester,
   ) async {
@@ -227,7 +147,7 @@ void main() {
     );
   });
 
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     testWidgets('Continue listening can be left off Home '
         '(${desktop ? 'desktop' : 'phone'})', (tester) async {
       await _open(
@@ -341,22 +261,6 @@ void main() {
     // With nothing left the section leaves Home.
     expect(find.text('Shortcuts'), findsNothing);
     expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('a right-click opens the shortcut menu on desktop', (
-    tester,
-  ) async {
-    await _open(tester, desktop: true);
-    await _settle(tester);
-    final click = await tester.startGesture(
-      tester.getCenter(find.text('Loved')),
-      kind: PointerDeviceKind.mouse,
-      buttons: kSecondaryMouseButton,
-    );
-    await click.up();
-    await _settle(tester);
-    expect(find.text('Change shortcut'), findsOneWidget);
-    expect(find.text('Reset shortcuts'), findsOneWidget);
   });
 
   testWidgets('new releases show as a shelf that opens the full list', (

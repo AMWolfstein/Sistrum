@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_action_button.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart' show AppChoice;
 import 'package:mornye/widgets/app_icon.dart';
@@ -24,9 +23,6 @@ import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/slider_value_header.dart';
 
 void main() {
-  setUp(() => debugDesktopPlatformOverride = true);
-  tearDown(() => debugDesktopPlatformOverride = null);
-
   Future<void> pump(
     WidgetTester tester,
     Widget body, {

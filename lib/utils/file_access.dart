@@ -7,7 +7,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/source_deletion_events.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/ios_container_paths.dart';
 import 'package:mornye/utils/mime_utils.dart';
 
@@ -317,7 +316,7 @@ Future<bool> fileExists(String? path) async {
   if (isContentUri(realPath)) {
     // A phone's content URI can arrive with synced statistics; a computer has
     // no way to open one.
-    if (isDesktopPlatform) return false;
+
     return PlatformBridge.safExists(realPath);
   }
   return File(realPath).exists();
@@ -369,7 +368,7 @@ Future<bool?> storedFileState(String? path) async {
   final realPath = stripCueTrackSuffix(path);
   if (isContentUri(realPath)) {
     // A computer cannot open a phone's content URI; see [fileExists].
-    if (isDesktopPlatform) return false;
+
     try {
       return await PlatformBridge.safExists(realPath);
     } catch (_) {
@@ -392,7 +391,7 @@ Future<bool?> _localFileState(String path) async {
     return true;
   } on FileSystemException catch (error) {
     final code = error.osError?.errorCode;
-    final absent = code == 2 || code == (Platform.isWindows ? 3 : 20);
+    final absent = code == 2 || code == (20);
     if (!absent) return null;
     return await _storageAvailableFor(path) ? false : null;
   } catch (_) {
@@ -473,8 +472,7 @@ bool isSharedTopFolder(String directory, {p.Context? context, String? home}) {
       path.equals(path.dirname(normalized), normalizedHome);
 }
 
-String? _homeFolder() =>
-    Platform.environment[Platform.isWindows ? 'USERPROFILE' : 'HOME'];
+String? _homeFolder() => Platform.environment['HOME'];
 
 /// Deletes [path] and reports whether the file is confirmed absent afterward.
 ///
@@ -545,7 +543,7 @@ Future<FileAccessStat?> fileStat(String? path) async {
       return FileAccessStat(size: await File(realPath).length());
     } on FileSystemException catch (error) {
       final code = error.osError?.errorCode;
-      if (code == 2 || code == (Platform.isWindows ? 3 : 20)) return null;
+      if (code == 2 || code == (20)) return null;
       rethrow;
     }
   }
@@ -563,7 +561,7 @@ Future<void> openFile(String path) async {
   final realPath = path;
   final uri = Uri.tryParse(realPath);
   if (uri != null && (uri.scheme == 'http' || uri.scheme == 'https')) {
-    if (!isDesktopPlatform && !Platform.isIOS) {
+    if (!Platform.isIOS) {
       await PlatformBridge.openContentUri(
         realPath,
         mimeType: audioMimeTypeForPath(uri.path),
@@ -577,14 +575,7 @@ Future<void> openFile(String path) async {
     await PlatformBridge.openContentUri(realPath, mimeType: '');
     return;
   }
-  if (isDesktopPlatform) {
-    // open_filex has no desktop implementation; the OS opens file URIs with
-    // the user's default application.
-    if (!await launchUrl(Uri.file(realPath))) {
-      throw Exception('No application can open $realPath');
-    }
-    return;
-  }
+
   final mimeType = audioMimeTypeForPath(realPath);
   final result = await OpenFilex.open(realPath, type: mimeType);
   if (result.type != ResultType.done) {

@@ -1,16 +1,13 @@
-import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton;
 import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/desktop/desktop_scroll_arrows.dart';
 
 import 'support/search_results_fixture.dart';
-import 'support/tooltip_finder.dart';
 
 // Tall enough for every section of the All view.
 const _desktop = Size(1280, 1800);
@@ -32,30 +29,6 @@ Finder _viewTool(String tooltip) => find
     )
     .hitTestable();
 
-Future<void> _rightClick(WidgetTester tester, Finder finder) async {
-  final gesture = await tester.startGesture(
-    tester.getCenter(finder),
-    kind: PointerDeviceKind.mouse,
-    buttons: kSecondaryButton,
-  );
-  await gesture.up();
-  await tester.pumpAndSettle();
-}
-
-/// The cover save started: its progress notice, or the failure a test
-/// binding reports in its place.
-void _expectCoverSaveStarted() {
-  expect(
-    find.byWidgetPredicate(
-      (widget) =>
-          widget is Text &&
-          ((widget.data ?? '').startsWith('Downloading') ||
-              (widget.data ?? '').startsWith('Failed')),
-    ),
-    findsOneWidget,
-  );
-}
-
 /// The cover cell of the fixture's song [index]; its key also carries the
 /// result index.
 Finder _songCell(int index) => find.byWidgetPredicate((widget) {
@@ -63,78 +36,7 @@ Finder _songCell(int index) => find.byWidgetPredicate((widget) {
   return key is ValueKey<String> && key.value.startsWith('track-track-$index#');
 });
 
-Future<void> _dismissSnackBars(WidgetTester tester) async {
-  ScaffoldMessenger.of(
-    tester.element(find.byType(Scaffold).first),
-  ).clearSnackBars();
-  await tester.pumpAndSettle();
-}
-
 void main() {
-  testWidgets('Mornye desktop results move between kinds without chips', (
-    tester,
-  ) async {
-    final results = SearchFixtureResults(count: 3, songCount: 8);
-    await pumpSearchFixture(
-      tester,
-      size: _desktop,
-      mornye: true,
-      desktop: true,
-      settings: _grid,
-      results: results,
-      filters: searchFixtureAllFilters,
-    );
-    expect(find.text('Albums filter'), findsNothing);
-    expect(find.text('All'), findsNothing);
-
-    await tester.tap(find.text('Albums'));
-    await tester.pumpAndSettle();
-    expect(results.requestedFilters.last, 'album');
-
-    await tester.tap(find.text('All'));
-    await tester.pumpAndSettle();
-    expect(find.text('All'), findsNothing);
-    expect(find.byKey(const ValueKey('top-album-album-0')), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
-
-  for (final view in ['list', 'grid']) {
-    testWidgets('Mornye $view keeps custom and empty filters reachable', (
-      tester,
-    ) async {
-      final results = SearchFixtureResults(count: 0, songCount: 2);
-      await pumpSearchFixture(
-        tester,
-        size: _desktop,
-        mornye: true,
-        desktop: true,
-        settings: _grid.copyWith(searchViewMode: view),
-        results: results,
-        filters: const [
-          SearchFilter(id: 'all', label: 'All entries'),
-          ...searchFixtureAllFilters,
-          SearchFilter(id: 'spoken', label: 'Spoken audio'),
-        ],
-      );
-      expect(find.text('Albums'), findsNothing);
-      await tester.tap(findByTooltip('Filters'));
-      await tester.pumpAndSettle();
-      expect(find.text('All'), findsOneWidget);
-      expect(find.text('All entries'), findsNothing);
-      await tester.tap(find.text('Albums filter'));
-      await tester.pumpAndSettle();
-      expect(results.requestedFilters.last, 'album');
-
-      // The previous search has no results, but other filters remain usable.
-      await tester.tap(findByTooltip('Filters'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Spoken audio'));
-      await tester.pumpAndSettle();
-      expect(results.requestedFilters.last, 'spoken');
-      expect(tester.takeException(), isNull);
-    });
-  }
-
   testWidgets('Mornye All view opens with Search Results cards', (
     tester,
   ) async {
@@ -199,92 +101,6 @@ void main() {
       expect(_viewTool('Grid'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
-
-    for (final (platform, size, desktop) in [
-      ('desktop', _desktop, true),
-      ('tablet', _tablet, false),
-    ]) {
-      testWidgets('$style $platform album filter shows a grid of covers', (
-        tester,
-      ) async {
-        final results = SearchFixtureResults(
-          count: 6,
-          coverUrl: 'https://example.com/cover.jpg',
-        );
-        await pumpSearchFixture(
-          tester,
-          size: size,
-          mornye: mornye,
-          desktop: desktop,
-          settings: _grid,
-          results: results,
-          filters: searchFixtureAllFilters,
-        );
-        await tester.tap(
-          find.text(mornye && desktop ? 'Albums' : 'Albums filter'),
-        );
-        await tester.pumpAndSettle();
-        expect(results.requestedFilters.last, 'album');
-
-        expect(find.byType(SliverGrid), findsOneWidget);
-        final cells = [
-          for (var i = 0; i < 6; i++) find.byKey(ValueKey('album-album-$i')),
-        ];
-        for (final cell in cells) {
-          expect(cell, findsOneWidget);
-        }
-        // One row of adaptive cells across the pane, as wide as the cover
-        // geometry the skeleton shares.
-        final first = tester.getRect(cells.first);
-        final second = tester.getRect(cells[1]);
-        expect(second.top, first.top);
-        expect(second.left - first.right, searchCoverGap);
-        expect(first.width, inInclusiveRange(searchCoverMinExtent, 210));
-        expect(find.text('Example artist 0'), findsOneWidget);
-        expect(find.byIcon(Icons.chevron_right), findsNothing);
-
-        // A tap opens the album through the same route as the phone row.
-        await tester.tap(find.text('Found album 0'));
-        await tester.pump();
-        expect(
-          find.text('Cannot load album: missing extension source'),
-          findsOneWidget,
-        );
-        await _dismissSnackBars(tester);
-
-        // The cover stays savable: a right-click menu on desktop, a long
-        // press on the cover elsewhere.
-        if (desktop) {
-          await _rightClick(tester, cells.first);
-          expect(find.text('Open'), findsOneWidget);
-          await tester.tap(find.text('Save Cover Art'));
-          await tester.pump();
-          // The chosen row blinks before its action runs.
-          await tester.pump(const Duration(milliseconds: 120));
-          await tester.pump();
-        } else {
-          await tester.longPress(cells.first);
-          await tester.pump();
-        }
-        _expectCoverSaveStarted();
-        await _dismissSnackBars(tester);
-
-        // Sort orders the grid and each cell keeps its key.
-        await tester.tap(find.text('Sort').hitTestable());
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Title (Z-A)'));
-        await tester.pumpAndSettle();
-        expect(
-          tester.getRect(find.byKey(const ValueKey('album-album-5'))).left,
-          first.left,
-        );
-        expect(
-          tester.getCenter(find.text('Found album 5')).dx,
-          lessThan(tester.getCenter(find.text('Found album 0')).dx),
-        );
-        expect(tester.takeException(), isNull);
-      });
-    }
 
     testWidgets('$style artist filter keeps the shaped avatars', (
       tester,
@@ -467,11 +283,6 @@ void main() {
       await tester.tap(find.text('Found track 0'));
       await tester.pump();
       expect(find.text(notice), findsOneWidget);
-      await _dismissSnackBars(tester);
-
-      // The right-click menu is the song's track options.
-      await _rightClick(tester, find.text('Found track 1'));
-      expect(find.text('Download'), findsWidgets);
       expect(tester.takeException(), isNull);
     });
 

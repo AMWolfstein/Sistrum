@@ -4,16 +4,8 @@
   "@libraryLyricsIndexing": {"placeholders": {"count": {"type": "int"}}},
   "libraryLyricsSearchIncomplete": "Beberapa lagu tidak dapat dibaca. Hasil mungkin belum lengkap.",
   "libraryLyricsRefresh": "Perbarui pencarian lirik",
-  "extensionsUnsecuredStorage": "Gunakan penyimpanan extension tanpa keyring",
-  "extensionsUnsecuredStorageDescription": "Jalankan extension tanpa keyring Linux. Kunci disimpan secara lokal, sehingga siapa pun yang dapat mengakses file aplikasi bisa membaca kredensial extension. Nonaktifkan untuk memakai keyring sistem.",
-  "extensionsStorageKeyringRequired": "Data extension yang ada memerlukan kunci aslinya. Buka keyring sistem sekali, lalu aktifkan lagi penyimpanan tanpa keyring. Data kamu tetap tersimpan.",
-  "extensionsStorageStartOverTitle": "Mulai ulang tanpa kunci?",
-  "extensionsStorageStartOverMessage": "Atau mulai ulang sekarang. Extension kamu tetap terpasang, tetapi pengaturan dan login yang tersimpan disisihkan dan perlu kamu atur lagi.",
-  "extensionsStorageStartOver": "Mulai ulang",
   "extensionsStorageRecoveredTitle": "Login extension direset",
   "extensionsStorageRecoveredMessage": "Perangkat ini kehilangan kunci yang melindungi pengaturan dan login extension, sehingga keduanya tidak bisa dibaca. Extension kamu tetap terpasang. Atur dan login lagi.",
-  "extensionsStorageKeyConflict":"Kunci lokal dan keyring sistem berbeda. Penyimpanan tidak diubah dan kedua kunci tetap tersimpan.",
-  "extensionsStorageKeyringUnavailable": "Keyring sistem tidak tersedia atau terkunci. Jalankan atau buka keyring sebelum beralih ke penyimpanan aman. Kunci lokal kamu tetap tersimpan.",
   "trackBpm": "BPM",
   "trackMood": "Mood",
   "libraryFolderSongsLoadFailed": "Tidak dapat membaca lagu di folder ini",
@@ -51,7 +43,6 @@
   "spatialAudioMultichannelOnly": "Hanya lagu multikanal (seperti 5.1 atau Dolby Atmos) yang diproses menjadi audio spasial di perangkat ini.",
   "spatialAudioDirectUsb": "Tidak dipakai dengan output USB langsung.",
   "spatialAudioDirectAAudio": "Tidak dipakai dengan output AAudio eksklusif.",
-  "spatialAudioExclusive": "Tidak dipakai dengan output eksklusif.",
   "spatialAudioOutputOn": "Audio spasial aktif untuk output ini.",
   "spatialAudioOutputOff": "Tidak tersedia di output ini, atau dimatikan di Pusat Kontrol.",
   "playbackTempoTitle": "Kecepatan dan nada",
@@ -87,20 +78,7 @@
   "dapExclusive": "Hi-Res DAP (eksklusif AAudio)",
   "dapExclusiveDescription": "Gunakan Oboe/AAudio pada sample rate dan presisi asli FLAC/WAV PCM. Butuh Android 8.1+ dan hardware didukung. Akses eksklusif diperiksa; format tak didukung akan gunakan pemutaran normal. DSD butuh driver Direct USB. Berlaku di lagu selanjutnya.",
   "dapExclusiveUnavailable": "Akses eksklusif AAudio tidak tersedia di lagu dan output ini. Lagu akan diputar normal. Jika pakai DAC USB, coba pakai driver Direct USB.",
-  "exclusiveOutputWindows": "Mode eksklusif WASAPI",
-  "exclusiveOutputMacos": "Akses eksklusif (hog mode)",
-  "exclusiveOutputLinux": "Output ALSA langsung",
-  "exclusiveOutputDescriptionWindows": "Lewati mixer Windows agar output mengikuti sample rate dan bit depth tiap lagu. Aplikasi lain tidak bisa memutar suara selama Mornye memegang perangkat. AutoMix dan preview mati di mode ini. Untuk output bit-perfect, biarkan volume di 100% dengan equalizer dan normalisasi mati.",
-  "exclusiveOutputDescriptionMacos": "Pegang perangkat output khusus untuk Mornye dan ubah ke sample rate dan bit depth tiap lagu, agar Core Audio tidak melakukan resampling. Aplikasi lain tidak bisa memutar suara selama Mornye memegang perangkat. AutoMix dan preview mati di mode ini. Untuk output bit-perfect, biarkan volume di 100% dengan equalizer dan normalisasi mati.",
-  "exclusiveOutputDescriptionLinux": "Putar langsung ke perangkat hardware ALSA, melewati PipeWire atau PulseAudio, agar output mengikuti sample rate dan bit depth tiap lagu. Perangkat harus bebas: sound server melepas kartu yang menganggur setelah beberapa detik, atau ubah profilnya ke Off. AutoMix dan preview mati di mode ini.",
-  "exclusiveOutputPending": "Perangkat diambil saat lagu diputar.",
-  "exclusiveOutputActive": "Diputar dalam mode eksklusif.",
-  "exclusiveOutputUnavailableWindows": "Perangkat menolak akses eksklusif, jadi lagu ini diputar lewat mixer Windows. Tutup aplikasi lain yang memakai perangkat, atau izinkan kontrol eksklusif di properti suara perangkat di Windows.",
-  "exclusiveOutputUnavailableMacos": "Aplikasi lain sedang memegang perangkat output, jadi lagu ini diputar lewat mixer sistem.",
-  "exclusiveOutputUnavailableLinux": "Perangkat ALSA sedang dipakai, biasanya oleh sound server, jadi lagu ini diputar lewat sound server. Ubah profil kartu ke Off di pengaturan suara, atau pilih perangkat lain.",
   "exclusiveOutputDevice": "Perangkat output",
-  "exclusiveOutputDeviceFirst": "Kartu suara pertama",
-  "exclusiveOutputNoDevices": "Tidak ada perangkat playback ALSA",
   "usbDirect": "Driver Direct USB",
   "usbDirectDescription": "Gunakan audio USB eksklusif dengan izin USB Android. FLAC, WAV, ALAC, DSF/DFF, dan WavPack DSD tetap bit-perfect; AAC, MP3, Opus, dan Vorbis di-decode oleh ponsel lalu dikirim langsung. DSD Native butuh DAC yang didukung dan dikenali. Berlaku di lagu selanjutnya.",
   "usbDsdOverPcm": "DSD melalui PCM (DoP)",
@@ -1868,26 +1846,6 @@
   "@updateViewRelease": {
     "description": "Update button - open the release page when this install cannot update itself (deb, Flatpak, no matching package)"
   },
-  "updateStartingInstaller": "Memulai instaler...",
-  "@updateStartingInstaller": {
-    "description": "Update status on Windows - the downloaded installer is starting and the app will close"
-  },
-  "updateMacInstallHint": "Image disk terbuka di Finder. Keluar dari Mornye, lalu tarik Mornye dari image disk ke Aplikasi dan ganti versi lamanya.",
-  "@updateMacInstallHint": {
-    "description": "Update instructions on macOS after the downloaded disk image opens"
-  },
-  "updateQuitApp": "Keluar Mornye",
-  "@updateQuitApp": {
-    "description": "Update button on macOS - quit the app so the new version can replace it"
-  },
-  "updateReadyToRestart": "Update diinstal. Restart Mornye untuk menggunakannya.",
-  "@updateReadyToRestart": {
-    "description": "Update status on Linux after the AppImage was replaced"
-  },
-  "updateRestartNow": "Restart Sekarang",
-  "@updateRestartNow": {
-    "description": "Update button on Linux - restart the app after the AppImage was replaced"
-  },
   "providerPriorityTitle": "Prioritas Provider",
   "@providerPriorityTitle": {
     "description": "Provider priority page title"
@@ -2182,9 +2140,6 @@
       }
     }
   },
-  "revealInFinder": "Tampilkan di Finder",
-  "revealInFileExplorer": "Tampilkan di File Explorer",
-  "revealInFileManager": "Tampilkan di Pengelola File",
   "trackCopyFilePath": "Salin lokasi file",
   "@trackCopyFilePath": {
     "description": "Action - copy file path"
@@ -4049,10 +4004,6 @@
   "playbackOffWhileBitPerfect": "Nonaktif selama output bit-perfect aktif.",
   "@playbackOffWhileBitPerfect": {
     "description": "Playback setting subtitle line: why a switch is greyed out while Hi-res and bit-perfect audio is on"
-  },
-  "playbackOffWhileExclusiveOutput": "Nonaktif selama output eksklusif aktif.",
-  "@playbackOffWhileExclusiveOutput": {
-    "description": "Playback setting subtitle line: why AutoMix is greyed out while desktop exclusive output is on"
   },
   "playbackNotUsedByMornyeStyle": "Tidak dipakai di gaya Mornye.",
   "@playbackNotUsedByMornyeStyle": {
@@ -10890,24 +10841,6 @@
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
   },
-  "desktopShortcutTooltip": "{action} ({shortcut})",
-  "@desktopShortcutTooltip": {
-    "description": "Desktop tooltip that names an action and its keyboard shortcut, for example 'Next track (Ctrl+Right)'",
-    "placeholders": {
-      "action": {
-        "type": "String"
-      },
-      "shortcut": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopPlayerIdle": "Tidak ada yang diputar",
-  "@desktopPlayerIdle": {
-    "description": "Desktop player bar text when no track is loaded"
-  },
-  "desktopVolumeUp": "Naikkan volume",
-  "desktopVolumeDown": "Turunkan volume",
   "desktopTableSortedAscending": "{column}, urut naik",
   "@desktopTableSortedAscending": {
     "description": "Screen reader label of a song table column header that sorts the table A to Z",
@@ -10933,106 +10866,6 @@
   "desktopMenuShowDetails": "Lihat detail",
   "@desktopMenuShowDetails": {
     "description": "Context menu item that opens a track's metadata page"
-  },
-  "desktopDropToImport": "Lepaskan untuk menambahkan ke perpustakaan",
-  "@desktopDropToImport": {
-    "description": "Overlay shown while music files or folders are dragged over the desktop window"
-  },
-  "desktopDropImported": "Menambahkan {count} {count, plural, =1{folder} other{folder}} ke koleksi Anda",
-  "@desktopDropImported": {
-    "description": "Snackbar after dropping music onto the desktop window; the folders are scanned into the library",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "desktopDropNothingToImport": "Lepaskan berkas atau folder musik untuk menambahkannya ke perpustakaan",
-  "@desktopDropNothingToImport": {
-    "description": "Snackbar when the dropped items contain no folders or audio files"
-  },
-  "desktopAllPlaylists": "Semua Playlist",
-  "@desktopAllPlaylists": {
-    "description": "Desktop sidebar row that opens the list of every playlist"
-  },
-  "desktopMenuSettings": "Pengaturan…",
-  "@desktopMenuSettings": {
-    "description": "macOS app menu item that opens Settings"
-  },
-  "desktopMenuFile": "Berkas",
-  "desktopMenuEdit": "Edit",
-  "desktopMenuView": "Tampilan",
-  "desktopWindowMode": "Mode jendela",
-  "desktopWindowed": "Berjendela",
-  "desktopWindowFullscreen": "Layar penuh",
-  "desktopWindowBorderless": "Tanpa bingkai",
-  "desktopExitFullscreen": "Keluar layar penuh",
-  "desktopMinimizeWindow": "Minimalkan jendela",
-  "desktopZoomWindow": "Maksimalkan atau pulihkan jendela",
-  "desktopWindowModeUnavailable": "Mode jendela tidak dapat diubah. Coba lagi setelah perpindahan jendela selesai.",
-  "desktopMenuControls": "Kontrol",
-  "desktopMenuWindow": "Jendela",
-  "desktopMenuHelp": "Bantuan",
-  "desktopMenuPlayPause": "Putar/Jeda",
-  "desktopMenuMiniPlayer": "Mini Player",
-  "@desktopMenuMiniPlayer": {
-    "description": "Window menu item, player bar button and Keyboard Shortcuts row that shrink the window into a small player floating above other windows"
-  },
-  "desktopMiniPlayerExpand": "Tampilan Jendela Penuh",
-  "@desktopMiniPlayerExpand": {
-    "description": "Mini player button that returns the window to its full size"
-  },
-  "desktopMenuRefresh": "Refresh",
-  "@desktopMenuRefresh": {
-    "description": "View menu item and Keyboard Shortcuts row that reloads the page on screen (Home, Repo, statistics)"
-  },
-  "desktopMenuProjectPage": "Halaman proyek",
-  "@desktopMenuProjectPage": {
-    "description": "Help menu item that opens the app's source repository"
-  },
-  "desktopDownloadsShowAll": "Tampilkan semua",
-  "@desktopDownloadsShowAll": {
-    "description": "Button in the desktop downloads popover that opens the full download queue"
-  },
-  "desktopDownloadsQueued": "Menunggu",
-  "@desktopDownloadsQueued": {
-    "description": "Status of a download in the desktop downloads popover that has not started yet"
-  },
-  "desktopDownloadsCancel": "Batalkan download",
-  "@desktopDownloadsCancel": {
-    "description": "Tooltip of the button that cancels one download in the desktop downloads popover"
-  },
-  "desktopScrollBack": "Gulir ke belakang",
-  "@desktopScrollBack": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists back"
-  },
-  "desktopScrollForward": "Gulir ke depan",
-  "@desktopScrollForward": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists forward"
-  },
-  "settingsKeyboardShortcuts": "Pintasan Keyboard",
-  "@settingsKeyboardShortcuts": {
-    "description": "Desktop Settings page that lists the app's keyboard shortcuts"
-  },
-  "settingsKeyboardShortcutsSubtitle": "Tombol untuk pemutaran, navigasi dan panel",
-  "@settingsKeyboardShortcutsSubtitle": {
-    "description": "Subtitle of the Keyboard Shortcuts entry in desktop Settings"
-  },
-  "desktopShortcutsNavigation": "Navigasi",
-  "@desktopShortcutsNavigation": {
-    "description": "Keyboard Shortcuts section for moving between pages"
-  },
-  "desktopShortcutDismiss": "Tutup dialog atau halaman",
-  "@desktopShortcutDismiss": {
-    "description": "Keyboard Shortcuts row for Escape, which leaves a text field or closes the top dialog or page"
-  },
-  "desktopShortcutForward": "Maju",
-  "@desktopShortcutForward": {
-    "description": "Keyboard Shortcuts row and View menu item that returns to the destination left with Back"
-  },
-  "desktopShortcutToggleSidebar": "Tampilkan atau sembunyikan sidebar",
-  "@desktopShortcutToggleSidebar": {
-    "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
   },
   "libraryFolders": "Folder",
   "libraryPodcasts": "Podcast",

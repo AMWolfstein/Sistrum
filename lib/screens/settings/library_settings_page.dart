@@ -21,7 +21,6 @@ import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_folders.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/widgets/duplicate_review_sheet.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
@@ -33,13 +32,10 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/utils/reveal_in_file_manager.dart';
-import 'package:mornye/widgets/desktop/reveal_action.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/ios_library_folder_sheet.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/queue_swipe.dart';
 
 part 'library_settings_page_widgets.dart';
 
@@ -187,14 +183,10 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
       }
       String? result;
       try {
-        result = Platform.isAndroid
-            // Android 9 and older scan by path; pickDirectory gives a tree URI.
-            // ignore: deprecated_member_use
-            ? await FilePicker.getDirectoryPath()
-            : await pickDesktopDirectoryPath();
+        // Android 9 and older scan by path; pickDirectory gives a tree URI.
+        // ignore: deprecated_member_use
+        result = await FilePicker.getDirectoryPath();
       } catch (e) {
-        // Linux reaches the picker through the desktop portal, which a
-        // session may not run.
         if (mounted) {
           showAppSnackBar(
             context,
@@ -603,7 +595,7 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
                       .setAlbumTrackTime(AlbumTrackTime.values.byName(name)),
                   showDivider: true,
                 ),
-                if (queueSwipeOffered && settings.usesBuiltInPlayer)
+                if (settings.usesBuiltInPlayer)
                   SettingsSwitchItem(
                     icon: Icons.queue_music,
                     title: context.l10n.swipeToQueue,

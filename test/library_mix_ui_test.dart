@@ -18,7 +18,6 @@ import 'package:mornye/screens/library_mix_screen.dart';
 import 'package:mornye/services/library_mixes.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/decorative_phase.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
 import 'package:mornye/widgets/library_mix_cover.dart';
@@ -86,12 +85,10 @@ final _radio = LibraryMixView(
 );
 
 void main() {
-  for (final desktop in [false, true]) {
+  for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       testWidgets('Home lists the mixes and opens one '
           '(desktop: $desktop, Mornye: $mornye)', (tester) async {
-        debugDesktopPlatformOverride = desktop;
-        addTearDown(() => debugDesktopPlatformOverride = null);
         tester.view.physicalSize = desktop
             ? const Size(1280, 800)
             : const Size(430, 932);
@@ -141,8 +138,6 @@ void main() {
 
   testWidgets('the Mornye Top Picks keep their banners when Home hides and '
       'shows again', (tester) async {
-    debugDesktopPlatformOverride = false;
-    addTearDown(() => debugDesktopPlatformOverride = null);
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -169,8 +164,6 @@ void main() {
   for (final mornye in [false, true]) {
     testWidgets('a long press on a phone row selects songs for the Library '
         'actions (Mornye: $mornye)', (tester) async {
-      debugDesktopPlatformOverride = false;
-      addTearDown(() => debugDesktopPlatformOverride = null);
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -224,8 +217,6 @@ void main() {
         '"Radio Station", and opens as a mix (Mornye: $mornye)', (
       tester,
     ) async {
-      debugDesktopPlatformOverride = false;
-      addTearDown(() => debugDesktopPlatformOverride = null);
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -287,8 +278,6 @@ void main() {
     testWidgets('an emptied mix says so without Play (Mornye: $mornye)', (
       tester,
     ) async {
-      debugDesktopPlatformOverride = false;
-      addTearDown(() => debugDesktopPlatformOverride = null);
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -308,8 +297,6 @@ void main() {
     testWidgets('Play on a mix without files says so (Mornye: $mornye)', (
       tester,
     ) async {
-      debugDesktopPlatformOverride = false;
-      addTearDown(() => debugDesktopPlatformOverride = null);
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);

@@ -322,7 +322,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
     Widget leadListCell(int index) {
       // Sectioned lists and desktop tables keep the active downloads as
       // their own run.
-      final runLength = isDesktopPlatform || (rootLibrary && !context.isMornye)
+      final runLength = (rootLibrary && !context.isMornye)
           ? leadCount
           : leadCount + filteredUnifiedItems.length;
       if (index < activeDownloadIds.length) {
@@ -368,10 +368,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
       // The first hold, and a hold on a selected song, drags to a playlist;
       // any other hold selects and follows the finger over more songs.
       final dragsToPlaylist =
-          playlistDrag &&
-          (isDesktopPlatform ||
-              !_isSelectionMode ||
-              _selectedIds.contains(item.id));
+          playlistDrag && (!_isSelectionMode || _selectedIds.contains(item.id));
       final tile = (grid ? _buildUnifiedGridItem : _buildUnifiedLibraryItem)(
         context,
         item,
@@ -706,35 +703,6 @@ extension _QueueTabFilterWidgets on _QueueTabState {
                   childCount:
                       leadCount + collectionCount + filteredUnifiedItems.length,
                 ),
-              ),
-            )
-          else if (isDesktopPlatform &&
-              (filteredUnifiedItems.isNotEmpty ||
-                  leadCount > 0 ||
-                  collectionCount > 0))
-            // Desktop lists songs in the sortable table, with the collections
-            // and active downloads leading it.
-            _buildLibrarySongTable(
-              context,
-              filterMode: filterMode,
-              items: filteredUnifiedItems,
-              leadCount: collectionCount + leadCount,
-              leadBuilder: (index) => index < collectionCount
-                  ? _buildAllTabListCollectionItem(
-                      context: context,
-                      colorScheme: colorScheme,
-                      entry: collectionEntries[index],
-                      collectionState: collectionState,
-                      filteredUnifiedItems: filteredUnifiedItems,
-                    )
-                  : leadListCell(index - collectionCount),
-              openAction: (item) => _libraryItemOpenAction(
-                item,
-                downloadedNavigationItems: downloadedNavigationItems,
-                downloadedNavigationIndex:
-                    downloadedNavigationIndexByUnifiedId[item.id],
-                localNavigationItems: localNavigationItems,
-                localNavigationIndex: localNavigationIndexByUnifiedId[item.id],
               ),
             )
           else if (sectioned)

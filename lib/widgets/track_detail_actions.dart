@@ -11,7 +11,6 @@ import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/download_service_picker.dart';
@@ -382,11 +381,7 @@ Widget buildTrackListFooter(
 
   // Lines up with the track list, which centers on tablets, and on desktop
   // with the album layout's disc headings.
-  final inset =
-      wideListInset(context) +
-      (isDesktopPlatform && albumLayout
-          ? TrackTableLayout.albumListInset + 14
-          : 20);
+  final inset = wideListInset(context) + (20);
   return SliverToBoxAdapter(
     child: Padding(
       padding: EdgeInsets.fromLTRB(inset, 8, inset, 8),

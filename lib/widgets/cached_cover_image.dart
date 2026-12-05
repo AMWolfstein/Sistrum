@@ -12,7 +12,6 @@ import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/image_cache_utils.dart';
 
 class CachedCoverImage extends StatelessWidget {
@@ -393,9 +392,7 @@ class _LocalImageFadeState extends State<_LocalImageFade> {
 /// shrinks or grows a little and decodes again once the size settles.
 Widget _decodeLayout(
   Widget Function(BuildContext context, BoxConstraints constraints) builder,
-) => isDesktopPlatform
-    ? _SettledDecodeLayout(builder: builder)
-    : LayoutBuilder(builder: builder);
+) => LayoutBuilder(builder: builder);
 
 class _SettledDecodeLayout extends StatefulWidget {
   const _SettledDecodeLayout({required this.builder});

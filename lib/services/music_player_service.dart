@@ -51,7 +51,6 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/automix_effect_renderer.dart';
 import 'package:mornye/services/automix_status.dart';
 import 'package:mornye/services/music_haptics.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/int_utils.dart';
 import 'package:mornye/utils/playback_artwork.dart';
 import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
@@ -94,7 +93,6 @@ class PlaybackProcessing {
   final double normalizationGain;
 
   /// A verified native direct path that bypasses the system mixer and DSP.
-  /// Desktop exclusive output may still apply software processing.
   final bool direct;
 
   /// AutoMix tempo matching; 1 outside a transition.
@@ -200,7 +198,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   Set<AudioDevice>? _outputDevices;
   bool _outputMonitoringRequested = false;
   int _outputMonitoringRevision = 0;
-  bool _exclusiveHeld = false;
   final List<PlayableMedia> _media = [];
   final List<MediaItem> _queueItems = [];
   late final ContentUriPlaybackCache _sourceCache;
@@ -356,20 +353,16 @@ class MusicPlayerHandler extends BaseAudioHandler
     }
     // A prepared or queued next song must not keep the engine it was
     // prepared on; it prepares again on the new one.
-    final engineChanged =
-        previous.media3Engine != settings.media3Engine ||
-        previous.windowsDolbyEngine != settings.windowsDolbyEngine;
+    final engineChanged = previous.media3Engine != settings.media3Engine;
     if (previous.autoMix != settings.autoMix ||
         previous.autoMixOptions != settings.autoMixOptions ||
         previous.usbBitPerfect != settings.usbBitPerfect ||
-        previous.exclusiveOutput != settings.exclusiveOutput ||
         engineChanged) {
       unawaited(_autoMix.cancel());
     }
     if (previous.gaplessPlayback != settings.gaplessPlayback ||
         previous.autoMix != settings.autoMix ||
         previous.usbBitPerfect != settings.usbBitPerfect ||
-        previous.exclusiveOutput != settings.exclusiveOutput ||
         engineChanged) {
       unawaited(_gapless.cancel());
     }
@@ -440,9 +433,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     _cast = _MusicCast(
       this,
       castOutput ??
-          (Platform.isAndroid || Platform.isIOS || isDesktopPlatform
-              ? CastOutput.instance
-              : null),
+          (Platform.isAndroid || Platform.isIOS ? CastOutput.instance : null),
     );
     _normalizationCache = PlaybackNormalizationCache(
       readMetadata: _dependencies.readMetadata,
@@ -607,7 +598,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     playbackSpeed.addListener(_tempoChanged);
     playbackTempoSupportRevision.addListener(_tempoChanged);
     usbAudioStatus.addListener(refreshPlaybackOutput);
-    playbackExclusiveStatus.addListener(refreshPlaybackOutput);
     _watchGateway(_dependencies.streamGateway);
 
     _listenToPlayer(_player);
@@ -661,7 +651,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     final path = document ? source : (resolved.isNotEmpty ? resolved : source);
     // Desktop has no vibration motor. A CUE track has no file of its own.
     final local =
-        !isDesktopPlatform &&
         mediaKindOf(mediaItem.value).isSong &&
         path.isNotEmpty &&
         !isCueVirtualPath(path) &&
@@ -747,21 +736,13 @@ class MusicPlayerHandler extends BaseAudioHandler
   void refreshPlaybackOutput() {
     if (_disposed) return;
     final usb = usbAudioStatus.value;
-    final exclusive = isDesktopPlatform && _settings.exclusiveOutput;
-    // Each new song reports pending before it opens the device again.
-    _exclusiveHeld = switch (playbackExclusiveStatus.value) {
-      _ when !exclusive => false,
-      ExclusiveOutputStatus.active => true,
-      ExclusiveOutputStatus.unavailable => false,
-      ExclusiveOutputStatus.pending => _exclusiveHeld,
-    };
+
     _runtime.personalization.output = playbackOutputKind(
       devices: _outputDevices,
       dac:
-          _exclusiveHeld ||
-          (_settings.usbBitPerfect &&
-              usb.driver == 'usb_direct' &&
-              usb.reason == 'active'),
+          _settings.usbBitPerfect &&
+          usb.driver == 'usb_direct' &&
+          usb.reason == 'active',
       elsewhere: _cast.active,
     );
   }
@@ -984,7 +965,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// stuck on "playing".
   Future<void> _configureAudioSession() async {
     // audio_session models mobile audio focus; desktop has no equivalent.
-    if (isDesktopPlatform) return;
+
     try {
       final session = await _dependencies.audioSession();
       _audioSession = session;
@@ -1073,16 +1054,12 @@ class MusicPlayerHandler extends BaseAudioHandler
     // desktop does not use.
     final pauseOnMute =
         !_cast.active &&
-        !isDesktopPlatform &&
         _settings.playerMode == 'internal' &&
         _settings.pauseOnMute &&
         !_settings.usbBitPerfect;
     // Android and iOS, Android TV included: TVs pair Bluetooth or USB
     // headphones too.
-    final headphoneResume =
-        !_cast.active &&
-            !isDesktopPlatform &&
-            _settings.playerMode == 'internal'
+    final headphoneResume = !_cast.active && _settings.playerMode == 'internal'
         ? _settings.headphoneResume
         : 'off';
     final playOnHeadphonesConnected = headphoneResume == 'always';
@@ -1361,7 +1338,7 @@ class MusicPlayerHandler extends BaseAudioHandler
 
   Future<bool> _activateAudioSession(int generation) async {
     if (_cast.active) return true;
-    if (isDesktopPlatform) return true;
+
     try {
       // Android 15+ rejects background focus requests without an active
       // foreground service. Publishing Dart state alone does not await it.
@@ -3939,7 +3916,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     playbackSpeed.removeListener(_tempoChanged);
     playbackTempoSupportRevision.removeListener(_tempoChanged);
     usbAudioStatus.removeListener(refreshPlaybackOutput);
-    playbackExclusiveStatus.removeListener(refreshPlaybackOutput);
     _watchedGateway?.live.removeListener(_liveInfoChanged);
     _watchedGateway = null;
     _liveRetryTimer?.cancel();

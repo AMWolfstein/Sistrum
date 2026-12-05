@@ -16,7 +16,6 @@ import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/album_track_tile.dart';
 import 'package:mornye/widgets/desktop/track_table.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/now_playing_indicator.dart';
 import 'package:mornye/widgets/song_row_tap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -34,15 +33,6 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   for (final mornye in [false, true]) {
-    testWidgets(
-      'desktop album format and duration follow Library preferences ($mornye)',
-      (tester) => _rowsFollowPlayback(
-        tester,
-        mornye: mornye,
-        tapPlays: false,
-        desktop: true,
-      ),
-    );
     for (final tapPlays in [false, true]) {
       testWidgets(
         'downloaded album rows follow playback '
@@ -61,8 +51,6 @@ Future<void> _rowsFollowPlayback(
   bool desktop = false,
 }) async {
   SharedPreferences.setMockInitialValues({});
-  debugDesktopPlatformOverride = desktop;
-  addTearDown(() => debugDesktopPlatformOverride = null);
   tester.view.physicalSize = Size(desktop ? 1200 : 430, 1200);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);

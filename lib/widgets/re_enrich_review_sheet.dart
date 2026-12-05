@@ -7,7 +7,6 @@ import 'package:mornye/services/batch_metadata_re_enrich.dart';
 import 'package:mornye/services/metadata_cover_resources.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_icons.dart' show mornyeArrowForward;
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -590,7 +589,7 @@ class _ReEnrichReviewContentState extends State<_ReEnrichReviewContent> {
       children: [
         cancel,
         const SizedBox(width: 8),
-        isDesktopPlatform ? apply : Expanded(child: apply),
+        Expanded(child: apply),
       ],
     );
   }

@@ -1,6 +1,5 @@
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/saf_display_path.dart';
-import 'package:mornye/utils/windows_path_identity.dart';
 
 class LibraryDirectoryEntry {
   const LibraryDirectoryEntry({
@@ -120,7 +119,7 @@ LibraryFileLocation? libraryFileLocation(
 }
 
 LibraryFileLocation? _fileLocation(String path) {
-  final normalized = windowsPathIdentity(path) ?? path.replaceAll('\\', '/');
+  final normalized = path.replaceAll('\\', '/');
   final String root;
   final String rootLabel;
   var separator = '/';

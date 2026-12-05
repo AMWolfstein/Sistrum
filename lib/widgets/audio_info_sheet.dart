@@ -82,7 +82,6 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
     WidgetsBinding.instance.addObserver(this);
     widget.metadata.addListener(_load);
     usbAudioStatus.addListener(_usbChanged);
-    playbackExclusiveStatus.addListener(_usbChanged);
     _refreshStatus();
     _scheduleStatusRefresh();
     _load();
@@ -93,7 +92,6 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
     WidgetsBinding.instance.removeObserver(this);
     widget.metadata.removeListener(_load);
     usbAudioStatus.removeListener(_usbChanged);
-    playbackExclusiveStatus.removeListener(_usbChanged);
     _statusTimer?.cancel();
     _copiedTimer?.cancel();
     super.dispose();
@@ -174,8 +172,6 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
     widget.metadata,
     usbAudioStatus,
     playbackEqualizer,
-    playbackExclusiveStatus,
-    playbackExclusiveOutput,
     playbackOutputVolume,
   ]);
 
@@ -204,7 +200,6 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
         equalizer: playbackEqualizer.value,
         processing: musicPlayerRuntime.handler?.processing,
         settings: musicPlayerRuntime.settings,
-        exclusiveStatus: playbackExclusiveStatus.value,
         softwareVolume: playbackOutputVolume.value,
       );
       final sections = facts.sections();
@@ -491,7 +486,6 @@ class _AudioFacts {
     required this.equalizer,
     required this.processing,
     required this.settings,
-    required this.exclusiveStatus,
     required this.softwareVolume,
   });
 
@@ -505,7 +499,6 @@ class _AudioFacts {
   final EqualizerSettings equalizer;
   final PlaybackProcessing? processing;
   final AppSettings settings;
-  final ExclusiveOutputStatus exclusiveStatus;
   final double softwareVolume;
 
   /// The paired computer or phone the network song plays from.
@@ -529,7 +522,6 @@ class _AudioFacts {
       _losslessFormats.contains(codec.toLowerCase());
   late final bool direct =
       (processing?.direct ?? false) && usb.reason == 'active';
-  late final bool exclusive = exclusiveStatus == ExclusiveOutputStatus.active;
 
   List<_Section> sections() => [
     _Section(l10n.audioInfoSource, _source()),
@@ -652,7 +644,7 @@ class _AudioFacts {
     final String signalPath;
     if (direct && usb.driver == 'usb_direct') {
       signalPath = l10n.audioInfoPathDirect;
-    } else if ((direct && usb.driver == 'aaudio_exclusive') || exclusive) {
+    } else if ((direct && usb.driver == 'aaudio_exclusive')) {
       signalPath = l10n.audioInfoPathExclusive;
     } else {
       signalPath = l10n.audioInfoPathSystem;
@@ -689,9 +681,7 @@ class _AudioFacts {
       _Fact(l10n.equalizerTitle, eq),
       _Fact(
         'AutoMix',
-        settings.autoMix &&
-                !settings.usbBitPerfect &&
-                !playbackExclusiveOutput.value
+        settings.autoMix && !settings.usbBitPerfect
             ? l10n.audioInfoOn
             : l10n.audioInfoOff,
       ),
@@ -717,7 +707,7 @@ class _AudioFacts {
   // EQ settings alone do not confirm which filters the engine applied.
   AudioBitPerfectStatus get _bitPerfect => audioBitPerfectStatus(
     directActive: direct,
-    exclusiveActive: exclusive,
+    exclusiveActive: false,
     normalizationGain: processing?.normalizationGain ?? 1,
     tempo: processing?.autoMixRate ?? 1,
     softwareVolume: softwareVolume,
@@ -732,8 +722,7 @@ class _AudioFacts {
 
   int? get _outputRate {
     if (direct) return usb.outputSampleRate ?? usb.sampleRate;
-    // Shared mixer properties cannot describe an exclusive engine's output.
-    if (exclusive || _androidOutputUnreported) return null;
+    if (_androidOutputUnreported) return null;
     return route?.device?.mixerSampleRate ?? route?.mixerSampleRate;
   }
 
@@ -788,7 +777,7 @@ class _AudioFacts {
           ].join(' · '),
         )
       else if (device?.mixerBitDepth case final bits?
-          when !exclusive && !_androidOutputUnreported)
+          when !_androidOutputUnreported)
         _Fact(l10n.audioInfoOutputFormat, '$bits-bit'),
       if (device != null && route?.platform == 'android')
         _Fact(

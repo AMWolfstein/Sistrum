@@ -33,9 +33,7 @@ import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
 import 'package:mornye/controllers/collapsing_header_scroll_mixin.dart';
 import 'package:mornye/widgets/error_card.dart';
@@ -309,7 +307,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
           // phone rows stagger in on their own.
           LoadedSliverFadeIn(
             loading: _isLoading,
-            enabled: isDesktopPlatform,
+            enabled: false,
             sliver: _buildTrackList(context, colorScheme),
           ),
           _buildPlaylistFooter(context, colorScheme),
@@ -556,37 +554,7 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
     final existingHistoryKeys = ref.watch(
       downloadHistoryVisibleBatchExistsProvider(_historySnapshot.request),
     );
-    if (isDesktopPlatform) {
-      final inHistory = [
-        for (final key in historyKeys) existingHistoryKeys.contains(key),
-      ];
-      final tracks = _tracks;
-      void activate(int index) => TrackListTile.activate(
-        context,
-        ref,
-        tracks[index],
-        isInHistory: inHistory[index],
-        queue: tracks,
-        queueIndex: index,
-        onDownload: ({bool forceQualityPicker = false}) => _downloadTrack(
-          context,
-          tracks[index],
-          playlistPosition: index + 1,
-          forceQualityPicker: forceQualityPicker,
-        ),
-      );
-      _activateDesktopRow = activate;
-      return TrackListTable(
-        tracks: tracks,
-        ids: ids,
-        isInHistory: inHistory,
-        selectedIds: selectedIds,
-        onSelect: applyDesktopClick,
-        onActivate: activate,
-        showArtwork: true,
-        showAlbum: true,
-      );
-    }
+
     return SliverPadding(
       padding: EdgeInsets.symmetric(
         horizontal: wideListInset(context),

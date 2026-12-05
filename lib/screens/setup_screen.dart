@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/material_expressive.dart';
@@ -16,7 +15,6 @@ import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/extension_storage_setting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:path_provider/path_provider.dart';
@@ -30,8 +28,6 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/constants/language_choices.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_folders.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/widgets/scroll_edge_fade.dart';
 import 'package:mornye/utils/logger.dart';
@@ -55,9 +51,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     with WidgetsBindingObserver {
   final _progressStore = SetupProgressStore();
   final _platform = defaultTargetPlatform;
-  // Desktop has no runtime storage permission: setup skips that step and
-  // picks a plain folder.
-  final _isDesktop = isDesktopPlatform;
   PageController? _pageController;
   final ScrollController _languageScrollController = ScrollController();
   late final Future<void> _initialization;
@@ -80,11 +73,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
   bool _isLoading = false;
   int _androidSdkVersion = 0;
 
-  int get _totalSteps => _isDesktop
-      ? 3
-      : _androidSdkVersion >= 33
-      ? (_asksNearby ? 6 : 5)
-      : 4;
+  int get _totalSteps => _androidSdkVersion >= 33 ? (_asksNearby ? 6 : 5) : 4;
 
   /// Android 17 asks for Nearby devices before LAN access, which network
   /// storage needs. Earlier releases allow it without asking.
@@ -133,9 +122,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
         _notificationPermissionSkipped = draft['skipNotifications'] == true;
         _nearbyRefused = draft['nearbyRefused'] == true;
       }
-      if (_isDesktop) {
-        _selectedDirectory ??= await resolveDesktopDefaultOutputDirectory();
-      }
+
       await _checkInitialPermissions();
       if (_platform == TargetPlatform.android) await _restoreSelectedFolder();
     } catch (e, stack) {
@@ -401,9 +388,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       // the external picker is visible, including on Android 13 devices.
       await _saveProgress();
       if (!mounted) return;
-      if (_isDesktop) {
-        await _pickDesktopDirectory();
-      } else if (_platform == TargetPlatform.iOS) {
+      if (_platform == TargetPlatform.iOS) {
         await _showIOSDirectoryOptions();
       } else if (_platform == TargetPlatform.android) {
         Map<String, dynamic>? result;
@@ -457,24 +442,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
-  }
-
-  /// Desktop folders are plain paths: no SAF tree and no iOS bookmark.
-  Future<void> _pickDesktopDirectory() async {
-    final title = context.l10n.setupDownloadLocationTitle;
-    final picked = await pickDesktopDirectoryPath(
-      dialogTitle: title,
-      initialDirectory: await resolveDesktopPickerInitialDirectory(
-        _selectedDirectory,
-      ),
-    );
-    if (picked == null || picked.isEmpty || !mounted) return;
-    setState(() {
-      _selectedDirectory = picked;
-      _selectedDirectoryBookmark = null;
-      _selectedTreeUri = null;
-    });
-    await _saveProgress();
   }
 
   Future<void> _showIOSDirectoryOptions() async {
@@ -730,9 +697,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
 
     final logicStep = step - 2;
 
-    if (_isDesktop) {
-      return logicStep == 0 && _selectedDirectory != null;
-    }
     if (_androidSdkVersion >= 33) {
       // Nearby devices, when asked, comes before the folder.
       final folderStep = _asksNearby ? 3 : 2;
@@ -865,33 +829,18 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
             children: [
               _buildWelcomeStep(colorScheme),
               _buildLanguageStep(colorScheme),
-              if (!_isDesktop) _buildStorageStep(colorScheme),
+              _buildStorageStep(colorScheme),
               if (_androidSdkVersion >= 33) _buildNotificationStep(colorScheme),
               if (_asksNearby) _buildNearbyStep(colorScheme),
               _buildDirectoryStep(colorScheme),
             ],
           ),
         ),
+
         // Desktop windows keep the button in the centered column, beside the
         // content, rather than in the far corner of a wide window.
-        if (_isDesktop)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-            child: Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: nextButton,
-            ),
-          ),
       ],
     );
-    if (_isDesktop) {
-      content = Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: content,
-        ),
-      );
-    }
 
     // System back goes to the previous step, as the on-screen arrow does;
     // the first step still leaves normally.
@@ -903,27 +852,10 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       child: Scaffold(
         backgroundColor: colorScheme.surface,
         body: SafeArea(child: content),
-        floatingActionButton: _isDesktop ? null : nextButton,
+        floatingActionButton: nextButton,
       ),
     );
-    if (!_isDesktop) return scaffold;
+    return scaffold;
     // Enter moves on, as the default button of a desktop window would.
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.enter): _advanceFromKeyboard,
-        const SingleActivator(LogicalKeyboardKey.numpadEnter):
-            _advanceFromKeyboard,
-      },
-      child: Focus(autofocus: true, child: scaffold),
-    );
-  }
-
-  void _advanceFromKeyboard() {
-    if (_isLoading) return;
-    if (_currentStep >= _totalSteps - 1) {
-      unawaited(_completeSetup());
-    } else if (_isStepCompleted(_currentStep)) {
-      _nextPage();
-    }
   }
 }

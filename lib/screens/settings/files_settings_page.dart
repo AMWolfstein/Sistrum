@@ -27,8 +27,6 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/folder_path_template.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_folders.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/saf_download_tree.dart';
@@ -146,8 +144,6 @@ class _FilesSettingsPageState extends ConsumerState<FilesSettingsPage> {
                   subtitle: settings.downloadDirectory.isEmpty
                       ? (Platform.isIOS
                             ? context.l10n.setupAppDocumentsFolder
-                            : isDesktopPlatform
-                            ? 'Music/$desktopOutputFolderName'
                             : 'Download/Mornye')
                       : settings.downloadDirectory,
                   onTap: () => _pickDirectory(context, ref),
@@ -532,41 +528,11 @@ class _FilesSettingsPageState extends ConsumerState<FilesSettingsPage> {
   }
 
   Future<void> _pickDirectory(BuildContext context, WidgetRef ref) async {
-    if (isDesktopPlatform) {
-      await _pickDesktopDirectory(context, ref);
-    } else if (defaultTargetPlatform == TargetPlatform.iOS) {
+    if (defaultTargetPlatform == TargetPlatform.iOS) {
       _showIOSDirectoryOptions(context, ref);
     } else if (defaultTargetPlatform == TargetPlatform.android) {
       _showAndroidDirectoryOptions(context, ref);
     }
-  }
-
-  /// Desktop folders are plain paths: no SAF tree and no iOS bookmark.
-  Future<void> _pickDesktopDirectory(
-    BuildContext context,
-    WidgetRef ref,
-  ) async {
-    final title = context.l10n.setupDownloadLocationTitle;
-    final current = ref.read(settingsProvider).downloadDirectory;
-    String? picked;
-    try {
-      picked = await pickDesktopDirectoryPath(
-        dialogTitle: title,
-        initialDirectory: await resolveDesktopPickerInitialDirectory(current),
-      );
-    } catch (e) {
-      if (context.mounted) {
-        showAppSnackBar(
-          context,
-          content: Text(
-            context.l10n.snackbarFolderPickerFailed(context.friendlyError(e)),
-          ),
-        );
-      }
-      return;
-    }
-    if (picked == null || picked.isEmpty) return;
-    await ref.read(settingsProvider.notifier).useAppFolderStorage(picked);
   }
 
   Future<String> _getDefaultAndroidDirectory() async {

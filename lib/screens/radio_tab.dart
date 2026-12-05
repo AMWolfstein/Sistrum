@@ -1,11 +1,8 @@
-import 'dart:math' as math;
-
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
 import 'package:mornye/widgets/audiobooks/audiobooks_view.dart';
@@ -111,25 +108,6 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
     }
   }
 
-  /// Equal segments as wide as the longest label with room around it.
-  static double _compactWidth(BuildContext context, List<String> labels) {
-    final style = Theme.of(
-      context,
-    ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
-    var widest = 0.0;
-    for (final label in labels) {
-      final painter = TextPainter(
-        text: TextSpan(text: label, style: style),
-        maxLines: 1,
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout();
-      widest = math.max(widest, painter.width);
-      painter.dispose();
-    }
-    return (labels.length * (widest + 32) + 6).clamp(240.0, 480.0);
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -158,13 +136,9 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
               title: l10n.navRadio,
               alignToContent: true,
               // A Mornye computer lines the title up with Home's.
-              contentInset: mornye && isDesktopPlatform
-                  ? homeContentInset(context)
-                  : null,
+              contentInset: null,
               // The desktop sidebar's account row already opens the profile.
-              titleTrailing: mornye && !isDesktopPlatform
-                  ? const HomeProfileButton()
-                  : null,
+              titleTrailing: mornye ? const HomeProfileButton() : null,
             ),
             SliverToBoxAdapter(
               child: Padding(
@@ -181,19 +155,13 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
                           final control = MornyeSegmentedControl(
                             labels: labels,
                             selectedIndex: nearest,
-                            compact: isDesktopPlatform,
+                            compact: false,
                             onChanged: (index) =>
                                 radioTabPage.value = RadioTabPage.values[index],
                           );
                           // A computer takes a pointer-sized control as wide
                           // as its labels, centered as a macOS tab view's.
-                          if (!isDesktopPlatform) return control;
-                          return Center(
-                            child: SizedBox(
-                              width: _compactWidth(context, labels),
-                              child: control,
-                            ),
-                          );
+                          return control;
                         },
                       )
                     : TabBar(
@@ -208,9 +176,7 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
           body: TabBarView(
             controller: controller,
             // On a desktop only the segmented control changes Mornye's page.
-            physics: mornye && isDesktopPlatform
-                ? const NeverScrollableScrollPhysics()
-                : null,
+            physics: null,
             // A page swapped in at once would show its loading rows for a
             // frame on every return, so Mornye keeps the pages it has shown.
             children: mornye

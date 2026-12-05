@@ -7,7 +7,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:mornye/services/secure_storage_options.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 
 const _extensionMasterKeyName = 'extension_storage_master_key_v2';
@@ -23,22 +22,6 @@ final _log = AppLogger('ExtensionStorage');
 typedef _KeyRecord = ({bool issued, int lost, bool notice});
 
 const _KeyRecord _noKeyRecord = (issued: false, lost: 0, notice: false);
-
-enum ExtensionStorageModeFailure { keyringRequired, conflictingKeys }
-
-class ExtensionStorageModeException implements Exception {
-  const ExtensionStorageModeException(this.reason);
-
-  final ExtensionStorageModeFailure reason;
-
-  @override
-  String toString() => switch (reason) {
-    ExtensionStorageModeFailure.keyringRequired =>
-      'Unlock the keyring once to move existing encrypted extension data.',
-    ExtensionStorageModeFailure.conflictingKeys =>
-      'The local and keyring extension keys differ. Both have been preserved.',
-  };
-}
 
 class ExtensionStoragePaths {
   const ExtensionStoragePaths({
@@ -60,27 +43,15 @@ class ExtensionStorageService {
     mOptions: secureStorageMacOsOptions,
   );
   static Future<ExtensionStoragePaths>? _preparing;
-  static Future<void>? _changingMode;
-
-  static bool get supportsUnsecuredStorage =>
-      isDesktopPlatform && defaultTargetPlatform == TargetPlatform.linux;
 
   @visibleForTesting
   static void resetForTesting() {
     _preparing = null;
-    _changingMode = null;
   }
 
   static Future<Directory> _dataDirectory() async {
     final support = await getApplicationSupportDirectory();
     return Directory(p.join(support.path, 'extension_data'));
-  }
-
-  /// Whether the key is kept in a local file: the choice made on Linux, or
-  /// on any platform the fallback for a secure store that does not keep it.
-  static Future<bool> isUnsecuredStorageEnabled() async {
-    await _changingMode;
-    return await _readLocalMasterKey(await _dataDirectory()) != null;
   }
 
   /// Whether extension settings and sign-ins were set aside because their
@@ -99,100 +70,7 @@ class ExtensionStorageService {
     ));
   }
 
-  /// The local key file is the durable choice, and the switch for it is
-  /// Linux-only: Linux may have no keyring at all. A keyring that cannot be
-  /// reached may still hold the key of existing data, so that data is only
-  /// set aside when [startOver] says the user chose to.
-  static Future<void> setUnsecuredStorage(
-    bool enabled, {
-    bool startOver = false,
-  }) {
-    if (!supportsUnsecuredStorage) {
-      return Future.error(
-        UnsupportedError('Unsecured extension storage is Linux-only'),
-      );
-    }
-    final previous = _changingMode;
-    late final Future<void> changing;
-    changing =
-        (() async {
-          if (previous != null) {
-            try {
-              await previous;
-            } catch (_) {}
-          }
-          ExtensionStoragePaths? prepared;
-          try {
-            prepared = await _preparing;
-          } catch (_) {
-            // A failed keyring read must not block an explicit local-storage choice.
-          }
-          _preparing = null;
-          final support = await getApplicationSupportDirectory();
-          final dataDir = Directory(p.join(support.path, 'extension_data'));
-          await dataDir.create(recursive: true);
-          final local = await _readLocalMasterKey(dataDir);
-          if (enabled) {
-            if (local != null) return;
-            String? key = prepared?.masterKey;
-            var reachable = true;
-            if (key == null) {
-              try {
-                key = await _secureStorage.read(key: _extensionMasterKeyName);
-              } catch (_) {
-                reachable = false;
-              }
-            }
-            if (key == null && await _hasEncryptedData(dataDir)) {
-              if (!reachable && !startOver) {
-                throw const ExtensionStorageModeException(
-                  ExtensionStorageModeFailure.keyringRequired,
-                );
-              }
-              await _recordLoss(dataDir, await _readKeyRecord(dataDir));
-            }
-            key = key == null ? _generateMasterKey() : _validateMasterKey(key);
-            await _writeLocalMasterKey(dataDir, key);
-          } else if (local != null) {
-            final secured = await _secureStorage.read(
-              key: _extensionMasterKeyName,
-            );
-            if (secured != null && _validateMasterKey(secured) != local) {
-              throw const ExtensionStorageModeException(
-                ExtensionStorageModeFailure.conflictingKeys,
-              );
-            }
-            if (secured == null) {
-              await _secureStorage.write(
-                key: _extensionMasterKeyName,
-                value: local,
-              );
-            }
-            if (await _secureStorage.read(key: _extensionMasterKeyName) !=
-                local) {
-              throw StateError(
-                'Could not verify the extension key in the keyring',
-              );
-            }
-            await File(p.join(dataDir.path, _localMasterKeyFileName)).delete();
-            // The keyring has earned a fresh start.
-            await _writeKeyRecord(dataDir, (
-              issued: true,
-              lost: 0,
-              notice: (await _readKeyRecord(dataDir)).notice,
-            ));
-          }
-        })().whenComplete(() {
-          _preparing = null;
-          if (identical(_changingMode, changing)) _changingMode = null;
-        });
-    _changingMode = changing;
-    return changing;
-  }
-
   static Future<ExtensionStoragePaths> prepare() {
-    final changing = _changingMode;
-    if (changing != null) return changing.then((_) => prepare());
     return _preparing ??= _prepare().catchError((
       Object error,
       StackTrace stack,
@@ -212,19 +90,17 @@ class ExtensionStorageService {
     // Mobile builds once kept extensions in the app's private Documents
     // folder. On desktop that folder is the user's own Documents, which never
     // held app storage, so nothing there may be moved.
-    if (!isDesktopPlatform) {
-      final documentsDir = await getApplicationDocumentsDirectory();
-      await Future.wait([
-        _migrateDirectory(
-          Directory(p.join(documentsDir.path, 'extensions')),
-          extensionsDir,
-        ),
-        _migrateDirectory(
-          Directory(p.join(documentsDir.path, 'extension_data')),
-          dataDir,
-        ),
-      ]);
-    }
+    final documentsDir = await getApplicationDocumentsDirectory();
+    await Future.wait([
+      _migrateDirectory(
+        Directory(p.join(documentsDir.path, 'extensions')),
+        extensionsDir,
+      ),
+      _migrateDirectory(
+        Directory(p.join(documentsDir.path, 'extension_data')),
+        dataDir,
+      ),
+    ]);
     await Future.wait([
       extensionsDir.create(recursive: true),
       dataDir.create(recursive: true),
@@ -304,9 +180,6 @@ class ExtensionStorageService {
       await _secureStorage.write(key: _extensionMasterKeyName, value: key);
       return await _secureStorage.read(key: _extensionMasterKeyName) == key;
     } catch (_) {
-      // Linux reports a missing or locked keyring, and the user starts it or
-      // turns on unsecured storage. Elsewhere there is nothing to turn on.
-      if (supportsUnsecuredStorage) rethrow;
       return false;
     }
   }
@@ -442,15 +315,7 @@ class ExtensionStorageService {
     try {
       // Set owner-only access before writing any key bytes. Phones keep app
       // files private to the app, and Windows to the user's profile.
-      if (Platform.isLinux || Platform.isMacOS) {
-        final permission = await Process.run('chmod', ['600', file.path]);
-        if (permission.exitCode != 0) {
-          throw FileSystemException(
-            'Could not protect the local extension key',
-            file.path,
-          );
-        }
-      }
+
       await file.writeAsString(key, flush: true);
     } catch (_) {
       await file.delete();

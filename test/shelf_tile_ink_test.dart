@@ -1,12 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/shelf_tile_ink.dart';
 
 Future<InkWell> _ink(WidgetTester tester, {required bool desktop}) async {
-  debugDesktopPlatformOverride = desktop;
-  addTearDown(() => debugDesktopPlatformOverride = null);
   await tester.pumpWidget(
     MaterialApp(
       theme: MornyeTheme.build(Brightness.dark),
@@ -26,18 +23,6 @@ Future<InkWell> _ink(WidgetTester tester, {required bool desktop}) async {
 }
 
 void main() {
-  testWidgets('a Mornye computer shows nothing under a hover or a hold', (
-    tester,
-  ) async {
-    final ink = await _ink(tester, desktop: true);
-    expect(ink.hoverColor, Colors.transparent);
-    expect(ink.highlightColor, Colors.transparent);
-    expect(ink.splashFactory, NoSplash.splashFactory);
-    // A hold opens on release, as a tap; menus stay on a right click.
-    expect(ink.onLongPress, isNull);
-    expect(ink.onTap, isNotNull);
-  });
-
   testWidgets('a phone keeps its ink and its long press', (tester) async {
     final ink = await _ink(tester, desktop: false);
     expect(ink.hoverColor, isNull);

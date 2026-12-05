@@ -1,9 +1,4 @@
 {
-  "extensionsUnsecuredStorage": "Використовувати незахищене сховище розширень",
-  "extensionsUnsecuredStorageDescription": "Запускайте розширення без зв'язки ключів Linux. Ключ зберігається локально, тому будь-хто з доступом до файлів додатка зможе прочитати облікові дані розширень. Якщо опцію вимкнено, використовується системна зв'язка ключів.",
-  "extensionsStorageKeyringRequired": "Для наявних даних розширень потрібен оригінальний ключ. Розблокуйте системну зв'язку ключів один раз, а потім знову увімкніть незахищене сховище. Ваші дані збережено.",
-  "extensionsStorageKeyConflict": "Локальний ключ і ключ системної зв'язки ключів не збігаються. Налаштування сховища не змінилися, обидва ключі збережено.",
-  "extensionsStorageKeyringUnavailable": "Системна в’язка ключів недоступна або заблокована. Запустіть або розблокуйте її перед переходом на захищене сховище. Ваш локальний ключ збережено.",
   "trackBpm": "BPM",
   "trackMood": "За настроєм",
   "extensionAccountTitle": "Обліковий запис розширення",
@@ -28,20 +23,7 @@
   "dapExclusive": "DAP hi-res (ексклюзивно для AAudio)",
   "dapExclusiveDescription": "Використовуйте Oboe/AAudio з оригінальною частотою та точністю треку для FLAC/WAV PCM. Потрібен Android 8.1 або пізнішої версії та сумісне обладнання. Ексклюзивний доступ позначено; недоступні формати використовують звичайне відтворення. DSD вимагає драйвера Direct USB. Застосовується з наступного треку.",
   "dapExclusiveUnavailable": "Ексклюзивний доступ AAudio недоступний для цього треку та поточного виходу. Використовується звичайне відтворення. Для USB ЦАП є прямий драйвер USB.",
-  "exclusiveOutputWindows": "Ексклюзивний режим WASAPI",
-  "exclusiveOutputMacos": "Ексклюзивний доступ (режим захоплення)",
-  "exclusiveOutputLinux": "Прямий вивід ALSA",
-  "exclusiveOutputDescriptionWindows": "Обхід системного мікшера Windows для виведення звуку з оригінальною частотою дискретизації та розрядністю кожного треку. Інші додатки не зможуть відтворювати звуки, поки Mornye утримує пристрій. У цьому режимі вимкнено AutoMix та попереднє прослуховування. Для точного відтворення bit-perfect установіть гучність на 100%, а також вимкніть еквалайзер і нормалізацію.",
-  "exclusiveOutputDescriptionMacos": "Захоплює аудіопристрій лише для Mornye та перемикає його на частоту дискретизації й розрядність кожного треку без передискретизації в Core Audio. Інші програми не відтворюватимуть звук, поки Mornye займає пристрій. Функції AutoMix та перегляд вимкнені. Для виводу bit-perfect залиште гучність на 100% і вимкніть еквалайзер та нормалізацію.",
-  "exclusiveOutputDescriptionLinux": "Пряме відтворення на апаратний пристрій ALSA в обхід PipeWire або PulseAudio, завдяки чому звук виводиться з оригінальною частотою дискретизації та розрядністю кожного треку. Пристрій має бути вільним: звуковий сервер звільняє неактивну карту за кілька секунд, або ж можна перевести її профіль у стан «Вимкнено». У цьому режимі вимкнено AutoMix та попереднє прослуховування.",
-  "exclusiveOutputPending": "Займає пристрій, коли відтворюється трек.",
-  "exclusiveOutputActive": "Відтворення в ексклюзивному режимі.",
-  "exclusiveOutputUnavailableWindows": "Не вдалося отримати ексклюзивний доступ, трек грає через мікшер Windows. Закрийте програми, які займають пристрій, або дозвольте монопольне керування у властивостях звуку Windows.",
-  "exclusiveOutputUnavailableMacos": "Аудіопристрій зайнятий іншою програмою, тому цей трек грає через системний мікшер.",
-  "exclusiveOutputUnavailableLinux": "Пристрій ALSA зайнятий звуковим сервером, тому трек відтворюється через системний мікшер. Вимкніть профіль карти в налаштуваннях звуку або виберіть інший пристрій.",
   "exclusiveOutputDevice": "Пристрій виводу",
-  "exclusiveOutputDeviceFirst": "Основна звукова карта",
-  "exclusiveOutputNoDevices": "Не знайдено пристроїв відтворення ALSA",
   "usbDirect": "Прямий драйвер USB",
   "usbDirectDescription": "Використовуйте ексклюзивно USB-аудіо для FLAC/WAV, DSF/DFF та WavPack DSD з дозволом Android USB. Для нативного DSD потрібен розпізнаний сумісний ЦАП. Інші формати PCM використовують звичайне відтворення. Застосовується з наступного треку.",
   "usbDsdOverPcm": "DSD поверх PCM (DoP)",
@@ -1552,26 +1534,6 @@
   "updateViewRelease": "Перейти до релізу",
   "@updateViewRelease": {
     "description": "Update button - open the release page when this install cannot update itself (deb, Flatpak, no matching package)"
-  },
-  "updateStartingInstaller": "Запуск інсталятора...",
-  "@updateStartingInstaller": {
-    "description": "Update status on Windows - the downloaded installer is starting and the app will close"
-  },
-  "updateMacInstallHint": "Образ диска відкрито у Finder. Закрийте Mornye, а потім перетягніть Mornye з образу диска теки «Програми» та замініть стару копію.",
-  "@updateMacInstallHint": {
-    "description": "Update instructions on macOS after the downloaded disk image opens"
-  },
-  "updateQuitApp": "Вийти з Mornye",
-  "@updateQuitApp": {
-    "description": "Update button on macOS - quit the app so the new version can replace it"
-  },
-  "updateReadyToRestart": "Оновлення встановлено. Перезапустіть Mornye, щоб застосувати його.",
-  "@updateReadyToRestart": {
-    "description": "Update status on Linux after the AppImage was replaced"
-  },
-  "updateRestartNow": "Перезавантажити зараз",
-  "@updateRestartNow": {
-    "description": "Update button on Linux - restart the app after the AppImage was replaced"
   },
   "providerPriorityTitle": "Пріоритет провайдера",
   "@providerPriorityTitle": {
@@ -8473,24 +8435,6 @@
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
   },
-  "desktopShortcutTooltip": "{action} ({shortcut})",
-  "@desktopShortcutTooltip": {
-    "description": "Desktop tooltip that names an action and its keyboard shortcut, for example 'Next track (Ctrl+Right)'",
-    "placeholders": {
-      "action": {
-        "type": "String"
-      },
-      "shortcut": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopPlayerIdle": "Не відтворюється",
-  "@desktopPlayerIdle": {
-    "description": "Desktop player bar text when no track is loaded"
-  },
-  "desktopVolumeUp": "Збільшити гучність",
-  "desktopVolumeDown": "Зменшити гучність",
   "desktopTableSortedAscending": "{column} Від найдавніших",
   "@desktopTableSortedAscending": {
     "description": "Screen reader label of a song table column header that sorts the table A to Z",
@@ -8516,102 +8460,6 @@
   "desktopMenuShowDetails": "Показати деталі",
   "@desktopMenuShowDetails": {
     "description": "Context menu item that opens a track's metadata page"
-  },
-  "desktopDropToImport": "Перетягніть сюди, щоб додати до бібліотеки",
-  "@desktopDropToImport": {
-    "description": "Overlay shown while music files or folders are dragged over the desktop window"
-  },
-  "desktopDropImported": "Додати {count} {count, plural, =1{теку} other{тек}} до вашої бібліотеки",
-  "@desktopDropImported": {
-    "description": "Snackbar after dropping music onto the desktop window; the folders are scanned into the library",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "desktopDropNothingToImport": "Перетягніть сюди музичні файли або теки, щоб додати їх до бібліотеки",
-  "@desktopDropNothingToImport": {
-    "description": "Snackbar when the dropped items contain no folders or audio files"
-  },
-  "desktopAllPlaylists": "Усі списки відтворення",
-  "@desktopAllPlaylists": {
-    "description": "Desktop sidebar row that opens the list of every playlist"
-  },
-  "desktopMenuSettings": "Налаштування…",
-  "@desktopMenuSettings": {
-    "description": "macOS app menu item that opens Settings"
-  },
-  "desktopMenuFile": "Файл",
-  "desktopMenuEdit": "Редагувати",
-  "desktopMenuView": "Перегляд",
-  "desktopWindowMode": "Віконний режим",
-  "desktopWindowed": "Віконний",
-  "desktopWindowFullscreen": "На весь екран",
-  "desktopWindowBorderless": "Без рамок",
-  "desktopExitFullscreen": "Вийти з повноекранного режиму",
-  "desktopMinimizeWindow": "Згорнути вікно",
-  "desktopZoomWindow": "Розгорнути вікно",
-  "desktopWindowModeUnavailable": "Не вдалося змінити віконний режим. Зачекайте, поки завершиться анімація вікна, і спробуйте ще раз.",
-  "desktopMenuControls": "Керування",
-  "desktopMenuWindow": "У вікні",
-  "desktopMenuHelp": "Допомога",
-  "desktopMenuPlayPause": "Відтворення/Пауза",
-  "desktopMenuMiniPlayer": "Міні програвач",
-  "@desktopMenuMiniPlayer": {
-    "description": "Window menu item, player bar button and Keyboard Shortcuts row that shrink the window into a small player floating above other windows"
-  },
-  "desktopMiniPlayerExpand": "Показати у повному вікні",
-  "@desktopMiniPlayerExpand": {
-    "description": "Mini player button that returns the window to its full size"
-  },
-  "desktopMenuRefresh": "Оновити",
-  "@desktopMenuRefresh": {
-    "description": "View menu item and Keyboard Shortcuts row that reloads the page on screen (Home, Repo, statistics)"
-  },
-  "desktopMenuProjectPage": "Сторінка проєкту",
-  "@desktopMenuProjectPage": {
-    "description": "Help menu item that opens the app's source repository"
-  },
-  "desktopDownloadsShowAll": "Показати все",
-  "@desktopDownloadsShowAll": {
-    "description": "Button in the desktop downloads popover that opens the full download queue"
-  },
-  "desktopDownloadsQueued": "Очікування",
-  "@desktopDownloadsQueued": {
-    "description": "Status of a download in the desktop downloads popover that has not started yet"
-  },
-  "desktopDownloadsCancel": "Скасувати завантаження",
-  "@desktopDownloadsCancel": {
-    "description": "Tooltip of the button that cancels one download in the desktop downloads popover"
-  },
-  "desktopScrollBack": "Прокрутити назад",
-  "@desktopScrollBack": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists back"
-  },
-  "desktopScrollForward": "Прокрутити вперед",
-  "@desktopScrollForward": {
-    "description": "Tooltip of the desktop button that scrolls a horizontal shelf of albums or artists forward"
-  },
-  "settingsKeyboardShortcuts": "Комбінації клавіш",
-  "@settingsKeyboardShortcuts": {
-    "description": "Desktop Settings page that lists the app's keyboard shortcuts"
-  },
-  "settingsKeyboardShortcutsSubtitle": "Клавіші для відтворення, навігації та панелей",
-  "@settingsKeyboardShortcutsSubtitle": {
-    "description": "Subtitle of the Keyboard Shortcuts entry in desktop Settings"
-  },
-  "desktopShortcutsNavigation": "Навігація",
-  "@desktopShortcutsNavigation": {
-    "description": "Keyboard Shortcuts section for moving between pages"
-  },
-  "desktopShortcutDismiss": "Закрити діалогове вікно або сторінку",
-  "@desktopShortcutDismiss": {
-    "description": "Keyboard Shortcuts row for Escape, which leaves a text field or closes the top dialog or page"
-  },
-  "desktopShortcutToggleSidebar": "Показати або сховати бічну панель",
-  "@desktopShortcutToggleSidebar": {
-    "description": "Keyboard Shortcuts row for the shortcut that collapses or expands the desktop sidebar"
   },
   "playlistEditOrder": "Edit order",
   "@playlistEditOrder": {

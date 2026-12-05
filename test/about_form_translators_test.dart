@@ -4,13 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/screens/settings/about_page.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/settings_form.dart';
 
 void main() {
-  setUp(() => debugDesktopPlatformOverride = true);
-  tearDown(() => debugDesktopPlatformOverride = null);
-
   testWidgets('the form lists translators as names in two columns', (
     tester,
   ) async {

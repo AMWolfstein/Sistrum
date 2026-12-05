@@ -45,10 +45,7 @@ import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/cross_extension_share_sheet.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/desktop/detail_header.dart';
 import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/track_list_table.dart';
 import 'package:mornye/widgets/audio_quality_badges.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
@@ -489,7 +486,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
             child: AlbumDescription(
               title: widget.albumName,
               description: _description!,
-              underSheetEdge: !context.isMornye && !isDesktopPlatform,
+              underSheetEdge: !context.isMornye,
             ),
           ),
         if (_isLoading || (_error == null && tracks.isNotEmpty))
@@ -498,7 +495,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
           LoadedSliverFadeIn(
             key: const ValueKey('album-tracks'),
             loading: _isLoading,
-            enabled: isDesktopPlatform,
+            enabled: false,
             sliver: _isLoading
                 // The skeleton rows carry the list's own inset.
                 ? const SliverToBoxAdapter(
@@ -665,15 +662,13 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                 artistId: _artistId,
                 coverUrl: widget.coverUrl,
                 extensionId: widget.extensionId,
-                style: isDesktopPlatform
-                    ? desktopDetailSubtitleStyle(header)
-                    : TextStyle(
-                        color: HeaderPalette.of(header).primary,
-                        fontSize: context.tokens.headerSubtitleSize,
-                        fontWeight: context.isMornye
-                            ? FontWeight.w400
-                            : FontWeight.w600,
-                      ),
+                style: TextStyle(
+                  color: HeaderPalette.of(header).primary,
+                  fontSize: context.tokens.headerSubtitleSize,
+                  fontWeight: context.isMornye
+                      ? FontWeight.w400
+                      : FontWeight.w600,
+                ),
                 textAlign: TextAlign.center,
               ),
             )
@@ -707,28 +702,15 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
       appBarActions: isSelectionMode
           ? const []
           : [
-              if (isDesktopPlatform)
-                HeaderToolbarActions(
-                  actions: (toolbar, ref) => [
-                    ContextMenuAction(
-                      icon: Icons.open_in_new_rounded,
-                      label: context.l10n.openInOtherServices,
-                      onSelected: () =>
-                          _showShareSheet(context, tracks, artistName),
-                    ),
-                  ],
-                )
-              else
-                // Share stays a button; the album's other actions share More.
-                Consumer(
-                  builder: (toolbar, ref, _) {
-                    return HeaderShareMore(
-                      onShare: () => _shareAlbum(tracks, artistName),
-                      onMore: (button) =>
-                          _showAlbumMenu(button, tracks, artistName),
-                    );
-                  },
-                ),
+              Consumer(
+                builder: (toolbar, ref, _) {
+                  return HeaderShareMore(
+                    onShare: () => _shareAlbum(tracks, artistName),
+                    onMore: (button) =>
+                        _showAlbumMenu(button, tracks, artistName),
+                  );
+                },
+              ),
             ],
     );
   }
@@ -764,39 +746,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
     final hasMultipleDiscs = tracks.any(
       (track) => discNumber(track) > 1 || (track.totalDiscs ?? 1) > 1,
     );
-    if (isDesktopPlatform) {
-      final inHistory = [
-        for (final key in historyKeys) existingHistoryKeys.contains(key),
-      ];
-      void activate(int index) => TrackListTile.activate(
-        context,
-        ref,
-        tracks[index],
-        isInHistory: inHistory[index],
-        queue: tracks,
-        queueIndex: index,
-        onDownload: ({bool forceQualityPicker = false}) => _downloadTrack(
-          context,
-          tracks[index],
-          forceQualityPicker: forceQualityPicker,
-        ),
-      );
-      _activateDesktopRow = activate;
-      return TrackListTable(
-        tracks: tracks,
-        ids: ids,
-        isInHistory: inHistory,
-        selectedIds: selectedIds,
-        onSelect: applyDesktopClick,
-        onActivate: activate,
-        albumLayout: context.isMornye,
-        albumArtist:
-            widget.artistName ??
-            (tracks.isEmpty
-                ? null
-                : (tracks.first.albumArtist ?? tracks.first.artistName)),
-      );
-    }
+
     final hasLosslessTrait = _audioTraits.any(
       (trait) => trait.toLowerCase().contains('lossless'),
     );

@@ -37,10 +37,8 @@ class _MusicGapless {
     final cue = handler._playsCueTrack;
     return settings.gaplessPlayback &&
         !handler._cast.active &&
-        (!settings.autoMix || playbackExclusiveOutput.value || cue) &&
+        (!settings.autoMix || cue) &&
         !settings.usbBitPerfect &&
-        // Exclusive devices must be fed by their existing output instance.
-        (!playbackExclusiveOutput.value || _canQueue || cue) &&
         !handler._player.isDirect &&
         !handler._disposed &&
         handler._sourceReady &&
@@ -204,8 +202,6 @@ class _MusicGapless {
         // The native queue declined. Ordinary completion loads the next song.
         return;
       }
-      // Exclusive devices must be fed by their existing output instance.
-      if (playbackExclusiveOutput.value) return;
       deck = handler._createDeck(
         'music-gapless-$generation-${DateTime.now().microsecondsSinceEpoch}',
       );

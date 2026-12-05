@@ -509,13 +509,6 @@ abstract final class LibrarySchema {
       await _createVisibleView(db);
     }
     await migrateIosContainerPaths(db);
-    if (Platform.isWindows) {
-      await sqlite.repairWindowsPathKeysOnOpen(
-        db,
-        'library',
-        'library_path_keys',
-      );
-    }
   }
 
   static Future<void> migrateIosContainerPaths(Database db) async {

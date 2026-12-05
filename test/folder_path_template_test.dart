@@ -1,10 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/services/backend/rust_ffi_backend.dart';
 import 'package:mornye/services/folder_path_template.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -98,39 +94,4 @@ void main() {
     );
     expect(calls, 0);
   });
-
-  test(
-    'desktop native formatter expands date and numeric tags in folders',
-    () async {
-      final directory = await Directory.systemTemp.createTemp(
-        'folder-template-native-',
-      );
-      addTearDown(() => directory.delete(recursive: true));
-      debugDesktopPlatformOverride = true;
-      RustFfiBackend.debugShared = RustFfiBackend(
-        loadConfig: () async => DesktopBackendConfig(
-          appSupportDir: directory.path,
-          documentsDir: directory.path,
-          tempDir: directory.path,
-        ),
-      );
-      addTearDown(() {
-        debugDesktopPlatformOverride = null;
-        RustFfiBackend.debugShared = null;
-      });
-      expect(
-        await FolderPathTemplate.expand(
-          r'{artist}\{date:%Y-%m-%d} - {album}/Disc {disc:02}',
-          {
-            'artist': 'AC/DC',
-            'album': 'Example: Album',
-            'date': '2026-05-04',
-            'disc': 2,
-          },
-        ),
-        'AC DC/2026-05-04 - Example Album/Disc 02',
-      );
-    },
-    skip: Platform.environment['MORNYE_DESKTOP_LIB'] == null,
-  );
 }

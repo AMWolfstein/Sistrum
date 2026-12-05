@@ -10,7 +10,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_slider.dart';
-import 'package:mornye/widgets/desktop/desktop_volume_scroll.dart';
 import 'package:mornye/widgets/mornye_player_slider.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/loud_volume_guard.dart';
@@ -250,7 +249,7 @@ class _PlayerVolumeControlState extends ConsumerState<PlayerVolumeControl> {
               ),
       ),
     );
-    return DesktopVolumeScroll(child: control);
+    return control;
   }
 
   /// The expressive slider has no drag-start callback, so the pointer marks

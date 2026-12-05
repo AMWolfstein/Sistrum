@@ -883,20 +883,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setSpatialAudio(bool enabled) =>
       _commit(state.copyWith(spatialAudio: enabled));
 
-  void setWindowsDolbyEngine(bool enabled) =>
-      _commit(state.copyWith(windowsDolbyEngine: enabled));
-
   void setQueueNoDuplicates(bool enabled) =>
       _commit(state.copyWith(queueNoDuplicates: enabled));
 
   void setQueueLocked(bool locked) =>
       _commit(state.copyWith(queueLocked: locked));
-
-  void setExclusiveOutput(bool enabled) =>
-      _commit(state.copyWith(exclusiveOutput: enabled));
-
-  void setExclusiveOutputDevice(String device) =>
-      _commit(state.copyWith(exclusiveOutputDevice: device));
 
   void setEmbedMetadata(bool enabled) =>
       _commit(state.copyWith(embedMetadata: enabled));

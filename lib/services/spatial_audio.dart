@@ -5,14 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('SpatialAudio');
 
-/// Where the Spatial audio setting exists. Windows and Linux leave spatial
-/// audio to the system, so they have none.
-enum SpatialAudioPlatform { android, ios, macos, none }
+/// Where the Spatial audio setting exists; `none` for a host without it.
+enum SpatialAudioPlatform { android, ios, none }
 
 /// Overrides [spatialAudioPlatform] in tests.
 @visibleForTesting
@@ -21,11 +19,7 @@ SpatialAudioPlatform? debugSpatialAudioPlatformOverride;
 SpatialAudioPlatform get spatialAudioPlatform {
   final override = debugSpatialAudioPlatformOverride;
   if (override != null) return override;
-  if (isDesktopPlatform) {
-    return defaultTargetPlatform == TargetPlatform.macOS
-        ? SpatialAudioPlatform.macos
-        : SpatialAudioPlatform.none;
-  }
+
   if (Platform.isAndroid) return SpatialAudioPlatform.android;
   if (Platform.isIOS) return SpatialAudioPlatform.ios;
   return SpatialAudioPlatform.none;
@@ -91,8 +85,6 @@ enum SpatialAudioStatus {
   /// Android: AAudio exclusive bypasses the platform mixer.
   directAAudio,
 
-  /// macOS: hog mode plays through libmpv, never AVPlayer.
-  exclusiveOutput,
   systemOff,
   unavailable,
   stereo,
@@ -112,14 +104,11 @@ SpatialAudioStatus? spatialAudioStatus({
   required SpatialAudioPlatform platform,
   SpatialAudioState? state,
   UsbAudioStatus? usb,
-  bool exclusiveOutput = false,
 }) {
   if (!enabled) return null;
   switch (platform) {
     case SpatialAudioPlatform.none:
       return null;
-    case SpatialAudioPlatform.macos:
-      return exclusiveOutput ? SpatialAudioStatus.exclusiveOutput : null;
     case SpatialAudioPlatform.ios:
       final on = state?.enabled;
       if (on == null) return null;
@@ -151,7 +140,6 @@ String spatialAudioStatusLabel(
 ) => switch (status) {
   SpatialAudioStatus.directUsb => l10n.spatialAudioDirectUsb,
   SpatialAudioStatus.directAAudio => l10n.spatialAudioDirectAAudio,
-  SpatialAudioStatus.exclusiveOutput => l10n.spatialAudioExclusive,
   SpatialAudioStatus.systemOff => l10n.spatialAudioSystemOff,
   SpatialAudioStatus.unavailable => l10n.spatialAudioUnavailable,
   SpatialAudioStatus.stereo => l10n.spatialAudioStereo,

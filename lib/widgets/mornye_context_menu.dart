@@ -7,7 +7,6 @@ import 'package:flutter/rendering.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/desktop/compact_menu.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_squircle_border.dart';
@@ -101,14 +100,6 @@ Future<T?> showMornyeContextMenu<T>({
   Widget? preview,
   ValueChanged<bool>? onLift,
 }) {
-  if (isDesktopPlatform) {
-    return showCompactMenu<T>(
-      context: context,
-      anchor: anchor ?? mornyeMenuAnchor(context),
-      preferAbove: preferAbove,
-      builder: builder,
-    );
-  }
   // A short window has no room for both; the menu matters more.
   final held = MediaQuery.sizeOf(context).height >= 520 ? preview : null;
   _PreviewLift? flight;

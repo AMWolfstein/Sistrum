@@ -6,7 +6,6 @@ import 'package:mornye/providers/custom_font_provider.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 
 class DynamicColorWrapper extends ConsumerWidget {
   final Widget Function(ThemeData light, ThemeData dark, ThemeMode mode)
@@ -28,7 +27,7 @@ class DynamicColorWrapper extends ConsumerWidget {
   }) {
     // Themes bake in the platform, which tests switch within one run.
     final key = (
-      isDesktopPlatform,
+      false,
       defaultTargetPlatform,
       useDynamicColor,
       useDynamicColor ? lightDynamic : null,

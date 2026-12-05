@@ -6,10 +6,7 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/library_mix_screen.dart';
 import 'package:mornye/screens/mornye_library_screen.dart';
 import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/desktop_platform.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/library_view_toggle.dart';
 
@@ -44,8 +41,7 @@ class LibraryArtistScreen extends ConsumerWidget {
     );
     // Beside the Mornye desktop artist list, the albums view lists each
     // album with its songs; the switch and the link move to its More menu.
-    final albumSections = embedded && isDesktopPlatform && context.isMornye;
-    final l10n = context.l10n;
+
     return AnimatedSwitcher(
       duration: motion.duration,
       switchInCurve: motion.curve,
@@ -55,38 +51,6 @@ class LibraryArtistScreen extends ConsumerWidget {
               key: const ValueKey('library-artist-songs'),
               artist: artist,
               toolbar: toolbar,
-            )
-          : albumSections
-          ? LibraryMixScreen.artist(
-              key: const ValueKey('library-artist-albums'),
-              artist: artist,
-              albumSections: true,
-              toolbarSearch: toolbarSearch,
-              artistActions: [
-                ContextMenuAction(
-                  icon: Icons.album_outlined,
-                  label: l10n.searchAlbums,
-                  checked: true,
-                  onSelected: () {},
-                ),
-                ContextMenuAction(
-                  icon: Icons.music_note_outlined,
-                  label: l10n.searchSongs,
-                  onSelected: () => ref
-                      .read(settingsProvider.notifier)
-                      .setLibraryArtistShowsSongs(true),
-                ),
-                ContextMenuAction(
-                  icon: Icons.person_outline,
-                  label: l10n.libraryArtistPage,
-                  // This page is the offline fallback: it never opens itself.
-                  onSelected: () => navigateToArtist(
-                    context,
-                    artistName: artist,
-                    libraryFallback: false,
-                  ),
-                ),
-              ],
             )
           : Scaffold(
               key: const ValueKey('library-artist-albums'),

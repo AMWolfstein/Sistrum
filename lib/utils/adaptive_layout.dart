@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/widgets/scaled_drag_proxy.dart';
 import 'package:mornye/widgets/settings_form.dart';
 
@@ -64,9 +63,7 @@ double detailHeaderEdgeInset(BuildContext context) {
 /// Simulator shrinks the whole device to fit a desktop display. Desktop
 /// windows keep native density at every size.
 double adaptiveUiScaleForSize(Size size) {
-  if (isDesktopPlatform ||
-      size.shortestSide < 600 ||
-      size.width >= navigationRailBreakpoint) {
+  if (size.shortestSide < 600 || size.width >= navigationRailBreakpoint) {
     return 1;
   }
   return size.shortestSide >= 800 ? 1.2 : 1.1;
@@ -226,9 +223,7 @@ double wideListInset(BuildContext context, {double? contentMaxWidth}) {
 /// windows (the 16dp phone edge plus 8), so its cover shelves reach the
 /// edge; elsewhere Home centers with [wideListInset]. Mornye desktop adds 10
 /// for the reference app's 34pt page margin.
-double homeContentInset(BuildContext context) => isDesktopPlatform
-    ? (context.isMornye ? wideListInset(context) + 10 : 8)
-    : wideListInset(context);
+double homeContentInset(BuildContext context) => wideListInset(context);
 
 const double desktopContentMaxWidth = 1600;
 
