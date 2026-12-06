@@ -376,8 +376,11 @@ void main() {
       'mornye-equalizer',
     );
     notifier.importPreset(export);
-    notifier.importPreset(
-      export.replaceFirst('mornye-equalizer', 'spotiflac-equalizer'),
+    expect(
+      () => notifier.importPreset(
+        export.replaceFirst('mornye-equalizer', 'spotiflac-equalizer'),
+      ),
+      throwsFormatException,
     );
     expect(container.read(equalizerProvider).presets.map((v) => v.name), [
       'Headphones',

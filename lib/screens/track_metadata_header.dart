@@ -253,8 +253,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
   ///
   /// Until the file has been checked the song is taken to be there, so the
   /// row has its buttons from the first frame of the page's entrance instead
-  /// of gaining them a moment later. Edit on a network song still waits to
-  /// learn whether its connection accepts writes.
+  /// of gaining them a moment later.
   Widget _buildHeaderActions(BuildContext header, bool showPlayer) {
     final tokens = header.tokens;
     final l10n = header.l10n;
@@ -265,7 +264,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
       label: l10n.trackMetadataPlay,
       onPressed: hasFile ? () => _openFile(context, rawFilePath) : null,
     );
-    final edit = (unchecked ? !_isNetworkItem : _canEditMetadataFile)
+    final edit = unchecked || _canEditMetadataFile
         ? HeaderCircleButton(
             icon: Icons.edit_outlined,
             tooltip: l10n.trackEditMetadata,

@@ -220,31 +220,6 @@ void main() {
     },
   );
 
-  test(
-    'upgrade retains the same key and migrates encrypted files intact',
-    () async {
-      final key = base64Encode(List.filled(32, 7));
-      values[keyName] = key;
-      for (final name in ['settings.enc', '.credentials.enc', '.cred_salt']) {
-        await seed('documents/extension_data/example.provider/$name', [
-          1,
-          2,
-          3,
-          4,
-        ]);
-      }
-      final storage = await ExtensionStorageService.prepare();
-      expect(storage.masterKey, key);
-      expect(mutations, isEmpty);
-      for (final name in ['settings.enc', '.credentials.enc', '.cred_salt']) {
-        expect(
-          await File('${storage.dataDir}/example.provider/$name').readAsBytes(),
-          [1, 2, 3, 4],
-        );
-      }
-    },
-  );
-
   test('a missing key no longer stops extensions from starting', () async {
     final file = await seed(
       'support/extension_data/example.provider/settings.enc',
@@ -325,35 +300,12 @@ void main() {
     },
   );
 
-  for (final legacy in [false, true]) {
-    test(
-      'fresh installs and plaintext legacy settings can create a key (legacy=$legacy)',
-      () async {
-        if (legacy) {
-          await seed(
-            'documents/extension_data/example.provider/settings.json',
-            utf8.encode('{"region":"example"}'),
-          );
-          await seed(
-            'documents/extension_data/example.provider/.cred_salt',
-            List.filled(32, 1),
-          );
-        }
-        final first = ExtensionStorageService.prepare();
-        expect(identical(first, ExtensionStorageService.prepare()), isTrue);
-        final storage = await first;
-        expect(base64Decode(storage.masterKey), hasLength(32));
-        expect(values[keyName], storage.masterKey);
-        expect(mutations.map((call) => call.method), ['write']);
-        if (legacy) {
-          expect(
-            await File(
-              '${storage.dataDir}/example.provider/settings.json',
-            ).readAsString(),
-            '{"region":"example"}',
-          );
-        }
-      },
-    );
-  }
+  test('fresh installs create a key', () async {
+    final first = ExtensionStorageService.prepare();
+    expect(identical(first, ExtensionStorageService.prepare()), isTrue);
+    final storage = await first;
+    expect(base64Decode(storage.masterKey), hasLength(32));
+    expect(values[keyName], storage.masterKey);
+    expect(mutations.map((call) => call.method), ['write']);
+  });
 }

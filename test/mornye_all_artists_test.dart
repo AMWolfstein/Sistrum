@@ -20,8 +20,8 @@ import 'package:mornye/services/playable_media.dart' show PlayableMedia;
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/desktop/artist_album_sections.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
+import 'package:mornye/widgets/shared/artist_album_sections.dart';
+import 'package:mornye/widgets/shared/keyboard_selection.dart';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -187,7 +187,7 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDownAll(() => _music.deleteSync(recursive: true));
   setUp(() {
-    DesktopDoubleClick.reset();
+    DoubleClickTracker.reset();
   });
 
   test('songs group under their album artist, A to Z', () {

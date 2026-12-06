@@ -181,10 +181,7 @@ class LibrarySearchStore {
           ? libraryArtistLabelSql(alias)
           : "COALESCE(NULLIF($alias.album_artist, ''), $alias.artist_name)";
       final where = <String>[
-        if (local)
-          libraryNotShadowedSql('l', snapshot: shadowSnapshot)
-        else
-          "h.file_path NOT LIKE 'network://%'",
+        if (local) libraryNotShadowedSql('l', snapshot: shadowSnapshot),
       ];
       final column = switch (kind) {
         LibrarySearchKind.songs => '$alias.search_text',

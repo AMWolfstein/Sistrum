@@ -266,22 +266,6 @@ void main() {
     expect(exists('Artist/Album/Song.lrc'), isTrue);
   });
 
-  test('a stored network song is left untouched', () async {
-    final deleted = <String?>[];
-    final (:leftovers, queue: _) = setUpLeftovers(
-      deleteSong: (source) async {
-        deleted.add(source);
-        return false;
-      },
-    );
-    expect(
-      await leftovers.delete('network://removed/Album/Song.flac'),
-      isFalse,
-    );
-    expect(await leftovers.delete('network://saved/Album/Song.flac'), isFalse);
-    expect(deleted, isEmpty);
-  });
-
   test('removes document folders up to the granted folder', () async {
     SongFolderEntry entry(String id, {bool folder = false}) =>
         (name: id.split('/').last, id: id, folder: folder);

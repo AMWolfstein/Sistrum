@@ -108,7 +108,6 @@ Future<Map<String, dynamic>> readPlaybackFileMetadataWithRetry(
     Duration(milliseconds: 750),
   ],
 }) async {
-  if (path.startsWith('network://')) return const {};
   final read = reader ?? PlatformBridge.readFileMetadata;
   final delays = retryDelays.isEmpty ? const [Duration.zero] : retryDelays;
   Object? lastError;

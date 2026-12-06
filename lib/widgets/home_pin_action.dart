@@ -11,7 +11,7 @@ import 'package:mornye/screens/settings/home_layout_page.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/home_sections.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
 
 /// The pin of a Library album, artist or genre row.
 HomePin homePinOfBrowseEntry(LibraryBrowseEntry entry, HomePinKind kind) {

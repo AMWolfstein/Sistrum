@@ -8,13 +8,13 @@
   "extensionAccountInvalidNumber": "Vui lòng nhập một số hợp lệ.",
   "settingsPlaybackSubtitle": "Trình phát, âm lượng, AutoMix và đầu ra âm thanh",
   "sectionPlayer": "Trình phát nhạc",
-  "sectionVolumeAndTransitions": "Trình phát tích hợp SpotiFLAC",
+  "sectionVolumeAndTransitions": "Trình phát tích hợp Mornye",
   "sectionAudioOutput": "Đầu ra âm thanh",
   "usbBitPerfect": "Âm thanh Hi-Res và Bit-perfect",
   "usbBitPerfectDescription": "Giữ nguyên độ chính xác gốc của nguồn nhạc trên các đầu ra tương thích. Hãy chọn Direct USB hoặc AAudio độc quyền bên dưới; nếu không, đầu ra USB chuẩn của Android yêu cầu Android 14 trở lên. Áp dụng từ bài tiếp theo, không dùng AutoMix hay chuẩn hóa âm lượng. Phím âm lượng hệ thống có thể không điều chỉnh được Direct USB.",
   "usbHardwareVolume": "Âm lượng phần cứng DAC",
   "usbVolumeWarningTitle": "Kiểm tra âm lượng nghe của bạn",
-  "usbVolumeWarning": "Âm thanh truyền trực tiếp qua USB có thể lớn hơn nhiều so với trình phát thông thường, các nút âm lượng trên điện thoại có thể không điều chỉnh được mức âm thanh này. Hãy giảm âm lượng trên DAC hoặc bộ khuếch đại ​​trước khi bắt đầu. Khi tương thíc, SpotiFLAC sẽ tự động thiết lập mức âm lượng của DAC về tối đa là −40 dB ngay khi kết nối; tuy nhiên, điều này không đảm bảo mức âm lượng sẽ an toàn cho mọi loại thiết bị, bộ khuếch đại hoặc tai nghe.",
+  "usbVolumeWarning": "Âm thanh truyền trực tiếp qua USB có thể lớn hơn nhiều so với trình phát thông thường, các nút âm lượng trên điện thoại có thể không điều chỉnh được mức âm thanh này. Hãy giảm âm lượng trên DAC hoặc bộ khuếch đại ​​trước khi bắt đầu. Khi tương thíc, Mornye sẽ tự động thiết lập mức âm lượng của DAC về tối đa là −40 dB ngay khi kết nối; tuy nhiên, điều này không đảm bảo mức âm lượng sẽ an toàn cho mọi loại thiết bị, bộ khuếch đại hoặc tai nghe.",
   "usbVolumeAccept": "Tôi đã hiểu",
   "usbVolumeUnavailable": "Đã tạm dừng phát vì DAC này không có bộ chỉnh âm lượng phần cứng được xác nhận. Hãy giảm âm lượng trên DAC hoặc ampli trước, sau đó bật đầu ra âm lượng cố định nếu cần rồi chọn phát lại bài hát.",
   "usbFixedVolume": "Cho phép đầu ra USB âm lượng cố định",
@@ -699,10 +699,6 @@
   "@trackMetadataShare": {
     "description": "Action button - share track"
   },
-  "trackMetadataDelete": "Xóa",
-  "@trackMetadataDelete": {
-    "description": "Action button - delete track"
-  },
   "setupGrantPermission": "Cấp quyền",
   "@setupGrantPermission": {
     "description": "Button to request permission"
@@ -810,10 +806,6 @@
   "@setupNearbyEnable": {
     "description": "Setup step title and button for the Android Nearby devices permission; Nearby devices is the Android permission name"
   },
-  "setupNearbyDescription": "Cast dùng tính năng này để tìm máy tính của bạn trên cùng mạng, và lưu trữ mạng cần nó để kết nối tới máy chủ tại nhà.",
-  "@setupNearbyDescription": {
-    "description": "Setup step explaining why Android's Nearby devices permission is needed"
-  },
   "setupNearbyGranted": "Đã cho phép thiết bị lân cận!",
   "@setupNearbyGranted": {
     "description": "Setup message after the Nearby devices permission is granted"
@@ -829,34 +821,6 @@
   "whatsNewLinkNearbyGranted": "Cho phép các thiết bị lân cận",
   "@whatsNewLinkNearbyGranted": {
     "description": "Shown on the Nearby devices page of the What's New tour after the Nearby devices permission is granted"
-  },
-  "whatsNewNearbyTitle": "Các thiết bị lân cận",
-  "@whatsNewNearbyTitle": {
-    "description": "Title of the What's New page that asks for Android's Nearby devices permission; use Android's name for this permission"
-  },
-  "whatsNewNearbyDesc": "Android sẽ hỏi trước khi cho phép một ứng dụng truy cập các thiết bị khác trong mạng của bạn. Mornye cần quyền này để:",
-  "@whatsNewNearbyDesc": {
-    "description": "Description on the Nearby devices page of the What's New tour, followed by a list of uses"
-  },
-  "whatsNewNearbyLinkTitle": "Tìm máy tính của bạn",
-  "@whatsNewNearbyLinkTitle": {
-    "description": "Use of the Nearby devices permission: Cast finds the computer"
-  },
-  "whatsNewNearbyStorageTitle": "Lưu trữ mạng",
-  "@whatsNewNearbyStorageTitle": {
-    "description": "Use of the Nearby devices permission: SMB and WebDAV servers at home"
-  },
-  "whatsNewNearbyStorageBody": "Phát nhạc từ NAS hoặc máy chủ tại nhà qua SMB hoặc WebDAV.",
-  "@whatsNewNearbyStorageBody": {
-    "description": "Explains how network storage uses the Nearby devices permission"
-  },
-  "whatsNewNearbyPrivateTitle": "Chỉ các thiết bị của riêng bạn",
-  "@whatsNewNearbyPrivateTitle": {
-    "description": "Reassurance on the Nearby devices page of the What's New tour"
-  },
-  "whatsNewNearbyPrivateBody": "Mornye chỉ dùng tính năng này để kết nối với các thiết bị trên mạng của bạn, chứ không bao giờ để tìm vị trí của bạn.",
-  "@whatsNewNearbyPrivateBody": {
-    "description": "Explains that the Nearby devices permission is not used for location"
   },
   "setupNext": "Tiếp theo",
   "@setupNext": {
@@ -2228,10 +2192,6 @@
   "@qualityHiResFlacMaxSubtitle": {
     "description": "Technical spec for hi-res max"
   },
-  "downloadLossyFormat": "Định dạng nén mất dữ liệu",
-  "@downloadLossyFormat": {
-    "description": "Setting title to pick output format for lossy downloads"
-  },
   "downloadAutoConvert": "Tự động chuyển đổi định dạng sau khi tải xong",
   "@downloadAutoConvert": {
     "description": "Toggle for automatic post-download audio conversion"
@@ -2685,10 +2645,6 @@
   "libraryEnableLocalLibrarySubtitle": "Quét và quản lý bộ sưu tập nhạc có sẵn trên máy",
   "@libraryEnableLocalLibrarySubtitle": {
     "description": "Subtitle for enable toggle"
-  },
-  "libraryFolder": "Thư mục Thư viện",
-  "@libraryFolder": {
-    "description": "Folder selection setting"
   },
   "libraryFolderHint": "Chạm để chọn thư mục",
   "@libraryFolderHint": {
@@ -3236,7 +3192,6 @@
   "whatsNewFasterLibraryTitle": "Thư viện nhanh hơn",
   "whatsNewFasterLibraryBody": "Các thẻ và album mở nhanh hơn, cuộn trang luôn mượt mà.",
   "whatsNewFasterNetworkTitle": "Phát nhạc qua mạng nhanh hơn",
-  "whatsNewFasterNetworkBody": "Chia sẻ mạng quét nhanh hơn nhiều và máy chủ Subsonic đồng bộ hóa với số lượng yêu cầu ít hơn hẳn.",
   "whatsNewFasterQueueTitle": "Hàng chờ lớn lưu trữ bền vững",
   "whatsNewFasterQueueBody": "Hàng chờ lớn lưu nhanh chóng và khôi phục lại sau khi khởi động lại.",
   "whatsNewFasterBackgroundTitle": "Ít tốn tài nguyên hơn khi chạy nền",
@@ -4249,22 +4204,6 @@
   "lyricsProviderExtensionDesc": "Nguồn từ tiện ích mở rộng",
   "@lyricsProviderExtensionDesc": {
     "description": "Generic description for extension-based lyrics providers"
-  },
-  "safMigrationTitle": "Cần cập nhật quyền truy cập bộ nhớ",
-  "@safMigrationTitle": {
-    "description": "Title of SAF migration dialog"
-  },
-  "safMigrationMessage1": "Mornye hiện sử dụng Android Storage Access Framework (SAF) cho các lượt tải xuống. Điều này giúp khắc phục lỗi \"permission denied\" trên Android 10 trở lên.",
-  "@safMigrationMessage1": {
-    "description": "First paragraph of SAF migration dialog"
-  },
-  "safMigrationMessage2": "Vui lòng chọn lại thư mục tải xuống để chuyển sang hệ thống lưu trữ mới.",
-  "@safMigrationMessage2": {
-    "description": "Second paragraph of SAF migration dialog"
-  },
-  "safMigrationSuccess": "Đã cập nhật thư mục tải về sang chế độ SAF",
-  "@safMigrationSuccess": {
-    "description": "Snackbar after successfully migrating to SAF"
   },
   "settingsDonate": "Ủng hộ nhà phát triển",
   "@settingsDonate": {
@@ -8171,7 +8110,6 @@
   "audioInfoLocation": "Vị trí",
   "audioInfoLocationLocal": "Bộ nhớ thiết bị",
   "audioInfoLocationShared": "Thư mục chia sẻ",
-  "audioInfoLocationNetwork": "Ổ đĩa mạng (NAS)",
   "audioInfoPcmRate": "Tốc độ dữ liệu không nén",
   "audioInfoFrequencyRange": "Dải tần số",
   "audioInfoFrequencyRangeValue": "Tối đa {frequency} (Nyquist)",

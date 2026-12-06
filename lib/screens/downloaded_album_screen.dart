@@ -35,8 +35,8 @@ import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/widgets/collection_suggestions_section.dart';
 import 'package:mornye/widgets/album_related_shelves.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/library_track_menu.dart';
+import 'package:mornye/widgets/shared/keyboard_selection.dart';
+import 'package:mornye/widgets/shared/library_track_menu.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
@@ -316,7 +316,7 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
         ? MediaQuery.paddingOf(context).bottom
         : 0.0;
 
-    return DesktopListScope(
+    return KeyboardListScope(
       onSelectAll: tracks.isEmpty
           ? null
           : () => selectAll(tracks.map((track) => track.id)),

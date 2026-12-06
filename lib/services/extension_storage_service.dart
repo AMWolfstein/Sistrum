@@ -87,20 +87,6 @@ class ExtensionStorageService {
     final extensionsDir = Directory(p.join(supportDir.path, 'extensions'));
     final dataDir = Directory(p.join(supportDir.path, 'extension_data'));
 
-    // Mobile builds once kept extensions in the app's private Documents
-    // folder. On desktop that folder is the user's own Documents, which never
-    // held app storage, so nothing there may be moved.
-    final documentsDir = await getApplicationDocumentsDirectory();
-    await Future.wait([
-      _migrateDirectory(
-        Directory(p.join(documentsDir.path, 'extensions')),
-        extensionsDir,
-      ),
-      _migrateDirectory(
-        Directory(p.join(documentsDir.path, 'extension_data')),
-        dataDir,
-      ),
-    ]);
     await Future.wait([
       extensionsDir.create(recursive: true),
       dataDir.create(recursive: true),
@@ -320,88 +306,6 @@ class ExtensionStorageService {
     } catch (_) {
       await file.delete();
       rethrow;
-    }
-  }
-
-  static Future<void> _migrateDirectory(
-    Directory source,
-    Directory destination,
-  ) async {
-    if (p.equals(source.path, destination.path)) {
-      return;
-    }
-    final sourceType = await FileSystemEntity.type(
-      source.path,
-      followLinks: false,
-    );
-    if (sourceType == FileSystemEntityType.notFound) return;
-    if (sourceType == FileSystemEntityType.link) {
-      await Link(source.path).delete();
-      return;
-    }
-    if (sourceType != FileSystemEntityType.directory) {
-      throw FileSystemException(
-        'Extension storage path is not a directory',
-        source.path,
-      );
-    }
-    if (await FileSystemEntity.type(destination.path, followLinks: false) ==
-        FileSystemEntityType.link) {
-      throw FileSystemException(
-        'Refusing extension storage symlink',
-        destination.path,
-      );
-    }
-
-    await destination.create(recursive: true);
-    await for (final entity in source.list(followLinks: false)) {
-      final targetPath = p.join(destination.path, p.basename(entity.path));
-      if (entity is Directory) {
-        await _migrateDirectory(entity, Directory(targetPath));
-      } else if (entity is File) {
-        final target = File(targetPath);
-        await target.parent.create(recursive: true);
-        if (await target.exists()) {
-          final sourceModified = await entity.lastModified();
-          final targetModified = await target.lastModified();
-          if (!sourceModified.isAfter(targetModified)) {
-            await entity.delete();
-            continue;
-          }
-        }
-        await _copyFileAtomically(entity, target);
-        await entity.delete();
-      } else if (entity is Link) {
-        // Extension storage must never preserve links into another sandbox.
-        await entity.delete();
-      }
-    }
-    if (await source.exists() && await source.list().isEmpty) {
-      await source.delete();
-    }
-  }
-
-  static Future<void> _copyFileAtomically(File source, File target) async {
-    final nonce = Random.secure().nextInt(0x7fffffff).toRadixString(16);
-    final temporary = File('${target.path}.migration-$nonce.tmp');
-    try {
-      await source.openRead().pipe(temporary.openWrite());
-      final sourceLength = await source.length();
-      if (await temporary.length() != sourceLength) {
-        throw const FileSystemException('Incomplete extension storage copy');
-      }
-      try {
-        await temporary.rename(target.path);
-      } on FileSystemException {
-        // Windows cannot atomically replace an existing file. Mobile platforms
-        // take the first branch; this fallback keeps development migrations
-        // functional while retaining the source until replacement succeeds.
-        if (!await target.exists()) rethrow;
-        await target.delete();
-        await temporary.rename(target.path);
-      }
-    } finally {
-      if (await temporary.exists()) await temporary.delete();
     }
   }
 }

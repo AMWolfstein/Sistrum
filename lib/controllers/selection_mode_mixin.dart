@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/utils/ordered_range_selection.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
+import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/drag_select.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
 
@@ -12,7 +12,7 @@ import 'package:mornye/widgets/selection_bottom_bar.dart';
 /// local album and library tracks folder screens; queue_tab keeps its own
 /// selection state.
 ///
-/// Desktop clicks go through [applyDesktopClick] and [showSelectionMenu],
+/// Desktop clicks go through [applySelectionClick] and [showSelectionMenu],
 /// which drive the same selection mode.
 mixin SelectionModeMixin<T extends StatefulWidget> on State<T> {
   bool isSelectionMode = false;
@@ -96,13 +96,13 @@ mixin SelectionModeMixin<T extends StatefulWidget> on State<T> {
 
   /// Applies a desktop click of [kind] on [itemId]. [orderedIds] lists the
   /// visible items in display order, for Shift ranges.
-  void applyDesktopClick(
+  void applySelectionClick(
     String itemId,
-    DesktopClick kind,
+    SelectionClick kind,
     List<String> orderedIds,
   ) {
     setState(() {
-      selectionAnchorId = applyDesktopClickTo(
+      selectionAnchorId = applySelectionClickTo(
         selectedIds,
         target: itemId,
         kind: kind,
@@ -125,7 +125,7 @@ mixin SelectionModeMixin<T extends StatefulWidget> on State<T> {
     final forMenu = !selectedIds.contains(itemId);
     if (forMenu) {
       contextMenuSelection = true;
-      applyDesktopClick(itemId, DesktopClick.replace, const []);
+      applySelectionClick(itemId, SelectionClick.replace, const []);
     }
     final chosen = await show();
     if (!forMenu || !mounted) return;

@@ -572,7 +572,7 @@ class _BandEditor extends ConsumerWidget {
                     ),
                   ),
                   scrolls
-                      ? DesktopScrollArrows(
+                      ? ScrollArrows(
                           builder: (context, controller) =>
                               SingleChildScrollView(
                                 controller: controller,

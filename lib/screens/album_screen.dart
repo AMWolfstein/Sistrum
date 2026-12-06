@@ -31,7 +31,7 @@ import 'package:mornye/controllers/catalog_track_selection.dart';
 import 'package:mornye/controllers/track_history_snapshot.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
 import 'package:mornye/widgets/collection_header_actions.dart';
 import 'package:mornye/widgets/album_description.dart';
@@ -45,7 +45,7 @@ import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/cross_extension_share_sheet.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
+import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/audio_quality_badges.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
@@ -541,7 +541,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
         ],
       ],
     );
-    return DesktopListScope(
+    return KeyboardListScope(
       onSelectAll: ids.isEmpty ? null : () => selectAll(ids),
       onClearSelection: isSelectionMode ? exitSelectionMode : null,
       onActivate: () {

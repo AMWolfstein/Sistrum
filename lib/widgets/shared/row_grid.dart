@@ -4,16 +4,16 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/audio_quality_badges.dart'
     show ExplicitMarkedTitle;
-import 'package:mornye/widgets/desktop/compact_menu.dart' show CompactMenuPress;
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_scroll_arrows.dart';
+import 'package:mornye/widgets/shared/compact_menu.dart' show CompactMenuPress;
+import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:mornye/widgets/shared/scroll_arrows.dart';
 import 'package:mornye/widgets/now_playing_indicator.dart';
 
 /// Rows in three lines that scroll sideways, as the reference app sets its
-/// episode lists on a desktop: columns 374pt apart, rows 118pt. A null
+/// episode lists in wide layouts: columns 374pt apart, rows 118pt. A null
 /// [itemCount] draws the cells loading.
-class DesktopRowGrid extends StatelessWidget {
-  const DesktopRowGrid({
+class SharedRowGrid extends StatelessWidget {
+  const SharedRowGrid({
     super.key,
     required this.storageId,
     required this.itemCount,
@@ -67,7 +67,7 @@ class DesktopRowGrid extends StatelessWidget {
     }
     return SizedBox(
       height: height,
-      child: DesktopScrollArrows(
+      child: ScrollArrows(
         builder: (context, controller) => ListView.separated(
           key: PageStorageKey('row-grid:$storageId'),
           controller: controller,
@@ -85,13 +85,13 @@ class DesktopRowGrid extends StatelessWidget {
   }
 }
 
-/// One cell of a [DesktopRowGrid]: art with 6pt corners, a 10pt capital
+/// One cell of a [SharedRowGrid]: art with 6pt corners, a 10pt capital
 /// caption over an 11pt title and two 10pt lines of details, and a More
 /// button. A click runs [onTap]; a right press, a long press and More open
 /// the item's menu at a global position. The cell does not light under the
 /// pointer, as the reference app's do not.
-class DesktopRowGridCell extends StatelessWidget {
-  const DesktopRowGridCell({
+class SharedRowGridCell extends StatelessWidget {
+  const SharedRowGridCell({
     super.key,
     required this.art,
     required this.title,
@@ -105,7 +105,7 @@ class DesktopRowGridCell extends StatelessWidget {
     this.playing = false,
   });
 
-  /// Drawn at [DesktopRowGrid.art] square; the cell rounds its corners.
+  /// Drawn at [SharedRowGrid.art] square; the cell rounds its corners.
   final Widget art;
   final String caption;
   final String title;
@@ -138,7 +138,7 @@ class DesktopRowGridCell extends StatelessWidget {
         caption,
         details,
       ].where((s) => s.isNotEmpty).join(', '),
-      child: DesktopContextMenuRegion(
+      child: ContextMenuRegion(
         onContextMenu: onMenu,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -146,7 +146,7 @@ class DesktopRowGridCell extends StatelessWidget {
           onLongPress: () =>
               onMenu(contextMenuOriginOf(context) ?? Offset.zero),
           child: SizedBox(
-            height: DesktopRowGrid.art,
+            height: SharedRowGrid.art,
             child: Row(
               children: [
                 Stack(
@@ -154,7 +154,7 @@ class DesktopRowGridCell extends StatelessWidget {
                     ClipRRect(
                       borderRadius: BorderRadius.circular(6),
                       child: SizedBox.square(
-                        dimension: DesktopRowGrid.art,
+                        dimension: SharedRowGrid.art,
                         child: art,
                       ),
                     ),
@@ -273,12 +273,12 @@ class _CellSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const SizedBox(
-    height: DesktopRowGrid.art,
+    height: SharedRowGrid.art,
     child: Row(
       children: [
         SkeletonBox(
-          width: DesktopRowGrid.art,
-          height: DesktopRowGrid.art,
+          width: SharedRowGrid.art,
+          height: SharedRowGrid.art,
           borderRadius: 6,
         ),
         SizedBox(width: 12),

@@ -139,7 +139,6 @@ class MediaProgressStore {
           'media_progress.db',
           version: _version,
           onCreate: _create,
-          onUpgrade: _upgrade,
           onOpen: _onOpen,
         ),
       );
@@ -180,9 +179,6 @@ class MediaProgressStore {
     ''');
   }
 
-  static Future<void> _upgrade(Database db, int oldVersion, int _) =>
-      _create(db, _version);
-
   /// Opens [path] with this schema through [factory], for host tests.
   @visibleForTesting
   static Future<Database> openWithFactory(
@@ -190,11 +186,7 @@ class MediaProgressStore {
     String path,
   ) => factory.openDatabase(
     path,
-    options: OpenDatabaseOptions(
-      version: _version,
-      onCreate: _create,
-      onUpgrade: _upgrade,
-    ),
+    options: OpenDatabaseOptions(version: _version, onCreate: _create),
   );
 
   Future<MediaProgress?> read(String mediaId) async {

@@ -9,7 +9,6 @@ import 'package:mornye/models/library_scan_failure.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_album_artwork_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/library_cleanup.dart';
 import 'package:mornye/services/library_collections_database.dart';
 import 'package:mornye/services/library_database.dart';
@@ -263,10 +262,7 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
   }
 
   List<LocalLibrarySource> _visibleSources(List<LocalLibrarySource> sources) =>
-      [
-        for (final source in sources)
-          if (!source.path.startsWith('network://')) source,
-      ];
+      sources;
 
   Future<void> _loadFromDatabase() async {
     if (_hasLoadedFromDatabase) return;
@@ -285,7 +281,6 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
       if (!ref.mounted) return;
       state = state.copyWith(sources: _visibleSources(configuredSources));
       await ref.read(settingsProvider.notifier).ensureLoaded();
-      await _migrateLegacySource();
       final reconnectedSources = await _refreshSourceAvailabilityInDatabase();
       while (ref.mounted) {
         final sourceVersion = _sourceVersion;
@@ -596,9 +591,7 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
     _scanReconnectedOnRefresh = false;
     // Native cancel also releases a paused scan.
     _scanPauseRequested = false;
-    if (state.isScanning && !_isScanningNetwork) {
-      await PlatformBridge.cancelLibraryScan();
-    }
+    if (state.isScanning) await PlatformBridge.cancelLibraryScan();
     if (!ref.mounted) return;
     state = state.copyWith(
       scanIsFinalizing: false,
@@ -622,7 +615,7 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
     _scanPauseRequested = true;
     state = state.copyWith(scanIsPaused: true);
     try {
-      if (!_isScanningNetwork) await PlatformBridge.pauseLibraryScan();
+      await PlatformBridge.pauseLibraryScan();
     } catch (e) {
       _log.w('Failed to pause library scan: $e');
       _scanPauseRequested = false;

@@ -30,7 +30,7 @@ import 'package:mornye/services/file_access_check.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart'
     show CastSongRefused, CastUnsupportedMedia;
-import 'package:mornye/services/cover_store.dart';
+import 'package:mornye/utils/cover_references.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/media3_playback_deck.dart'
     show Media3EngineDeck;
@@ -53,8 +53,7 @@ import 'package:mornye/utils/playback_artwork.dart';
 import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/services/playable_media.dart';
-import 'package:mornye/utils/file_access.dart'
-    show fileExists, isCueVirtualPath;
+import 'package:mornye/utils/file_access.dart' show isCueVirtualPath;
 import 'package:mornye/services/playback_clip.dart';
 
 export 'autoplay_signal.dart';
@@ -65,7 +64,6 @@ export 'playback_session_restore.dart';
 
 part 'music_player_automix.dart';
 part 'music_player_autoplay.dart';
-part 'music_player_covers.dart';
 part 'music_player_cast.dart';
 part 'music_player_failures.dart';
 part 'music_player_gapless.dart';
@@ -170,7 +168,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   late final CueClipResolver _cue = CueClipResolver(
     _dependencies.parseCueSheet,
   );
-  late final _MusicCovers _covers = _MusicCovers(this);
   late final _MusicAutoplay _autoplay;
   late final MusicHaptics _haptics;
   bool _completing = false;
@@ -491,7 +488,6 @@ class MusicPlayerHandler extends BaseAudioHandler
       resolvedSource: resolvedSource,
       unknownTitle: _runtime.unknownTitle,
       unknownArtist: _runtime.unknownArtist,
-      covers: _dependencies.coverStore,
       playbackInstance: _playbackInstance,
     );
     // A station has no length, whatever its entry says.
@@ -527,7 +523,7 @@ class MusicPlayerHandler extends BaseAudioHandler
                 album: item.album ?? '',
                 // A reference that outlasts this run, never a loopback URL
                 // or a temporary file.
-                artwork: _covers.reference(item),
+                artwork: durableCoverReference(item.artUri?.toString()),
               ),
         playing:
             state.playing &&
@@ -577,9 +573,6 @@ class MusicPlayerHandler extends BaseAudioHandler
         }
         _updateHaptics();
       }),
-    );
-    _subscriptions.add(
-      _dependencies.coverStore.changes.listen(_covers.changed),
     );
     unawaited(_player.configureOutput());
     unawaited(_configureAudioSession());
@@ -1771,9 +1764,6 @@ class MusicPlayerHandler extends BaseAudioHandler
         _dependencies.sourceDeletionEvents.isDeleting(media.source)) {
       return null;
     }
-    if (media.originSource != null) {
-      if (!await fileExists(media.source)) return null;
-    }
     if (!media.isContentUri) {
       if (_runtime.arrivingFile(media.source) case final arriving?) {
         return arriving.url;
@@ -1953,13 +1943,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     AudioServiceRepeatMode repeatMode = AudioServiceRepeatMode.none,
   }) async {
     if (items.isEmpty) return;
-    // Network songs show their stored covers from the first item.
-    if (items.any(
-      (item) => item.coverReference != null || CoverStore.fetches(item.source),
-    )) {
-      await _dependencies.coverStore.warmUp();
-      if (_disposed) return;
-    }
     // A station comes back live; an episode or audiobook file where its own
     // progress stands, which the first play reads again.
     final restored = items[index.clamp(0, items.length - 1)];
@@ -1997,7 +1980,6 @@ class MusicPlayerHandler extends BaseAudioHandler
       _sessionWriter.queueRestored(needsRewrite: queueNeedsRewrite);
       queue.add(List<MediaItem>.unmodifiable(_queueItems));
       mediaItem.add(_toMediaItem(_media[_index]));
-      _covers.fetchFor(_media[_index]);
       _becameCurrent(_media[_index]);
       if (position > Duration.zero) {
         playbackState.add(
@@ -2538,19 +2520,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   }) async {
     await _cast.applyOutput();
     if (!_isCurrentPlayRequest(generation, media)) return;
-    if (media.source.startsWith('network://')) {
-      try {
-        final copy = await _dependencies.offlineCopy(media.source);
-        if (!_isCurrentPlayRequest(generation, media)) return;
-        if (copy != null) {
-          _relocateQueuedSource(media.source, copy, origin: media.source);
-          media = _media[_index];
-        }
-      } catch (_) {
-        // Keep the original source when a local lookup is unavailable.
-      }
-    }
-    if (!_isCurrentPlayRequest(generation, media)) return;
     // A station starts live; an episode or audiobook file asked to start
     // from nowhere in particular picks up where it stopped.
     var requestedStart = startPosition;
@@ -2666,9 +2635,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     if (!media.isNetwork && !streamed) {
       unawaited(_recoverEmbeddedArtwork(media, generation));
     }
-    _covers
-      ..fetchFor(media)
-      ..fetchAhead();
 
     if (playbackLease == null && !streamed) {
       if (!_isCurrentPlayRequest(generation, media)) return;
@@ -3566,11 +3532,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   Future<void> playMediaItem(MediaItem mediaItem) =>
       playFromMediaId(mediaItem.id);
 
-  void _relocateQueuedSource(
-    String previous,
-    String replacement, {
-    String? origin,
-  }) {
+  void _relocateQueuedSource(String previous, String replacement) {
     _normalizationCache.invalidate(previous);
     unawaited(_sourceCache.invalidate(previous));
     for (var i = 0; i < _media.length; i++) {
@@ -3579,16 +3541,10 @@ class MusicPlayerHandler extends BaseAudioHandler
       _media[i] = PlayableMedia.fromJson({
         ...media.toJson(),
         'source': replacement,
-        'originSource': ?origin,
       })!;
       final old = _queueItems[i];
       final next = old.copyWith(
-        extras: {
-          ...?old.extras,
-          'source': replacement,
-          'resolvedSource': null,
-          'originSource': ?origin,
-        },
+        extras: {...?old.extras, 'source': replacement, 'resolvedSource': null},
       );
       _queueItems[i] = next;
       final original = _originalQueueOrder?.indexWhere(
@@ -3622,7 +3578,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     final token = Object();
     _metadataChanges[source] = token;
     try {
-      if (source.startsWith('network://')) return;
       final metadata = await _dependencies.readMetadata(source);
       if (metadata['error'] != null) return;
       final cover = metadata['cover_path'] as String?;
@@ -3742,12 +3697,6 @@ class MusicPlayerHandler extends BaseAudioHandler
   Future<void> onSourceDeleted(String source) async {
     final target = source.trim();
     if (_disposed || target.isEmpty) return;
-    if (target.startsWith('network://')) {
-      try {
-        if (await _dependencies.offlineCopy(target) != null) return;
-      } catch (_) {}
-    }
-
     final hadPendingResolution = await _sourceCache.invalidate(target);
 
     final removed = _pruneQueuedSource(target);

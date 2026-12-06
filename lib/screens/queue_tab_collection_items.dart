@@ -465,7 +465,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
         ),
       ),
     );
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu:
           onContextMenu ??
           (position) => _showOpenMenu(context, position, onTap),
@@ -582,7 +582,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
           ),
         );
 
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu:
           onContextMenu ??
           (position) => _showOpenMenu(context, position, onTap),

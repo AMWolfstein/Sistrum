@@ -36,7 +36,8 @@ void main() {
       })
     >
     pendingRestore() async {
-      SharedPreferences.setMockInitialValues({
+      SharedPreferences.setMockInitialValues({});
+      await blobs.seed('explore_feed', {
         'explore_home_feed_cache': jsonEncode(_feed('Cached')),
         'explore_home_feed_ts': DateTime.now()
             .subtract(const Duration(hours: 1))

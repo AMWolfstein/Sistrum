@@ -122,8 +122,8 @@ String normalizeRelativeLibraryDir(String value) => value
 
 /// The plain spelling of a Windows "verbatim" path: `\\?\C:\Music` becomes
 /// `C:\Music` and `\\?\UNC\server\share` becomes `\\server\share`. The
-/// desktop library scan reports files in the verbatim form, while settings
-/// hold plain paths; both name the same file. Other paths are unchanged.
+/// Scans may report files in the verbatim form, while settings hold plain
+/// paths; both name the same file. Other paths are unchanged.
 String plainWindowsPath(String path) {
   if (path.startsWith(r'\\?\UNC\')) return '\\\\${path.substring(8)}';
   if (path.startsWith(r'\\?\')) return path.substring(4);

@@ -270,15 +270,4 @@ void main() {
     expect(await translator.translate(_song), isNull);
     expect(requests, isEmpty);
   });
-
-  test('leaves network songs out', () async {
-    final (container: _, :translator, queue: _) = setUpTranslator();
-    translator.enqueue((
-      source: 'network://nas/Music/song.flac',
-      title: 'Song',
-      artist: 'Artist',
-    ));
-    await Future<void>.delayed(const Duration(milliseconds: 200));
-    expect(requests, isEmpty);
-  });
 }

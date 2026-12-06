@@ -5,7 +5,7 @@ import 'package:mornye/providers/album_track_sort_provider.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
 import 'package:mornye/widgets/scaled_drag_proxy.dart';
 import 'package:mornye/widgets/settings_group.dart';

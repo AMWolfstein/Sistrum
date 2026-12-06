@@ -13,7 +13,6 @@ final _log = AppLogger('StoreProvider');
 final RegExp _leadingVersionPrefix = RegExp(r'^v');
 
 /// The first repository only, kept so an older app version still finds one.
-const _legacyRegistryUrlPrefKey = 'store_registry_url';
 
 /// The ordered repositories, a JSON array of registry URLs.
 const _registryUrlsPrefKey = 'store_registry_urls';
@@ -481,17 +480,10 @@ class RepoNotifier extends Notifier<RepoState> {
   static Future<bool> hasSavedRegistryUrls() async =>
       (await savedRegistryUrls()).isNotEmpty;
 
-  /// The saved repositories, in order. A device that only has the legacy
-  /// single URL gets it as a one-entry list, written at once.
+  /// The saved repositories, in order.
   static Future<List<String>> savedRegistryUrls() async {
     final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_registryUrlsPrefKey);
-    if (raw != null) return _decodeUrlList(raw);
-    final legacy = (prefs.getString(_legacyRegistryUrlPrefKey) ?? '').trim();
-    if (legacy.isEmpty) return const [];
-    final urls = [legacy];
-    await _writeRegistryUrls(prefs, urls);
-    return urls;
+    return _decodeUrlList(prefs.getString(_registryUrlsPrefKey));
   }
 
   static Future<void> _writeRegistryUrls(
@@ -499,11 +491,6 @@ class RepoNotifier extends Notifier<RepoState> {
     List<String> urls,
   ) async {
     await prefs.setString(_registryUrlsPrefKey, jsonEncode(urls));
-    if (urls.isEmpty) {
-      await prefs.remove(_legacyRegistryUrlPrefKey);
-    } else {
-      await prefs.setString(_legacyRegistryUrlPrefKey, urls.first);
-    }
   }
 
   /// The saved pins: lowercase extension id to registry URL.

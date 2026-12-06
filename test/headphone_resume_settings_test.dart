@@ -120,7 +120,6 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       final saved = jsonDecode(prefs.getString('app_settings')!) as Map;
       expect(saved['headphoneResume'], 'always');
-      expect(saved['playOnHeadphonesConnected'], isTrue);
 
       await tester.tap(_option('Off'));
       await tester.pumpAndSettle();
@@ -155,25 +154,11 @@ void main() {
     });
   }
 
-  testWidgets('a saved old switch shows as Always', (tester) async {
-    await _pumpPage(
-      tester,
-      settings: AppSettings.fromJson(const {'playOnHeadphonesConnected': true}),
-    );
-    await _scrollToChoice(tester);
-    expect(find.textContaining('Disconnecting pauses'), findsOneWidget);
-  });
-
   for (final (name, backup, expected) in [
     (
       'a new backup',
       const AppSettings(headphoneResume: 'after_disconnect').toJson(),
       'after_disconnect',
-    ),
-    (
-      'an old backup',
-      <String, dynamic>{'playOnHeadphonesConnected': true},
-      'always',
     ),
   ]) {
     testWidgets('restoring $name keeps the choice', (tester) async {

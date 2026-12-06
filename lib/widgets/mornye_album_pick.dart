@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -223,9 +222,8 @@ class _MornyeAlbumPickState extends State<MornyeAlbumPick>
     _resolve();
   }
 
-  /// Asks for the cover at the card's width. A cover that is still being
-  /// fetched is asked for once more when it is [stored].
-  void _resolve({bool stored = false}) {
+  /// Asks for the cover at the card's width.
+  void _resolve() {
     final source = widget.artUri;
     final provider = coverImageProvider(source, cacheWidth: _cacheWidth);
     _stream?.removeListener(_listener);
@@ -234,14 +232,6 @@ class _MornyeAlbumPickState extends State<MornyeAlbumPick>
         : (provider.resolve(ImageConfiguration.empty)..addListener(_listener));
     if (provider != null) return;
     _setArt(null, false);
-    if (stored || !CoverStore.fetches(source)) return;
-    unawaited(
-      CoverStore.instance.file(source!).then((path) {
-        if (path != null && mounted && widget.artUri == source) {
-          _resolve(stored: true);
-        }
-      }),
-    );
   }
 
   void _setArt(ImageInfo? art, bool _) {

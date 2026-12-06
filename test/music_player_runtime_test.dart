@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,7 +21,6 @@ import 'package:mornye/services/autoplay_history.dart';
 import 'package:mornye/services/autoplay_ranker.dart';
 import 'package:mornye/services/autoplay_taste.dart';
 import 'package:mornye/services/background_favorites.dart';
-import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart' show CastSongRefused;
 import 'package:mornye/services/history_database.dart';
@@ -43,7 +43,6 @@ import 'package:mornye/services/suggestion_outcomes.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart'
     show databaseFactoryFfi, sqfliteFfiInit;
 
@@ -724,8 +723,6 @@ MusicPlayerRuntime _runtime({
   Future<String?> Function(String)? recoverMissingFile,
   Future<String?> Function(String, String, AppSettings)? recoverMovedDownload,
   Future<ContentUriPlaybackLease?> Function(String)? openPlaybackLease,
-  Future<String?> Function(String)? offlineCopy,
-  CoverStore? coverStore,
   Future<bool> Function()? callActive,
 }) {
   if (isAndroid) {
@@ -765,8 +762,6 @@ MusicPlayerRuntime _runtime({
       recoverMissingFile: recoverMissingFile ?? (_) async => null,
       recoverMovedDownload: recoverMovedDownload ?? (_, _, _) async => null,
       openPlaybackLease: openPlaybackLease ?? (_) async => null,
-      offlineCopy: offlineCopy ?? (_) async => null,
-      coverStore: coverStore,
       callActive: callActive ?? () async => false,
       sessionDatabase: sessionDatabase ?? _SessionStore(),
       libraryDatabase: libraryDatabase,
@@ -1758,7 +1753,7 @@ void main() {
         'media': [
           const PlayableMedia(
             id: 'saved',
-            source: 'network://fixture/saved.flac',
+            source: 'https://example.com/saved.flac',
             title: 'Saved',
             artist: 'Artist',
             artUri: 'https://example.com/cover.jpg',

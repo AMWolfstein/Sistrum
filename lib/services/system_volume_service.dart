@@ -1,11 +1,9 @@
 import 'dart:async';
 
-import 'package:mornye/services/playback_deck.dart';
 import 'package:volume_controller/volume_controller.dart';
 
 /// The volume plugin owns one listener. Share it between background playback
 /// and volume sliders so opening or closing a player cannot replace it.
-/// On desktop the stream follows [playbackOutputVolume] instead.
 class SystemVolumeService {
   SystemVolumeService({Stream<double>? source}) : _source = source;
 

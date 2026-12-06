@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 
-import 'package:flutter/foundation.dart';
 import 'package:mornye/models/download_item.dart';
 
 typedef DownloadQueueSavedItem = ({DownloadItem? item, String? payload});
@@ -75,26 +74,7 @@ RestoredDownloadQueue _decodeRows(List<Map<String, dynamic>> rows) {
     try {
       final decoded = jsonDecode(payload);
       if (decoded is! Map) continue;
-      final legacyNetworkDestination = decoded['networkDownloadFolder']
-          ?.toString()
-          .trim();
       var item = DownloadItem.fromJson(Map<String, dynamic>.from(decoded));
-      if (legacyNetworkDestination != null &&
-          legacyNetworkDestination.isNotEmpty) {
-        // A request prepared for a NAS destination cannot run without Network
-        // Storage. Keep its row byte-for-byte and hold it as skipped so a
-        // later flush neither runs it nor deletes it.
-        final retained = item.copyWith(
-          status: DownloadStatus.skipped,
-          progress: 0,
-          error: legacyNetworkDestinationError,
-          errorType: null,
-          filePath: null,
-        );
-        saved[id] = (item: retained, payload: payload);
-        pending.add(retained);
-        continue;
-      }
       final status = downloadQueuePersistenceStatus(
         item.status,
         errorType: item.errorType,
@@ -292,43 +272,4 @@ void _queueCodecWorker(_QueueWorkerRequest request) async {
     }
     request.replies.send(true);
   }
-}
-
-List<Map<String, dynamic>>? _legacyRows((String, String) request) {
-  final (raw, nowIso) = request;
-  final decoded = jsonDecode(raw);
-  if (decoded is! List) return null;
-  final rows = <Map<String, dynamic>>[];
-  for (final entry in decoded.whereType<Map<Object?, Object?>>()) {
-    final map = Map<String, dynamic>.from(entry);
-    final id = map['id'] as String?;
-    if (id == null || id.isEmpty) continue;
-    final status = map['status'] as String? ?? 'queued';
-    if (status != 'queued' && status != 'downloading') continue;
-    if (status == 'downloading') {
-      map['status'] = 'queued';
-      map['progress'] = 0.0;
-      map['speedMBps'] = 0.0;
-      map['bytesReceived'] = 0;
-    }
-    rows.add({
-      'id': id,
-      'item_json': jsonEncode(map),
-      'status': 'queued',
-      'created_at': map['createdAt'] as String? ?? nowIso,
-      'updated_at': nowIso,
-    });
-  }
-  return rows;
-}
-
-/// Legacy queue maps may contain fields unknown to today's model. Preserve
-/// them rather than hydrating DownloadItem, while moving large JSON work off UI.
-Future<List<Map<String, dynamic>>?> prepareLegacyDownloadQueueRows(
-  String raw,
-  String nowIso,
-) async {
-  final request = (raw, nowIso);
-  if (raw.length < _workerPayloadThreshold) return _legacyRows(request);
-  return compute(_legacyRows, request, debugLabel: 'download-queue-migration');
 }

@@ -71,14 +71,10 @@ int loudVolumeLevelFromJson(Object? value) =>
 /// (which also pauses on disconnect).
 const headphoneResumeModes = ['off', 'after_disconnect', 'always'];
 
-/// Older builds stored two switches. The broad one wins, then the narrow
-/// one; an unknown value reads as off.
+/// An unknown or missing value reads as off.
 Object? readHeadphoneResume(Map<dynamic, dynamic> json, String key) {
   final value = json[key];
-  if (headphoneResumeModes.contains(value)) return value;
-  if (json['playOnHeadphonesConnected'] == true) return 'always';
-  if (json['resumeOnOutputReconnect'] == true) return 'after_disconnect';
-  return 'off';
+  return headphoneResumeModes.contains(value) ? value : 'off';
 }
 
 String headphoneResumeFromJson(Object? value) =>
@@ -201,7 +197,6 @@ class AppSettings {
   final String audioQuality;
   final String filenameFormat;
   final String downloadDirectory;
-  final String downloadDirectoryBookmark;
   final String storageMode; // 'app' or 'saf'
   final String downloadTreeUri; // SAF persistable tree URI
   final bool autoFallback;
@@ -542,8 +537,6 @@ class AppSettings {
   concurrentDownloads; // Max simultaneous downloads in the Dart queue (1-3)
 
   final bool localLibraryEnabled;
-  final String localLibraryPath;
-  final String localLibraryBookmark; // Legacy stored iOS bookmark, ignored
   final bool localLibraryShowDuplicates;
   final String
   localLibraryAutoScan; // Auto-scan mode: 'off', 'on_open', 'daily', 'weekly'
@@ -646,7 +639,6 @@ class AppSettings {
     this.audioQuality = 'LOSSLESS',
     this.filenameFormat = '{title} - {artist}',
     this.downloadDirectory = '',
-    this.downloadDirectoryBookmark = '',
     this.storageMode = 'app',
     this.downloadTreeUri = '',
     this.autoFallback = true,
@@ -795,8 +787,6 @@ class AppSettings {
     this.nativeDownloadWorkerEnabled = false,
     this.concurrentDownloads = 1,
     this.localLibraryEnabled = false,
-    this.localLibraryPath = '',
-    this.localLibraryBookmark = '',
     this.localLibraryShowDuplicates = true,
     this.localLibraryAutoScan = 'off',
     this.hasCompletedTutorial = false,
@@ -879,7 +869,6 @@ class AppSettings {
     String? audioQuality,
     String? filenameFormat,
     String? downloadDirectory,
-    String? downloadDirectoryBookmark,
     String? storageMode,
     String? downloadTreeUri,
     bool? autoFallback,
@@ -1026,8 +1015,6 @@ class AppSettings {
     bool? nativeDownloadWorkerEnabled,
     int? concurrentDownloads,
     bool? localLibraryEnabled,
-    String? localLibraryPath,
-    String? localLibraryBookmark,
     bool? localLibraryShowDuplicates,
     String? localLibraryAutoScan,
     bool? hasCompletedTutorial,
@@ -1068,8 +1055,6 @@ class AppSettings {
       audioQuality: audioQuality ?? this.audioQuality,
       filenameFormat: filenameFormat ?? this.filenameFormat,
       downloadDirectory: downloadDirectory ?? this.downloadDirectory,
-      downloadDirectoryBookmark:
-          downloadDirectoryBookmark ?? this.downloadDirectoryBookmark,
       storageMode: storageMode ?? this.storageMode,
       downloadTreeUri: downloadTreeUri ?? this.downloadTreeUri,
       autoFallback: autoFallback ?? this.autoFallback,
@@ -1261,8 +1246,6 @@ class AppSettings {
           nativeDownloadWorkerEnabled ?? this.nativeDownloadWorkerEnabled,
       concurrentDownloads: concurrentDownloads ?? this.concurrentDownloads,
       localLibraryEnabled: localLibraryEnabled ?? this.localLibraryEnabled,
-      localLibraryPath: localLibraryPath ?? this.localLibraryPath,
-      localLibraryBookmark: localLibraryBookmark ?? this.localLibraryBookmark,
       localLibraryShowDuplicates:
           localLibraryShowDuplicates ?? this.localLibraryShowDuplicates,
       localLibraryAutoScan: localLibraryAutoScan ?? this.localLibraryAutoScan,
@@ -1327,22 +1310,7 @@ class AppSettings {
     _ => homeLayout.shows(section),
   };
 
-  factory AppSettings.fromJson(Map<String, dynamic> json) {
-    final settings = _$AppSettingsFromJson(json);
-    if (!settings.lyricsProviders.contains('spotiflac_lyrics')) {
-      return settings;
-    }
-    return settings.copyWith(
-      lyricsProviders: {
-        for (final provider in settings.lyricsProviders)
-          provider == 'spotiflac_lyrics' ? 'mornye_lyrics' : provider,
-      }.toList(),
-    );
-  }
-  Map<String, dynamic> toJson() => {
-    ..._$AppSettingsToJson(this),
-    // Builds before [headphoneResume] read this switch, so a downgrade or
-    // a backup opened by one keeps Always.
-    'playOnHeadphonesConnected': headphoneResume == 'always',
-  };
+  factory AppSettings.fromJson(Map<String, dynamic> json) =>
+      _$AppSettingsFromJson(json);
+  Map<String, dynamic> toJson() => _$AppSettingsToJson(this);
 }

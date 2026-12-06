@@ -534,8 +534,7 @@ Future<void> navigateToTrackAlbum(BuildContext context, Track track) async {
 }
 
 /// The cover [track] lends its album page: album pages and recents load
-/// covers over http only, so a store path or `network://` reference (a
-/// collection song of a network connection) would only fail there.
+/// covers over http only, so a store path would only fail there.
 String? _albumCover(Track track) => normalizeRemoteHttpUrl(track.coverUrl);
 
 String _preferredAlbumArtist(Track track) {

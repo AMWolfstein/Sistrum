@@ -22,7 +22,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
 
-const _cover = 'network://nas/Album/cover.jpg';
+const _cover = '/covers/album.jpg';
 
 /// The Material Home without a feed, resuming a saved song unless
 /// [saved] is false.
@@ -65,11 +65,11 @@ Widget _home({
       (ref) async => saved && !(gone?.cleared ?? false)
           ? (
               media: const PlayableMedia(
-                id: 'network://nas/Album/song.flac',
-                source: 'network://nas/Album/song.flac',
+                id: '/music/Album/song.flac',
+                source: '/music/Album/song.flac',
                 title: 'Saved song',
                 artist: 'Artist',
-                networkArtworkSource: _cover,
+                artUri: _cover,
               ),
               position: const Duration(seconds: 23),
             )

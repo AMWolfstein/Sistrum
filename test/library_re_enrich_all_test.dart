@@ -28,13 +28,10 @@ Map<String, dynamic> _downloaded(String id, String path) => {
 };
 
 void main() {
-  test('pages through the whole Library and skips network songs', () async {
+  test('pages through the whole Library', () async {
     final pages = [
-      [
-        _downloaded('d1', r'C:\Music\a.flac'),
-        _local('l1', 'network://server-a/subsonic/song/1.flac'),
-      ],
-      [_local('l2', '/music/b.flac'), _local('l3', 'network://smb/c.flac')],
+      [_downloaded('d1', r'C:\Music\a.flac'), _local('l1', '/music/a.flac')],
+      [_local('l2', '/music/b.flac'), _local('l3', '/music/c.flac')],
       [_local('l4', '/music/d.flac')],
     ];
     final queries = <QueueLibraryDbQuery>[];
@@ -55,7 +52,9 @@ void main() {
 
     expect(items.map((item) => item.filePath), [
       r'C:\Music\a.flac',
+      '/music/a.flac',
       '/music/b.flac',
+      '/music/c.flac',
       '/music/d.flac',
     ]);
     expect(queries, hasLength(3));
@@ -91,10 +90,6 @@ void main() {
     expect(
       isReEnrichableLibraryPath('content://com.android/tree/x/document/y'),
       isTrue,
-    );
-    expect(
-      isReEnrichableLibraryPath('network://abc/subsonic/song/1.flac'),
-      isFalse,
     );
     expect(isReEnrichableLibraryPath('  '), isFalse);
   });

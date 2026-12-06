@@ -33,11 +33,11 @@ import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
-import 'package:mornye/widgets/desktop/artist_album_sections.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/library_track_menu.dart';
-import 'package:mornye/widgets/desktop/track_table.dart';
+import 'package:mornye/widgets/shared/artist_album_sections.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:mornye/widgets/shared/keyboard_selection.dart';
+import 'package:mornye/widgets/shared/library_track_menu.dart';
+import 'package:mornye/widgets/shared/track_table.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
@@ -297,7 +297,7 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
     final ids = [for (final item in _shown) item.id];
     slideSelectIds = ids;
     pruneSelection(ids.toSet());
-    return DesktopListScope(
+    return KeyboardListScope(
       onSelectAll: ids.isEmpty ? null : () => selectAll(ids),
       onClearSelection: isSelectionMode ? exitSelectionMode : null,
       onDelete: isSelectionMode ? _deleteSelected : null,
@@ -345,20 +345,20 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
           else if (widget.allArtists)
             // A whole Library is long: each part builds as it comes near.
             for (final (index, group) in _groups.indexed) ...[
-              DesktopLazySliver(
+              LazySliver(
                 key: ValueKey('all-artists:${group.name}'),
-                estimate: desktopAllArtistsHeaderExtent(first: index == 0),
+                estimate: allArtistsHeaderExtent(first: index == 0),
                 builder: (context) => SliverToBoxAdapter(
                   child: _buildGroupHeader(context, group, first: index == 0),
                 ),
               ),
               for (final section in group.sections)
-                DesktopLazySliver(
+                LazySliver(
                   key: ValueKey(
                     'all-artists:${group.name}:'
                     '${section.album.source}:${section.album.key}',
                   ),
-                  estimate: desktopArtistAlbumEstimate(section),
+                  estimate: artistAlbumEstimate(section),
                   builder: (context) => _buildAlbumSection(
                     context,
                     section,
@@ -647,25 +647,25 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
     final l10n = context.l10n;
     final loaded = _loadedGenreSongs != null;
     final empty = loaded && _items.isEmpty;
-    return DesktopArtistHeader(
+    return ArtistHeader(
       name: _title(l10n),
       count: loaded && !empty
           ? l10n.libraryArtistAlbumsAndSongs(_sections.length, _items.length)
           : null,
       buttons: [
-        DesktopArtistGlyphButton(
+        ArtistGlyphButton(
           icon: Icons.play_arrow_rounded,
           tooltip: l10n.tooltipPlay,
           onPressed: empty || !loaded ? null : () => _play(0),
         ),
         if (ref.watch(playerUiEnabledProvider))
-          DesktopArtistGlyphButton(
+          ArtistGlyphButton(
             icon: Icons.shuffle,
             tooltip: l10n.actionShuffle,
             onPressed: empty || !loaded ? null : _shuffle,
           ),
         Builder(
-          builder: (buttonContext) => DesktopArtistGlyphButton(
+          builder: (buttonContext) => ArtistGlyphButton(
             icon: Icons.more_horiz,
             tooltip: MaterialLocalizations.of(context).showMenuTooltip,
             onPressed: () {
@@ -692,24 +692,24 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
   }) {
     final l10n = context.l10n;
     final onOpen = widget.onOpenArtist;
-    return DesktopArtistHeader.stacked(
+    return ArtistHeader.stacked(
       name: group.name,
       first: first,
       buttons: [
-        DesktopArtistGlyphButton(
+        ArtistGlyphButton(
           icon: Icons.play_arrow_rounded,
           tooltip: l10n.tooltipPlay,
           onPressed: () => _playGroup(group, shuffle: false),
         ),
         if (ref.watch(playerUiEnabledProvider))
-          DesktopArtistGlyphButton(
+          ArtistGlyphButton(
             icon: Icons.shuffle,
             tooltip: l10n.actionShuffle,
             onPressed: () => _playGroup(group, shuffle: true),
           ),
         if (onOpen != null)
           Builder(
-            builder: (buttonContext) => DesktopArtistGlyphButton(
+            builder: (buttonContext) => ArtistGlyphButton(
               icon: Icons.more_horiz,
               tooltip: MaterialLocalizations.of(context).showMenuTooltip,
               onPressed: () {
@@ -770,13 +770,13 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
   }) {
     final byId = {for (final item in section.items) item.id: item};
     final album = section.album;
-    return DesktopArtistAlbumSection(
+    return ArtistAlbumsSection(
       key: ValueKey('artist-album:${album.source}:${album.key}'),
       section: section,
       onOpen: () => openLibraryAlbum(context, album),
       buttons: [
         Builder(
-          builder: (buttonContext) => DesktopArtistGlyphButton(
+          builder: (buttonContext) => ArtistGlyphButton(
             icon: Icons.more_horiz,
             tooltip: MaterialLocalizations.of(context).showMenuTooltip,
             onPressed: () {
@@ -854,7 +854,7 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
         // A song shows its artist only when it credits others too.
         albumArtist: albumArtist ?? widget.artist,
         markedRow: _markedRow,
-        onSelect: applyDesktopClick,
+        onSelect: applySelectionClick,
         onActivate: (id) => _play(ids.indexOf(id)),
         onContextMenu: (id, position) {
           final item = byId[id];

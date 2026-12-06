@@ -1,9 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
-import 'package:mornye/services/download_queue_codec.dart';
 import 'package:mornye/services/playback_resume_store.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
 import 'package:mornye/services/sqlite_long_text.dart';
@@ -20,19 +18,11 @@ const _hiddenRecentTable = 'hidden_recent_downloads';
 const _recentStateTable = 'recent_access_state';
 const _playbackSessionTable = 'playback_session';
 
-const _legacyQueueKey = 'download_queue';
-const _legacyRecentAccessKey = 'recent_access_history';
-const _legacyHiddenDownloadsKey = 'hidden_downloads_in_recents';
-
-const _queueMigrationKey = 'app_state_migrated_queue_to_sqlite_v1';
-const _recentMigrationKey = 'app_state_migrated_recent_to_sqlite_v1';
-
 class AppStateDatabase {
   static final AppStateDatabase instance = AppStateDatabase._init();
   static final sqlite.SingleFlightInitializer<Database> _database =
       sqlite.SingleFlightInitializer<Database>();
 
-  final Future<SharedPreferences> _prefs = SharedPreferences.getInstance();
   final Database? _databaseOverride;
 
   AppStateDatabase._init() : _databaseOverride = null;
@@ -49,11 +39,7 @@ class AppStateDatabase {
     String path,
   ) => factory.openDatabase(
     path,
-    options: OpenDatabaseOptions(
-      version: _dbVersion,
-      onCreate: _createDb,
-      onUpgrade: _upgradeDb,
-    ),
+    options: OpenDatabaseOptions(version: _dbVersion, onCreate: _createDb),
   );
 
   Future<Database> get database {
@@ -68,7 +54,6 @@ class AppStateDatabase {
       version: _dbVersion,
       incrementalAutoVacuum: false,
       onCreate: _createDb,
-      onUpgrade: _upgradeDb,
     );
   }
 
@@ -114,23 +99,6 @@ class AppStateDatabase {
     await PlaybackResumeStore.createSchema(db);
   }
 
-  static Future<void> _upgradeDb(
-    Database db,
-    int oldVersion,
-    int newVersion,
-  ) async {
-    _log.i('Upgrading app state database from v$oldVersion to v$newVersion');
-    if (oldVersion < 3) {
-      await _createRecentStateTable(db);
-    }
-    if (oldVersion < 4) {
-      await _migratePlaybackSessionToV4(db);
-    }
-    if (oldVersion < 5) {
-      await PlaybackResumeStore.createSchema(db);
-    }
-  }
-
   static Future<void> _createRecentStateTable(Database db) {
     return db.execute('''
       CREATE TABLE IF NOT EXISTS $_recentStateTable (
@@ -152,174 +120,6 @@ class AppStateDatabase {
         updated_at TEXT NOT NULL
       )
     ''');
-  }
-
-  static Future<void> _migratePlaybackSessionToV4(Database db) async {
-    final table = await db.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
-      [_playbackSessionTable],
-    );
-    if (table.isEmpty) {
-      await _createPlaybackSessionTable(db);
-      return;
-    }
-
-    final columns = await db.rawQuery(
-      'PRAGMA table_info($_playbackSessionTable)',
-    );
-    if (columns.any((column) => column['name'] == 'media_json')) return;
-
-    Map<String, dynamic>? legacySession;
-    final rows = await db.query(_playbackSessionTable, limit: 1);
-    final raw = rows.isEmpty ? null : rows.first['session_json'] as String?;
-    if (raw != null && raw.isNotEmpty) {
-      try {
-        final decoded = jsonDecode(raw);
-        if (decoded is Map) {
-          legacySession = Map<String, dynamic>.from(decoded);
-        }
-      } catch (e) {
-        _log.w('Discarding unreadable legacy playback session: $e');
-      }
-    }
-
-    const migratedTable = '${_playbackSessionTable}_v4';
-    await db.execute('DROP TABLE IF EXISTS $migratedTable');
-    await db.execute('''
-      CREATE TABLE $migratedTable (
-        id INTEGER PRIMARY KEY CHECK (id = 1),
-        media_json TEXT NOT NULL,
-        current_index INTEGER NOT NULL DEFAULT 0,
-        position_ms INTEGER NOT NULL DEFAULT 0,
-        shuffle INTEGER NOT NULL DEFAULT 0,
-        repeat_mode TEXT NOT NULL DEFAULT 'none',
-        updated_at TEXT NOT NULL
-      )
-    ''');
-    if (legacySession != null) {
-      await db.insert(migratedTable, _playbackSessionRow(legacySession));
-    }
-    await db.execute('DROP TABLE $_playbackSessionTable');
-    await db.execute(
-      'ALTER TABLE $migratedTable RENAME TO $_playbackSessionTable',
-    );
-  }
-
-  static Map<String, Object?> _playbackSessionRow(
-    Map<String, dynamic> session,
-  ) {
-    final media = session['media'];
-    final currentIndex = session['index'];
-    final positionMs = session['positionMs'];
-    final repeatMode = session['repeat'];
-    return {
-      'id': 1,
-      'media_json': jsonEncode(media is List ? media : const []),
-      'current_index': currentIndex is num ? currentIndex.toInt() : 0,
-      'position_ms': positionMs is num ? positionMs.toInt() : 0,
-      'shuffle': session['shuffle'] == true ? 1 : 0,
-      'repeat_mode': repeatMode is String ? repeatMode : 'none',
-      'updated_at': DateTime.now().toIso8601String(),
-    };
-  }
-
-  Future<bool> migrateQueueFromSharedPreferences({
-    @visibleForTesting SharedPreferences? preferencesOverride,
-    @visibleForTesting Database? databaseOverride,
-  }) async {
-    final prefs = preferencesOverride ?? await _prefs;
-    if (prefs.getBool(_queueMigrationKey) == true) {
-      return false;
-    }
-
-    final raw = prefs.getString(_legacyQueueKey);
-    if (raw == null || raw.isEmpty) {
-      await prefs.setBool(_queueMigrationKey, true);
-      return false;
-    }
-
-    try {
-      final nowIso = DateTime.now().toIso8601String();
-      final rows = await prepareLegacyDownloadQueueRows(raw, nowIso);
-      if (rows == null) {
-        await prefs.setBool(_queueMigrationKey, true);
-        return false;
-      }
-
-      final db = databaseOverride ?? await database;
-      await db.transaction((txn) => _writeQueueChanges(txn, rows, const []));
-
-      await prefs.setBool(_queueMigrationKey, true);
-      _log.i('Migrated legacy queue data to SQLite');
-      return true;
-    } catch (e, stack) {
-      _log.e('Failed queue migration to SQLite: $e', e, stack);
-      return false;
-    }
-  }
-
-  Future<bool> migrateRecentAccessFromSharedPreferences() async {
-    final prefs = await _prefs;
-    if (prefs.getBool(_recentMigrationKey) == true) {
-      return false;
-    }
-
-    final rawRecent = prefs.getString(_legacyRecentAccessKey);
-    final hiddenIds = prefs.getStringList(_legacyHiddenDownloadsKey);
-    if ((rawRecent == null || rawRecent.isEmpty) &&
-        (hiddenIds == null || hiddenIds.isEmpty)) {
-      await prefs.setBool(_recentMigrationKey, true);
-      return false;
-    }
-
-    try {
-      final nowIso = DateTime.now().toIso8601String();
-      final db = await database;
-      await db.transaction((txn) async {
-        if (rawRecent != null && rawRecent.isNotEmpty) {
-          final decoded = jsonDecode(rawRecent);
-          if (decoded is List) {
-            final batch = txn.batch();
-            for (final entry in decoded.whereType<Map<Object?, Object?>>()) {
-              final map = Map<String, dynamic>.from(entry);
-              final type = map['type'] as String?;
-              final id = map['id'] as String?;
-              final providerId = map['providerId'] as String?;
-              if (type == null || id == null || type.isEmpty || id.isEmpty) {
-                continue;
-              }
-              final uniqueKey = '$type:${providerId ?? 'default'}:$id';
-              final accessedAt = map['accessedAt'] as String? ?? nowIso;
-              batch.insert(_recentTable, {
-                'unique_key': uniqueKey,
-                'item_json': jsonEncode(map),
-                'accessed_at': accessedAt,
-              }, conflictAlgorithm: ConflictAlgorithm.replace);
-            }
-            await batch.commit(noResult: true);
-          }
-        }
-
-        if (hiddenIds != null && hiddenIds.isNotEmpty) {
-          final batch = txn.batch();
-          for (final id in hiddenIds) {
-            if (id.isEmpty) continue;
-            batch.insert(_hiddenRecentTable, {
-              'download_id': id,
-              'updated_at': nowIso,
-            }, conflictAlgorithm: ConflictAlgorithm.replace);
-          }
-          await batch.commit(noResult: true);
-        }
-      });
-
-      await prefs.setBool(_recentMigrationKey, true);
-      _log.i('Migrated legacy recent-access data to SQLite');
-      return true;
-    } catch (e, stack) {
-      _log.e('Failed recent-access migration to SQLite: $e', e, stack);
-      return false;
-    }
   }
 
   Future<List<Map<String, dynamic>>> getPendingDownloadQueueRows({
@@ -434,9 +234,6 @@ class AppStateDatabase {
     await replacePendingDownloadQueueRows(const []);
     await clearPlaybackSession();
     await clearPlaybackResume();
-    final prefs = await _prefs;
-    await prefs.remove(_legacyQueueKey);
-    await prefs.setBool(_queueMigrationKey, true);
   }
 
   Future<Map<String, dynamic>?> getPlaybackSession() async {

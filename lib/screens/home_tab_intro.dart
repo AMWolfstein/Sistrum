@@ -1128,10 +1128,7 @@ class _HomeContinueListeningCardState
     final onPlayColor = colorScheme.onPrimary;
 
     Widget artwork(double extent) => PlayerArtwork(
-      // A network cover not stored yet shows once fetched.
-      artUri:
-          mediaItem.artUri?.toString() ??
-          mediaItem.extras?['artworkRef']?.toString(),
+      artUri: mediaItem.artUri?.toString(),
       colorScheme: colorScheme,
       cacheWidth: (extent * devicePixelRatio).round(),
       iconSize: 32,
@@ -1365,7 +1362,7 @@ class _HomeShelf extends StatelessWidget {
     final coverSize = this.coverSize ?? _homeShelfCoverSizeOf(context);
     return SizedBox(
       height: coverSize + 52 * textScale,
-      child: DesktopScrollArrows(
+      child: ScrollArrows(
         builder: (context, controller) => ListView.separated(
           controller: controller,
           scrollDirection: Axis.horizontal,
@@ -1610,7 +1607,7 @@ class _HomeRecommendationTileState
           held: held,
           onAction: _acted,
         );
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu: (position) => showOptions(position: position),
       child: _HomeShelfTile(
         size: size,
@@ -2539,7 +2536,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
               }
               return false;
             },
-            child: DesktopScrollArrows(
+            child: ScrollArrows(
               builder: (context, controller) => ListView.separated(
                 controller: controller,
                 scrollDirection: Axis.horizontal,
@@ -3002,7 +2999,7 @@ class _HomeShortcutTile extends StatelessWidget {
           ),
         );
     }
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu: onMenu,
       child: Material(
         color: container,

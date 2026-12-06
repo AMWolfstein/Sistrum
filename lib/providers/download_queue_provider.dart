@@ -364,9 +364,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       final restoredItems = await _queuePersistence.restore();
       if (!ref.mounted) return;
       final pendingItems = restoredItems.map((item) {
-        // A paused legacy network-destination request must stay byte-for-byte
-        // as stored; swapping its provider would rewrite the row.
-        if (item.error == legacyNetworkDestinationError) return item;
         final service = _normalizeQueuedService(item.service);
         return service == item.service ? item : item.copyWith(service: service);
       }).toList();
@@ -694,7 +691,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     final id = _newQueueItemId(track, takenIds: takenIds);
     final item = DownloadItem(
       id: id,
-      track: queuedDownloadTrack(track),
+      track: track,
       service: _normalizeQueuedService(service),
       createdAt: DateTime.now(),
       qualityOverride: qualityOverride,
@@ -727,7 +724,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       newItems.add(
         DownloadItem(
           id: id,
-          track: queuedDownloadTrack(track),
+          track: track,
           service: normalizedService,
           createdAt: DateTime.now(),
           preserveQualityVariant: settings.allowQualityVariants,
@@ -793,7 +790,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
         newItems.add(
           DownloadItem(
             id: id,
-            track: queuedDownloadTrack(track),
+            track: track,
             service: normalizedService ??= _normalizeQueuedService(service),
             createdAt: DateTime.now(),
             qualityOverride: qualityOverride,
@@ -1210,9 +1207,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     }
   }
 
-  bool _isLegacyNetworkRequest(DownloadItem item) =>
-      item.error == legacyNetworkDestinationError;
-
   Future<void> retryItem(String id) async {
     final item = state.items.where((i) => i.id == id).firstOrNull;
     if (item == null) {
@@ -1220,9 +1214,8 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       return;
     }
 
-    if (_isLegacyNetworkRequest(item) ||
-        (item.status != DownloadStatus.failed &&
-            item.status != DownloadStatus.skipped)) {
+    if (item.status != DownloadStatus.failed &&
+        item.status != DownloadStatus.skipped) {
       _log.w('retryItem: Item status is ${item.status}, not retrying');
       return;
     }
@@ -1242,7 +1235,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     if (!ref.mounted) return;
     final pending = _findItemById(id);
     if (pending == null ||
-        _isLegacyNetworkRequest(pending) ||
         (pending.status != DownloadStatus.failed &&
             pending.status != DownloadStatus.skipped)) {
       return;
@@ -1259,7 +1251,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     if (!ref.mounted) return;
     final current = state.items.where((i) => i.id == id).firstOrNull;
     if (current == null ||
-        _isLegacyNetworkRequest(current) ||
         (current.status != DownloadStatus.failed &&
             current.status != DownloadStatus.skipped)) {
       return;
@@ -1297,7 +1288,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     final failedIds = state.items
         .where(
           (item) =>
-              !_isLegacyNetworkRequest(item) &&
               (item.status == DownloadStatus.failed ||
                   item.status == DownloadStatus.skipped) &&
               !_retryingItemIds.contains(item.id) &&
@@ -1325,7 +1315,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     final pendingIds = failedIds.where((id) {
       final item = _findItemById(id);
       return item != null &&
-          !_isLegacyNetworkRequest(item) &&
           (item.status == DownloadStatus.failed ||
               item.status == DownloadStatus.skipped);
     }).toSet();

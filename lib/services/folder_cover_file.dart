@@ -22,9 +22,8 @@ class FolderCoverFile {
   final Future<String?> Function(String url, int maxDimension) _download;
 
   /// Saves the cover at [url], no larger than [maxDimension] when that is
-  /// positive, into the folder holding [song]: a local path, an Android
-  /// document in [treeUri]/[relativeDir], or a network song. A cover
-  /// already there stays. True when one was written.
+  /// positive, into the folder holding [song]: a local path or an Android
+  /// document in [treeUri]/[relativeDir]. A cover already there stays. True when one was written.
   ///
   /// The file is named after what the image is: `folder.jpg`, or
   /// `folder.png` for a PNG cover. Any other image is not saved.

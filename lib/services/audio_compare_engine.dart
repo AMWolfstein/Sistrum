@@ -165,7 +165,7 @@ class AudioCompareResult {
   }
 }
 
-/// The file name shown for [path], also for content and network URIs.
+/// The file name shown for [path], also for content URIs.
 String audioCompareDisplayName(String path) {
   var name = path;
   final uri = Uri.tryParse(path);
@@ -276,9 +276,6 @@ class AudioCompareEngine {
       includeSpectrogram: includeSpectrogram,
     );
 
-    if (referencePath.startsWith('network://')) {
-      throw StateError('Network audio is no longer supported');
-    }
     if (referencePath.startsWith('content://')) {
       onStage?.call(AudioCompareStage.preparing);
       final copy = await _copyContentUri(referencePath);

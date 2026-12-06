@@ -125,39 +125,6 @@ extension _LocalLibrarySources on LocalLibraryNotifier {
     _isLoaded = true;
   }
 
-  /// Moves the one folder of builds before multiple folders into the folder
-  /// list, once: the old setting is cleared afterwards. Every reload runs
-  /// this, including the one after each metadata save, so a setting left
-  /// behind would bring a removed folder back as offline.
-  Future<void> _migrateLegacySource() async {
-    final settings = ref.read(settingsProvider);
-    final path = settings.localLibraryPath.trim();
-    if (path.isEmpty) return;
-    if (await _db.getSourceByPath(path) == null) {
-      DateTime? legacyLastScannedAt;
-      try {
-        legacyLastScannedAt = readLocalLibraryLastScannedAt(await _prefs);
-      } catch (_) {}
-      _sourceVersion++;
-      await _db.migrateLegacySource(
-        path: path,
-        displayName: _displayNameForPath(path),
-        bookmark: settings.localLibraryBookmark.trim().isEmpty
-            ? null
-            : settings.localLibraryBookmark,
-        isRemovable: _looksLikeRemovablePath(path),
-        available: await _isPathAvailable(
-          path,
-          bookmark: settings.localLibraryBookmark,
-        ),
-        lastScannedAt: legacyLastScannedAt,
-      );
-    }
-    // The folder list keeps the path and bookmark from here on.
-    if (!ref.mounted) return;
-    ref.read(settingsProvider.notifier).setLocalLibraryPathAndBookmark('', '');
-  }
-
   String _displayNameForPath(String path) {
     if (isContentUri(path)) {
       try {
@@ -197,9 +164,6 @@ extension _LocalLibrarySources on LocalLibraryNotifier {
   }
 
   Future<bool?> _probePathAvailability(String path, {String? bookmark}) async {
-    // Legacy network sources are no longer supported. Keep their rows in the
-    // database but hide them from every Library view.
-    if (path.startsWith('network://')) return false;
     try {
       if (_availabilityProbe != null) {
         return await _availabilityProbe(path, bookmark: bookmark);
@@ -231,12 +195,10 @@ extension _LocalLibrarySources on LocalLibraryNotifier {
       final sources = await _db.getSources();
       var inconclusive = false;
       for (final source in sources) {
-        final available = source.path.startsWith('network://')
-            ? false
-            : await _probePathAvailability(
-                source.path,
-                bookmark: source.bookmark,
-              );
+        final available = await _probePathAvailability(
+          source.path,
+          bookmark: source.bookmark,
+        );
         if (!ref.mounted ||
             sourceVersion != _sourceVersion ||
             requestVersion != _availabilityRequestVersion) {

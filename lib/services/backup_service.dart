@@ -187,7 +187,6 @@ class BackupService {
   static final _log = AppLogger('BackupService');
 
   static const String magic = 'mornye-backup';
-  static const String _legacyMagic = 'spotiflac-backup';
   // V3 permits omitted categories. Older readers reject it instead of treating
   // an omitted history as an empty history and clearing existing downloads.
   static const int formatVersion = 3;
@@ -387,9 +386,7 @@ class BackupService {
     final tempRoot = temporaryDirectory ?? await getTemporaryDirectory();
     final BackupBundle? bundle;
     if (PlatformBridge.supportsCoreBackend) {
-      bundle = await _hasZipHeader(File(path))
-          ? await _parseArchiveNative(path, tempRoot)
-          : await _parseLegacyNative(path, tempRoot);
+      bundle = await _parseArchiveNative(path, tempRoot);
     } else {
       bundle = await _parseFileInBackground(path, tempRoot.path);
     }
@@ -409,7 +406,6 @@ class BackupService {
       await restoreNativeHistory(database, bundle);
       return;
     }
-    // Desktop and legacy in-memory callers retain the established codec.
     await HistoryDatabase.instance.clearAll();
     var batch = <Map<String, dynamic>>[];
     await for (final item in bundle.streamHistory()) {
@@ -525,53 +521,6 @@ class BackupService {
         header[3] == 0x04;
   }
 
-  static Future<BackupBundle?> _parseLegacyNative(
-    String path,
-    Directory temporary,
-  ) async {
-    await temporary.create(recursive: true);
-    final staging = await temporary.createTemp('mornye_legacy_backup_');
-    try {
-      final historyPath = p.join(staging.path, 'history.ndjson');
-      final metadataPath = p.join(staging.path, 'metadata.json');
-      final result = await PlatformBridge.runNativeDataJob({
-        'operation': 'backup_split_legacy',
-        'input_path': path,
-        'ndjson_path': historyPath,
-        'metadata_path': metadataPath,
-      });
-      if (result['published'] != true || result['count'] is! int) {
-        throw const FormatException('Incomplete legacy backup staging');
-      }
-      final parsed = await Isolate.run(
-        () => parse(File(metadataPath).readAsStringSync()),
-      );
-      if (parsed == null) throw const FormatException('Invalid backup');
-      return BackupBundle(
-        formatVersion: parsed.formatVersion,
-        appVersion: parsed.appVersion,
-        createdAt: parsed.createdAt,
-        settings: parsed.settings,
-        profile: parsed.profile,
-        history: const [],
-        hasHistory: parsed.hasHistory,
-        historyCount: result['count'] as int,
-        historyNdjsonPath: parsed.hasHistory ? historyPath : null,
-        collections: parsed.collections,
-        playlistCovers: parsed.playlistCovers,
-        extensions: parsed.extensions,
-        radio: parsed.radio,
-        podcasts: parsed.podcasts,
-        audiobooks: parsed.audiobooks,
-        temporaryDirectoryPath: staging.path,
-      );
-    } catch (error) {
-      await staging.delete(recursive: true);
-      _log.w('Legacy backup native parse failed: $error');
-      return null;
-    }
-  }
-
   static Future<BackupBundle?> _parseArchiveNative(
     String path,
     Directory temporary,
@@ -644,10 +593,8 @@ class BackupService {
     String temporaryPath,
   ) async {
     final file = File(path);
-    final isZip = await _hasZipHeader(file);
-    return isZip
-        ? _parseArchive(file, temporaryDirectory: Directory(temporaryPath))
-        : parse(await file.readAsString());
+    if (!await _hasZipHeader(file)) return null;
+    return _parseArchive(file, temporaryDirectory: Directory(temporaryPath));
   }
 
   static Future<BackupBundle?> _parseArchive(
@@ -671,11 +618,7 @@ class BackupService {
       if (rootRaw is! Map) return null;
       final root = Map<String, dynamic>.from(rootRaw);
       final version = root['format_version'];
-      if ((root['magic'] != magic && root['magic'] != _legacyMagic) ||
-          (version != 2 && version != formatVersion)) {
-        return null;
-      }
-      if (version == 2 && historyEntry == null) {
+      if (root['magic'] != magic || version != formatVersion) {
         return null;
       }
       final dataRaw = root['data'];
@@ -812,11 +755,13 @@ class BackupService {
     }
     if (decoded is! Map) return null;
     final root = Map<String, dynamic>.from(decoded);
-    if ((root['magic'] != magic && root['magic'] != _legacyMagic) ||
-        root['data'] is! Map) {
+    final dataRaw = root['data'];
+    if (root['magic'] != magic ||
+        root['format_version'] != formatVersion ||
+        dataRaw is! Map) {
       return null;
     }
-    final data = Map<String, dynamic>.from(root['data'] as Map);
+    final data = Map<String, dynamic>.from(dataRaw);
     final history = <Map<String, dynamic>>[];
     if (data['history'] is List) {
       for (final item in data['history'] as List) {
@@ -824,7 +769,7 @@ class BackupService {
       }
     }
     return BackupBundle(
-      formatVersion: (root['format_version'] as num?)?.toInt() ?? 1,
+      formatVersion: formatVersion,
       appVersion: root['app_version'] as String? ?? '',
       createdAt: DateTime.tryParse(root['created_at'] as String? ?? ''),
       settings: _mapOrNull(data['settings']),

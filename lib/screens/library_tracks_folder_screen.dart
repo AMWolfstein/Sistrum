@@ -6,8 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
@@ -585,7 +585,7 @@ class _LibraryTracksFolderScreenState
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _editingOrder) _cancelOrder();
       },
-      child: DesktopListScope(
+      child: KeyboardListScope(
         onSelectAll: entries.isEmpty || _editingOrder
             ? null
             : () => selectAll(ids),

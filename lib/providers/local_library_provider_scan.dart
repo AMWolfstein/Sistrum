@@ -57,9 +57,7 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
     required bool forceFullScan,
   }) async {
     if (_scanCancelRequested) return null;
-    final scanFile = folderPath.startsWith('network://')
-        ? throw StateError('Network library is no longer supported')
-        : isSaf
+    final scanFile = isSaf
         ? await PlatformBridge.scanSafTreeToNDJSONFile(
             folderPath,
             forceFullScan: forceFullScan,
@@ -94,9 +92,7 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
       ingested = true;
       return result;
     } finally {
-      if (ingested || folderPath.startsWith('network://')) {
-        await scanFile.delete();
-      }
+      if (ingested) await scanFile.delete();
     }
   }
 
@@ -197,16 +193,14 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
       }
       if (!ref.mounted || _scanCancelRequested) return;
 
-      if (!folderPath.startsWith('network://')) _startProgressPolling();
+      _startProgressPolling();
 
       final effectiveFolderPath = folderPath;
 
       final isSaf = isContentUri(effectiveFolderPath);
 
       final useStreamingFullScan =
-          effectiveFolderPath.startsWith('network://') ||
-          forceFullScan ||
-          await _db.getSourceCount(activeSourceId) == 0;
+          forceFullScan || await _db.getSourceCount(activeSourceId) == 0;
       if (useStreamingFullScan) {
         if (await _sourceForScan(activeSourceId) == null ||
             !ref.mounted ||
@@ -258,7 +252,7 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
           sourceId: activeSourceId,
           skippedDownloads: skippedDownloads,
           pruneCoverCache: true,
-          nativeScan: !effectiveFolderPath.startsWith('network://'),
+          nativeScan: true,
           summary: () =>
               'Full scan complete: ${state.totalCount} tracks found, '
               '$skippedDownloads already in downloads, '
@@ -282,7 +276,7 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
           if (backfilledModTimes.isNotEmpty) {
             await _db.updateFileModTimes(backfilledModTimes);
             existingFiles.addAll(backfilledModTimes);
-            _log.i('Backfilled ${backfilledModTimes.length} legacy mod times');
+            _log.i('Backfilled ${backfilledModTimes.length} missing mod times');
           }
         }
 
@@ -713,12 +707,6 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
     _lastScanNotificationAt = now;
     return true;
   }
-
-  bool get _isScanningNetwork => state.sources.any(
-    (source) =>
-        source.id == state.scanningSourceId &&
-        source.path.startsWith('network://'),
-  );
 
   Future<void> _releaseNativeScanPause() async {
     try {

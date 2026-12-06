@@ -10,14 +10,13 @@ import 'package:mornye/services/history_database.dart';
 import 'package:mornye/utils/audio_format_utils.dart';
 
 void main() {
-  group('app state database migrations', () {
+  group('app state database schema', () {
     final source = File(
       'lib/services/app_state_database.dart',
     ).readAsStringSync();
 
-    test('current schema retains v4 playback queue and scalar state', () {
+    test('schema keeps the playback queue and scalar state', () {
       expect(source, contains('const _dbVersion = 5;'));
-      expect(source, contains('await _migratePlaybackSessionToV4(db);'));
       expect(source, contains('media_json TEXT NOT NULL'));
       expect(source, contains('position_ms INTEGER NOT NULL DEFAULT 0'));
       expect(source, contains('updatePlaybackSessionState'));

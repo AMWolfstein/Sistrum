@@ -1,6 +1,5 @@
 import 'package:sqflite/sqflite.dart';
 import 'package:mornye/models/library_database_models.dart';
-import 'package:mornye/services/library_row_mapper.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
 import 'package:mornye/utils/logger.dart';
 
@@ -17,18 +16,6 @@ abstract final class LibrarySchema {
   static const stateTable = 'library_state';
   static const _legacySourceId = LocalLibraryItem.legacySourceId;
 
-  /// No query seeks or orders by the raw names or the scan time, and a queue
-  /// index starts with each normalized name.
-  /// v21 drops them, so scans maintain six fewer indexes.
-  static const _unusedIndexes = [
-    'idx_library_track_artist',
-    'idx_library_album',
-    'idx_library_track_norm',
-    'idx_library_artist_norm',
-    'idx_library_album_norm',
-    'idx_library_scanned_at',
-  ];
-
   static Future<bool> create(Database db, int version) async {
     _log.i('Creating library database schema v$version');
     await db.execute('''
@@ -43,7 +30,6 @@ abstract final class LibrarySchema {
         cover_path TEXT,
         scanned_at TEXT NOT NULL,
         file_mod_time INTEGER,
-        network_file_version TEXT,
         isrc TEXT,
         track_number INTEGER,
         total_tracks INTEGER,
@@ -75,7 +61,7 @@ abstract final class LibrarySchema {
         sort_added INTEGER
       )
     ''');
-    // file_path duplicates the UNIQUE index, but the network scan lookup,
+    // file_path duplicates the UNIQUE index, but the scan lookup,
     // also in released builds, names it in INDEXED BY.
     for (final index in const {
       'isrc': 'isrc',
@@ -94,138 +80,6 @@ abstract final class LibrarySchema {
     final ftsAvailable = await createSearchFts(db);
     _log.i('Library database schema created with indexes');
     return ftsAvailable;
-  }
-
-  static Future<void> upgrade(
-    Database db,
-    int oldVersion,
-    int newVersion,
-  ) async {
-    _log.i('Upgrading library database from v$oldVersion to v$newVersion');
-    Future<void> addColumn(String column, String type) =>
-        sqlite.addColumnIfMissing(db, 'library', column, type);
-    const notNullZero = 'INTEGER NOT NULL DEFAULT 0';
-    // Keep historical defaults: older rows require a metadata rescan, while
-    // freshly scanned rows are written with their actual scan version.
-    for (final addition in const [
-      (2, 'cover_path', 'TEXT'),
-      (3, 'file_mod_time', 'INTEGER'),
-      (4, 'bitrate', 'INTEGER'),
-      (5, 'label', 'TEXT'),
-      (5, 'copyright', 'TEXT'),
-      (6, 'total_tracks', 'INTEGER'),
-      (6, 'total_discs', 'INTEGER'),
-      (6, 'composer', 'TEXT'),
-    ]) {
-      if (oldVersion < addition.$1) {
-        await db.execute(
-          'ALTER TABLE library ADD COLUMN ${addition.$2} ${addition.$3}',
-        );
-      }
-    }
-    if (oldVersion < 7) {
-      for (final column in const [
-        'track_name_norm',
-        'artist_name_norm',
-        'album_name_norm',
-        'album_artist_norm',
-        'match_key',
-        'album_key',
-      ]) {
-        await addColumn(column, 'TEXT');
-      }
-      await _backfillNormalizedColumns(db);
-      await _createNormalizedIndexes(db);
-    }
-    if (oldVersion < 8) {
-      await sqlite.createPathKeyTable(db, 'library_path_keys');
-    }
-    if (oldVersion < 9) {
-      await addColumn('audio_metadata_scan_version', notNullZero);
-    }
-    if (oldVersion < 10) {
-      for (final column in const [
-        'search_text',
-        'sort_genre',
-        'sort_release',
-        'sort_added',
-      ]) {
-        await addColumn(column, column == 'sort_added' ? 'INTEGER' : 'TEXT');
-      }
-      await _backfillQueueColumns(db);
-      await _createQueueIndexes(db);
-    }
-    if (oldVersion < 11) {
-      await addColumn('source_id', "TEXT NOT NULL DEFAULT '$_legacySourceId'");
-      await _createSources(db);
-    }
-    for (final addition in const [
-      (12, 'explicit'),
-      (13, 'has_lyrics'),
-      (15, 'has_replaygain'),
-    ]) {
-      if (oldVersion < addition.$1) {
-        await addColumn(addition.$2, notNullZero);
-      }
-    }
-    if (oldVersion < 16) {
-      await sqlite.backfillPathKeys(db, 'library', 'library_path_keys');
-    }
-    if (oldVersion < 17) {
-      // Reinstall the triggers and repair counts created by older upserts.
-      await _createLookupSummary(db);
-    }
-    if (oldVersion < 18) {
-      await addColumn('network_file_version', 'TEXT');
-    }
-    if (oldVersion < 19) {
-      await _createCueSplits(db);
-      await _createVisibleView(db);
-    }
-    if (oldVersion < 20) {
-      // Older Ogg reads stopped after 100 comments and could miss gain tags.
-      // Re-read only local Ogg songs on the next scan, keeping lyrics known.
-      await db.rawUpdate(
-        'UPDATE library SET audio_metadata_scan_version = ? '
-        'WHERE audio_metadata_scan_version >= ? '
-        "AND file_path NOT LIKE 'network://%' "
-        "AND (LOWER(format) IN ('opus', 'ogg', 'vorbis') "
-        "OR LOWER(file_path) LIKE '%.opus' "
-        "OR LOWER(file_path) LIKE '%.ogg')",
-        [libraryLyricsMetadataScanVersion, libraryAudioMetadataScanVersion],
-      );
-    }
-    if (oldVersion < 21) {
-      // Every statement is idempotent: an older build that opens this file
-      // lowers user_version without a downgrade step, and this runs again.
-      for (final index in _unusedIndexes) {
-        await db.execute('DROP INDEX IF EXISTS $index');
-      }
-      await _createNormalizedIndexes(db);
-      await _createState(db);
-    }
-    if (oldVersion < 22) {
-      await sqlite.backfillPathKeys(db, 'library', 'library_path_keys');
-      await _createVisibleView(db);
-    }
-    if (oldVersion < 23) {
-      await sqlite.backfillLibraryArtistKeys(db, history: false);
-    }
-    if (oldVersion < 24) {
-      // Recheck MP4 tracks once, including SAF rows with opaque document IDs.
-      // The scan decides whether to keep each row from the file's tracks.
-      await db.rawUpdate(
-        'UPDATE library SET audio_metadata_scan_version = MIN(audio_metadata_scan_version, ?), '
-        'network_file_version = NULL '
-        "WHERE LOWER(format) IN ('mp4', 'm4a', 'aac', 'alac', 'ac3', 'eac3', 'ac4') "
-        "OR LOWER(file_path) LIKE '%.mp4' OR LOWER(file_path) LIKE '%.m4a' "
-        "OR LOWER(file_path) LIKE '%.aac' "
-        "OR (file_path LIKE 'content://%' AND LOWER(format) IN ('flac', 'opus') "
-        "AND LOWER(file_path) NOT LIKE '%.flac' AND LOWER(file_path) NOT LIKE '%.ogg' "
-        "AND LOWER(file_path) NOT LIKE '%.opus')",
-        [libraryLyricsMetadataScanVersion],
-      );
-    }
   }
 
   static Future<bool> createSearchFts(DatabaseExecutor db) =>
@@ -298,7 +152,6 @@ abstract final class LibrarySchema {
       SELECT l.* FROM library l
       JOIN library_sources s ON s.id = l.source_id
       WHERE s.enabled = 1 AND s.available = 1
-        AND l.file_path NOT LIKE 'network://%'
         AND (
           NOT EXISTS (
             SELECT 1 FROM library_path_keys
@@ -358,44 +211,6 @@ abstract final class LibrarySchema {
       );
     }
   }
-
-  static Future<void> _backfillNormalizedColumns(Database db) =>
-      sqlite.backfillRows(
-        db,
-        'library',
-        const ['track_name', 'artist_name', 'album_name', 'album_artist'],
-        (row) => LibraryRowMapper.normalized(
-          trackName: row['track_name'] as String? ?? '',
-          artistName: row['artist_name'] as String? ?? '',
-          albumName: row['album_name'] as String? ?? '',
-          albumArtist: row['album_artist'] as String?,
-        ),
-      );
-
-  static Future<void> _backfillQueueColumns(Database db) => sqlite.backfillRows(
-    db,
-    'library',
-    const [
-      'track_name',
-      'artist_name',
-      'album_name',
-      'album_artist',
-      'genre',
-      'release_date',
-      'file_mod_time',
-      'scanned_at',
-    ],
-    (row) => LibraryRowMapper.queue(
-      trackName: row['track_name'] as String?,
-      artistName: row['artist_name'] as String?,
-      albumName: row['album_name'] as String?,
-      albumArtist: row['album_artist'] as String?,
-      genre: row['genre'] as String?,
-      releaseDate: row['release_date'] as String?,
-      fileModTime: (row['file_mod_time'] as num?)?.toInt(),
-      scannedAt: row['scanned_at'] as String?,
-    ),
-  );
 
   static Future<void> _createLookupSummary(DatabaseExecutor db) async {
     await db.execute('''
@@ -493,9 +308,7 @@ abstract final class LibrarySchema {
       [visibleView],
     );
     final viewSql = views.isEmpty ? null : views.first['sql'] as String?;
-    if (viewSql == null ||
-        !viewSql.contains('CROSS JOIN library_path_keys') ||
-        !viewSql.contains("file_path NOT LIKE 'network://%'")) {
+    if (viewSql == null || !viewSql.contains('CROSS JOIN library_path_keys')) {
       await _createVisibleView(db);
     }
   }

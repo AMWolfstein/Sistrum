@@ -39,7 +39,6 @@ import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/expressive_icon_button.dart';
 import 'package:mornye/widgets/audio_output_button.dart';
 import 'package:mornye/widgets/playback_route_label.dart';
-import 'package:mornye/widgets/playback_source_label.dart';
 import 'package:mornye/widgets/playback_tempo_sheet.dart';
 import 'package:mornye/widgets/lyrics_options_button.dart';
 import 'package:mornye/widgets/lyrics_options_activity.dart';
@@ -754,7 +753,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                         onNotification: _onLyricsScroll,
                         child: MornyePlayerLayout(
                           mediaItem: mediaItem,
-                          showSourceLabel: !reservesPlayingOnRow,
                           metadata: _trackMetadata,
                           seekPreview: _seekPreview,
                           colorScheme: colorScheme,
@@ -806,7 +804,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       )
                     : MaterialPlayerLayout(
                         mediaItem: mediaItem,
-                        showSourceLabel: !reservesPlayingOnRow,
                         metadata: _trackMetadata,
                         seekPreview: _seekPreview,
                         colorScheme: colorScheme,
@@ -951,12 +948,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                             color: playingOnColor,
                             style: playingOnStyle,
                             glyphSize: mornye ? 13 : 16,
-                            idle: PlaybackSourceLabel(
-                              item: mediaItem,
-                              color: playingOnColor,
-                              style: playingOnStyle,
-                              padding: EdgeInsets.zero,
-                            ),
                           ),
                           const SizedBox(height: 8),
                         ] else
@@ -972,12 +963,6 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                   color: playingOnColor,
                                   style: playingOnStyle,
                                   glyphSize: mornye ? 13 : 16,
-                                  idle: PlaybackSourceLabel(
-                                    item: mediaItem,
-                                    color: playingOnColor,
-                                    style: playingOnStyle,
-                                    padding: EdgeInsets.zero,
-                                  ),
                                 ),
                               ),
                             ),

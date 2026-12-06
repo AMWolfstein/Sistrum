@@ -1,10 +1,8 @@
-import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/utils/raster_snapshots.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
@@ -156,9 +154,8 @@ class _MornyeMovingBackdropState extends State<MornyeMovingBackdrop>
     moves ? _drift.start() : _drift.stop();
   }
 
-  /// Requests the decode the mini player already holds. A cover that is
-  /// still being fetched is asked for once more when it is [stored].
-  void _resolve({bool stored = false}) {
+  /// Requests the decode the mini player already holds.
+  void _resolve() {
     final source = widget.artUri;
     final provider = coverImageProvider(
       source,
@@ -170,14 +167,6 @@ class _MornyeMovingBackdropState extends State<MornyeMovingBackdrop>
         : (provider.resolve(ImageConfiguration.empty)..addListener(_listener));
     if (provider != null) return;
     _setArt(null, false);
-    if (stored || !CoverStore.fetches(source)) return;
-    unawaited(
-      CoverStore.instance.file(source!).then((path) {
-        if (path != null && mounted && widget.artUri == source) {
-          _resolve(stored: true);
-        }
-      }),
-    );
   }
 
   /// The previous cover's fields stay until the next cover is decoded; a

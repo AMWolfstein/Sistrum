@@ -181,8 +181,7 @@ String? buildLibraryAudioQualityLabel({
           bitDepthLabel ??
           stored,
     // Do not display bit depth/sample rate while the user selected bitrate.
-    // Legacy rows are backfilled separately; a stored measured bitrate remains
-    // usable while that migration completes.
+    // A stored measured bitrate remains usable when no fresh label is known.
     _ => bitrateLabel,
   };
 }
@@ -236,8 +235,8 @@ bool isDetailedLibraryAudioQualityLabel(String quality) {
       normalized.contains('/');
 }
 
-/// Preserves the highlighted color used by legacy 24-bit Library badges while
-/// also supporting newer labels that display a measured bitrate instead.
+/// Preserves the highlighted color used by 24-bit Library badges while also
+/// supporting labels that display a measured bitrate instead.
 bool shouldHighlightAudioQualityBadge(String quality) {
   final normalized = quality.trim().toLowerCase();
   if (_highlightBitDepthPattern.hasMatch(normalized) ||

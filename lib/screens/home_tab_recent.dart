@@ -237,7 +237,7 @@ extension _HomeTabRecentUI on _HomeTabState {
     final inset = 16 + homeContentInset(context);
     return SizedBox(
       height: cardHeight + 20,
-      child: DesktopScrollArrows(
+      child: ScrollArrows(
         builder: (context, controller) => ListView.builder(
           key: const ValueKey('recent-access-cards'),
           controller: controller,
@@ -313,7 +313,7 @@ extension _HomeTabRecentUI on _HomeTabState {
         child: Builder(
           // Cards show only on a computer, where the shared region opens
           // the menu on the right press and takes the menu key.
-          builder: (cardContext) => DesktopContextMenuRegion(
+          builder: (cardContext) => ContextMenuRegion(
             onContextMenu: (_) => showMenu(cardContext),
             child: InkWell(
               onTap: () => _navigateToRecentItem(

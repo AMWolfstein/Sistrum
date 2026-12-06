@@ -24,15 +24,13 @@ class UserProfile {
   final int? photoEditedMs;
 }
 
-/// Local identity only. Persist a relative filename so iOS container relocation
-/// does not break the avatar after reinstalling an app update.
+/// Local identity only. Persist a relative filename so the app container can
+/// move without breaking the avatar.
 class UserProfileStore {
   UserProfileStore({
     Future<SharedPreferences> Function()? preferences,
     Future<Directory> Function()? documents,
   }) : _preferences = preferences ?? SharedPreferences.getInstance,
-       // Desktop Documents is the user's own folder; keep the avatar in the
-       // app's support folder there.
        _documents = documents ?? (getApplicationDocumentsDirectory);
 
   static const _key = 'user_profile_v1';

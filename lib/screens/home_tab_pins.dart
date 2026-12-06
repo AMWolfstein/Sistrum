@@ -301,7 +301,7 @@ class _HomePinShelfTile extends ConsumerWidget {
     );
     void showMenu(Offset position) =>
         _showHomePinMenu(context, ref, pin, position);
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu: showMenu,
       child: _HomeShelfTile(
         size: size,

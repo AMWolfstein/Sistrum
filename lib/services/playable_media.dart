@@ -2,7 +2,6 @@ import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:mornye/models/download_history.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/track.dart';
-import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/playback_metadata.dart';
@@ -13,12 +12,10 @@ import 'package:mornye/utils/string_utils.dart';
 class PlayableMedia {
   final String id;
   final String source;
-  final String? originSource;
   final String title;
   final String artist;
   final String album;
   final String? artUri;
-  final String? networkArtworkSource;
   final Duration? duration;
   final int? bitDepth;
   final int? sampleRate;
@@ -38,12 +35,10 @@ class PlayableMedia {
   const PlayableMedia({
     required this.id,
     required this.source,
-    this.originSource,
     required this.title,
     required this.artist,
     this.album = '',
     this.artUri,
-    this.networkArtworkSource,
     this.duration,
     this.bitDepth,
     this.sampleRate,
@@ -64,12 +59,10 @@ class PlayableMedia {
       : PlayableMedia(
           id: id,
           source: source,
-          originSource: originSource,
           title: title,
           artist: artist,
           album: album,
           artUri: artUri,
-          networkArtworkSource: networkArtworkSource,
           duration: duration,
           bitDepth: bitDepth,
           sampleRate: sampleRate,
@@ -82,27 +75,17 @@ class PlayableMedia {
           collectionId: collectionId,
         );
 
-  /// The `network://` cover the cover store keeps for this song:
-  /// [networkArtworkSource], or [artUri] when it names one, as a cover
-  /// reference listening statistics recorded does.
-  String? get coverReference =>
-      networkArtworkSource ?? (CoverStore.fetches(artUri) ? artUri : null);
-
   bool get isContentUri => source.startsWith('content://');
   bool get isNetwork =>
-      const {'network', 'http', 'https'}.contains(Uri.tryParse(source)?.scheme);
+      const {'http', 'https'}.contains(Uri.tryParse(source)?.scheme);
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'source': source,
-    if (originSource != null) 'originSource': originSource,
     'title': title,
     'artist': artist,
     'album': album,
-    if (artUri != null && artUri!.isNotEmpty && networkArtworkSource == null)
-      'artUri': artUri,
-    if (networkArtworkSource != null)
-      'networkArtworkSource': networkArtworkSource,
+    if (artUri != null && artUri!.isNotEmpty) 'artUri': artUri,
     if (duration != null) 'durationMs': duration!.inMilliseconds,
     if (bitDepth != null && bitDepth! > 0) 'bitDepth': bitDepth,
     if (sampleRate != null && sampleRate! > 0) 'sampleRate': sampleRate,
@@ -127,12 +110,10 @@ class PlayableMedia {
     return PlayableMedia(
       id: id,
       source: source,
-      originSource: json['originSource'] as String?,
       title: json['title'] as String? ?? '',
       artist: json['artist'] as String? ?? '',
       album: json['album'] as String? ?? '',
       artUri: artwork,
-      networkArtworkSource: json['networkArtworkSource'] as String?,
       duration: (durationMs != null && durationMs > 0)
           ? Duration(milliseconds: durationMs)
           : null,
@@ -149,28 +130,15 @@ class PlayableMedia {
     );
   }
 
-  /// The item players show. A network song shows the file [covers] stored
-  /// for it, the same on every play: the cover from its tags once read,
-  /// else its network cover ([coverReference]), which travels as
-  /// `extras['artworkRef']`, the reference to keep instead of the file. A
-  /// `network://` string is never the item's artUri.
+  /// The item players show.
   MediaItem toMediaItem({
     String? resolvedSource,
     String? resolvedArtwork,
     String? unknownTitle,
     String? unknownArtist,
-    CoverStore? covers,
     int? playbackInstance,
   }) {
-    final reference = coverReference;
-    final stored = resolvedArtwork == null
-        ? (covers ?? musicPlayerRuntime.dependencies.coverStore).songCover(
-            source,
-            reference,
-          )
-        : null;
-    final artwork =
-        resolvedArtwork ?? (CoverStore.fetches(artUri) ? null : artUri);
+    final artwork = resolvedArtwork ?? artUri;
     return MediaItem(
       id: id,
       title: title.isEmpty
@@ -184,9 +152,7 @@ class PlayableMedia {
           : unknownArtist ?? musicPlayerRuntime.unknownArtist,
       album: album.isEmpty ? null : album,
       duration: duration,
-      artUri: stored != null
-          ? Uri.file(stored.path)
-          : (artwork != null && artwork.isNotEmpty)
+      artUri: (artwork != null && artwork.isNotEmpty)
           ? Uri.tryParse(artwork)
           : null,
       isLive: kind.isLive ? true : null,
@@ -194,11 +160,9 @@ class PlayableMedia {
         'source': source,
         if (!kind.isSong) 'kind': kind.name,
         'collectionId': ?collectionId,
-        if (originSource != null) 'originSource': originSource,
         if (displayMetadata.isNotEmpty) 'displayMetadata': displayMetadata,
         if (resolvedSource != null && resolvedSource.isNotEmpty)
           'resolvedSource': resolvedSource,
-        'artworkRef': ?reference,
         if (bitDepth != null && bitDepth! > 0) 'bit_depth': bitDepth,
         if (sampleRate != null && sampleRate! > 0) 'sample_rate': sampleRate,
         if (bitrate != null && bitrate! > 0) 'bitrate': bitrate,
@@ -217,7 +181,6 @@ String? normalizeArtUri(String cover) {
   final value = cover.trim();
   if (value.isEmpty) return null;
   if (value.startsWith('http') ||
-      CoverStore.fetches(value) ||
       isContentUri(value) ||
       value.startsWith('file://')) {
     return value;
@@ -225,9 +188,7 @@ String? normalizeArtUri(String cover) {
   return Uri.file(value).toString();
 }
 
-/// A collection or catalog [track] that plays the file at [path]. A
-/// `network://` cover stays the reference, its [PlayableMedia.coverReference],
-/// while a network [path] plays; a local file shows its own cover instead.
+/// A collection or catalog [track] that plays the file at [path].
 PlayableMedia playableFromTrack(Track track, String path) {
   final cover = track.coverUrl ?? '';
   return PlayableMedia(
@@ -236,11 +197,7 @@ PlayableMedia playableFromTrack(Track track, String path) {
     title: track.name,
     artist: track.artistName,
     album: track.albumName,
-    artUri: !CoverStore.fetches(cover)
-        ? normalizeArtUri(cover)
-        : path.startsWith('network://')
-        ? cover
-        : null,
+    artUri: normalizeArtUri(cover),
     duration: track.duration > 0 ? Duration(seconds: track.duration) : null,
     explicit: track.isExplicit,
     genre: track.genre,
@@ -251,7 +208,6 @@ PlayableMedia playableFromHistory(DownloadHistoryItem item) {
   return PlayableMedia(
     id: item.id,
     source: item.filePath,
-    originSource: item.originFilePath,
     title: item.trackName,
     artist: item.artistName,
     album: item.albumName,

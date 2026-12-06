@@ -46,8 +46,6 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
     ref.listen<AppSettings>(settingsProvider, (previous, next) {
       if (state.isInitialized &&
           (previous?.downloadDirectory != next.downloadDirectory ||
-              previous?.downloadDirectoryBookmark !=
-                  next.downloadDirectoryBookmark ||
               previous?.storageMode != next.storageMode)) {
         unawaited(_syncDownloadDirectory(next));
       }
@@ -72,7 +70,6 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
           final candidate = settings.downloadDirectory.trim();
           final path =
               settings.storageMode == 'app' &&
-                  settings.downloadDirectoryBookmark.isEmpty &&
                   isAbsoluteLocalPath(candidate) &&
                   await Directory(candidate).exists()
               ? candidate
@@ -187,7 +184,6 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
       // External scopes are acquired by the file/download operation. Missing
       // output folders are resolved by the queue and must not prevent startup.
       if (snapshot.storageMode == 'app' &&
-          snapshot.downloadDirectoryBookmark.isEmpty &&
           isAbsoluteLocalPath(outputDirectory)) {
         final directory = Directory(outputDirectory);
         if (await directory.exists()) {

@@ -8,7 +8,7 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_content_card.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
 import 'package:mornye/widgets/now_playing_indicator.dart';
 import 'package:mornye/widgets/queue_swipe.dart';
 import 'package:mornye/widgets/settings_group.dart';
@@ -181,7 +181,7 @@ class TrackCard extends StatelessWidget {
   final VoidCallback? onLongPress;
 
   /// Desktop right-click, with the global pointer position. See
-  /// [DesktopContextMenuRegion].
+  /// [ContextMenuRegion].
   final ValueChanged<Offset>? onContextMenu;
 
   /// Overrides the default outer margin. Prefer the default so track lists stay
@@ -463,7 +463,7 @@ class TrackCard extends StatelessWidget {
       // The card keeps its connected-group corners; a clip inside the
       // margin rounds the current row's ends into a pill, ripple included.
       return swipe(
-        DesktopContextMenuRegion(
+        ContextMenuRegion(
           onContextMenu: onContextMenu,
           child: morph(
             card,
@@ -475,7 +475,7 @@ class TrackCard extends StatelessWidget {
       );
     }
     return swipe(
-      DesktopContextMenuRegion(
+      ContextMenuRegion(
         onContextMenu: onContextMenu,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -632,7 +632,7 @@ class TrackGridCard extends StatelessWidget {
     final colorScheme = theme.colorScheme;
     final borderRadius = tokens.borderRadiusThumb;
 
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu: onContextMenu,
       child: _buildCell(context, tokens, theme, colorScheme, borderRadius),
     );

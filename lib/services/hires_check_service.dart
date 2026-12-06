@@ -231,9 +231,6 @@ class HiResCheckService {
     String filePath, {
     bool detailed = false,
   }) async {
-    if (filePath.startsWith('network://')) {
-      throw StateError('Network audio is no longer supported');
-    }
     final json = await PlatformBridge.checkHiResAuthenticity(
       filePath,
       options: detailed ? const {'detailed': true} : null,

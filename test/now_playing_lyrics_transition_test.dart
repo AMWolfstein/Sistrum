@@ -568,40 +568,6 @@ void main() {
     final theme = mornye
         ? MornyeTheme.build(Brightness.dark)
         : AppTheme.light();
-    // An offline copy names its source without loading the network storage
-    // singleton, which would stay tied to this test's fake clock.
-    MediaItem streamed() => item('first').copyWith(
-      extras: {
-        'source': '/music/first.flac',
-        'originSource': 'network://nas/first.flac',
-      },
-    );
-    final source = find.text('Playing from this device');
-    final row = find.byKey(const ValueKey('playing-on-row'));
-
-    testWidgets('the Playing on row names the song source ($style)', (
-      tester,
-    ) async {
-      await pumpNowPlaying(tester, theme: theme, size: const Size(412, 915));
-      mediaItems.add(streamed());
-      await settlePlayer(tester);
-      expect(source, findsOneWidget);
-      expect(find.descendant(of: row, matching: source), findsOneWidget);
-      expect(tester.getSize(row).height, 36);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('landscape keeps the song source in the header ($style)', (
-      tester,
-    ) async {
-      await pumpNowPlaying(tester, theme: theme, size: const Size(852, 393));
-      mediaItems.add(streamed());
-      await settlePlayer(tester);
-      expect(row, findsNothing);
-      expect(source, findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-
     for (final size in const [Size(852, 393), Size(640, 320)]) {
       testWidgets('a phone on its side shows the whole transport without '
           'scrolling (${size.width.toInt()} wide, $style)', (tester) async {
@@ -5411,7 +5377,7 @@ void main() {
     (tester) async {
       metadataOverrides['composer'] = 'Example Composer';
       metadataOverrides['lyrics'] =
-          '[by:SpotiFLAC-Mobile via Example Lyrics API (source: upstream)]\n[00:01]Last lyric';
+          '[by:Mornye-Mobile via Example Lyrics API (source: upstream)]\n[00:01]Last lyric';
       await pumpNowPlaying(
         tester,
         theme: MornyeTheme.build(Brightness.dark),

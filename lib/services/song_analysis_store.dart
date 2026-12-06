@@ -51,7 +51,6 @@ class SongAnalysisStore {
           'song_analysis.db',
           version: _schemaVersion,
           onCreate: _create,
-          onUpgrade: _upgrade,
         ),
   );
 
@@ -66,8 +65,6 @@ class SongAnalysisStore {
     ) WITHOUT ROWID
   ''');
 
-  static Future<void> _upgrade(Database db, int oldVersion, int _) async {}
-
   /// Opens [path] with this schema through [factory], for host tests that
   /// use FFI.
   @visibleForTesting
@@ -76,11 +73,7 @@ class SongAnalysisStore {
     String path,
   ) => factory.openDatabase(
     path,
-    options: OpenDatabaseOptions(
-      version: _schemaVersion,
-      onCreate: _create,
-      onUpgrade: _upgrade,
-    ),
+    options: OpenDatabaseOptions(version: _schemaVersion, onCreate: _create),
   );
 
   /// Runs [query] over [paths] in chunks small enough for one statement.

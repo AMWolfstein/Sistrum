@@ -21,7 +21,7 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_loading_indicator.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
 import 'package:mornye/widgets/discard_changes_dialog.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
@@ -49,15 +49,7 @@ Future<void> openLyricsEditor(
   if (!canEditPlayerLyrics(metadata)) return;
   final edit = metadata.beginLyricsEdit();
   if (edit == null) return;
-  final source = edit.source;
   final l10n = context.l10n;
-  // Legacy network songs are read-only.
-  if (source.startsWith('network://')) {
-    if (context.mounted) {
-      showAppSnackBar(context, content: Text(l10n.lyricsEditReadOnly));
-    }
-    return;
-  }
   if (!context.mounted) return;
   final saved = await showAppModalBottomSheet<bool>(
     context: context,
@@ -744,7 +736,7 @@ class _LyricsEditorRow extends StatelessWidget {
       ),
     );
 
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu: onMenu,
       child: Material(
         color: fill,

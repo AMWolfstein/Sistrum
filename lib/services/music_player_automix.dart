@@ -485,9 +485,6 @@ class _MusicAutoMix {
             )
             .copyWith(duration: _nextDuration),
       );
-      handler._covers
-        ..fetchFor(next)
-        ..fetchAhead();
       // A song without a listed cover shows its embedded one, as when it
       // starts without a mix.
       unawaited(

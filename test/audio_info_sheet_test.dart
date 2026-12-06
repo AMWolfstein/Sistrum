@@ -51,65 +51,27 @@ void main() {
     expect(info.stream, isNull);
   });
 
-  test('exclusive access alone does not verify unchanged samples', () {
-    expect(
-      audioBitPerfectStatus(directActive: false, exclusiveActive: true),
-      AudioBitPerfectStatus.unverified,
-    );
-    for (final (gain, tempo, volume) in [
-      (0.8, 1.0, 1.0),
-      (1.0, 1.01, 1.0),
-      (1.0, 1.0, 0.5),
-      (1.0, 1.0, 0.0),
-    ]) {
-      expect(
-        audioBitPerfectStatus(
-          directActive: false,
-          exclusiveActive: true,
-          normalizationGain: gain,
-          tempo: tempo,
-          softwareVolume: volume,
-        ),
-        AudioBitPerfectStatus.processed,
-      );
-    }
-  });
-
   test('verified native direct output bypasses software processing', () {
     expect(
-      audioBitPerfectStatus(
-        directActive: true,
-        exclusiveActive: false,
-        normalizationGain: 0.8,
-        tempo: 1.01,
-        softwareVolume: 0.5,
-      ),
+      audioBitPerfectStatus(directActive: true),
       AudioBitPerfectStatus.verified,
     );
     expect(
-      audioBitPerfectStatus(directActive: false, exclusiveActive: false),
+      audioBitPerfectStatus(directActive: false),
       AudioBitPerfectStatus.systemMixed,
     );
   });
 
   test('a direct path fed by a lossy decoder is not called bit-perfect', () {
     expect(
-      audioBitPerfectStatus(
-        directActive: true,
-        exclusiveActive: false,
-        lossySource: true,
-      ),
+      audioBitPerfectStatus(directActive: true, lossySource: true),
       AudioBitPerfectStatus.lossySource,
     );
   });
 
   test('a direct path resampled for the DAC is not called bit-perfect', () {
     expect(
-      audioBitPerfectStatus(
-        directActive: true,
-        exclusiveActive: false,
-        resampled: true,
-      ),
+      audioBitPerfectStatus(directActive: true, resampled: true),
       AudioBitPerfectStatus.resampled,
     );
   });
@@ -396,44 +358,7 @@ void main() {
       expect(find.text('USB audio · First DAC'), findsNothing);
       await tester.pumpWidget(const SizedBox());
     });
-  }
 
-  testWidgets('a song from network storage shows where it plays from', (
-    tester,
-  ) async {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(_route, (call) async => null);
-    final metadata = PlayerMetadataController(
-      readMetadata: (_) async => const {'format': 'flac', 'bit_depth': 16},
-    );
-    addTearDown(metadata.dispose);
-    await metadata.load(
-      const MediaItem(
-        id: 'track',
-        title: 'Track',
-        extras: {'source': 'network://desk/Album/Song.flac'},
-      ),
-    );
-
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () => showAudioInfoSheet(context, metadata: metadata),
-            child: const Text('open'),
-          ),
-        ),
-      ),
-    );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Network storage'), findsOneWidget);
-  });
-
-  for (final mornye in [false, true]) {
     testWidgets('Copy report confirms on its button (Mornye=$mornye)', (
       tester,
     ) async {

@@ -13,8 +13,8 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/audio_quality_badge_policy.dart';
 import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/now_playing_indicator.dart';
 
 /// A column of a [SliverTrackTable], in display order. Genre and favorite
@@ -106,13 +106,13 @@ class TrackTableRow {
   final bool explicit;
 }
 
-/// Desktop song list: a header of sortable columns over one row per song.
+/// Song table: a header of sortable columns over one row per song.
 ///
 /// Clicking a header sorts by that column, again reverses the order, and a
-/// third click restores the original order. Rows follow the desktop list
+/// third click restores the original order. Rows follow the list
 /// gestures: a click runs [onActivate], Cmd/Ctrl-click toggles, Shift-click
 /// selects a range in the shown order, and a right-click runs
-/// [onContextMenu]. Wrap the screen in a [DesktopListScope]
+/// [onContextMenu]. Wrap the screen in a [KeyboardListScope]
 /// for the keyboard.
 ///
 /// Lists sorted by their source, such as the paged Library, pass [onSort]:
@@ -160,7 +160,7 @@ class SliverTrackTable extends StatefulWidget {
   /// page's albums do; each table keeps its own mark otherwise.
   final ValueNotifier<String?>? markedRow;
 
-  /// A desktop music library app's striped song list of fixed-width
+  /// A music library app's striped song list of fixed-width
   /// [columns]; rows are marked and played as in [albumLayout].
   final bool libraryLayout;
 
@@ -175,7 +175,7 @@ class SliverTrackTable extends StatefulWidget {
 
   /// A click of `kind` on the row `id`; `orderedIds` lists the rows in the
   /// order shown.
-  final void Function(String id, DesktopClick kind, List<String> orderedIds)
+  final void Function(String id, SelectionClick kind, List<String> orderedIds)
   onSelect;
 
   /// Plays or opens the row with this id.
@@ -309,7 +309,7 @@ class _SliverTrackTableState extends State<SliverTrackTable> {
     } else {
       setState(() => _ownMark = id);
     }
-    DesktopListScope.markActivation(context, _activateMarkedRow);
+    KeyboardListScope.markActivation(context, _activateMarkedRow);
   }
 
   /// Enter plays the marked row while nothing is selected.
@@ -323,19 +323,19 @@ class _SliverTrackTableState extends State<SliverTrackTable> {
 
   void _clickAlbumRow(String id) {
     final orderedIds = _orderedIds;
-    handleDesktopRowMarkClick(
+    handleRowMarkClick(
       id,
       select: (kind) {
         // A modifier click grows the selection from the marked row.
         final marked = _markedId;
         if (marked != null && widget.selectedIds.isEmpty) {
-          widget.onSelect(marked, DesktopClick.replace, orderedIds);
+          widget.onSelect(marked, SelectionClick.replace, orderedIds);
         }
         widget.onSelect(id, kind, orderedIds);
       },
       mark: () {
         if (widget.selectedIds.isNotEmpty) {
-          widget.onSelect(id, DesktopClick.replace, orderedIds);
+          widget.onSelect(id, SelectionClick.replace, orderedIds);
         } else {
           _markAlbumRow(id);
         }
@@ -349,7 +349,7 @@ class _SliverTrackTableState extends State<SliverTrackTable> {
     final entries = _albumEntries;
     final albumArtist = widget.albumArtist?.trim().toLowerCase();
     final onContextMenu = widget.onContextMenu;
-    final focus = DesktopListScope.focusOf(context);
+    final focus = KeyboardListScope.focusOf(context);
     final compact = widget.albumCompact;
     // Album rows keep a star gutter before their fill, inside the inset.
     const gutter = TrackTableLayout.albumStarGutter;
@@ -409,7 +409,7 @@ class _SliverTrackTableState extends State<SliverTrackTable> {
     final sort = _sort;
     final columns = widget.columns;
     final onContextMenu = widget.onContextMenu;
-    final focus = DesktopListScope.focusOf(context);
+    final focus = KeyboardListScope.focusOf(context);
     final rowHeight = TrackTableLayout.libraryRowHeightFor(context);
     return SliverLayoutBuilder(
       builder: (context, constraints) {
@@ -542,7 +542,7 @@ class _SliverTrackTableState extends State<SliverTrackTable> {
             selected: widget.selectedIds.contains(row.id),
             current: current,
             playing: playing,
-            onTap: () => handleDesktopRowClick(
+            onTap: () => handleRowClick(
               row.id,
               select: (kind) => widget.onSelect(row.id, kind, orderedIds),
               activate: () => widget.onActivate(row.id),
@@ -1183,7 +1183,7 @@ class _TrackTableRowViewState extends State<_TrackTableRowView> {
     return Semantics(
       selected: selected,
       label: [row.title, ?row.artist].join(', '),
-      child: DesktopContextMenuRegion(
+      child: ContextMenuRegion(
         onContextMenu: onContextMenu,
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: tokens.gapXs, vertical: 1),
@@ -1294,7 +1294,7 @@ class _AlbumRowView extends StatefulWidget {
   /// See [SliverTrackTable.albumCompact].
   final bool compact;
 
-  /// Whether the list has keyboard focus; see [DesktopListScope.focusOf].
+  /// Whether the list has keyboard focus; see [KeyboardListScope.focusOf].
   final ValueListenable<bool>? focus;
   final VoidCallback onTap;
   final VoidCallback onPlay;
@@ -1525,14 +1525,14 @@ class _AlbumRowViewState extends State<_AlbumRowView> {
     return Semantics(
       selected: selected,
       label: [row.title, ?widget.artist].join(', '),
-      child: DesktopContextMenuRegion(
+      child: ContextMenuRegion(
         onContextMenu: onContextMenu,
         // No hover or press fill: a click marks the row instead.
         child: hoverable(
           ruled(
             Material(
               color: selected
-                  ? desktopRowSelectionColor(scheme, focused: focused)
+                  ? rowSelectionColor(scheme, focused: focused)
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(compact ? 5 : 8),
               clipBehavior: Clip.antiAlias,
@@ -1624,8 +1624,7 @@ Color albumRowSelectionColor(ColorScheme scheme) {
 
 /// The fill of a marked album or library row: the accent while its list
 /// has keyboard focus, else a neutral gray.
-Color desktopRowSelectionColor(ColorScheme scheme, {required bool focused}) =>
-    focused
+Color rowSelectionColor(ColorScheme scheme, {required bool focused}) => focused
     ? albumRowSelectionColor(scheme)
     : Color.alphaBlend(
         scheme.onSurface.withValues(alpha: 0.18),
@@ -1700,7 +1699,7 @@ Color _libraryLineColor(ColorScheme scheme) =>
 Color _libraryStripeColor(ColorScheme scheme) =>
     scheme.onSurface.withValues(alpha: 0.05);
 
-/// The favorite star's yellow in a desktop music library app.
+/// The favorite star's yellow in a music library app.
 const _libraryStarColor = Color(0xFFF8D848);
 
 /// A song row's explicit mark, as measured on the reference: a 9pt square
@@ -2112,11 +2111,11 @@ class _LibraryRowViewState extends State<_LibraryRowView> {
     return Semantics(
       selected: selected,
       label: [row.title, ?row.artist].join(', '),
-      child: DesktopContextMenuRegion(
+      child: ContextMenuRegion(
         onContextMenu: onContextMenu,
         child: ColoredBox(
           color: selected
-              ? desktopRowSelectionColor(scheme, focused: focused)
+              ? rowSelectionColor(scheme, focused: focused)
               : widget.index.isOdd
               ? _libraryStripeColor(scheme)
               : Colors.transparent,

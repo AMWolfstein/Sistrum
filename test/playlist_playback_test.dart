@@ -574,7 +574,7 @@ void main() {
           ..paths.addAll({
             'First': files.first.path,
             'Selected': files.last.path,
-            'Last': 'network://example/song.flac',
+            'Last': 'https://example.com/last.flac',
           });
         final library = _Library();
         final history = _History();
@@ -1450,16 +1450,16 @@ void main() {
   });
 
   test(
-    'external mode opens the selected network fallback without an internal queue',
+    'external mode opens the selected remote fallback without an internal queue',
     () async {
       container.read(settingsProvider.notifier).setPlayerMode('external');
       final opened = <String>[];
       playback = _Playback(openExternal: (source) async => opened.add(source))
-        ..paths['Selected'] = 'network://storage/track.flac';
+        ..paths['Selected'] = 'https://storage/track.flac';
       await container
           .read(playbackProvider.notifier)
           .playTrackList(_tracks, startIndex: 1);
-      expect(opened, ['network://storage/track.flac']);
+      expect(opened, ['https://storage/track.flac']);
       expect(player.queue, isEmpty);
       expect(player.initializations, 0);
       expect(playback.resolvedRequests, [
@@ -1470,8 +1470,8 @@ void main() {
   );
 
   for (final source in [
-    'network://storage/track.flac',
-    'network://paired-computer/track.m4a',
+    'https://storage/track.flac',
+    'https://paired-computer/track.m4a',
   ]) {
     test(
       'external mode respects single and queued playback of $source',
@@ -1515,7 +1515,7 @@ void main() {
         container
             .read(playbackProvider.notifier)
             .playLocalPath(
-              path: 'network://storage/track.flac',
+              path: 'https://storage/track.flac',
               title: 'Song',
               artist: 'Artist',
             ),

@@ -364,69 +364,6 @@ void main() {
       }
     });
 
-    test('settings from before the choice migrate', () {
-      AppSettings read(Map<String, dynamic> json) => AppSettings.fromJson(json);
-      // The old switch on means Always, whatever the unreleased one held.
-      expect(
-        read({'playOnHeadphonesConnected': true}).headphoneResume,
-        'always',
-      );
-      expect(
-        read({
-          'playOnHeadphonesConnected': true,
-          'resumeOnOutputReconnect': true,
-        }).headphoneResume,
-        'always',
-      );
-      expect(
-        read({
-          'playOnHeadphonesConnected': false,
-          'resumeOnOutputReconnect': true,
-        }).headphoneResume,
-        'after_disconnect',
-      );
-      expect(read({'playOnHeadphonesConnected': false}).headphoneResume, 'off');
-      // A saved choice wins over the old keys it writes for older builds.
-      expect(
-        read({
-          'headphoneResume': 'after_disconnect',
-          'playOnHeadphonesConnected': false,
-        }).headphoneResume,
-        'after_disconnect',
-      );
-      expect(
-        read({
-          'headphoneResume': 'off',
-          'playOnHeadphonesConnected': true,
-        }).headphoneResume,
-        'off',
-      );
-      // Unknown values fall back to the old keys, then off.
-      expect(read({'headphoneResume': 'sometimes'}).headphoneResume, 'off');
-      expect(
-        read({
-          'headphoneResume': 42,
-          'playOnHeadphonesConnected': true,
-        }).headphoneResume,
-        'always',
-      );
-    });
-
-    test('older builds and backups still read the old switch', () {
-      for (final (mode, old) in [
-        ('off', false),
-        ('after_disconnect', false),
-        ('always', true),
-      ]) {
-        final json = const AppSettings()
-            .copyWith(headphoneResume: mode)
-            .toJson();
-        expect(json['headphoneResume'], mode);
-        expect(json['playOnHeadphonesConnected'], old);
-        expect(json.containsKey('resumeOnOutputReconnect'), isFalse);
-      }
-    });
-
     test('the window keeps recent pauses and drops old or future ones', () {
       final at = DateTime(2026, 11, 8, 12);
       expect(resumesNoisyPause(null, at), isFalse);

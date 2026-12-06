@@ -162,7 +162,7 @@ class LibraryAlbumArtworkStore {
     return db;
   }
 
-  /// The visible local albums, or only the one with [albumKey]. Network
+  /// The visible local albums, or only the one with [albumKey].
   /// songs keep the covers their server gives them.
   Future<List<LibraryArtworkAlbum>> albums({String? albumKey}) async {
     final db = await _open();
@@ -174,7 +174,7 @@ class LibraryAlbumArtworkStore {
       "MAX(CASE WHEN cover_path IS NOT NULL AND cover_path != '' "
       'THEN 1 ELSE 0 END) AS has_cover '
       'FROM ${LibrarySchema.visibleView} '
-      "WHERE file_path NOT LIKE 'network://%' AND album_key IS NOT NULL "
+      "WHERE album_key IS NOT NULL "
       "AND TRIM(COALESCE(album_name, '')) != '' "
       '${albumKey == null ? '' : 'AND album_key = ? '}'
       'GROUP BY album_key',
@@ -184,7 +184,7 @@ class LibraryAlbumArtworkStore {
     for (final row in await db.rawQuery(
       'SELECT DISTINCT album_key, artist_name '
       'FROM ${LibrarySchema.visibleView} '
-      "WHERE file_path NOT LIKE 'network://%' AND album_key IS NOT NULL "
+      "WHERE album_key IS NOT NULL "
       '${albumKey == null ? '' : 'AND album_key = ? '}',
       [?albumKey],
     )) {
@@ -304,7 +304,6 @@ class LibraryAlbumArtworkStore {
         'SELECT a.cover_file FROM $table a '
         'WHERE a.album_key = library.album_key) '
         "WHERE (cover_path IS NULL OR cover_path = '') "
-        "AND file_path NOT LIKE 'network://%' "
         'AND album_key IN (SELECT album_key FROM $table '
         'WHERE cover_file IS NOT NULL AND cover_removed = 0)',
       );

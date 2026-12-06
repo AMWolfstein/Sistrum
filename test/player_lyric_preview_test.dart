@@ -611,8 +611,7 @@ void main() {
       title: 'Example $id',
       artist: 'Example Artist',
       duration: const Duration(minutes: 3),
-      // A network source keeps the lyric file stores off the disk.
-      extras: {'source': 'network://example/$id', 'resolvedSource': ?resolved},
+      extras: {'source': 'fixture://example/$id', 'resolvedSource': ?resolved},
     );
     String lrcFor(String id) => '[00:05.00]Line of $id\n[00:10.00]More of $id';
 
@@ -651,7 +650,7 @@ void main() {
       testWidgets('between two songs with lyrics the row never moves '
           '(mornye: $mornye)', (tester) async {
         final metadata = controller();
-        answer('network://example/a', lrcFor('a'));
+        answer('fixture://example/a', lrcFor('a'));
         await metadata.load(song('a'));
         final view = await pumpPreview(
           tester,
@@ -670,7 +669,7 @@ void main() {
         expect(find.text('Line of a'), findsNothing);
         expect(find.text('•••'), findsNothing);
 
-        answer('network://example/b', lrcFor('b'));
+        answer('fixture://example/b', lrcFor('b'));
         expect(await heights(tester, 400), everyElement(open));
         expect(find.text('Line of b'), findsOneWidget);
 
@@ -691,7 +690,7 @@ void main() {
       testWidgets('the row closes and opens once, without a bounce '
           '(mornye: $mornye)', (tester) async {
         final metadata = controller();
-        answer('network://example/a', lrcFor('a'));
+        answer('fixture://example/a', lrcFor('a'));
         await metadata.load(song('a'));
         final view = await pumpPreview(
           tester,
@@ -705,7 +704,7 @@ void main() {
         // A song without lyrics: nothing moves while it loads.
         unawaited(metadata.load(song('plain')));
         expect(await heights(tester, 300), everyElement(open));
-        answer('network://example/plain', '');
+        answer('fixture://example/plain', '');
         final closing = await heights(tester, 1600);
         expect(closing.first, open);
         expect(closing.last, 0);
@@ -717,7 +716,7 @@ void main() {
         // Back to a song with lyrics: closed while it loads, then it opens.
         unawaited(metadata.load(song('c')));
         expect(await heights(tester, 300), everyElement(0));
-        answer('network://example/c', lrcFor('c'));
+        answer('fixture://example/c', lrcFor('c'));
         final opening = await heights(tester, 1000);
         expect(opening.last, open);
         for (var frame = 1; frame < opening.length; frame++) {

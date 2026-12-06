@@ -10,7 +10,6 @@ import 'package:sqflite_common/sqflite_logger.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart'
     show databaseFactoryFfi, sqfliteFfiInit;
 import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/history_schema.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_lyrics_search.dart';
 import 'package:mornye/services/library_queue_store.dart';
@@ -233,10 +232,6 @@ Future<void> _exercise() async {
   await library.getSourceCount('music');
   await library.getFileModTimes();
   await library.getFileModTimes(sourceId: 'music');
-  await library.readNetworkScanRows('music', [
-    '/Users/me/Music/A2/1.flac',
-    '/Users/me/Music/A2/2.flac',
-  ]);
   await library.updateAudioMetadata('l-3-1', duration: 200, hasLyrics: true);
   await library.updateFileModTimes({'/Users/me/Music/A3/1.flac': 1});
   await library.upsertBatchExcludingHistory([
@@ -534,19 +529,28 @@ void main() {
     },
   );
 
-  test('the dropped History indexes match the native writer', () {
-    final native = File(
-      'android/app/src/main/kotlin/com/zarz/mornye/NativeHistoryStore.kt',
-    ).readAsStringSync();
-    final list = RegExp(
-      r'unusedHistoryIndexes = listOf\(([^)]*)\)',
-    ).firstMatch(native);
-    expect(list, isNotNull);
+  test('a fresh History schema creates only the current indexes', () async {
+    final db = await HistoryDatabase.instance.database;
+    final indexes = {
+      for (final row in await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'history'",
+      ))
+        row['name'] as String,
+    };
+    expect(indexes.intersection(_droppedHistoryIndexes.keys.toSet()), isEmpty);
     expect(
-      RegExp(r'"(\w+)"').allMatches(list!.group(1)!).map((m) => m.group(1)),
-      HistorySchema.unusedIndexes,
+      indexes,
+      containsAll([
+        'idx_spotify_id',
+        'idx_isrc',
+        'idx_history_spotify_id_norm',
+        'idx_history_isrc_norm',
+        'idx_history_match_key',
+        'idx_history_album_key',
+        'idx_history_queue_added',
+        'idx_history_sort_album_artist',
+      ]),
     );
-    expect(HistorySchema.unusedIndexes, _droppedHistoryIndexes.keys);
   });
 }
 

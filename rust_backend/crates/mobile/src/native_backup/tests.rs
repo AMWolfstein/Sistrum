@@ -98,7 +98,7 @@ impl Fixture {
             })
             .collect::<Vec<_>>()
             .join(",");
-        db.execute_batch(&format!("PRAGMA journal_mode=WAL;PRAGMA user_version=16;PRAGMA recursive_triggers=ON;CREATE TABLE history({columns});CREATE TABLE history_path_keys(item_id TEXT,path_key TEXT,PRIMARY KEY(item_id,path_key));CREATE VIRTUAL TABLE history_search_fts USING fts5(search_text,content='history',content_rowid='rowid',tokenize='trigram');CREATE TRIGGER history_fts_ai AFTER INSERT ON history BEGIN INSERT INTO history_search_fts(rowid,search_text) VALUES(new.rowid,new.search_text);END;CREATE TRIGGER history_fts_ad AFTER DELETE ON history BEGIN INSERT INTO history_search_fts(history_search_fts,rowid,search_text) VALUES('delete',old.rowid,old.search_text);END;")).unwrap();
+        db.execute_batch(&format!("PRAGMA journal_mode=WAL;PRAGMA user_version=19;PRAGMA recursive_triggers=ON;CREATE TABLE history({columns});CREATE TABLE history_path_keys(item_id TEXT,path_key TEXT,PRIMARY KEY(item_id,path_key));CREATE VIRTUAL TABLE history_search_fts USING fts5(search_text,content='history',content_rowid='rowid',tokenize='trigram');CREATE TRIGGER history_fts_ai AFTER INSERT ON history BEGIN INSERT INTO history_search_fts(rowid,search_text) VALUES(new.rowid,new.search_text);END;CREATE TRIGGER history_fts_ad AFTER DELETE ON history BEGIN INSERT INTO history_search_fts(history_search_fts,rowid,search_text) VALUES('delete',old.rowid,old.search_text);END;")).unwrap();
         let request = json!({"history_path":path.to_str().unwrap(),"platform":"host"});
         Self { dir, db, request }
     }
@@ -131,7 +131,6 @@ fn backup_replace_round_trip_preserves_flags_dates_keys_order_and_fts() {
     fixture.restore(&[track("old")], 1, &|| Ok(())).unwrap();
     fixture.db.execute_batch("PRAGMA user_version=19").unwrap();
     let mut saved = track("a");
-    saved["originFilePath"] = "network://nas/Artist/Album/a.flac".into();
     saved["albumArtist"] = " Cafe\u{301}\u{a0}  Nova ".into();
     fixture
         .restore(&[track("b"), saved], 2, &|| Ok(()))
@@ -147,28 +146,6 @@ fn backup_replace_round_trip_preserves_flags_dates_keys_order_and_fts() {
             )
             .unwrap(),
         "café nova"
-    );
-    assert_eq!(
-        fixture
-            .db
-            .query_row(
-                "SELECT origin_file_path FROM history WHERE id='a'",
-                [],
-                |row| row.get::<_, String>(0)
-            )
-            .unwrap(),
-        "network://nas/Artist/Album/a.flac"
-    );
-    assert_eq!(
-        fixture
-            .db
-            .query_row(
-                "SELECT COUNT(*) FROM history_path_keys WHERE path_key LIKE 'network://%'",
-                [],
-                |row| row.get::<_, i64>(0)
-            )
-            .unwrap(),
-        0
     );
     assert!(
         fixture
@@ -266,60 +243,4 @@ fn merge_replaces_ids_without_clearing_unrelated_downloads() {
     request["mode"] = "merge".into();
     execute(&request, &|| Ok(())).unwrap();
     assert_eq!(fixture.ids(), ["new", "old"]);
-}
-
-#[test]
-fn legacy_split_streams_history_and_retains_category_semantics() {
-    let fixture = Fixture::new();
-    let input = fixture.dir.path().join("backup.json");
-    let history = fixture.dir.path().join("legacy.ndjson");
-    let metadata = fixture.dir.path().join("legacy.json");
-    let original = json!({"magic":"spotiflac-backup","format_version":1,"app_version":"5.0","data":{"settings":{"theme":"light"},"history":[track("one"),12,track("two")],"collections":{"loved":["one"]}}});
-    fs::write(&input, original.to_string()).unwrap();
-    let request = json!({"operation":"backup_split_legacy","input_path":input.to_str().unwrap(),"ndjson_path":history.to_str().unwrap(),"metadata_path":metadata.to_str().unwrap()});
-    let result = execute(&request, &|| Ok(())).unwrap();
-    assert_eq!(result["count"], 2);
-    assert_eq!(result["published"], true);
-    let parsed: Value = serde_json::from_reader(File::open(metadata).unwrap()).unwrap();
-    assert_eq!(parsed["data"]["history"], json!([]));
-    assert_eq!(parsed["data"]["settings"], original["data"]["settings"]);
-    assert_eq!(fs::read_to_string(history).unwrap().lines().count(), 2);
-}
-
-#[test]
-fn legacy_split_accepts_current_app_marker() {
-    let fixture = Fixture::new();
-    let input = fixture.dir.path().join("backup.json");
-    let history = fixture.dir.path().join("legacy.ndjson");
-    let metadata = fixture.dir.path().join("legacy.json");
-    fs::write(&input, r#"{"magic":"mornye-backup","data":{"history":[]}}"#).unwrap();
-    let request = json!({
-        "operation": "backup_split_legacy", "input_path": input,
-        "ndjson_path": history, "metadata_path": metadata,
-    });
-    assert_eq!(execute(&request, &|| Ok(())).unwrap()["count"], 0);
-}
-
-#[test]
-fn legacy_duplicate_history_uses_last_field_and_invalid_backup_cleans_output() {
-    let fixture = Fixture::new();
-    let input = fixture.dir.path().join("backup.json");
-    let history = fixture.dir.path().join("legacy.ndjson");
-    let metadata = fixture.dir.path().join("legacy.json");
-    let request = json!({"operation":"backup_split_legacy","input_path":input.to_str().unwrap(),"ndjson_path":history.to_str().unwrap(),"metadata_path":metadata.to_str().unwrap()});
-    fs::write(
-        &input,
-        format!(
-            "{{\"magic\":\"spotiflac-backup\",\"data\":{{\"history\":[{}],\"history\":[]}}}}",
-            track("old")
-        ),
-    )
-    .unwrap();
-    assert_eq!(execute(&request, &|| Ok(())).unwrap()["count"], 0);
-    fs::remove_file(&history).unwrap();
-    fs::remove_file(&metadata).unwrap();
-    fs::write(&input, "{\"magic\":\"wrong\",\"data\":{\"history\":[]}}").unwrap();
-    assert!(execute(&request, &|| Ok(())).is_err());
-    assert!(!history.exists());
-    assert!(!metadata.exists());
 }

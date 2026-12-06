@@ -52,7 +52,7 @@ String? _visiblePath(String filePath) {
 String? libraryFolderPath(String filePath) {
   final path = _visiblePath(filePath);
   if (path == null) return null;
-  if (isContentUri(filePath.trim()) || path.startsWith('network://')) {
+  if (isContentUri(filePath.trim())) {
     final folder = p.posix.dirname(path);
     return folder == '.' ? '' : folder;
   }
@@ -94,8 +94,7 @@ List<LibraryFolder> groupLibraryFolders(
   return folders;
 }
 
-p.Context _folderContext(String path, bool tree) =>
-    tree || path.startsWith('network://') ? p.posix : p.context;
+p.Context _folderContext(String path, bool tree) => tree ? p.posix : p.context;
 
 /// [path] and the folders above it, up to [root]. [root] is the topmost
 /// folder to offer; for a SAF [tree] the chain ends at the tree root, `''`.

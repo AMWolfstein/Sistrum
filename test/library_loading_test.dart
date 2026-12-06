@@ -10,12 +10,9 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/library_database.dart';
 
 class _Settings extends SettingsNotifier {
-  _Settings({Future<void>? ready, String path = ''})
-    : _ready = ready,
-      _path = path;
+  _Settings({Future<void>? ready}) : _ready = ready;
 
   final Future<void>? _ready;
-  final String _path;
 
   @override
   AppSettings build() => const AppSettings();
@@ -23,21 +20,7 @@ class _Settings extends SettingsNotifier {
   @override
   Future<void> ensureLoaded() async {
     await _ready;
-    state = state.copyWith(localLibraryPath: _path);
   }
-}
-
-/// Saved settings from a build before multiple folders, holding [path].
-class _LegacySettings extends SettingsNotifier {
-  _LegacySettings(this.path);
-
-  final String path;
-
-  @override
-  AppSettings build() => AppSettings(localLibraryPath: path);
-
-  @override
-  Future<void> ensureLoaded() async {}
 }
 
 class _LibraryDatabase implements LibraryDatabase {
@@ -80,27 +63,6 @@ class _LibraryDatabase implements LibraryDatabase {
   @override
   Future<LocalLibrarySource?> getSourceByPath(String path) async =>
       sources.where((source) => source.path == path).firstOrNull;
-
-  @override
-  Future<void> migrateLegacySource({
-    required String path,
-    required String displayName,
-    String? bookmark,
-    String? volumeId,
-    bool isRemovable = false,
-    bool available = true,
-    DateTime? lastScannedAt,
-  }) async {
-    sources = [
-      ...sources,
-      LocalLibrarySource(
-        id: LibraryDatabase.legacySourceId,
-        path: path,
-        displayName: displayName,
-        available: available,
-      ),
-    ];
-  }
 
   @override
   Future<void> updateSourceState(
@@ -205,39 +167,6 @@ void main() {
   });
 
   test(
-    'upgrade waits for saved settings before migrating the old folder',
-    () async {
-      final ready = Completer<void>();
-      container.dispose();
-      database.sources = [];
-      container = ProviderContainer(
-        overrides: [
-          settingsProvider.overrideWith(
-            () => _Settings(ready: ready.future, path: music.path),
-          ),
-          localLibraryProvider.overrideWith(
-            () => LocalLibraryNotifier(database: database),
-          ),
-        ],
-      );
-      container.read(localLibraryProvider);
-      await Future<void>.delayed(Duration.zero);
-      expect(container.read(localLibraryProvider).isLoading, isTrue);
-      ready.complete();
-      await _waitFor(() => !container.read(localLibraryProvider).isLoading);
-      expect(container.read(localLibraryProvider).loadFailed, isFalse);
-      expect(
-        container.read(localLibraryProvider).sources.single.path,
-        music.path,
-      );
-      expect(
-        container.read(localLibraryProvider).sources.single.id,
-        LibraryDatabase.legacySourceId,
-      );
-    },
-  );
-
-  test(
     'saved folders appear while a large track index is still loading',
     () async {
       final pending = Completer<LocalLibraryLookupIndex>();
@@ -324,26 +253,6 @@ void main() {
       expect(container.read(localLibraryProvider).loadFailed, isFalse);
     },
   );
-
-  test('legacy network sources stay stored but hidden', () async {
-    database.sources = [
-      const LocalLibrarySource(
-        id: 'nas',
-        path: 'network://nas/Music/',
-        displayName: 'NAS / Music',
-        trackCount: 2,
-      ),
-    ];
-    database.count = () async => 0;
-    container.read(localLibraryProvider);
-    await _waitFor(() => !container.read(localLibraryProvider).isLoading);
-    await container
-        .read(localLibraryProvider.notifier)
-        .refreshSourceAvailability();
-    final loaded = container.read(localLibraryProvider);
-    expect(loaded.sources, isEmpty);
-    expect(loaded.totalCount, 0);
-  });
 
   test(
     'unchanged overlapping availability refreshes share one probe',
@@ -496,34 +405,6 @@ void main() {
       container.read(localLibraryProvider).hasTrack('song', 'artist'),
       false,
     );
-  });
-
-  test('a removed old-style folder stays removed after a reload', () async {
-    container.dispose();
-    database.sources = [];
-    final gone = '${music.path}/gone';
-    container = ProviderContainer(
-      overrides: [
-        settingsProvider.overrideWith(() => _LegacySettings(gone)),
-        localLibraryProvider.overrideWith(
-          () => LocalLibraryNotifier(database: database),
-        ),
-      ],
-    );
-    container.read(localLibraryProvider);
-    await _waitFor(() => !container.read(localLibraryProvider).isLoading);
-    final migrated = container.read(localLibraryProvider).sources.single;
-    expect(migrated.id, LibraryDatabase.legacySourceId);
-    expect(migrated.path, gone);
-    expect(migrated.available, isFalse);
-    // The folder list holds it from now on.
-    expect(container.read(settingsProvider).localLibraryPath, isEmpty);
-
-    final notifier = container.read(localLibraryProvider.notifier);
-    await notifier.removeSource(migrated.id);
-    // Saving a song's metadata reloads the library.
-    await notifier.reloadFromStorage();
-    expect(container.read(localLibraryProvider).sources, isEmpty);
   });
 
   test('an unavailable folder remains attached instead of vanishing', () async {

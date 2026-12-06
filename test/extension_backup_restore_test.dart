@@ -111,7 +111,9 @@ void main() {
 
   setUp(() async {
     PlatformBridge.debugSupportsCoreBackend = true;
-    SharedPreferences.setMockInitialValues({'store_registry_url': _registry});
+    SharedPreferences.setMockInitialValues({
+      'store_registry_urls': jsonEncode([_registry]),
+    });
     temporary = await Directory.systemTemp.createTemp('extension-backup-');
     messenger.setMockMethodCallHandler(paths, (_) async => temporary.path);
     repository = _RepositoryBackend();

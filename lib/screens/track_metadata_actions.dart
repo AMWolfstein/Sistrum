@@ -14,12 +14,6 @@ extension _TrackMetadataFileActions on _TrackMetadataScreenState {
         fileMetadata = result;
       }
     } catch (e) {
-      if (sourcePath.startsWith('network://')) {
-        if (context.mounted && sourcePath == cleanFilePath) {
-          showAppSnackBar(context, content: Text(context.friendlyError(e)));
-        }
-        return;
-      }
       debugPrint('readFileMetadata failed, using item data: $e');
     }
 
@@ -84,12 +78,11 @@ extension _TrackMetadataFileActions on _TrackMetadataScreenState {
             _lyricsEmbedded = false;
           }
         });
-        if (_isNetworkItem) await _syncNetworkLibraryMetadata(refreshed);
       } catch (_) {
         if (mounted && sourcePath == cleanFilePath) _setState(() {});
       }
       if (!mounted || sourcePath != cleanFilePath) return;
-      if (!_isNetworkItem) await _refreshEmbeddedCoverPreview(force: true);
+      await _refreshEmbeddedCoverPreview(force: true);
       if (!mounted || sourcePath != cleanFilePath) return;
       _markMetadataChanged();
       await _syncDownloadHistoryMetadata();
@@ -125,10 +118,6 @@ extension _TrackMetadataFileActions on _TrackMetadataScreenState {
     };
   }
 
-  Future<void> _syncNetworkLibraryMetadata(
-    Map<String, dynamic> metadata,
-  ) async {}
-
   Future<void> _confirmDelete(
     BuildContext screenContext,
     WidgetRef ref,
@@ -141,9 +130,7 @@ extension _TrackMetadataFileActions on _TrackMetadataScreenState {
     final confirmed = await showAppConfirmDialog(
       screenContext,
       title: l10n.trackDeleteConfirmTitle,
-      message: _downloadItem?.originFilePath != null
-          ? l10n.offlineRemoveMessage
-          : l10n.trackDeleteConfirmMessage,
+      message: l10n.trackDeleteConfirmMessage,
       confirmLabel: l10n.dialogDelete,
       destructive: true,
       filled: false,

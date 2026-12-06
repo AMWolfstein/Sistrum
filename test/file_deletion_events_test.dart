@@ -175,13 +175,7 @@ void main() {
       final events = SourceDeletionEvents();
       final reactions = <String>[];
       events.subscribe((source) async => reactions.add(source));
-      for (final path in [
-        null,
-        '',
-        'EXISTS:',
-        'network://song',
-        '${cue.path}#track01',
-      ]) {
+      for (final path in [null, '', 'EXISTS:', '${cue.path}#track01']) {
         expect(await deleteFile(path, deletionEvents: events), isFalse);
       }
       expect(reactions, isEmpty);

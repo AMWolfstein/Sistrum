@@ -1,7 +1,5 @@
-import 'dart:convert';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:sqflite/sqflite.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
 import 'package:mornye/services/history_maintenance.dart';
 import 'package:mornye/services/history_row_mapper.dart';
@@ -11,7 +9,6 @@ import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/path_match_keys.dart';
 
 final _log = AppLogger('HistoryDatabase');
-final Future<SharedPreferences> _prefs = SharedPreferences.getInstance();
 
 class HistoryLookupRequest {
   final String spotifyId;
@@ -104,7 +101,7 @@ class _HistoryBatchLookupSnapshot extends HistoryBatchLookupRequest {
 
 class HistoryDatabase {
   // The FTS table is a derived, optional index and is initialized lazily after
-  // the existing schema migration. The background native writer shares
+  // schema creation. The background native writer shares
   // history.db and must accept the same schema contract and
   // user_version without depending on FTS5.
   static const int schemaVersion = 19;
@@ -157,7 +154,6 @@ class HistoryDatabase {
         onCreate: (db, version) async {
           _searchFtsAvailable = await HistorySchema.create(db, version);
         },
-        onUpgrade: HistorySchema.upgrade,
         onOpen: (db) async {},
       );
       // onCreate normally initializes this derived index. Retry once after
@@ -210,57 +206,6 @@ class HistoryDatabase {
 
   void _putPathKeysInBatch(Batch batch, String id, String? filePath) =>
       sqlite.putPathKeysInBatch(batch, 'history_path_keys', id, filePath);
-
-  Future<bool> migrateFromSharedPreferences() async {
-    final prefs = await _prefs;
-    final migrationKey = 'history_migrated_to_sqlite';
-
-    if (prefs.getBool(migrationKey) == true) {
-      _log.d('Already migrated to SQLite');
-      return false;
-    }
-
-    final jsonStr = prefs.getString('download_history');
-    if (jsonStr == null || jsonStr.isEmpty) {
-      _log.d('No SharedPreferences history to migrate');
-      await prefs.setBool(migrationKey, true);
-      return false;
-    }
-
-    try {
-      final jsonList = List<dynamic>.from(jsonDecode(jsonStr) as List);
-      _log.i(
-        'Migrating ${jsonList.length} items from SharedPreferences to SQLite',
-      );
-
-      final db = await database;
-      final batch = db.batch();
-
-      for (final json in jsonList) {
-        final map = Map<String, dynamic>.from(json as Map);
-        batch.insert(
-          'history',
-          HistoryRowMapper.jsonToDbRow(map),
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
-        _putPathKeysInBatch(
-          batch,
-          map['id'] as String,
-          map['filePath'] as String?,
-        );
-      }
-
-      await batch.commit(noResult: true);
-
-      await prefs.setBool(migrationKey, true);
-      _log.i('Migration complete: ${jsonList.length} items');
-
-      return true;
-    } catch (e, stack) {
-      _log.e('Migration failed: $e', e, stack);
-      return false;
-    }
-  }
 
   Map<String, dynamic> _dbRowToJson(Map<String, dynamic> row) =>
       HistoryRowMapper.dbRowToJson(row, row['file_path'] as String? ?? '');
@@ -318,15 +263,10 @@ class HistoryDatabase {
     );
   }
 
-  Future<List<Map<String, dynamic>>> getAll({
-    int? limit,
-    int? offset,
-    bool includeNetwork = true,
-  }) async {
+  Future<List<Map<String, dynamic>>> getAll({int? limit, int? offset}) async {
     final db = await database;
     final rows = await db.query(
       'history',
-      where: includeNetwork ? null : "file_path NOT LIKE 'network://%'",
       orderBy: 'sort_added DESC, id DESC',
       limit: limit,
       offset: offset,
@@ -341,8 +281,7 @@ class HistoryDatabase {
     return db.rawQuery(
       'SELECT COALESCE(NULLIF(disc_number, 0), 1) AS disc, track_number, '
       'total_tracks, total_discs FROM history '
-      "WHERE album_key = ? AND track_number > 0 "
-      "AND COALESCE(file_path, '') NOT LIKE 'network://%'",
+      'WHERE album_key = ? AND track_number > 0',
       [albumKey],
     );
   }
@@ -356,7 +295,7 @@ class HistoryDatabase {
         '${normalizeLookupText(albumName)}|${normalizeLookupText(artistName)}';
     final rows = await db.query(
       'history',
-      where: "album_key = ? AND file_path NOT LIKE 'network://%'",
+      where: 'album_key = ?',
       whereArgs: [albumKey],
       orderBy:
           'COALESCE(disc_number, 0), COALESCE(track_number, 0), track_name',
@@ -374,11 +313,7 @@ class HistoryDatabase {
     final rows = await db.query(
       'history',
       columns: columns,
-      // Lookups by track identity never return a retained network row; a
-      // lookup by exact id still can.
-      where: newestFirst
-          ? "($where) AND COALESCE(file_path, '') NOT LIKE 'network://%'"
-          : where,
+      where: newestFirst ? '($where)' : where,
       whereArgs: whereArgs,
       orderBy: newestFirst ? 'sort_added DESC, id DESC' : null,
       limit: 1,
@@ -500,9 +435,6 @@ class HistoryDatabase {
 
   /// Origin aliases are deliberately separate from physical path keys:
   /// deleting a server file must never delete its independent offline copy.
-  Future<Map<String, dynamic>?> findOfflineCopy(String origin) async =>
-      _firstRow(await database, 'origin_file_path = ?', [origin]);
-
   Future<Map<String, dynamic>?> getBySpotifyId(String spotifyId) async =>
       _firstRow(await database, 'spotify_id = ?', [spotifyId]);
 
@@ -629,28 +561,24 @@ class HistoryDatabase {
           FROM candidates c
           JOIN history h ON h.spotify_id = c.lookup_value
           WHERE c.lookup_kind = 'spotify_id'
-            AND COALESCE(h.file_path, '') NOT LIKE 'network://%'
           UNION ALL
           SELECT c.request_index, c.priority, h.id, h.file_path,
                  h.sort_added $albumColumn
           FROM candidates c
           JOIN history h ON h.spotify_id_norm = c.lookup_value
           WHERE c.lookup_kind = 'spotify_id_norm'
-            AND COALESCE(h.file_path, '') NOT LIKE 'network://%'
           UNION ALL
           SELECT c.request_index, c.priority, h.id, h.file_path,
                  h.sort_added $albumColumn
           FROM candidates c
           JOIN history h ON h.isrc_norm = c.lookup_value
           WHERE c.lookup_kind = 'isrc_norm'
-            AND COALESCE(h.file_path, '') NOT LIKE 'network://%'
           UNION ALL
           SELECT c.request_index, c.priority, h.id, h.file_path,
                  h.sort_added $albumColumn
           FROM candidates c
           JOIN history h ON h.match_key = c.lookup_value
           WHERE c.lookup_kind = 'match_key'
-            AND COALESCE(h.file_path, '') NOT LIKE 'network://%'
         )
         SELECT request_index, id, file_path $albumColumn
         FROM matches
@@ -686,14 +614,9 @@ class HistoryDatabase {
     _log.i('Cleared all history');
   }
 
-  Future<int> getCount({bool includeNetwork = true}) async {
+  Future<int> getCount() async {
     final db = await database;
-    final filter = includeNetwork
-        ? ''
-        : " WHERE file_path NOT LIKE 'network://%'";
-    final result = await db.rawQuery(
-      'SELECT COUNT(*) as count FROM history$filter',
-    );
+    final result = await db.rawQuery('SELECT COUNT(*) as count FROM history');
     return Sqflite.firstIntValue(result) ?? 0;
   }
 
@@ -790,7 +713,7 @@ class HistoryDatabase {
         'downloaded_at',
       ],
       // A double-quoted "" is an identifier in SQLite; builds without the
-      // legacy fallback (DQS), as on Windows, reject it.
+      // fallback (DQS), reject it.
       where: "file_path IS NOT NULL AND file_path != ''",
       orderBy: 'sort_added DESC, id DESC',
       limit: limit,

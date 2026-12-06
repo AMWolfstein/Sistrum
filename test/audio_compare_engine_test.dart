@@ -237,9 +237,5 @@ void main() {
       ),
       'Song.m4a',
     );
-    expect(
-      audioCompareDisplayName('network://nas/Music/Song.flac'),
-      'Song.flac',
-    );
   });
 }

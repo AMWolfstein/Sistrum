@@ -370,12 +370,6 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
     );
     if (!confirmed) return;
     await ref.read(localLibraryProvider.notifier).removeSource(source.id);
-    final settings = ref.read(settingsProvider);
-    if (settings.localLibraryPath == source.path) {
-      ref
-          .read(settingsProvider.notifier)
-          .setLocalLibraryPathAndBookmark('', '');
-    }
   }
 
   String _getAutoScanLabel(BuildContext context, String mode) {

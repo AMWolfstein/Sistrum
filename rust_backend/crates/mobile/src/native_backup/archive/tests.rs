@@ -4,7 +4,7 @@ use tempfile::TempDir;
 
 fn metadata(version: u64, data: Value) -> Vec<u8> {
     serde_json::to_vec(&json!({
-        "magic": if version == 2 { "spotiflac-backup" } else { "mornye-backup" },
+        "magic": "mornye-backup",
         "format_version": version,
         "app_version": "5.1.0", "history_count": 1, "data": data,
     }))
@@ -32,14 +32,14 @@ fn fixture(entries: &[(&str, &[u8])]) -> (TempDir, Value) {
 
 #[test]
 fn native_archive_round_trip_preserves_payloads_and_selective_categories() {
-    for version in [2, 3] {
+    {
         for history in [false, true] {
             let dir = tempfile::tempdir().unwrap();
             let root = dir.path();
             fs::write(
                 root.join("metadata.json"),
                 metadata(
-                    version,
+                    3,
                     json!({
                         "settings": {"theme": "mornye"},
                         "collections": {"playlists": [{"id": "a", "name": "音楽"}]},
@@ -68,10 +68,6 @@ fn native_archive_round_trip_preserves_payloads_and_selective_categories() {
                 true
             );
             let request = json!({"input_path": output, "temporary_directory": root});
-            if version == 2 && !history {
-                assert!(read(&request, &|| Ok(())).is_err());
-                continue;
-            }
             let result = read(&request, &|| Ok(())).unwrap();
             assert_eq!(
                 fs::read(result["playlist_covers"]["a"]["path"].as_str().unwrap()).unwrap(),

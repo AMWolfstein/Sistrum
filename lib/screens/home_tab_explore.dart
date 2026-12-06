@@ -53,7 +53,7 @@ extension _HomeTabExploreUI on _HomeTabState {
         ),
         SizedBox(
           height: sectionHeight,
-          child: DesktopScrollArrows(
+          child: ScrollArrows(
             builder: (context, controller) => ListView.builder(
               controller: controller,
               scrollDirection: Axis.horizontal,
@@ -233,7 +233,7 @@ extension _HomeTabExploreUI on _HomeTabState {
                                 ),
                               ),
                       ),
-                      DesktopCoverHover(borderRadius: coverRadius),
+                      CoverHover(borderRadius: coverRadius),
                     ],
                   ),
                 ),

@@ -191,31 +191,6 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a song file on network storage keeps the placeholder', (
-    tester,
-  ) async {
-    await tester.runAsync(() async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Center(
-            child: LocalOrNetworkCoverImage(
-              url: '${directory.path}/gone.jpg',
-              width: 56,
-              height: 56,
-              placeholder: placeholder,
-              songFile: 'network://nas/Album/song.flac',
-            ),
-          ),
-        ),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-    });
-    await tester.pump();
-    expect(find.byKey(const ValueKey('placeholder')), findsOneWidget);
-    expect(extractions, 0);
-    await tester.pumpWidget(const SizedBox());
-  });
-
   testWidgets('artist and genre rows show the song file art', (tester) async {
     await readSongArt(tester);
     await tester.runAsync(() async {

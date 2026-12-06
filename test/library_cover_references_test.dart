@@ -39,20 +39,15 @@ void main() {
         return file;
       }
 
-      final subsonic = 'subsonic_${'a' * 64}';
       final retained = [
         await cover('cover_playlist.jpg'),
         await cover('cover_loved.jpg'),
         await cover('cover_session.jpg'),
-        await cover('${subsonic}_${'b' * 48}.image'),
-        await cover('$subsonic.image.current'),
-        await cover('network_cover_history.image'),
-        await cover('${subsonic}_${'b' * 48}.image.etag'),
+        await cover('cover_statistics.image'),
+        await cover('cover_history.image'),
       ];
       final orphans = [
         await cover('cover_orphan.jpg'),
-        await cover('$subsonic.image'),
-        await cover('$subsonic.image.etag'),
         await cover('cover_playlist.jpg.etag'),
       ];
 
@@ -102,7 +97,7 @@ void main() {
         'track_name': 'Saved',
         'artist_name': 'Artist',
         'album_name': 'Album',
-        'cover_url': retained[5].path,
+        'cover_url': retained[4].path,
         'file_path': '/music/saved.flac',
         'service': 'link',
         'downloaded_at': '2026-10-30',

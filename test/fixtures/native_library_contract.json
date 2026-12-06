@@ -7,8 +7,7 @@
         "artistName": "Artist",
         "albumName": "Album",
         "filePath": "/music/a.flac",
-        "scannedAt": "2026-10-06T12:00:00.000Z",
-        "networkFileVersion": "fixture-version"
+        "scannedAt": "2026-10-06T12:00:00.000Z"
       },
       "expected": {
         "id": "row",
@@ -20,7 +19,6 @@
         "cover_path": null,
         "scanned_at": "2026-10-06T12:00:00.000Z",
         "file_mod_time": null,
-        "network_file_version": "fixture-version",
         "isrc": null,
         "track_number": null,
         "total_tracks": null,
@@ -73,7 +71,6 @@
         "cover_path": null,
         "scanned_at": "2026-10-06T12:00:00.000Z",
         "file_mod_time": null,
-        "network_file_version": null,
         "isrc": null,
         "track_number": null,
         "total_tracks": null,
@@ -129,7 +126,6 @@
         "cover_path": null,
         "scanned_at": "2026-10-06T12:00:00.000Z",
         "file_mod_time": null,
-        "network_file_version": null,
         "isrc": null,
         "track_number": null,
         "total_tracks": null,
@@ -185,7 +181,6 @@
         "cover_path": null,
         "scanned_at": "2026-10-06T12:00:00.000Z",
         "file_mod_time": 0,
-        "network_file_version": null,
         "isrc": null,
         "track_number": null,
         "total_tracks": null,
@@ -240,7 +235,6 @@
         "cover_path": null,
         "scanned_at": "2026-10-06T12:00:00.000Z",
         "file_mod_time": 1770000000000.9,
-        "network_file_version": null,
         "isrc": null,
         "track_number": null,
         "total_tracks": null,
@@ -293,7 +287,6 @@
         "cover_path": null,
         "scanned_at": "invalid",
         "file_mod_time": null,
-        "network_file_version": null,
         "isrc": null,
         "track_number": null,
         "total_tracks": null,
@@ -346,7 +339,6 @@
         "cover_path": null,
         "scanned_at": "2026-10-06T12:00:00.000Z",
         "file_mod_time": null,
-        "network_file_version": null,
         "isrc": null,
         "track_number": null,
         "total_tracks": null,
@@ -400,7 +392,6 @@
         "cover_path": null,
         "scanned_at": "2026-10-06T19:00:00.123456+07:00",
         "file_mod_time": null,
-        "network_file_version": null,
         "isrc": null,
         "track_number": null,
         "total_tracks": null,
@@ -452,7 +443,6 @@
         "cover_path": null,
         "scanned_at": "20261006T120000.123456789z",
         "file_mod_time": null,
-        "network_file_version": null,
         "isrc": null,
         "track_number": null,
         "total_tracks": null,
@@ -504,7 +494,6 @@
         "cover_path": null,
         "scanned_at": "2026-10-32T25:61:00Z",
         "file_mod_time": null,
-        "network_file_version": null,
         "isrc": null,
         "track_number": null,
         "total_tracks": null,
@@ -671,8 +660,7 @@
         "c:/music/hello",
         "c:/music/hello.flac",
         "c:\\music\\hello",
-        "c:\\music\\hello.flac",
-        "windows-file:C:/Music/Hello.flac"
+        "c:\\music\\hello.flac"
       ]
     },
     {
@@ -916,27 +904,6 @@
         "file:///storage/self/primary/music/song.opus",
         "saf-document:Y29tLmFuZHJvaWQuZXh0ZXJuYWxzdG9yYWdlLmRvY3VtZW50cw==:primary:Music/song",
         "saf-document:Y29tLmFuZHJvaWQuZXh0ZXJuYWxzdG9yYWdlLmRvY3VtZW50cw==:primary:Music/song.opus"
-      ]
-    },
-    {
-      "input": "network://Connection/Music/Track%2520A.flac",
-      "expected": [
-        "network://Connection/Music/Track A",
-        "network://Connection/Music/Track A.flac",
-        "network://Connection/Music/Track%20A",
-        "network://Connection/Music/Track%20A.flac",
-        "network://Connection/Music/Track%2520A",
-        "network://Connection/Music/Track%2520A.flac",
-        "network://connection/Music/Track%20A",
-        "network://connection/Music/Track%20A.flac",
-        "network://connection/Music/Track%2520A",
-        "network://connection/Music/Track%2520A.flac",
-        "network://connection/music/track a",
-        "network://connection/music/track a.flac",
-        "network://connection/music/track%20a",
-        "network://connection/music/track%20a.flac",
-        "network://connection/music/track%2520a",
-        "network://connection/music/track%2520a.flac"
       ]
     },
     {

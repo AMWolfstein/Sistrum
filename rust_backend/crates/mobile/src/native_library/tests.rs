@@ -110,23 +110,20 @@ fn track(id: &str, path: &str) -> Value {
 }
 
 #[test]
-fn full_import_persists_network_file_versions_and_cached_flags() {
+fn full_import_persists_cached_flags() {
     let fixture = Fixture::new();
-    let mut row = track("network", "network://nas/song.flac");
-    row["networkFileVersion"] = "fingerprint".into();
+    let mut row = track("local", "/music/song.flac");
     row["hasLyrics"] = true.into();
     row["hasReplayGain"] = true.into();
     row.as_object_mut().unwrap().remove("replaygain_track_gain");
     fixture.scan(&[row], 1, 0, &|| Ok(())).unwrap();
-    let stored: (String, i64, i64) = fixture
+    let stored: (i64, i64) = fixture
         .db
-        .query_row(
-            "SELECT network_file_version,has_lyrics,has_replaygain FROM library",
-            [],
-            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
-        )
+        .query_row("SELECT has_lyrics,has_replaygain FROM library", [], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })
         .unwrap();
-    assert_eq!(stored, ("fingerprint".into(), 1, 1));
+    assert_eq!(stored, (1, 1));
 }
 
 #[test]
@@ -604,7 +601,7 @@ fn mapper_preserves_null_artist_flags_and_replaygain_contract() {
     row["albumArtist"] = json!("");
     row["metadataFromFilename"] = json!(true);
     let mapped = encode(&row, "nas").unwrap();
-    assert_eq!(mapped.len(), 40);
+    assert_eq!(mapped.len(), 39);
     assert_eq!(mapped["explicit"], 1);
     assert_eq!(mapped["has_replaygain"], 1);
     assert_eq!(mapped["audio_metadata_scan_version"], 0);

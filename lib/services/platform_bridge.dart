@@ -708,8 +708,6 @@ class PlatformBridge {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_metadataPersistentCacheKey);
-      // Legacy key from the removed availability-check feature.
-      await prefs.remove('bridge_availability_lookup_cache_v1');
     } catch (e) {
       _log.w('Failed to clear bridge lookup cache: $e');
     }
@@ -2772,12 +2770,12 @@ class PlatformBridge {
     // SAF publishes back to its document URI after processing a temporary file.
     final uri = result['new_file_uri'];
     final path = result['new_file_path'];
-    final legacyPath = result['file_path'];
+    final fallbackPath = result['file_path'];
     if (isContentUri(filePath) && uri is String && uri.isNotEmpty) {
       result['file_path'] = uri;
     } else if (path is String && path.isNotEmpty) {
       result['file_path'] = path;
-    } else if (legacyPath is! String || legacyPath.isEmpty) {
+    } else if (fallbackPath is! String || fallbackPath.isEmpty) {
       result['file_path'] = filePath;
     }
     return result;

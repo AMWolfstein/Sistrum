@@ -43,14 +43,6 @@ Future<void> openLyricsTranslationEditor(
   final original = metadata.lyrics;
   final source = LyricsTranslationSource.cached(original);
   if (source.isEmpty) return;
-  final songSource = metadata.source;
-  // Legacy network songs are read-only.
-  if (songSource != null && songSource.startsWith('network://')) {
-    if (context.mounted) {
-      showAppSnackBar(context, content: Text(context.l10n.lyricsEditReadOnly));
-    }
-    return;
-  }
   if (!context.mounted) return;
   final shown = translations.display(original);
   final saved = await showAppModalBottomSheet<bool>(

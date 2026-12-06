@@ -699,10 +699,6 @@
   "@trackMetadataShare": {
     "description": "Action button - share track"
   },
-  "trackMetadataDelete": "삭제",
-  "@trackMetadataDelete": {
-    "description": "Action button - delete track"
-  },
   "setupGrantPermission": "권한 부여",
   "@setupGrantPermission": {
     "description": "Button to request permission"
@@ -810,10 +806,6 @@
   "@setupNearbyEnable": {
     "description": "Setup step title and button for the Android Nearby devices permission; Nearby devices is the Android permission name"
   },
-  "setupNearbyDescription": "Cast uses it to find your computer on the same network, and network storage needs it to reach a server at home.",
-  "@setupNearbyDescription": {
-    "description": "Setup step explaining why Android's Nearby devices permission is needed"
-  },
   "setupNearbyGranted": "주변 기기가 허용됨!",
   "@setupNearbyGranted": {
     "description": "Setup message after the Nearby devices permission is granted"
@@ -829,34 +821,6 @@
   "whatsNewLinkNearbyGranted": "주변 기기가 허용됨",
   "@whatsNewLinkNearbyGranted": {
     "description": "Shown on the Nearby devices page of the What's New tour after the Nearby devices permission is granted"
-  },
-  "whatsNewNearbyTitle": "주변 기기",
-  "@whatsNewNearbyTitle": {
-    "description": "Title of the What's New page that asks for Android's Nearby devices permission; use Android's name for this permission"
-  },
-  "whatsNewNearbyDesc": "Android now asks before an app can reach other devices on your network. Mornye needs this for:",
-  "@whatsNewNearbyDesc": {
-    "description": "Description on the Nearby devices page of the What's New tour, followed by a list of uses"
-  },
-  "whatsNewNearbyLinkTitle": "Finding your computer",
-  "@whatsNewNearbyLinkTitle": {
-    "description": "Use of the Nearby devices permission: Cast finds the computer"
-  },
-  "whatsNewNearbyStorageTitle": "Network storage",
-  "@whatsNewNearbyStorageTitle": {
-    "description": "Use of the Nearby devices permission: SMB and WebDAV servers at home"
-  },
-  "whatsNewNearbyStorageBody": "Play music from a NAS or a server at home over SMB or WebDAV.",
-  "@whatsNewNearbyStorageBody": {
-    "description": "Explains how network storage uses the Nearby devices permission"
-  },
-  "whatsNewNearbyPrivateTitle": "Only your own devices",
-  "@whatsNewNearbyPrivateTitle": {
-    "description": "Reassurance on the Nearby devices page of the What's New tour"
-  },
-  "whatsNewNearbyPrivateBody": "Mornye uses it only to reach devices on your network, never to find where you are.",
-  "@whatsNewNearbyPrivateBody": {
-    "description": "Explains that the Nearby devices permission is not used for location"
   },
   "setupNext": "다음",
   "@setupNext": {
@@ -2228,10 +2192,6 @@
   "@qualityHiResFlacMaxSubtitle": {
     "description": "Technical spec for hi-res max"
   },
-  "downloadLossyFormat": "손실 압축 형식",
-  "@downloadLossyFormat": {
-    "description": "Setting title to pick output format for lossy downloads"
-  },
   "downloadAutoConvert": "다운로드 후 자동 변환",
   "@downloadAutoConvert": {
     "description": "Toggle for automatic post-download audio conversion"
@@ -2685,10 +2645,6 @@
   "libraryEnableLocalLibrarySubtitle": "기존 음악을 스캔하고 추적하세요",
   "@libraryEnableLocalLibrarySubtitle": {
     "description": "Subtitle for enable toggle"
-  },
-  "libraryFolder": "라이브러리 폴더",
-  "@libraryFolder": {
-    "description": "Folder selection setting"
   },
   "libraryFolderHint": "탭하여 폴더를 선택하세요",
   "@libraryFolderHint": {
@@ -3236,7 +3192,6 @@
   "whatsNewFasterLibraryTitle": "더 빠른 라이브러리",
   "whatsNewFasterLibraryBody": "Tabs and albums open faster, and scrolling stays smooth.",
   "whatsNewFasterNetworkTitle": "더 빠른 네트워크 음악",
-  "whatsNewFasterNetworkBody": "Network shares scan many times faster, and Subsonic servers sync with far fewer requests.",
   "whatsNewFasterQueueTitle": "Long queues that last",
   "whatsNewFasterQueueBody": "Large queues save quickly and come back after a restart.",
   "whatsNewFasterBackgroundTitle": "Lighter in the background",
@@ -4249,22 +4204,6 @@
   "lyricsProviderExtensionDesc": "확장 기능 제공자",
   "@lyricsProviderExtensionDesc": {
     "description": "Generic description for extension-based lyrics providers"
-  },
-  "safMigrationTitle": "저장소 업데이트 필요",
-  "@safMigrationTitle": {
-    "description": "Title of SAF migration dialog"
-  },
-  "safMigrationMessage1": "Mornye는 이제 다운로드에 Android 저장소 접근 프레임워크(SAF)를 사용합니다. 이로써 Android 10 이상에서 '권한 거부' 오류가 해결됩니다",
-  "@safMigrationMessage1": {
-    "description": "First paragraph of SAF migration dialog"
-  },
-  "safMigrationMessage2": "새 저장소 시스템으로 전환하려면 다운로드 폴더를 다시 선택하세요",
-  "@safMigrationMessage2": {
-    "description": "Second paragraph of SAF migration dialog"
-  },
-  "safMigrationSuccess": "다운로드 폴더가 SAF 모드로 업데이트됨",
-  "@safMigrationSuccess": {
-    "description": "Snackbar after successfully migrating to SAF"
   },
   "settingsDonate": "개발 후원",
   "@settingsDonate": {
@@ -8171,7 +8110,6 @@
   "audioInfoLocation": "위치",
   "audioInfoLocationLocal": "기기 저장소",
   "audioInfoLocationShared": "공유된 폴더",
-  "audioInfoLocationNetwork": "네트워크 저장소",
   "audioInfoPcmRate": "비압축 데이터 전송률",
   "audioInfoFrequencyRange": "주파수 범위",
   "audioInfoFrequencyRangeValue": "최대 {frequency} (나이퀴스트)",

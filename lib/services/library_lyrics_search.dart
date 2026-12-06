@@ -87,7 +87,6 @@ class LibraryLyricsSearchStore {
         AS version,
       h.has_lyrics = 0 AND h.lyrics_metadata_scan_version >= 1 AS no_lyrics
     FROM history_db.history h WHERE COALESCE(h.file_path, '') != ''
-      AND h.file_path NOT LIKE 'network://%'
   ''';
 
   static final _localSongs =
@@ -95,7 +94,7 @@ class LibraryLyricsSearchStore {
     SELECT 'local' AS source, l.id, l.file_path, l.track_name AS title,
       l.artist_name AS artist, l.cover_path AS cover,
       COALESCE(l.file_mod_time, 0) || '|' || l.scanned_at || '|' ||
-        COALESCE(l.network_file_version, '') || '|' || l.has_lyrics AS version,
+        l.has_lyrics AS version,
       l.has_lyrics = 0 AND
         l.audio_metadata_scan_version >= $libraryLyricsMetadataScanVersion
         AS no_lyrics
@@ -349,7 +348,7 @@ class LibraryLyricsSearchStore {
       JOIN library_visible l ON m.source = 'local' AND l.id = m.id
         AND l.file_path = m.file_path
         AND (COALESCE(l.file_mod_time, 0) || '|' || l.scanned_at || '|' ||
-          COALESCE(l.network_file_version, '') || '|' || l.has_lyrics) = m.version
+          l.has_lyrics) = m.version
       WHERE ${libraryNotShadowedSql('l')}
       '''
         : '';
@@ -370,7 +369,6 @@ class LibraryLyricsSearchStore {
           AND h.file_path = m.file_path
           AND (COALESCE(h.downloaded_at, '') || '|' || COALESCE(h.has_lyrics, 0)) = m.version
         WHERE COALESCE(h.file_path, '') != ''
-          AND h.file_path NOT LIKE 'network://%'
         $localUnion
       ) song
       ORDER BY $order, LOWER(song.title), song.source, song.id LIMIT ? OFFSET ?

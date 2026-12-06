@@ -775,7 +775,7 @@ void main() {
   });
 
   testWidgets('covers in other forms show the placeholder', (tester) async {
-    for (final url in ['content://media/cover', 'network://nas/cover.jpg']) {
+    for (final url in ['content://media/cover']) {
       await tester.pumpWidget(
         MaterialApp(
           home: Center(

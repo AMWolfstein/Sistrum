@@ -46,6 +46,12 @@ void main() {
           )
           as Map<String, dynamic>;
 
+  Future<void> seedCache(Map<String, Object?> values) async {
+    final file = File('${root.path}/preference_blobs/update_releases.json');
+    await file.parent.create(recursive: true);
+    await file.writeAsString(jsonEncode(values));
+  }
+
   setUp(() async {
     root = await Directory.systemTemp.createTemp('update-blob-');
     messenger.setMockMethodCallHandler(paths, (_) async => root.path);
@@ -60,7 +66,7 @@ void main() {
   });
 
   test('5.0.0 discovers 5.0.5 despite a recent cache', () async {
-    SharedPreferences.setMockInitialValues({
+    await seedCache({
       'update_checker_releases_json': jsonEncode([release('5.0.0')]),
       'update_checker_releases_fetched_at':
           DateTime.now().millisecondsSinceEpoch,
@@ -252,7 +258,7 @@ void main() {
   );
 
   test('a delayed 304 preserves a newer body and its matching ETag', () async {
-    SharedPreferences.setMockInitialValues({
+    await seedCache({
       'update_checker_releases_json': jsonEncode([release('5.0.1')]),
       'update_checker_releases_etag': '"old"',
     });
@@ -291,7 +297,7 @@ void main() {
   test(
     'replacing a body without an ETag removes the previous validator',
     () async {
-      SharedPreferences.setMockInitialValues({
+      await seedCache({
         'update_checker_releases_json': jsonEncode([release('5.0.0')]),
         'update_checker_releases_etag': '"old"',
       });
@@ -310,7 +316,7 @@ void main() {
   for (final failure in ['offline', 'rate limit', 'invalid JSON']) {
     test('$failure does not claim cached 5.0.0 is the latest online', () async {
       final cachedBody = jsonEncode([release('5.0.0')]);
-      SharedPreferences.setMockInitialValues({
+      await seedCache({
         'update_checker_releases_json': cachedBody,
         'update_checker_releases_etag': '"cached"',
       });
@@ -339,7 +345,7 @@ void main() {
   test(
     'an offline check can still offer a previously discovered update',
     () async {
-      SharedPreferences.setMockInitialValues({
+      await seedCache({
         'update_checker_releases_json': jsonEncode([release('5.0.5')]),
       });
       final checker = UpdateChecker(
@@ -354,7 +360,7 @@ void main() {
   test(
     'invalid stored JSON does not send its ETag or block fresh releases',
     () async {
-      SharedPreferences.setMockInitialValues({
+      await seedCache({
         'update_checker_releases_json': '{broken',
         'update_checker_releases_etag': '"broken"',
       });

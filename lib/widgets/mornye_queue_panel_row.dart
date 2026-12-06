@@ -8,7 +8,7 @@ import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
+import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/mornye_squircle_border.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
@@ -95,7 +95,7 @@ class _MornyeQueuePanelRowState extends State<MornyeQueuePanelRow> {
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () => handleDesktopRowMarkClick(
+        onTap: () => handleRowMarkClick(
           widget.item,
           select: (_) => widget.onMark(),
           mark: widget.onMark,

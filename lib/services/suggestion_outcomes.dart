@@ -308,7 +308,6 @@ class SuggestionOutcomes {
       'suggestion_outcomes.db',
       version: _schema,
       onCreate: _create,
-      onUpgrade: (_, _, _) async {},
     ),
   );
 

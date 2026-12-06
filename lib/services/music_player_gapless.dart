@@ -382,9 +382,6 @@ class _MusicGapless {
           .copyWith(duration: _nextDuration),
     );
     handler._becameCurrent(next);
-    handler._covers
-      ..fetchFor(next)
-      ..fetchAhead();
     handler._lastBroadcastPosition = Duration.zero;
     handler._lastPositionBroadcastAt = null;
     handler._broadcastPosition(Duration.zero, force: true);

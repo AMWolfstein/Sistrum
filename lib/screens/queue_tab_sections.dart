@@ -826,7 +826,7 @@ class _BrowseRow extends StatelessWidget {
       ),
     );
     return Consumer(
-      builder: (context, ref, child) => DesktopContextMenuRegion(
+      builder: (context, ref, child) => ContextMenuRegion(
         touch: true,
         onContextMenu: (position) => showContextMenu(
           context,

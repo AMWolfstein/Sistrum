@@ -501,7 +501,7 @@ class _AudioFacts {
   final AppSettings settings;
   final double softwareVolume;
 
-  /// The paired computer or phone the network song plays from.
+  /// The device the shared song plays from.
 
   late final String format = (metadata['format'] ?? '').toString().trim();
   late final String codec = (metadata['audio_codec'] ?? '').toString().trim();
@@ -585,7 +585,6 @@ class _AudioFacts {
   String? get _location {
     final path = this.path;
     if (path == null || path.isEmpty) return null;
-    if (path.startsWith('network://')) return l10n.audioInfoLocationNetwork;
     if (path.startsWith('content://')) return l10n.audioInfoLocationShared;
     if (path.startsWith('/')) return l10n.audioInfoLocationLocal;
     return null;
@@ -693,8 +692,6 @@ class _AudioFacts {
         // iOS offers apps no direct or exclusive output, so no setting
         // changes this there.
         AudioBitPerfectStatus.systemMixed => l10n.audioInfoBitPerfectNo,
-        AudioBitPerfectStatus.processed => l10n.audioInfoBitPerfectProcessed,
-        AudioBitPerfectStatus.unverified => l10n.audioInfoBitPerfectUnverified,
         AudioBitPerfectStatus.lossySource => l10n.audioInfoBitPerfectLossy,
         AudioBitPerfectStatus.resampled => l10n.audioInfoBitPerfectResampled,
       }, emphasis: _bitPerfect == AudioBitPerfectStatus.verified),
@@ -704,10 +701,6 @@ class _AudioFacts {
   // EQ settings alone do not confirm which filters the engine applied.
   AudioBitPerfectStatus get _bitPerfect => audioBitPerfectStatus(
     directActive: direct,
-    exclusiveActive: false,
-    normalizationGain: processing?.normalizationGain ?? 1,
-    tempo: processing?.autoMixRate ?? 1,
-    softwareVolume: softwareVolume,
     lossySource: usb.lossy,
     resampled: usb.outputSampleRate != null,
   );

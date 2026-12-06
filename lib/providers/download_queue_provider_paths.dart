@@ -501,11 +501,6 @@ extension DownloadQueuePaths on DownloadQueueNotifier {
     final List<String> folder;
     if (isContentUri(filePath)) {
       folder = (relativeDir ?? '').split('/');
-    } else if (filePath.startsWith('network://')) {
-      final segments = Uri.tryParse(filePath)?.pathSegments ?? const [];
-      folder = segments.isEmpty
-          ? const []
-          : segments.sublist(0, segments.length - 1);
     } else {
       folder = p.split(p.dirname(filePath));
     }

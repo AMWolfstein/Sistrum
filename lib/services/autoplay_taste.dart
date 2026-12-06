@@ -970,7 +970,6 @@ class AutoplayTaste {
       'autoplay_taste.db',
       version: _schema,
       onCreate: _create,
-      onUpgrade: (_, _, _) async {},
     ),
   );
 

@@ -275,9 +275,8 @@ void main() {
       );
     });
 
-    test('has none for network songs, CUE tracks and streams', () {
+    test('has none for CUE tracks and streams', () {
       const store = LyricsSidecarStore();
-      expect(store.canWrite('network://share/Song.flac'), isFalse);
       expect(store.canWrite('/music/Album.flac#track01'), isFalse);
       expect(store.canWrite('https://example.com/song.flac'), isFalse);
       expect(store.canWrite('content://docs/tree/a/document/b'), isTrue);

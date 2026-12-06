@@ -78,7 +78,6 @@ void main() {
     await song('b1', 'Second Sun', 'Other Band', cover: '/covers/b.jpg');
     await song('c1', 'Unknown Album', 'Unknown Artist');
     await song('d1', 'Lost Tapes', 'Example Band');
-    await song('n1', 'First Light', 'Example Band', path: 'network://nas/n1');
   });
 
   tearDown(() async {

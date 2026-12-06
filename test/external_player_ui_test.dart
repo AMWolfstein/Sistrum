@@ -93,7 +93,7 @@ void main() {
   );
 
   test('network sources do not override external player mode', () async {
-    final runtime = _Runtime('network://fixture/song.flac');
+    final runtime = _Runtime('https://fixture/song.flac');
     addTearDown(runtime.dispose);
     final container = ProviderContainer(
       overrides: [

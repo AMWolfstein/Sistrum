@@ -164,12 +164,7 @@ class SongLeftovers {
 
   /// Deletes the song at [source] as [deleteFile] does, then what it leaves
   /// behind. Returns whether the song is gone.
-  ///
-  /// A stored `network://` song belongs to the removed Network Storage
-  /// feature. It is left untouched instead of deleting a row whose file
-  /// cannot be reached.
   Future<bool> delete(String? source) async {
-    if (source != null && source.startsWith('network://')) return false;
     final place = await _placeOf(source);
     if (!await _deleteSong(source)) return false;
     if (place == null || _disposed) return true;
@@ -191,11 +186,7 @@ class SongLeftovers {
     final path = source.startsWith('EXISTS:')
         ? source.substring(7).trim()
         : source;
-    if (path.isEmpty ||
-        path.startsWith('network://') ||
-        isCueVirtualPath(path)) {
-      return null;
-    }
+    if (path.isEmpty || isCueVirtualPath(path)) return null;
     try {
       if (isContentUri(path)) {
         final place = await _documentPlace(path);
@@ -234,7 +225,6 @@ class SongLeftovers {
       for (final root in {
         settings.downloadDirectory,
         _ref.read(downloadQueueProvider).outputDir,
-        settings.localLibraryPath,
         for (final source in _ref.read(localLibraryProvider).sources)
           source.path,
       })

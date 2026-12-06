@@ -1,7 +1,6 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/local_library_artwork_builder.dart';
 import 'package:mornye/widgets/player_artwork.dart';
@@ -40,9 +39,7 @@ class PlayerQueueArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A network cover not stored yet shows once a visible row fetched it.
-    final artwork =
-        item.artUri?.toString() ?? item.extras?['artworkRef']?.toString();
+    final artwork = item.artUri?.toString();
     final source = _localSource;
     Widget image(String? uri, {String? songFile}) => PlayerArtwork(
       artUri: uri,
@@ -51,9 +48,7 @@ class PlayerQueueArtwork extends StatelessWidget {
       iconSize: iconSize,
       songFile: songFile,
     );
-    if (source == null ||
-        isHttpCoverUrl(artwork) ||
-        CoverStore.fetches(artwork)) {
+    if (source == null || isHttpCoverUrl(artwork)) {
       return image(artwork, songFile: isHttpCoverUrl(artwork) ? source : null);
     }
     return LocalLibraryArtworkBuilder(

@@ -26,9 +26,6 @@ class _Database extends Fake implements LibraryCollectionsDatabase {
   final loved = <String, Map<String, dynamic>>{};
 
   @override
-  Future<bool> migrateFromSharedPreferences() async => false;
-
-  @override
   Future<void> upsertLovedEntry({
     required String trackKey,
     required String trackJson,

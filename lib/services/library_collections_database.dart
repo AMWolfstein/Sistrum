@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:mornye/models/library_collections.dart';
 import 'package:mornye/models/track.dart';
@@ -32,9 +31,6 @@ const _tableLoved = 'loved_tracks';
 const _tablePlaylists = 'playlists';
 const _tablePlaylistTracks = 'playlist_tracks';
 const _tableFavoriteArtists = 'favorite_artists';
-
-const _legacyCollectionsStorageKey = 'library_collections_v1';
-const _migrationDoneKey = 'library_collections_migrated_to_sqlite_v1';
 
 class LibraryCollectionsSnapshot {
   final List<Map<String, dynamic>> wishlistRows;
@@ -81,7 +77,6 @@ class LibraryCollectionsDatabase {
   static final sqlite.SingleFlightInitializer<Database> _database =
       sqlite.SingleFlightInitializer<Database>();
 
-  final Future<SharedPreferences> _prefs = SharedPreferences.getInstance();
   final Database? _databaseOverride;
 
   LibraryCollectionsDatabase._init() : _databaseOverride = null;
@@ -157,7 +152,6 @@ class LibraryCollectionsDatabase {
         await db.execute('PRAGMA recursive_triggers = ON');
       },
       onCreate: _createDb,
-      onUpgrade: _upgradeDb,
       onOpen: _onOpenDb,
     ),
   );
@@ -171,14 +165,12 @@ class LibraryCollectionsDatabase {
         version: _dbVersion,
         foreignKeys: true,
         onCreate: _createDb,
-        onUpgrade: _upgradeDb,
         onOpen: _onOpenDb,
       ),
     );
   }
 
   static Future<void> _onOpenDb(Database db) async {
-    await _dropLegacyLinkTriggers(db);
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_${_tablePlaylistTracks}_playlist_added '
       'ON $_tablePlaylistTracks(playlist_id, added_at)',
@@ -260,38 +252,6 @@ class LibraryCollectionsDatabase {
     );
   }
 
-  static Future<void> _upgradeDb(
-    Database db,
-    int oldVersion,
-    int newVersion,
-  ) async {
-    _log.i('Upgrading collections database from v$oldVersion to v$newVersion');
-    if (oldVersion < 2) {
-      await _createFavoriteArtistsTable(db);
-    }
-    if (oldVersion < 3) {
-      // Link's change-tracking tables and rows stay for compatibility, but
-      // its triggers no longer run.
-      await _dropLegacyLinkTriggers(db);
-    }
-  }
-
-  /// Link's sync triggers only wrote its change tables. Drop them so old
-  /// installs keep their data without running removed code.
-  static Future<void> _dropLegacyLinkTriggers(DatabaseExecutor db) async {
-    for (final table in const [
-      'playlists',
-      'playlist_tracks',
-      'loved_tracks',
-      'wishlist_tracks',
-      'favorite_artists',
-    ]) {
-      for (final event in const ['insert', 'delete', 'rekey', 'update']) {
-        await db.execute('DROP TRIGGER IF EXISTS link_sync_${table}_$event');
-      }
-    }
-  }
-
   static Future<void> _createFavoriteArtistsTable(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS $_tableFavoriteArtists (
@@ -303,102 +263,6 @@ class LibraryCollectionsDatabase {
     await db.execute(
       'CREATE INDEX IF NOT EXISTS idx_${_tableFavoriteArtists}_added_at ON $_tableFavoriteArtists(added_at DESC)',
     );
-  }
-
-  Future<bool> migrateFromSharedPreferences() async {
-    final prefs = await _prefs;
-    if (prefs.getBool(_migrationDoneKey) == true) {
-      return false;
-    }
-
-    final raw = prefs.getString(_legacyCollectionsStorageKey);
-    if (raw == null || raw.isEmpty) {
-      await prefs.setBool(_migrationDoneKey, true);
-      return false;
-    }
-
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is! Map) {
-        await prefs.setBool(_migrationDoneKey, true);
-        return false;
-      }
-
-      final root = Map<String, dynamic>.from(decoded);
-      final wishlistRaw = (root['wishlist'] as List?) ?? const [];
-      final lovedRaw = (root['loved'] as List?) ?? const [];
-      final playlistsRaw = (root['playlists'] as List?) ?? const [];
-      final nowIso = DateTime.now().toIso8601String();
-
-      final db = await database;
-      await db.transaction((txn) async {
-        for (final entry in wishlistRaw.whereType<Map<Object?, Object?>>()) {
-          final map = Map<String, dynamic>.from(entry);
-          final trackKey = map['key'] as String?;
-          final track = map['track'];
-          if (trackKey == null || track is! Map<Object?, Object?>) continue;
-          final addedAt = (map['addedAt'] as String?) ?? nowIso;
-          await txn.insert(_tableWishlist, {
-            'track_key': trackKey,
-            'track_json': jsonEncode(track),
-            'added_at': addedAt,
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
-        }
-
-        for (final entry in lovedRaw.whereType<Map<Object?, Object?>>()) {
-          final map = Map<String, dynamic>.from(entry);
-          final trackKey = map['key'] as String?;
-          final track = map['track'];
-          if (trackKey == null || track is! Map<Object?, Object?>) continue;
-          final addedAt = (map['addedAt'] as String?) ?? nowIso;
-          await txn.insert(_tableLoved, {
-            'track_key': trackKey,
-            'track_json': jsonEncode(track),
-            'added_at': addedAt,
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
-        }
-
-        for (final playlistEntry
-            in playlistsRaw.whereType<Map<Object?, Object?>>()) {
-          final playlist = Map<String, dynamic>.from(playlistEntry);
-          final playlistId = playlist['id'] as String?;
-          if (playlistId == null || playlistId.isEmpty) continue;
-
-          final createdAt = (playlist['createdAt'] as String?) ?? nowIso;
-          final updatedAt = (playlist['updatedAt'] as String?) ?? createdAt;
-          await txn.insert(_tablePlaylists, {
-            'id': playlistId,
-            'name': (playlist['name'] as String?) ?? '',
-            'cover_image_path': playlist['coverImagePath'] as String?,
-            'created_at': createdAt,
-            'updated_at': updatedAt,
-          }, conflictAlgorithm: ConflictAlgorithm.replace);
-
-          final tracksRaw = (playlist['tracks'] as List?) ?? const [];
-          for (final trackEntry
-              in tracksRaw.whereType<Map<Object?, Object?>>()) {
-            final trackMap = Map<String, dynamic>.from(trackEntry);
-            final trackKey = trackMap['key'] as String?;
-            final track = trackMap['track'];
-            if (trackKey == null || track is! Map<Object?, Object?>) continue;
-            final addedAt = (trackMap['addedAt'] as String?) ?? nowIso;
-            await txn.insert(_tablePlaylistTracks, {
-              'playlist_id': playlistId,
-              'track_key': trackKey,
-              'track_json': jsonEncode(track),
-              'added_at': addedAt,
-            }, conflictAlgorithm: ConflictAlgorithm.replace);
-          }
-        }
-      });
-
-      await prefs.setBool(_migrationDoneKey, true);
-      _log.i('Migrated legacy collections data to SQLite');
-      return true;
-    } catch (e, stack) {
-      _log.e('Failed migrating collections to SQLite: $e', e, stack);
-      return false;
-    }
   }
 
   Future<LibraryCollectionsSnapshot> loadSnapshot() async =>

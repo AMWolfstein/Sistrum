@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart' show AudioServiceRepeatMode;
 import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/services/cover_store.dart';
+import 'package:mornye/utils/cover_references.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/utils/logger.dart';
@@ -24,8 +24,6 @@ Future<PlaybackResumePreview?> loadPlaybackResumePreview(
       Map<String, dynamic>.from(preview['media'] as Map),
     );
     if (saved == null) return null;
-    // A session saved by the removed Network Storage cannot play any more.
-    if (saved.source.startsWith('network://')) return null;
     if (!saved.isNetwork && !await files.fileExists(saved.source)) {
       if (!runtime.dependencies.isAndroid) return null;
       final replacement = await runtime.dependencies.recoverMovedDownload(
@@ -45,10 +43,6 @@ Future<PlaybackResumePreview?> loadPlaybackResumePreview(
     final media = artwork == saved.artUri
         ? saved
         : PlayableMedia.fromJson({...saved.toJson(), 'artUri': artwork})!;
-    // Its item then shows a stored network cover from the start.
-    if (media.coverReference != null || CoverStore.fetches(media.source)) {
-      await runtime.dependencies.coverStore.warmUp();
-    }
     return (
       media: media,
       position: Duration(
@@ -108,8 +102,6 @@ prepareRestoredPlaybackMedia(
     if (entry is! Map) return null;
     var media = PlayableMedia.fromJson(Map<String, dynamic>.from(entry));
     if (media == null) return null;
-    // A session saved by the removed Network Storage cannot play any more.
-    if (media.source.startsWith('network://')) return null;
     var sourceRelocated = false;
     if (!media.isContentUri &&
         !media.isNetwork &&

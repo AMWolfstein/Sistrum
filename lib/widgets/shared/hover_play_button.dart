@@ -10,13 +10,13 @@ import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/library_database.dart';
 
 /// A play button that appears over artwork while the pointer is on it, on
-/// desktop, over the [DesktopCoverHover] feedback. Place it in the
+/// over the [CoverHover] feedback. Place it in the
 /// artwork's [Stack]; it fills the stack to track the hover and shows the
 /// button in the bottom-leading corner. Without [onPlay] only the hover
 /// feedback shows. Phones and tablets get nothing: their tiles keep the tap
 /// to open.
-class DesktopHoverPlayButton extends StatelessWidget {
-  const DesktopHoverPlayButton({
+class HoverPlayButton extends StatelessWidget {
+  const HoverPlayButton({
     super.key,
     required this.tooltip,
     required this.onPlay,
@@ -27,18 +27,18 @@ class DesktopHoverPlayButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      DesktopCoverHover(playTooltip: tooltip, onPlay: onPlay);
+      CoverHover(playTooltip: tooltip, onPlay: onPlay);
 }
 
-/// Hover feedback for a clickable cover on desktop: the click cursor, an 8%
+/// Hover feedback for a clickable cover: the click cursor, an 8%
 /// state layer on Material (10% while pressed) or a dimming scrim on Mornye,
 /// and a Play button in the bottom-leading corner when [onPlay] is set.
 /// Place it in the cover's [Stack], after the artwork; it fills the stack and
 /// lets clicks through to the tile. [borderRadius] matches the cover's
 /// corners, by default those of the Library grid tiles. Phones and tablets
 /// get nothing.
-class DesktopCoverHover extends StatelessWidget {
-  const DesktopCoverHover({
+class CoverHover extends StatelessWidget {
+  const CoverHover({
     super.key,
     this.borderRadius,
     this.playTooltip,

@@ -384,7 +384,6 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 400));
     }
-    expect(prefs.getBool('saf_migration_prompt_shown'), isTrue);
   });
 
   testWidgets('system back goes to the previous step', (tester) async {

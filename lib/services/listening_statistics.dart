@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:mornye/services/cover_store.dart';
+import 'package:mornye/utils/cover_references.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
 import 'package:mornye/utils/artist_utils.dart';
 import 'package:mornye/utils/logger.dart';
@@ -38,7 +38,7 @@ class ListeningTrack {
     album: row['album'] as String,
     artwork:
         durableCoverReference(
-          normalizeStoredCoverReference(row['artwork'] as String?),
+          normalizeCoverReference(row['artwork'] as String?),
         ) ??
         fallbackArtwork,
   );
@@ -300,7 +300,6 @@ class ListeningStatisticsStore {
       'listening_statistics.db',
       version: _version,
       onCreate: _create,
-      onUpgrade: _upgrade,
       onOpen: _onOpen,
     ),
   );
@@ -333,14 +332,6 @@ class ListeningStatisticsStore {
     'ON listening(album COLLATE NOCASE, track_key)',
   );
 
-  static Future<void> _upgrade(Database db, int oldVersion, int _) async {
-    if (oldVersion < 2) {
-      // Link's sync table and rows stay; only its triggers are neutralized.
-      await db.execute('DROP TRIGGER IF EXISTS listening_sync_insert');
-      await db.execute('DROP TRIGGER IF EXISTS listening_sync_update');
-    }
-  }
-
   /// Opens [path] with the statistics schema through [factory], for host
   /// tests that use FFI.
   @visibleForTesting
@@ -352,7 +343,6 @@ class ListeningStatisticsStore {
     options: OpenDatabaseOptions(
       version: _version,
       onCreate: _create,
-      onUpgrade: _upgrade,
       onOpen: _onOpen,
     ),
   );

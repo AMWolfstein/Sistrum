@@ -6,7 +6,7 @@ import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
 import 'package:mornye/widgets/hires_batch_check_sheet.dart';
 import 'package:mornye/widgets/library_selection_playback_actions.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
@@ -19,8 +19,8 @@ import 'package:mornye/widgets/track_collection_quick_actions.dart';
 /// The playback and playlist actions match [LibrarySelectionPlaybackActions];
 /// the screen passes its own selection-bar callbacks for the rest, and omits
 /// those it does not offer.
-/// this computer" while a phone is connected. Actions that finish with the
-/// menu (play, queue, playlist, transfers, album, copy, details) call
+/// Actions that finish with the menu (play, queue, playlist, transfers,
+/// album, copy, details) call
 /// [onDone] to end the selection; the bulk actions keep it and end it
 /// themselves. A menu for a whole album passes [playlistName], which a
 /// playlist made from it starts with.
@@ -163,9 +163,7 @@ List<List<ContextMenuAction>> libraryTrackMenuGroups(
       if (onDelete != null)
         ContextMenuAction(
           icon: Icons.delete_outline,
-          label: items.every((item) => item.historyItem?.originFilePath != null)
-              ? l10n.offlineRemove
-              : l10n.selectionDeleteTracksCount(count),
+          label: l10n.selectionDeleteTracksCount(count),
           destructive: true,
           onSelected: onDelete,
         ),

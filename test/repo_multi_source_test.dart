@@ -156,21 +156,6 @@ void main() {
     return raw == null ? {} : (jsonDecode(raw) as Map).cast();
   }
 
-  test(
-    'the legacy single URL becomes the list and is written at once',
-    () async {
-      SharedPreferences.setMockInitialValues({'store_registry_url': _first});
-      native.registries[_first] = {'ext-a': '1.0.0'};
-      await repo().initialize('/cache/store');
-      expect(state().registryUrls, [_first]);
-      expect(native.urls, [_first]);
-      final prefs = await SharedPreferences.getInstance();
-      expect(prefs.getString('store_registry_urls'), jsonEncode([_first]));
-      expect(prefs.getString('store_registry_url'), _first);
-      expect(state().extensions.single.registryUrl, _first);
-    },
-  );
-
   test('an id in two repositories is one entry with both sources', () async {
     SharedPreferences.setMockInitialValues({
       'store_registry_urls': jsonEncode([_first, _second]),

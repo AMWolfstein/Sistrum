@@ -7,11 +7,11 @@ import 'package:mornye/screens/mornye_library_screen.dart'
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/utils/library_artist_name.dart';
-import 'package:mornye/widgets/desktop/track_table.dart'
+import 'package:mornye/widgets/shared/track_table.dart'
     show TrackTableLayout, albumCompactSeparatorSide;
 
-/// One album on a desktop artist page: the artist's songs on it in disc and
-/// track order, and what its heading shows.
+/// One album on an artist page: the artist's songs on it in disc and track
+/// order, and what its heading shows.
 class ArtistAlbumSection {
   const ArtistAlbumSection({
     required this.album,
@@ -34,7 +34,7 @@ class ArtistAlbumSection {
   String get details => [?genre, ?year?.toString()].join(' · ');
 }
 
-/// One artist on the desktop All Artists page: the name its albums credit
+/// One artist on the All Artists page: the name its albums credit
 /// and those albums.
 class ArtistAlbumGroup {
   const ArtistAlbumGroup({required this.name, required this.sections});
@@ -173,9 +173,9 @@ ArtistAlbumSection _section(String key, List<UnifiedLibraryItem> songs) {
   );
 }
 
-/// Geometry of the desktop artist page beside the artist list, measured on
+/// Geometry of the artist page beside the artist list, measured on
 /// the reference app in points from the pane's edges.
-abstract final class DesktopArtistLayout {
+abstract final class ArtistLayout {
   // The name and its hairline start 40 in; the glyph buttons end 32 and
   // the hairline 30 before the pane's end.
   static const double headerStart = 40;
@@ -232,52 +232,46 @@ abstract final class DesktopArtistLayout {
   static const double buttonGap = 11;
 }
 
-/// About how tall [section]'s sliver is, for [DesktopLazySliver].
-double desktopArtistAlbumEstimate(ArtistAlbumSection section) {
+/// About how tall [section]'s sliver is, for [LazySliver].
+double artistAlbumEstimate(ArtistAlbumSection section) {
   const heading =
-      DesktopArtistLayout.titleLine +
-      DesktopArtistLayout.titleToDetails +
-      DesktopArtistLayout.smallLine +
-      DesktopArtistLayout.detailsToLine +
+      ArtistLayout.titleLine +
+      ArtistLayout.titleToDetails +
+      ArtistLayout.smallLine +
+      ArtistLayout.detailsToLine +
       1;
   final songs =
       heading + section.items.length * TrackTableLayout.albumCompactRowHeight;
-  return (songs > DesktopArtistLayout.cover
-          ? songs
-          : DesktopArtistLayout.cover) +
-      DesktopArtistLayout.albumGap;
+  return (songs > ArtistLayout.cover ? songs : ArtistLayout.cover) +
+      ArtistLayout.albumGap;
 }
 
 /// How tall an All Artists name is, [first] or after an album.
-double desktopAllArtistsHeaderExtent({required bool first}) =>
-    (first ? DesktopArtistLayout.allFirstTop : DesktopArtistLayout.allNextTop) +
-    DesktopArtistLayout.allNameLine +
-    DesktopArtistLayout.allNameToLine +
+double allArtistsHeaderExtent({required bool first}) =>
+    (first ? ArtistLayout.allFirstTop : ArtistLayout.allNextTop) +
+    ArtistLayout.allNameLine +
+    ArtistLayout.allNameToLine +
     1 +
-    DesktopArtistLayout.allLineToAlbums;
+    ArtistLayout.allLineToAlbums;
 
 /// Builds [builder]'s sliver once it nears the viewport and keeps it; until
 /// then it holds [estimate] points, so a long page builds only what is seen.
-class DesktopLazySliver extends StatefulWidget {
-  const DesktopLazySliver({
-    super.key,
-    required this.estimate,
-    required this.builder,
-  });
+class LazySliver extends StatefulWidget {
+  const LazySliver({super.key, required this.estimate, required this.builder});
 
   final double estimate;
   final WidgetBuilder builder;
 
   @override
-  State<DesktopLazySliver> createState() => _DesktopLazySliverState();
+  State<LazySliver> createState() => _LazySliverState();
 }
 
-class _DesktopLazySliverState extends State<DesktopLazySliver> {
+class _LazySliverState extends State<LazySliver> {
   bool _reached = false;
   Widget? _sliver;
 
   @override
-  void didUpdateWidget(DesktopLazySliver oldWidget) {
+  void didUpdateWidget(LazySliver oldWidget) {
     super.didUpdateWidget(oldWidget);
     _sliver = null;
   }
@@ -302,13 +296,13 @@ class _DesktopLazySliverState extends State<DesktopLazySliver> {
 }
 
 /// The hairline under the artist's name and over an album's songs.
-Color desktopArtistLineColor(ColorScheme scheme) =>
+Color artistLineColor(ColorScheme scheme) =>
     albumCompactSeparatorSide(scheme).color;
 
 /// A glyph on a faint round fill, as beside the artist's name and an
 /// album's title.
-class DesktopArtistGlyphButton extends StatelessWidget {
-  const DesktopArtistGlyphButton({
+class ArtistGlyphButton extends StatelessWidget {
+  const ArtistGlyphButton({
     super.key,
     required this.icon,
     required this.tooltip,
@@ -328,8 +322,8 @@ class DesktopArtistGlyphButton extends StatelessWidget {
       icon: AppIcon.adaptive(icon),
       style:
           IconButton.styleFrom(
-            fixedSize: const Size.square(DesktopArtistLayout.button),
-            minimumSize: const Size.square(DesktopArtistLayout.button),
+            fixedSize: const Size.square(ArtistLayout.button),
+            minimumSize: const Size.square(ArtistLayout.button),
             padding: EdgeInsets.zero,
             iconSize: 15,
             foregroundColor: scheme.onSurface,
@@ -353,12 +347,12 @@ class DesktopArtistGlyphButton extends StatelessWidget {
   }
 }
 
-/// [buttons] in a row, [DesktopArtistLayout.buttonGap] apart.
+/// [buttons] in a row, [ArtistLayout.buttonGap] apart.
 Widget _buttonRow(List<Widget> buttons) => Row(
   mainAxisSize: MainAxisSize.min,
   children: [
     for (final (index, button) in buttons.indexed) ...[
-      if (index > 0) const SizedBox(width: DesktopArtistLayout.buttonGap),
+      if (index > 0) const SizedBox(width: ArtistLayout.buttonGap),
       button,
     ],
   ],
@@ -366,8 +360,8 @@ Widget _buttonRow(List<Widget> buttons) => Row(
 
 /// The artist's name with [buttons] at the end of its line, a hairline, and
 /// [count] under it.
-class DesktopArtistHeader extends StatelessWidget {
-  const DesktopArtistHeader({
+class ArtistHeader extends StatelessWidget {
+  const ArtistHeader({
     super.key,
     required this.name,
     required this.count,
@@ -377,7 +371,7 @@ class DesktopArtistHeader extends StatelessWidget {
 
   /// One artist of the All Artists page: a smaller name and no count.
   /// [first] is the page's top artist; the others follow an album.
-  const DesktopArtistHeader.stacked({
+  const ArtistHeader.stacked({
     super.key,
     required this.name,
     required this.buttons,
@@ -397,30 +391,26 @@ class DesktopArtistHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final nameSize = stacked
-        ? DesktopArtistLayout.allNameSize
-        : DesktopArtistLayout.nameSize;
-    final nameLine = stacked
-        ? DesktopArtistLayout.allNameLine
-        : DesktopArtistLayout.nameLine;
+    final nameSize = stacked ? ArtistLayout.allNameSize : ArtistLayout.nameSize;
+    final nameLine = stacked ? ArtistLayout.allNameLine : ArtistLayout.nameLine;
     return Padding(
       padding: EdgeInsets.only(
         top: !stacked
-            ? DesktopArtistLayout.nameTop
+            ? ArtistLayout.nameTop
             : first
-            ? DesktopArtistLayout.allFirstTop
-            : DesktopArtistLayout.allNextTop,
+            ? ArtistLayout.allFirstTop
+            : ArtistLayout.allNextTop,
         bottom: stacked
-            ? DesktopArtistLayout.allLineToAlbums
-            : DesktopArtistLayout.countToAlbums,
+            ? ArtistLayout.allLineToAlbums
+            : ArtistLayout.countToAlbums,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
             padding: const EdgeInsetsDirectional.only(
-              start: DesktopArtistLayout.headerStart,
-              end: DesktopArtistLayout.buttonsEnd,
+              start: ArtistLayout.headerStart,
+              end: ArtistLayout.buttonsEnd,
             ),
             child: Row(
               children: [
@@ -452,29 +442,29 @@ class DesktopArtistHeader extends StatelessWidget {
           ),
           SizedBox(
             height: stacked
-                ? DesktopArtistLayout.allNameToLine
-                : DesktopArtistLayout.nameToLine,
+                ? ArtistLayout.allNameToLine
+                : ArtistLayout.nameToLine,
           ),
           Padding(
             padding: const EdgeInsetsDirectional.only(
-              start: DesktopArtistLayout.headerStart,
-              end: DesktopArtistLayout.headerLineEnd,
+              start: ArtistLayout.headerStart,
+              end: ArtistLayout.headerLineEnd,
             ),
             child: SizedBox(
               height: 1,
-              child: ColoredBox(color: desktopArtistLineColor(scheme)),
+              child: ColoredBox(color: artistLineColor(scheme)),
             ),
           ),
           if (!stacked) ...[
-            const SizedBox(height: DesktopArtistLayout.lineToCount),
+            const SizedBox(height: ArtistLayout.lineToCount),
             Padding(
               padding: const EdgeInsetsDirectional.only(
-                start: DesktopArtistLayout.headerStart,
+                start: ArtistLayout.headerStart,
               ),
               child: Text(
                 count ?? '',
                 maxLines: 1,
-                style: desktopArtistSmallStyle(theme),
+                style: artistSmallStyle(theme),
               ),
             ),
           ],
@@ -486,21 +476,21 @@ class DesktopArtistHeader extends StatelessWidget {
 
 /// The song count and an album's genre and year: 11pt in the secondary
 /// color.
-TextStyle? desktopArtistSmallStyle(ThemeData theme) =>
+TextStyle? artistSmallStyle(ThemeData theme) =>
     theme.textTheme.bodySmall?.copyWith(
-      fontSize: DesktopArtistLayout.smallSize,
-      height: DesktopArtistLayout.smallLine / DesktopArtistLayout.smallSize,
+      fontSize: ArtistLayout.smallSize,
+      height: ArtistLayout.smallLine / ArtistLayout.smallSize,
       fontWeight: FontWeight.w500,
       color: theme.colorScheme.onSurfaceVariant,
     );
 
 /// One album of the artist page as a sliver: the cover at the start, its
 /// title, details and [buttons] beside it, then [songs] (a sliver) under a
-/// hairline. A pane narrower than [DesktopArtistLayout.besideMinWidth]
+/// hairline. A pane narrower than [ArtistLayout.besideMinWidth]
 /// puts a smaller cover over them. A click on the cover or the title runs
 /// [onOpen].
-class DesktopArtistAlbumSection extends StatefulWidget {
-  const DesktopArtistAlbumSection({
+class ArtistAlbumsSection extends StatefulWidget {
+  const ArtistAlbumsSection({
     super.key,
     required this.section,
     required this.songs,
@@ -514,16 +504,15 @@ class DesktopArtistAlbumSection extends StatefulWidget {
   final VoidCallback onOpen;
 
   @override
-  State<DesktopArtistAlbumSection> createState() =>
-      _DesktopArtistAlbumSectionState();
+  State<ArtistAlbumsSection> createState() => _ArtistAlbumsSectionState();
 }
 
-class _DesktopArtistAlbumSectionState extends State<DesktopArtistAlbumSection> {
+class _ArtistAlbumsSectionState extends State<ArtistAlbumsSection> {
   bool? _stacked;
   Widget? _sliver;
 
   @override
-  void didUpdateWidget(DesktopArtistAlbumSection oldWidget) {
+  void didUpdateWidget(ArtistAlbumsSection oldWidget) {
     super.didUpdateWidget(oldWidget);
     _sliver = null;
   }
@@ -539,8 +528,7 @@ class _DesktopArtistAlbumSectionState extends State<DesktopArtistAlbumSection> {
   @override
   Widget build(BuildContext context) => SliverLayoutBuilder(
     builder: (_, constraints) {
-      final stacked =
-          constraints.crossAxisExtent < DesktopArtistLayout.besideMinWidth;
+      final stacked = constraints.crossAxisExtent < ArtistLayout.besideMinWidth;
       if (stacked != _stacked) {
         _stacked = stacked;
         _sliver = null;
@@ -554,9 +542,7 @@ class _DesktopArtistAlbumSectionState extends State<DesktopArtistAlbumSection> {
     final scheme = theme.colorScheme;
     final section = widget.section;
     final album = section.album;
-    final coverSize = stacked
-        ? DesktopArtistLayout.stackedCover
-        : DesktopArtistLayout.cover;
+    final coverSize = stacked ? ArtistLayout.stackedCover : ArtistLayout.cover;
     final cacheWidth = (coverSize * MediaQuery.devicePixelRatioOf(context))
         .round();
     Widget opens(Widget child) => MouseRegion(
@@ -568,7 +554,7 @@ class _DesktopArtistAlbumSectionState extends State<DesktopArtistAlbumSection> {
       label: context.l10n.a11yOpenAlbum(album.name),
       child: opens(
         ClipRRect(
-          borderRadius: BorderRadius.circular(DesktopArtistLayout.coverRadius),
+          borderRadius: BorderRadius.circular(ArtistLayout.coverRadius),
           child: SizedBox.square(
             dimension: coverSize,
             child: LibraryBrowseArtwork(entry: album, cacheWidth: cacheWidth),
@@ -576,16 +562,14 @@ class _DesktopArtistAlbumSectionState extends State<DesktopArtistAlbumSection> {
         ),
       ),
     );
-    final listEnd = stacked
-        ? DesktopArtistLayout.headerLineEnd
-        : DesktopArtistLayout.listEnd;
+    final listEnd = stacked ? ArtistLayout.headerLineEnd : ArtistLayout.listEnd;
     final heading = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Padding(
           padding: const EdgeInsetsDirectional.only(
-            start: DesktopArtistLayout.rowLead,
-            end: DesktopArtistLayout.buttonsEnd,
+            start: ArtistLayout.rowLead,
+            end: ArtistLayout.buttonsEnd,
           ),
           child: Row(
             children: [
@@ -599,21 +583,20 @@ class _DesktopArtistAlbumSectionState extends State<DesktopArtistAlbumSection> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(
-                          fontSize: DesktopArtistLayout.titleSize,
+                          fontSize: ArtistLayout.titleSize,
                           height:
-                              DesktopArtistLayout.titleLine /
-                              DesktopArtistLayout.titleSize,
+                              ArtistLayout.titleLine / ArtistLayout.titleSize,
                           fontWeight: FontWeight.w700,
                           color: scheme.onSurface,
                         ),
                       ),
                     ),
-                    const SizedBox(height: DesktopArtistLayout.titleToDetails),
+                    const SizedBox(height: ArtistLayout.titleToDetails),
                     Text(
                       section.details,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: desktopArtistSmallStyle(theme),
+                      style: artistSmallStyle(theme),
                     ),
                   ],
                 ),
@@ -623,30 +606,30 @@ class _DesktopArtistAlbumSectionState extends State<DesktopArtistAlbumSection> {
             ],
           ),
         ),
-        const SizedBox(height: DesktopArtistLayout.detailsToLine),
+        const SizedBox(height: ArtistLayout.detailsToLine),
         // The first row starts right under the hairline.
         Padding(
           padding: EdgeInsetsDirectional.only(
-            start: DesktopArtistLayout.rowLead,
+            start: ArtistLayout.rowLead,
             end: listEnd,
           ),
           child: SizedBox(
             height: 1,
-            child: ColoredBox(color: desktopArtistLineColor(scheme)),
+            child: ColoredBox(color: artistLineColor(scheme)),
           ),
         ),
       ],
     );
     if (stacked) {
       return SliverPadding(
-        padding: const EdgeInsets.only(bottom: DesktopArtistLayout.albumGap),
+        padding: const EdgeInsets.only(bottom: ArtistLayout.albumGap),
         sliver: SliverMainAxisGroup(
           slivers: [
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(
-                  start: DesktopArtistLayout.coverStart,
-                  bottom: DesktopArtistLayout.stackedCoverToTitle,
+                  start: ArtistLayout.coverStart,
+                  bottom: ArtistLayout.stackedCoverToTitle,
                 ),
                 child: Align(
                   alignment: AlignmentDirectional.topStart,
@@ -656,9 +639,7 @@ class _DesktopArtistAlbumSectionState extends State<DesktopArtistAlbumSection> {
             ),
             SliverPadding(
               padding: const EdgeInsetsDirectional.only(
-                start:
-                    DesktopArtistLayout.coverStart -
-                    DesktopArtistLayout.rowLead,
+                start: ArtistLayout.coverStart - ArtistLayout.rowLead,
               ),
               sliver: SliverMainAxisGroup(
                 slivers: [
@@ -675,16 +656,15 @@ class _DesktopArtistAlbumSectionState extends State<DesktopArtistAlbumSection> {
       );
     }
     return SliverPadding(
-      padding: const EdgeInsets.only(bottom: DesktopArtistLayout.albumGap),
+      padding: const EdgeInsets.only(bottom: ArtistLayout.albumGap),
       sliver: SliverCrossAxisGroup(
         slivers: [
           SliverConstrainedCrossAxis(
-            maxExtent:
-                DesktopArtistLayout.textStart - DesktopArtistLayout.rowLead,
+            maxExtent: ArtistLayout.textStart - ArtistLayout.rowLead,
             sliver: SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsetsDirectional.only(
-                  start: DesktopArtistLayout.coverStart,
+                  start: ArtistLayout.coverStart,
                 ),
                 child: Align(
                   alignment: AlignmentDirectional.topStart,

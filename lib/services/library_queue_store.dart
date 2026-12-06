@@ -129,7 +129,6 @@ class LibraryQueueStore {
       h.saf_file_name
     FROM history_db.history h
     WHERE COALESCE(h.file_path, '') != ''
-      AND h.file_path NOT LIKE 'network://%'
     ${includeLocal ? '''
     UNION ALL
     SELECT
@@ -153,7 +152,6 @@ class LibraryQueueStore {
     SELECT 'downloaded' AS source, h.file_path, h.duration
     FROM history_db.history h
     WHERE COALESCE(h.file_path, '') != ''
-      AND h.file_path NOT LIKE 'network://%'
     UNION ALL
     SELECT 'local' AS source, l.file_path, l.duration
     FROM ${LibrarySchema.visibleView} l
@@ -180,8 +178,7 @@ class LibraryQueueStore {
           song.duration, song.release_date, song.downloaded_at AS added_at,
           NULL AS file_mod_time
         FROM history_db.history song
-        WHERE COALESCE(song.file_path, '') != ''
-          AND song.file_path NOT LIKE 'network://%' $after
+        WHERE COALESCE(song.file_path, '') != '' $after
         ''',
       'local' =>
         '''
@@ -215,7 +212,6 @@ class LibraryQueueStore {
         JOIN (
           SELECT album_key, COUNT(*) AS track_count
           FROM history_db.history
-          WHERE file_path NOT LIKE 'network://%'
           GROUP BY album_key
         ) grouped ON grouped.album_key = h.album_key
         ${where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}'}
@@ -280,7 +276,6 @@ class LibraryQueueStore {
     QueueLibraryDbQuery request,
   ) async {
     if (sqlite.normalizeLookupText(request.searchQuery).isNotEmpty ||
-        request.excludeNetwork ||
         request.albumArtist != null ||
         request.genreTags != null ||
         request.creditedArtist != null ||
@@ -304,7 +299,6 @@ class LibraryQueueStore {
         FROM (
           SELECT album_key, COUNT(*) AS track_count
           FROM history_db.history
-          WHERE file_path NOT LIKE 'network://%'
           GROUP BY album_key
         )
       ''');
@@ -341,7 +335,6 @@ class LibraryQueueStore {
           ${sqlite.libraryArtistLabelSql('h')} AS artist_name,
           cover_url, NULL AS cover_path, file_path AS sample_file_path
         FROM history_db.history h
-        WHERE h.file_path NOT LIKE 'network://%'
       ''',
       if (request.includeLocal)
         '''
@@ -397,7 +390,6 @@ class LibraryQueueStore {
           cover_url, NULL AS cover_path, file_path AS sample_file_path
         FROM history_db.history
         WHERE sort_genre != ''
-          AND file_path NOT LIKE 'network://%'
       ''',
       if (includeLocal)
         '''
@@ -478,8 +470,7 @@ class LibraryQueueStore {
         '''
           SELECT match_key, $columns
           FROM history_db.history
-          WHERE file_path NOT LIKE 'network://%'
-            AND ${filter}match_key IN ($marks)
+          WHERE ${filter}match_key IN ($marks)
         ''',
         if (includeLocal)
           '''
@@ -520,7 +511,6 @@ class LibraryQueueStore {
           h.album_key IN (
             SELECT album_key
             FROM history_db.history
-            WHERE file_path NOT LIKE 'network://%'
             GROUP BY album_key
             HAVING COUNT(*) = 1
           )
@@ -538,9 +528,6 @@ class LibraryQueueStore {
           h.album_artist,
           h.cover_url,
           h.file_path,
-          h.origin_file_path,
-          EXISTS(SELECT 1 FROM library origin
-            WHERE origin.file_path = h.origin_file_path) AS origin_available,
           h.storage_mode,
           h.download_tree_uri,
           h.saf_relative_dir,
@@ -619,8 +606,6 @@ class LibraryQueueStore {
           l.album_artist,
           NULL AS cover_url,
           l.file_path,
-          NULL AS origin_file_path,
-          0 AS origin_available,
           NULL AS storage_mode,
           NULL AS download_tree_uri,
           NULL AS saf_relative_dir,
@@ -686,8 +671,6 @@ class LibraryQueueStore {
           NULL AS album_artist,
           NULL AS cover_url,
           NULL AS file_path,
-          NULL AS origin_file_path,
-          0 AS origin_available,
           NULL AS storage_mode,
           NULL AS download_tree_uri,
           NULL AS saf_relative_dir,
@@ -739,7 +722,6 @@ class LibraryQueueStore {
   }) {
     final unfiltered =
         sqlite.normalizeLookupText(request.searchQuery).isEmpty &&
-        !request.excludeNetwork &&
         request.albumArtist == null &&
         request.genreTags == null &&
         request.creditedArtist == null &&
@@ -940,9 +922,6 @@ class LibraryQueueStore {
     bool hasCompletenessJoin = false,
     bool albumCompleteness = true,
   }) {
-    // Rows left by Network Storage stay in the history database so an old
-    // local copy still resolves, but they are never listed as downloads.
-    where.add("h.file_path NOT LIKE 'network://%'");
     if (albumCompleteness) {
       _appendAlbumCompletenessFilter(
         where,
@@ -1017,9 +996,6 @@ class LibraryQueueStore {
     bool hasCompletenessJoin = false,
     bool albumCompleteness = true,
   }) {
-    if (request.source == 'on-device') {
-      where.add("l.file_path NOT LIKE 'network://%'");
-    }
     if (albumCompleteness) {
       _appendAlbumCompletenessFilter(
         where,
@@ -1135,9 +1111,6 @@ class LibraryQueueStore {
     required String lyricsKnownExpr,
     required String hasReplayGainExpr,
   }) {
-    if (request.excludeNetwork) {
-      where.add("COALESCE($filePathExpr, '') NOT LIKE 'network://%'");
-    }
     final quality = request.quality?.trim().toLowerCase();
     if (quality != null && quality.isNotEmpty) {
       final isHiRes =
@@ -1227,7 +1200,7 @@ class LibraryQueueStore {
         where.add('NOT ($hasLabel)');
         break;
       case 'missing-lyrics':
-        // A default false value on legacy rows means "not scanned yet", not
+        // A default false value on unscanned rows means "not scanned yet", not
         // "confirmed missing". Only show files whose lyrics probe completed.
         where.add(
           confirmedMissingLyricsSqlPredicate(
@@ -1240,7 +1213,7 @@ class LibraryQueueStore {
         where.add('COALESCE($hasReplayGainExpr, 0) != 0');
         break;
       case 'missing-replaygain':
-        // Include legacy rows without indexed ReplayGain as candidates until
+        // Include rows without indexed ReplayGain as candidates until
         // a metadata refresh confirms their tags. Requiring a new scan version
         // hides the entire older collection before it has been rescanned.
         where.add(
@@ -1473,8 +1446,6 @@ class LibraryQueueStore {
         'fileModTime': row['file_mod_time'],
       } else ...{
         'coverUrl': row['cover_url'],
-        'originFilePath': row['origin_file_path'],
-        'originAvailable': row['origin_available'] == 1,
         'storageMode': row['storage_mode'],
         'downloadTreeUri': row['download_tree_uri'],
         'safRelativeDir': row['saf_relative_dir'],

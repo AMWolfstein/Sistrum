@@ -396,7 +396,7 @@ void main() {
       expect(container.read(repoProvider).error, isNull);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getString('store_registry_urls'), jsonEncode([url]));
-      expect(prefs.getString('store_registry_url'), url);
+      expect(prefs.getString('store_registry_url'), isNull);
     },
   );
 

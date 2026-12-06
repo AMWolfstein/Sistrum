@@ -179,7 +179,6 @@ void main() {
           r'\\?\C:\Users\me\AppData\Roaming\mornye\library_covers\cover_f.jpg',
           4,
         ),
-        ('network', 'network://nas/b.flac', '$stored/x.image', 4),
         ('download', '/music/c.flac', '${root.path}/downloads/c.jpg', 4),
         ('named', '/music/d.flac', null, 0),
         ('sibling', '/music/e.flac', '${stored}_old/e.jpg', 4),
@@ -208,7 +207,6 @@ void main() {
           'local': -1,
           'saf': -1,
           'windows': -1,
-          'network': 1000,
           'download': 1000,
           'named': -1,
           'sibling': 1000,
@@ -284,7 +282,6 @@ void main() {
         ('gone', '/music/d.flac', '${covers.path}/gone.jpg'),
         ('gone too', '/music/e.flac', '${covers.path}/gone.jpg'),
         ('windows', r'C:\Music\f.flac', r'C:\Data\library_covers\lost.jpg'),
-        ('network', 'network://nas/g.flac', '$other/lost.image'),
         ('download', '/music/h.flac', '${root.path}/downloads/h.jpg'),
         ('none', '/music/i.flac', null),
       ]) {
@@ -302,7 +299,6 @@ void main() {
         'gone': -1,
         'gone too': -1,
         'windows': -1,
-        'network': 1000,
         'download': 1000,
         'none': 1000,
       });
@@ -317,7 +313,6 @@ void main() {
         ('none', '/music/a.flac', null),
         ('empty', 'content://tree/b.flac', ''),
         ('covered', '/music/c.flac', '${covers.path}/c.jpg'),
-        ('network', 'network://nas/d.flac', null),
       ]) {
         await database.rawInsert(
           'INSERT INTO library VALUES (?, ?, ?, 1000, 4)',
@@ -326,12 +321,7 @@ void main() {
       }
 
       expect(await markCoverlessLibraryRowsOnce(database), 2);
-      expect(await snapshot(), {
-        'none': -1,
-        'empty': -1,
-        'covered': 1000,
-        'network': 1000,
-      });
+      expect(await snapshot(), {'none': -1, 'empty': -1, 'covered': 1000});
 
       // The scan reads them again; a later run leaves them alone.
       await database.rawUpdate(

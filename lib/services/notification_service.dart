@@ -436,7 +436,7 @@ class NotificationService {
   }) async {
     if (!_isInitialized) await initialize();
 
-    // Network scans read tags while discovering folders, so their total is
+    // Library scans read tags while discovering folders, so their total is
     // unknown. Zero percent would falsely imply that no files were processed.
     // Use the same indeterminate value for the foreground service and plugin.
     final hasTotal = totalFiles > 0;

@@ -51,12 +51,6 @@ DateTime? readLocalLibraryLastScannedAt(SharedPreferences prefs) {
     return DateTime.tryParse(lastScannedAtStr);
   }
 
-  // Backward compatibility for older builds that may have stored epoch millis.
-  final lastScannedAtMs = prefs.getInt(localLibraryLastScannedAtKey);
-  if (lastScannedAtMs != null) {
-    return DateTime.fromMillisecondsSinceEpoch(lastScannedAtMs);
-  }
-
   return null;
 }
 

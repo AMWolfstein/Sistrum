@@ -3,7 +3,6 @@ import 'dart:io';
 import 'dart:ui' show ImageFilter;
 import 'package:mornye/controllers/open_audio_controller.dart';
 import 'package:mornye/services/audio_file_open_service.dart';
-import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
@@ -11,7 +10,6 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/services/saf_migration_prompt_store.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/explore_provider.dart';
 import 'package:mornye/providers/extension_auto_update_provider.dart';
@@ -62,7 +60,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/theme/player_artwork_theme.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
-import 'package:mornye/widgets/search_moved_hint.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/saf_download_tree.dart';
@@ -325,7 +322,6 @@ class _MainShellState extends ConsumerState<MainShell>
       );
       _initialSafRepairComplete = true;
       if (!mounted) return;
-      unawaited(_pointAtMovedSearch());
       unawaited(_restorePlayback());
       // Off the startup path: waits for extensions, then fills the Store
       // badge and installs updates without the Store tab being opened.
@@ -345,24 +341,12 @@ class _MainShellState extends ConsumerState<MainShell>
       // Library menus are built synchronously and offer an upload only once
       // the writable connections are known.
       _setupShareListener();
-      await _checkSafMigration();
       if (!mounted) return;
       final updateDialogShown = await _checkForUpdates();
       if (!updateDialogShown) {
         await _checkAppAnnouncement();
       }
     });
-  }
-
-  /// Shows the pointer to the Search tab over Home when it is owed. The
-  /// migration that notes it runs with the settings load.
-  Future<void> _pointAtMovedSearch() async {
-    try {
-      await ref.read(settingsProvider.notifier).ensureLoaded();
-      if (mounted && _currentIndex == 0) await SearchMovedHint.showIfOwed();
-    } on Object catch (error) {
-      _log.w('Could not show the Search hint: $error');
-    }
   }
 
   /// Restores the last session, then its song's cover from the file once
@@ -1052,8 +1036,7 @@ class _MainShellState extends ConsumerState<MainShell>
     );
   }
 
-  /// Phone, tablet and TV destinations in [tabs] order, with the download
-  /// count on Library.
+  /// The destinations in [tabs] order, with the download count on Library.
   List<NavigationDestination> _navigationDestinations({
     required List<ShellTab> tabs,
     required int queuedCount,
@@ -1139,17 +1122,12 @@ class _MainShellState extends ConsumerState<MainShell>
                     label: l10n.mornyeSearch,
                   )
                 : NavigationDestination(
-                    // Home's search field moved here; people who had it are
-                    // shown once.
-                    icon: const SearchMovedHintAnchor(
-                      child: AppIcon(Icons.search),
-                    ),
+                    icon: const AppIcon(Icons.search),
                     selectedIcon: BouncingIcon(
                       child: const AppIcon(Icons.search),
                     ),
                     label: l10n.mornyeSearch,
                   ),
-          // Only TV lists Settings here; phones open it from the profile.
           ShellTab.settings =>
             mornye
                 ? NavigationDestination(

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/services/app_state_database.dart';
-import 'package:mornye/services/cover_store.dart';
+import 'package:mornye/utils/cover_references.dart';
 import 'package:mornye/utils/logger.dart';
 
 const _maxRecentItems = 20;
@@ -141,7 +141,6 @@ class RecentAccessNotifier extends Notifier<RecentAccessState> {
 
   Future<void> _loadHistory() async {
     try {
-      await _appStateDb.migrateRecentAccessFromSharedPreferences();
       if (!ref.mounted) return;
       final rows = await _appStateDb.getRecentAccessRows(
         limit: _maxRecentItems,

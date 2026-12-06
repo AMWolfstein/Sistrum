@@ -292,7 +292,7 @@ void main() {
       0 => 'https://stream.example/$song',
       1 => 'http://stream.example/$song',
       2 => 'HTTP://stream.example/$song',
-      3 => 'network://nas/$song.flac',
+      3 => '/nas/$song.flac',
       _ => '/music/${(song * 37) % 101}.flac',
     };
     for (var day = 1; day <= 6; day++) {
@@ -420,15 +420,13 @@ void main() {
     'older loopback and temporary covers read as none, references stay',
     () async {
       const kept = {
-        'network': 'network://nas/Album/cover.jpg',
-        'tags': 'network://nas/Album/song.flac#cover',
         'web': 'https://example.com/cover.jpg',
         'file': '/data/user/0/app/files/covers/a.image',
       };
       final dropped = [
         'http://127.0.0.1:41234/7f3a',
         'http://localhost:8080/cover',
-        '/data/user/0/app/cache/network_metadata/a1.jpg',
+        '/data/user/0/com.zarz.mornye/cache/download_cover_preview_a1/cover_preview.jpg',
         '/var/mobile/Containers/Data/Application/X/tmp/'
             'download_cover_preview_x1/cover_preview.jpg',
         '${Directory.systemTemp.path}/cover.jpg',
@@ -484,12 +482,12 @@ void main() {
       inMemoryDatabasePath,
     );
     addTearDown(db.close);
-    const reference = 'network://nas/Album/cover.jpg';
+    const reference = '/data/user/0/app/files/covers/a.image';
     ListeningDelta play(String? artwork, {String day = '2026-10-20'}) =>
         ListeningDelta(
           day,
           ListeningTrack(
-            key: 'network://nas/Album/song.flac',
+            key: '/music/Album/song.flac',
             title: 'Song',
             artist: 'Artist',
             album: 'Album',
@@ -512,7 +510,7 @@ void main() {
     // Recorded by an older build.
     await db.insert('listening', {
       'day': '2026-10-20',
-      'track_key': 'network://nas/Album/song.flac',
+      'track_key': '/music/Album/song.flac',
       'title': 'Song',
       'artist': 'Artist',
       'album': 'Album',
@@ -528,7 +526,7 @@ void main() {
     for (final artwork in [
       null,
       'http://127.0.0.1:41234/8b2c',
-      '/data/user/0/app/cache/network_metadata/a1.jpg',
+      '/data/user/0/com.zarz.mornye/cache/download_cover_preview_a1/cover_preview.jpg',
     ]) {
       await writeListeningDeltas(db, [play(artwork)]);
       expect((await stored('2026-10-20'))['artwork'], reference);

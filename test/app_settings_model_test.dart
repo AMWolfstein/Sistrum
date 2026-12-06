@@ -268,22 +268,6 @@ void main() {
       );
     });
 
-    test('normalizes the old lyrics provider without duplicating it', () {
-      final settings = AppSettings.fromJson({
-        'lyricsProviders': [
-          'lrclib',
-          'spotiflac_lyrics',
-          'apple_music',
-          'mornye_lyrics',
-        ],
-      });
-      expect(settings.lyricsProviders, [
-        'lrclib',
-        'mornye_lyrics',
-        'apple_music',
-      ]);
-    });
-
     test('copyWith updates values and can clear nullable provider fields', () {
       const settings = AppSettings(
         downloadFallbackExtensionIds: ['fallback.ext'],
@@ -334,7 +318,6 @@ void main() {
         networkCompatibilityMode: true,
         songLinkRegion: 'ID',
         localLibraryEnabled: true,
-        localLibraryPath: '/music',
         hasCompletedTutorial: true,
         musixmatchLanguage: 'id',
         lyricsAppleElrcWordSync: true,
@@ -365,7 +348,6 @@ void main() {
       expect(decoded.networkCompatibilityMode, isTrue);
       expect(decoded.songLinkRegion, 'ID');
       expect(decoded.localLibraryEnabled, isTrue);
-      expect(decoded.localLibraryPath, '/music');
       expect(decoded.hasCompletedTutorial, isTrue);
       expect(decoded.musixmatchLanguage, 'id');
       expect(decoded.lyricsAppleElrcWordSync, isTrue);

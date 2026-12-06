@@ -258,20 +258,4 @@ void main() {
       expect(await db.query('library_cue_split_outputs'), isEmpty);
     },
   );
-
-  test(
-    'v18 upgrade installs visibility tables and retains indexed tracks',
-    () async {
-      await db.execute('DROP VIEW ${LibrarySchema.visibleView}');
-      await db.execute('DROP TABLE library_cue_split_sources');
-      await db.execute('DROP TABLE library_cue_split_outputs');
-      await db.execute(
-        'CREATE VIEW ${LibrarySchema.visibleView} AS SELECT * FROM library',
-      );
-      await LibrarySchema.upgrade(db, 18, LibrarySchema.version);
-      expect(await visible(), ['cue1', 'cue2', 'whole']);
-      await publish();
-      expect(await visible(), ['output1', 'output2']);
-    },
-  );
 }

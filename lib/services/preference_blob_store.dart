@@ -17,7 +17,7 @@ class PreferenceBlobSnapshot {
   final int sizeBytes;
 }
 
-/// Serializes file replacement and legacy-key removal across store instances.
+/// Serializes file replacement across store instances.
 class PreferenceBlobStore {
   const PreferenceBlobStore(
     this.name,
@@ -31,7 +31,6 @@ class PreferenceBlobStore {
   final Future<Directory> Function() directory;
   final Future<void> Function(File, List<int>) persist;
   static final _pending = <String, Future<void>>{};
-  static final _failedRemovals = <String, Set<String>>{};
   static int _sequence = 0;
 
   /// Blobs this large are encoded and decoded off the calling isolate.
@@ -75,7 +74,7 @@ class PreferenceBlobStore {
         if (_validFor(keys, candidate)) return candidate;
       }
     } on FormatException {
-      // An interrupted or malformed file may still have a legacy value.
+      // An interrupted or malformed file has no usable values.
     }
     return null;
   }
@@ -116,32 +115,6 @@ class PreferenceBlobStore {
     return Isolate.run(() => encode(copy));
   }
 
-  bool _hasLegacy(SharedPreferences prefs) =>
-      keys.keys.any(prefs.containsKey) ||
-      (_failedRemovals[name]?.isNotEmpty ?? false);
-
-  Map<String, Object?> _legacy(SharedPreferences prefs) => {
-    for (final entry in keys.entries)
-      if (prefs.get(entry.key) case final Object value)
-        if ((entry.value == String && value is String) ||
-            (entry.value == int && value is int))
-          entry.key: value,
-  };
-
-  Future<void> _removeLegacy(SharedPreferences prefs) async {
-    final retry = _failedRemovals.putIfAbsent(name, () => <String>{});
-    for (final key in keys.keys) {
-      if (prefs.containsKey(key) || retry.contains(key)) {
-        retry.add(key);
-        if (!await prefs.remove(key)) {
-          throw StateError('Could not remove legacy blob key $key');
-        }
-        retry.remove(key);
-      }
-    }
-    if (retry.isEmpty) _failedRemovals.remove(name);
-  }
-
   Future<PreferenceBlobSnapshot> read(SharedPreferences prefs) async =>
       (await _run(() => _read<Object?>(prefs))).$1;
 
@@ -153,19 +126,16 @@ class PreferenceBlobStore {
   ) async => (await _run(() => _read(prefs, convert))).$2;
 
   /// The [PreferenceBlobSnapshot.sizeBytes] that [read] reports. A large
-  /// file is only validated in a worker; legacy values take the full read.
+  /// file is only validated in a worker.
   Future<int> sizeBytes(SharedPreferences prefs) => _run(() async {
-    if (!_hasLegacy(prefs)) {
-      try {
-        final file = await _file();
-        if (await file.exists() &&
-            await file.length() >= workerThresholdBytes) {
-          return await _validFile(file.path, keys) ? await file.length() : 0;
-        }
-      } catch (error) {
-        _log.w('Could not read or migrate blob $name: $error');
-        return 0;
+    try {
+      final file = await _file();
+      if (await file.exists() && await file.length() >= workerThresholdBytes) {
+        return await _validFile(file.path, keys) ? await file.length() : 0;
       }
+    } catch (error) {
+      _log.w('Could not read blob $name: $error');
+      return 0;
     }
     return (await _read<Object?>(prefs)).$1.sizeBytes;
   });
@@ -174,39 +144,25 @@ class PreferenceBlobStore {
     SharedPreferences prefs, [
     R Function(Map<String, Object?>)? convert,
   ]) async {
-    final legacy = _legacy(prefs);
     try {
       final file = await _file();
-      Map<String, Object?>? values;
-      R? converted;
-      if (await file.exists()) {
-        (values, converted) = await _decodeFile(file, keys, convert);
+      if (!await file.exists()) {
+        return (const PreferenceBlobSnapshot({}, 0), convert?.call(const {}));
       }
+      final (values, converted) = await _decodeFile(file, keys, convert);
       if (values == null) {
-        if (legacy.isEmpty) {
-          return (const PreferenceBlobSnapshot({}, 0), convert?.call(const {}));
-        }
-        await persist(file, await _encode(legacy));
-        values = legacy;
-        converted = convert?.call(legacy);
+        return (const PreferenceBlobSnapshot({}, 0), convert?.call(const {}));
       }
-      final size = values.isEmpty ? 0 : await file.length();
-      try {
-        await _removeLegacy(prefs);
-        if (values.isEmpty && await file.exists()) await file.delete();
-      } catch (error) {
-        _log.w('Could not finish blob migration for $name: $error');
-      }
-      return (PreferenceBlobSnapshot(values, size), converted);
-    } catch (error) {
-      _log.w('Could not read or migrate blob $name: $error');
       return (
         PreferenceBlobSnapshot(
-          legacy,
-          legacy.isEmpty ? 0 : utf8.encode(jsonEncode(legacy)).length,
+          values,
+          values.isEmpty ? 0 : await file.length(),
         ),
-        convert?.call(legacy),
+        converted,
       );
+    } catch (error) {
+      _log.w('Could not read blob $name: $error');
+      return (const PreferenceBlobSnapshot({}, 0), convert?.call(const {}));
     }
   }
 
@@ -237,16 +193,11 @@ class PreferenceBlobStore {
 
   Future<void> _write(SharedPreferences prefs, List<int> encoded) async {
     await persist(await _file(), encoded);
-    await _removeLegacy(prefs);
   }
 
   Future<void> clear(SharedPreferences prefs) => _run(() async {
     final file = await _file();
-    if (!await file.exists() && !keys.keys.any(prefs.containsKey)) return;
-    // A committed tombstone prevents an old preference from reviving on retry.
-    await persist(file, utf8.encode('{}'));
-    await _removeLegacy(prefs);
-    await file.delete();
+    if (await file.exists()) await file.delete();
   });
 
   static Future<void> _atomicWrite(File file, List<int> contents) async {

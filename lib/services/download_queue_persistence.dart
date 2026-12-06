@@ -37,7 +37,6 @@ class DownloadQueuePersistence {
 
   static Future<List<Map<String, dynamic>>> _loadRows() async {
     final database = AppStateDatabase.instance;
-    await database.migrateQueueFromSharedPreferences();
     return database.getPendingDownloadQueueRows();
   }
 
@@ -116,11 +115,6 @@ class DownloadQueuePersistence {
       for (final item in items) {
         // Failed songs stay until the user retries or dismisses them.
         if (item.status == DownloadStatus.completed) continue;
-        if (item.error == legacyNetworkDestinationError) {
-          // Keep the stored row (and its destination) untouched.
-          seenIds.add(item.id);
-          continue;
-        }
         final saved = _saved[item.id];
         final savedItem = saved?.item;
         final cached =

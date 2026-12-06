@@ -31,7 +31,6 @@ class RadioDatabase {
           'radio.db',
           version: _version,
           onCreate: _create,
-          onUpgrade: _upgrade,
         ),
       );
 
@@ -61,9 +60,6 @@ class RadioDatabase {
     );
   }
 
-  static Future<void> _upgrade(Database db, int oldVersion, int _) =>
-      _create(db, _version);
-
   /// Opens [path] with this schema through [factory], for host tests.
   @visibleForTesting
   static Future<Database> openWithFactory(
@@ -71,11 +67,7 @@ class RadioDatabase {
     String path,
   ) => factory.openDatabase(
     path,
-    options: OpenDatabaseOptions(
-      version: _version,
-      onCreate: _create,
-      onUpgrade: _upgrade,
-    ),
+    options: OpenDatabaseOptions(version: _version, onCreate: _create),
   );
 
   Future<List<RadioStation>> favorites() async {

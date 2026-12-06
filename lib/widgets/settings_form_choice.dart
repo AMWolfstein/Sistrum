@@ -2,7 +2,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/widgets/desktop/compact_menu.dart';
+import 'package:mornye/widgets/shared/compact_menu.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart'
     show MornyeContextMenu, MornyeMenuAction, showMornyeContextMenu;
 import 'package:mornye/widgets/settings_form.dart';

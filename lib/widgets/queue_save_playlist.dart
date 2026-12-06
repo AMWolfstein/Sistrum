@@ -17,16 +17,7 @@ Future<void> saveQueueAsPlaylist(BuildContext context, WidgetRef ref) async {
     for (final item in queue)
       ref
           .read(playerCollectionTrackProvider(item).future)
-          .catchError(
-            (Object _) => collectionTrackForMedia(
-              item,
-              null,
-              covers: ref
-                  .read(musicPlayerRuntimeProvider)
-                  .dependencies
-                  .coverStore,
-            ),
-          ),
+          .catchError((Object _) => collectionTrackForMedia(item, null)),
   ]);
   if (!root.mounted) return;
   await showAddTracksToPlaylistSheet(root, ref, tracks);

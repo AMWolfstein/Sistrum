@@ -32,7 +32,6 @@ internal object NativeHistoryStore {
         "album_artist" to "TEXT",
         "cover_url" to "TEXT",
         "file_path" to "TEXT NOT NULL",
-        "origin_file_path" to "TEXT",
         "storage_mode" to "TEXT",
         "download_tree_uri" to "TEXT",
         "saf_relative_dir" to "TEXT",
@@ -75,18 +74,6 @@ internal object NativeHistoryStore {
         "sort_release" to "TEXT",
         "sort_added" to "INTEGER",
     )
-    private val migratedHistoryColumns = listOf(
-        "storage_mode", "download_tree_uri", "saf_relative_dir", "saf_file_name", "saf_repaired",
-        "composer", "total_tracks", "total_discs", "bitrate", "format", "spotify_id_norm",
-        "isrc_norm", "match_key", "album_key", "search_text", "sort_track", "sort_artist",
-        "sort_album", "sort_album_artist", "sort_genre", "sort_release", "sort_added",
-        "explicit", "has_lyrics", "lyrics_metadata_scan_version", "has_replaygain",
-        "replaygain_metadata_scan_version",
-        "origin_file_path",
-    )
-    private val unusedHistoryIndexes = listOf(
-        "idx_downloaded_at", "idx_album", "idx_history_track_artist",
-    )
     private val androidStoragePathAliases = listOf(
         "/storage/emulated/0",
         "/storage/emulated/legacy",
@@ -126,28 +113,14 @@ internal object NativeHistoryStore {
             db.beginTransactionNonExclusive()
             try {
                 if (initializeSchema) {
-                    // Only older schemas need metadata backfills. v15 adds
-                    // tree-independent document identities to the path index.
-                    val needsBackfill = currentVersion < 13
-                    val needsPathBackfill = currentVersion < 15
                     val definitions = historyColumns.entries.joinToString(", ") { (name, type) ->
                         "$name $type"
                     }
                     db.execSQL("CREATE TABLE IF NOT EXISTS history ($definitions)")
-                    for (column in migratedHistoryColumns) ensureHistoryColumn(db, column)
                     ensureHistoryPathKeyTable(db)
-                    if (needsBackfill) {
-                        backfillNormalizedHistoryColumns(db)
-                    } else if (currentVersion < 19) {
-                        backfillArtistKeys(db)
-                    }
-                    if (needsPathBackfill) backfillHistoryPathKeys(db)
                     validateHistorySchema(db)
                     db.execSQL("CREATE INDEX IF NOT EXISTS idx_spotify_id ON history(spotify_id)")
                     db.execSQL("CREATE INDEX IF NOT EXISTS idx_isrc ON history(isrc)")
-                    db.execSQL("CREATE INDEX IF NOT EXISTS idx_history_origin ON history(origin_file_path)")
-                    // v16 dropped these unused indexes; an older writer may have recreated them.
-                    for (index in unusedHistoryIndexes) db.execSQL("DROP INDEX IF EXISTS $index")
                     db.execSQL("CREATE INDEX IF NOT EXISTS idx_history_spotify_id_norm ON history(spotify_id_norm)")
                     db.execSQL("CREATE INDEX IF NOT EXISTS idx_history_isrc_norm ON history(isrc_norm)")
                     db.execSQL("CREATE INDEX IF NOT EXISTS idx_history_match_key ON history(match_key)")
@@ -287,85 +260,8 @@ internal object NativeHistoryStore {
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_history_path_keys_key ON history_path_keys(path_key)")
     }
 
-    private fun backfillNormalizedHistoryColumns(db: SQLiteDatabase) {
-        db.query(
-            "history",
-            arrayOf("id", "spotify_id", "isrc", "track_name", "artist_name", "album_name", "album_artist", "genre", "release_date", "downloaded_at"),
-            "spotify_id_norm IS NULL OR isrc_norm IS NULL OR match_key IS NULL OR album_key IS NULL OR search_text IS NULL OR sort_track IS NULL OR sort_release IS NULL OR sort_added IS NULL",
-            null,
-            null,
-            null,
-            null,
-        ).use { cursor ->
-            val idIndex = cursor.getColumnIndex("id")
-            val spotifyIndex = cursor.getColumnIndex("spotify_id")
-            val isrcIndex = cursor.getColumnIndex("isrc")
-            val trackIndex = cursor.getColumnIndex("track_name")
-            val artistIndex = cursor.getColumnIndex("artist_name")
-            val albumIndex = cursor.getColumnIndex("album_name")
-            val albumArtistIndex = cursor.getColumnIndex("album_artist")
-            val genreIndex = cursor.getColumnIndex("genre")
-            val releaseDateIndex = cursor.getColumnIndex("release_date")
-            val downloadedAtIndex = cursor.getColumnIndex("downloaded_at")
-            while (cursor.moveToNext()) {
-                if (idIndex < 0) continue
-                val values = ContentValues()
-                val spotifyId = cursor.getNullableString(spotifyIndex)
-                val isrc = cursor.getNullableString(isrcIndex)
-                val trackName = cursor.getNullableString(trackIndex)
-                val artistName = cursor.getNullableString(artistIndex)
-                val albumName = cursor.getNullableString(albumIndex)
-                val albumArtist = cursor.getNullableString(albumArtistIndex)
-                values.put("spotify_id_norm", normalizeLookupText(spotifyId))
-                values.put("isrc_norm", normalizeIsrc(isrc))
-                values.put("match_key", matchKeyFor(trackName, artistName))
-                putAlbumSearchHistoryColumns(values, trackName, artistName, albumName, albumArtist)
-                putQueueSortHistoryColumns(
-                    values,
-                    trackName = trackName,
-                    albumName = albumName,
-                    genre = cursor.getNullableString(genreIndex),
-                    releaseDate = cursor.getNullableString(releaseDateIndex),
-                    downloadedAt = cursor.getNullableString(downloadedAtIndex),
-                )
-                db.update("history", values, "id = ?", arrayOf(cursor.getString(idIndex)))
-            }
-        }
-    }
 
-    private fun backfillHistoryPathKeys(db: SQLiteDatabase) {
-        db.query("history", arrayOf("id", "file_path"), null, null, null, null, null).use { cursor ->
-            val idIndex = cursor.getColumnIndex("id")
-            val pathIndex = cursor.getColumnIndex("file_path")
-            while (cursor.moveToNext()) {
-                if (idIndex >= 0) {
-                    replaceHistoryPathKeys(db, cursor.getString(idIndex), cursor.getNullableString(pathIndex))
-                }
-            }
-        }
-    }
 
-    private fun backfillArtistKeys(db: SQLiteDatabase) {
-        db.rawQuery(
-            """SELECT id, track_name, artist_name, album_name, album_artist,
-                sort_artist, sort_album_artist, search_text FROM history ORDER BY rowid""",
-            null,
-        ).use { cursor ->
-            while (cursor.moveToNext()) {
-                val values = ContentValues()
-                putArtistKeys(
-                    values, cursor.getString(1), cursor.getString(2),
-                    cursor.getString(3), cursor.getString(4),
-                )
-                if (values.getAsString("sort_artist") != cursor.getString(5) ||
-                    values.getAsString("sort_album_artist") != cursor.getString(6) ||
-                    values.getAsString("search_text") != cursor.getString(7)
-                ) {
-                    db.update("history", values, "id = ?", arrayOf(cursor.getString(0)))
-                }
-            }
-        }
-    }
 
     private fun replaceHistoryPathKeys(db: SQLiteDatabase, itemId: String?, filePath: String?) {
         val id = itemId?.trim().orEmpty()
@@ -628,13 +524,4 @@ internal object NativeHistoryStore {
         return getString(index)
     }
 
-    private fun ensureHistoryColumn(db: SQLiteDatabase, column: String) {
-        db.rawQuery("PRAGMA table_info(history)", null).use { cursor ->
-            val nameIndex = cursor.getColumnIndex("name")
-            while (cursor.moveToNext()) {
-                if (nameIndex >= 0 && cursor.getString(nameIndex).equals(column, ignoreCase = true)) return
-            }
-        }
-        db.execSQL("ALTER TABLE history ADD COLUMN $column ${historyColumns.getValue(column)}")
-    }
 }

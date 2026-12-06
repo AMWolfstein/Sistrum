@@ -27,7 +27,7 @@ AutoplayLearningTrack _learningTrack(PlayableMedia media) =>
 
 /// Bounded database pages keep recommendation work independent of Library
 /// size. Downloaded tracks and most scanned sources are local files; songs
-/// of a network Library, a paired phone's included, join while their host
+/// of a scanned Library join while their host
 /// can be reached. A few songs by the seed's artist join small pages spread
 /// across the Library: one large page in date-added order holds whole
 /// albums, so it offered mostly one artist.
@@ -76,7 +76,6 @@ Future<List<PlayableMedia>> loadAutoplayLibrary(
     if (source.isEmpty) continue;
     // Do not interpret remote URLs as streamable Library items.
     if (source.startsWith('http://') || source.startsWith('https://')) continue;
-    if (source.startsWith('network://')) continue;
     if (!source.startsWith('content://') && !await File(source).exists()) {
       continue;
     }

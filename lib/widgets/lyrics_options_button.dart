@@ -595,18 +595,13 @@ class _LyricsOptionsButtonState extends ConsumerState<LyricsOptionsButton> {
         .display(metadata.lyrics);
     String message;
     try {
-      // Network Storage is removed; its old songs are read-only.
-      if (source.startsWith('network://')) {
-        message = l10n.lyricsEditReadOnly;
-      } else {
-        final target = await metadata.saveShownLyrics(
-          shown,
-          preferSidecar: saveTo == lyricsTranslationSaveToMlrc,
-        );
-        message = target == LyricsSaveTarget.sidecar
-            ? l10n.nowPlayingTranslationSavedMlrc
-            : l10n.nowPlayingTranslationSaved;
-      }
+      final target = await metadata.saveShownLyrics(
+        shown,
+        preferSidecar: saveTo == lyricsTranslationSaveToMlrc,
+      );
+      message = target == LyricsSaveTarget.sidecar
+          ? l10n.nowPlayingTranslationSavedMlrc
+          : l10n.nowPlayingTranslationSaved;
     } on LyricsSaveUnsupported {
       message = l10n.lyricsEditReadOnly;
     } catch (error) {

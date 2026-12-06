@@ -226,7 +226,7 @@ class _TrackItemWithStatus extends ConsumerWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        DesktopContextMenuRegion(
+        ContextMenuRegion(
           onContextMenu: (position) =>
               TrackCollectionQuickActions.showTrackOptionsSheet(
                 context,

@@ -173,41 +173,6 @@ void main() {
     }
   });
 
-  test(
-    'version 2 archives and legacy JSON retain history restore semantics',
-    () async {
-      final root = await Directory.systemTemp.createTemp('legacy-backup-');
-      addTearDown(() => root.delete(recursive: true));
-      final envelope = <String, dynamic>{
-        'magic': 'mornye-backup',
-        'format_version': 1,
-        'data': {
-          'settings': {'theme': 'light'},
-          'history': <Object?>[],
-        },
-      };
-      expect(BackupService.parse(jsonEncode(envelope))!.hasHistory, isTrue);
-      envelope['magic'] = 'spotiflac-backup';
-      expect(BackupService.parse(jsonEncode(envelope))!.hasHistory, isTrue);
-      envelope['format_version'] = 2;
-      final metadata = utf8.encode(jsonEncode(envelope));
-      final archive = Archive()
-        ..addFile(ArchiveFile('metadata.json', metadata.length, metadata))
-        ..addFile(ArchiveFile('history.ndjson', 0, <int>[]));
-      final file = File(p.join(root.path, 'old.sflb'));
-      await file.writeAsBytes(ZipEncoder().encode(archive));
-      final bundle = (await BackupService.parseFile(
-        file.path,
-        temporaryDirectory: root,
-      ))!;
-      expect(bundle.formatVersion, 2);
-      expect(bundle.hasHistory, isTrue);
-      expect(bundle.hasSettings, isTrue);
-      expect(bundle.profile, isNull);
-      await bundle.cleanup();
-    },
-  );
-
   test('profile archive rejects foreign paths and missing photos', () async {
     final root = await Directory.systemTemp.createTemp('profile-backup-');
     addTearDown(() => root.delete(recursive: true));
@@ -234,5 +199,28 @@ void main() {
         isTrue,
       );
     }
+  });
+
+  test('old JSON backup formats are rejected', () {
+    expect(
+      BackupService.parse(
+        jsonEncode({
+          'magic': 'spotiflac-backup',
+          'format_version': 1,
+          'data': <String, dynamic>{},
+        }),
+      ),
+      isNull,
+    );
+    expect(
+      BackupService.parse(
+        jsonEncode({
+          'magic': BackupService.magic,
+          'format_version': 2,
+          'data': <String, dynamic>{},
+        }),
+      ),
+      isNull,
+    );
   });
 }

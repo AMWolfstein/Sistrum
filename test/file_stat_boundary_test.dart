@@ -91,8 +91,6 @@ void main() {
       });
       expect(await fileStat(null), isNull);
       expect(await fileStat(''), isNull);
-      // Legacy network rows are never treated as local files.
-      expect(await fileStat('network://provider/track'), isNull);
     },
   );
 

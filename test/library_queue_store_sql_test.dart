@@ -177,107 +177,107 @@ final _filters =
 /// Library order, filter or paging SQL changed.
 const _expectedDigests = <String, String>{
   'sort:latest':
-      'b6af553d353e6151fce33207ba7be218f5594579c926f7fdd4c0768f5abb8fc9',
+      '5f454cc6e3addbb5b29f51e08ef541a84749ed5bcf9da1a22e43d23bd0f923f2',
   'sort:oldest':
-      '84276f3612516ca0141bf4109889d972572b80d6a227e51dcc8419a11bb9dd12',
+      '177aa1bdba1118287dcd6edda7bd0d115d04d0b778f627ea0425b9e5dda6a442',
   'sort:a-z':
-      '0cb38802cafc4dafb220b9e6ab6821872659c497522ff095bb0179b4a788a8c4',
+      '6f8f5ecf435ab9dcfdb8c86e670f52e3c8e1a4bbd800565c84691f98ed720ea4',
   'sort:z-a':
-      '15a09df435a917c0d14d6ca91fc42d9cce74aeb3eac60473f43b9786b1b83332',
+      '6f1909c35b1a22a1e0881bbbc241125fde2b28803f7bb08435851e26f72ba88a',
   'sort:artist-asc':
-      'cc8053380de6e1170ba21db053e8cd2b7eec6e7a729393beb1e13ed4ce0c4b49',
+      '1562766ede19be00dc0e3fa25091c68f3c07ca7d4945136c310818bdc11e5b3b',
   'sort:artist-desc':
-      'fd76e411de2c120b6179a35b8c2ae64e204d70862791b1ef14003e928bf39d4a',
+      'ca51fb3704293dec8f8f52cf2b00c44d5891692979d40c863679cfda20fd5fc7',
   'sort:album-asc':
-      'f8bacda931644e16d0a31fccf019ed2180a991d0beabfe627eb6e615b333ed85',
+      '94c67dba17c1f3d5c973ddef50a16b44eeffe6cb70773132bebd0f368dc9580d',
   'sort:album-desc':
-      '42bbdbb8e6a0637db81f542a1e874ff9d871cafccee349467454445cd19f6306',
+      '834bf90b6bf758b8957758ff5bdbd79e4004c927cbf4d7fe4900b49c42f91fc5',
   'sort:release-oldest':
-      'c9e77a1f2d59214d3f4f6fa2cd7582756aa5722829aade5bb7e44f6231387aa4',
+      '5402b62e502a8ccbd0ec8b8bfe9815ef02123bd98b9131f057789df3f5fcd419',
   'sort:release-newest':
-      '2bb8c99ca0fa0d77bcbcca7d367aa8366471e8696f1613bd1848965cee01352f',
+      '86d20ec2fe3b0a32ababbc8082bcfc16e4367a8d7dedf49730a46a64653a390f',
   'sort:genre-asc':
-      'd9ecdd255c41db38606ffe12389744b65049951e11d0ca4a2a406a0a65df1352',
+      'd844ecb66d6d468c4f1332800f2a112df22bb69c2478f9f0b0646a321eb1c96d',
   'sort:genre-desc':
-      '1335b576038a497ac2e3b644dc32b72ef58e910c0927e3755172e56a75671ae1',
+      '8d16a3bcfc6471912396d1240de0eab1ef06478a7f4c0d3616bf7c25f7090d82',
   'sort:size-asc':
-      '90850b1940e4afcfda3dafeb5f80969500742619edc7ee2b2e079e25ece49101',
+      'f4bdefd7794a3bc8cd57019e5aefc0aef97e60689338c15f86e94381ea8946e6',
   'sort:size-desc':
-      '70a6f86e5931ed9d13f00ae3ed64926d228a70e9d5500c76ce14f2c9c38aaf0a',
+      '9b8841e028660b08d392dc77d64c1822e1008866385688bd57152a8359afb7be',
   'sort:unknown-sort':
-      'b6af553d353e6151fce33207ba7be218f5594579c926f7fdd4c0768f5abb8fc9',
+      '5f454cc6e3addbb5b29f51e08ef541a84749ed5bcf9da1a22e43d23bd0f923f2',
   'filter:default':
-      '46b5212bc435c21d17b51341b16ff5c694dfdcc3632061424ad2d36e547acfd7',
+      '00948a376b76ec7ca3d324f4c1866530a7a0473501ab858c9d86672d704852da',
   'filter:source-downloaded':
-      'ae2efaa5405c5c0ce9b3c9bf2fcfbceca8694136591a4d20af991e62f3213536',
+      'a0e1565802e9e33c62b0d09a91d8a729a32711baa997f18f268010e2fc7fecab',
   'filter:source-other':
-      '613610e9cf5b47a4c5564081c7675308b91b6de251d65b48e53c45f533d1e3c9',
+      'ad46ea52b768a7b7979e6d41a07ebb6662b1352dd0c9356015c4516326264bc2',
   'filter:no-local':
-      'eefae378b0505259ec02064f0861a7109c703b8aec50dbef11cb9fb74823adc4',
+      '6c24eb1a45a08ea50312b11f08d01d08afb8df64b5f03e9cedd618f02c9707c6',
   'filter:singles':
-      '652ac592a6f56bbd4c26d739720f6851d7049e7c5425ccbd4f58e03e820b5fe0',
+      'ffc7c716454b0fa9b72f428789c301e0a9e596427feb1d097025a8431b696c63',
   'filter:singles-downloaded':
-      'e08573f1455cce6a897033846801070f8b5aef12fd30deed1a5135e4a7c2752d',
+      'c12fc6da5df96004f9c40c506c2ab9a460401041369ed4e7d215c8ea61d68d0e',
   'filter:search':
-      'aa7b7c17734e99c73d5d2c006667ec4104ce69d6e6e278286437ad17235bc391',
+      '88b17219f2eb0d4c008beaf1d566cd75e4b1f4b4107963e322089c6d056ff8bd',
   'filter:album-artist':
-      '00ff9ac7cdf8fa527738ca8ec31bc24261b15a5a9dd794c71e6214ddd40d8d4e',
+      '9d5d25d3cea958a3ebd7fddef7289a891e0bf2fe853ad66d0f1c04d567640608',
   'filter:quality-hires':
-      '62ef24592bd8da32dc98ca7b69d61ab3dfff10060aa731f75effd9e676ef1153',
+      'c89c7fc9a4cc29f3cec9df4fb3e563e8c33e60033672d9bb868591edef5c073b',
   'filter:quality-cd':
-      '39883606b389d479abca5f722754927892b7f14bb405a652e3b933fe11495be8',
+      'f642ba8adee5cdbb48ae85b63eb04e96d8366e3838af0a30c93dd319d3099ccd',
   'filter:quality-lossy':
-      'bce3c39833018dca2d8590a4212d52c0b9bdfcd18b5431d06c8cc2d63b2b23ae',
+      'a0dc6cd9284dedcf1e37ab82f18a9bd4194e9159a9c4032d635bb9989690071a',
   'filter:format-m4a':
-      '529c4f96f2263205a899c96b649faa7ead5ab322562b46e39bf21f0b9ed4e57c',
+      'deb3faa36192ef2a9bae0d63abb362d1047924360bcc7d2b704fe1e99e789845',
   'filter:format-unknown':
-      'dd0ab4534a466f2f6f6ff147769fd0d08e30687864a6246d9fbe1cbe4c66c316',
+      'b1d8723db7de771aaa8a65488efe1d1a202cc739beeee0511a9d99a2735ab96b',
   'filter:metadata-complete':
-      '2e9abf1a79c64163ace72a734a9252685f09e0aa128e39e51a71ec6d76cb297c',
+      'dfd6976214fe0e350b5959a16478c7b9423d5617158d573e55334e1a5af3e073',
   'filter:metadata-missing-any':
-      '57c1a0013edd5f3e0e1578a48ffe9768644b4ceafa0ade2ccf9151c01b88da6c',
+      '561706efcecdbb994ad9420f7ddd336832902725fe8c4f52e19137a740211761',
   'filter:metadata-missing-year':
-      '6e84421578df83a1d9e01ebea0f8effccb7524d5e0d7a762a3a57cbee2426fc4',
+      '3710c27b5adeab895c4c2b76ec147b3fd4a0af6ba0804e2b6177fbe15265d722',
   'filter:metadata-missing-genre':
-      'fcfd96184a74be0649e20a3e990dd0f60a6939bf0a8844b5facaf26104537b3c',
+      'a6514ec34db55e65e1ac0f8675a1662eefdaa3f39ec2f51438e258c7aaba8339',
   'filter:metadata-missing-album-artist':
-      'a5cdcfc262a44a5e035f6062adc3513fb0d1ec95a2c45d81a8cec4bbffaf64ec',
+      'c576eceedb1f7e686527beaece874ec2ee77d2d93e7110abe1d686fd50b0ae20',
   'filter:metadata-missing-track-number':
-      '731b8685d81730744bd38b138d72339f886b393a00af9995569552787f0e96dc',
+      '53bfa68a25129a7e933a1297d1fc395e00d6a83ba212dff1b2648f00258fbb77',
   'filter:metadata-missing-disc-number':
-      '521cb34eab25c95ec4d986a5c191d3d77cb84003959ee53c737da3ac2535acc4',
+      '68edb2b3110782b3a9d7ec58553f372aa8fbf04b92fa973c798c975976a8126a',
   'filter:metadata-missing-artist':
-      'b866cd89c914eee223e03be824c77fdf4c10c6dc1842b216a4c0f2142e77371f',
+      'bcb9f52aa55289b3a94c196d7b602595668fb6cca470aa67318a7190ecce030b',
   'filter:metadata-incorrect-isrc-format':
-      '78b8e8ec48302855d95c1228273fd56ac3a30e7376b179cbeae137b69e60e64a',
+      '7fcc9ddcc32e20f573a29964e6d5760fb4dff15576f56467a79c92e48964f4ce',
   'filter:metadata-missing-isrc':
-      '2ac59827a20f3b075268e8c30062fcc93f6983f463f8280d8641d73c7456b405',
+      '685fdf4f0419570f69481cf3779b2121dfc25d22c77f14ab3d0a6d218509ca40',
   'filter:metadata-missing-label':
-      '0ec26cc1cda19867f06e1a3b1d5ff46c6f4add1ab45c1534d9be01a26e625bff',
+      'a02d71562320c9250ccb3e638e9833c66fa415dd05b05abfe3b0a76829bd9244',
   'filter:metadata-missing-lyrics':
-      '04db0da522ef45f6be9eb4d2ca2a47be463a6fd922be747e869f601c6644a9bb',
+      '9746f9fd578b337d85346a32ba1ec19494148526a3858984a2229016ef4db85a',
   'filter:metadata-has-replaygain':
-      '1f21c028abfc1cfa60f99d8b3a05f3887f8bc0797d82a1961dffc86485da89fb',
+      '9fc349bb2c219c33c5cf589f7710509594b97215707e0541e4d7c1f5d62152e5',
   'filter:metadata-missing-replaygain':
-      '4aafdf1c7d32e610caab479138db4ea0ed4f389dc9826076094277030aed15be',
+      '99a1c37f889c73f53e8fe90471a50d990cebc905566180f8829b77c98e4e6683',
   'filter:metadata-incomplete-album':
-      '8eb8562758610d9bee2b817ff5427fefd1080b6bfc93ef16c4911d97013e129a',
+      '7d865a7fa6ba9f4b9fe105eac8d5992864ee36554dbc2833632fa7c39e927d43',
   'filter:metadata-unknown-album-completeness':
-      'b5661969150371426dd36eb57ab955a4a348605e4eaaba0876befb4c54213c21',
+      '7e459076b98e3a640a35a7efbbf8604c1929c3abaaafc90d9ce1a1cb917314de',
   'filter:metadata-unknown-metadata':
-      '403a3a5451c079a25b23cca2c37e1ca13dd38e086a2702471bddb5f392ed49f4',
+      'c8b8867f8d715226648c5c487af8583eef4323df294d690d47c89319fc323254',
   'filter:single-track-albums':
-      '7b8a5e33f4fdf9692129b13af74c4db9fe87b7b0861bff9c52a2afd83c117b13',
+      'c51a65b80120b4e3f2e3b57c251a0760a46c729a62f338def737b9f2b87cb443',
   'filter:single-track-albums-incomplete':
-      '8eb8562758610d9bee2b817ff5427fefd1080b6bfc93ef16c4911d97013e129a',
+      '7d865a7fa6ba9f4b9fe105eac8d5992864ee36554dbc2833632fa7c39e927d43',
   'filter:combined':
-      '40ef1cd04bdff9e4146150da28543cfb8d39b1f6b059d7eeeaaf6e9809ee34ee',
+      '7882a9e52a417bdb91eb57dd4cb554ad10b1e1a6ba4553f9ea49e50fd0eb1851',
   'filter:source-local':
-      '8d3ee46c63ddd0697ff6eaa0ce04bbc5bbd6dd1f8417254c36dac6740dadc4b3',
+      '27f7302aaaff15e0069fd8c9246be06264aec52af94cc4ba8c578ad07ffc06ae',
   'filter:no-local-source-local':
-      'f7a567b7c1de9660ad3d4a36acff816bad6fce3eeaa118e2c4f867e334c4a22f',
+      '4d34de8b2ad4f934bbaeacd8b1b0f3c2d274600806c835d948d04f53d7aae4c0',
   'filter:combined-local':
-      '2c7a6f2f7287955b8a6a17d773f15553d7ebcff54b0f4d4755362937ce454921',
+      '9b29048237cff4fe7114888796c1417642ccd9bc38489bc213f57908e9c15920',
 };
 
 /// Each shadow check of the snapshot SQL, with the row check it replaces.
