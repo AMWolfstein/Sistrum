@@ -64,6 +64,7 @@ class MainActivity: FlutterFragmentActivity() {
     internal var audioOutputChannel: MethodChannel? = null
     internal var concertCalendarChannel: MethodChannel? = null
     internal var surfaceChannel: MethodChannel? = null
+    internal var systemBarsChannel: MethodChannel? = null
     internal var surfaceRenderer: FlutterRenderer? = null
     internal var surfaceListener: FlutterUiDisplayListener? = null
     internal val coreBackend: CoreBackend by lazy { createCoreBackend(applicationContext) }
@@ -434,6 +435,11 @@ class MainActivity: FlutterFragmentActivity() {
         super.onStop()
     }
 
+    override fun onPostResume() {
+        super.onPostResume()
+        keepStatusBarHidden()
+    }
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (hasFocus) {
@@ -482,6 +488,8 @@ class MainActivity: FlutterFragmentActivity() {
         concertCalendarChannel = null
         audioOutputChannel?.setMethodCallHandler(null)
         audioOutputChannel = null
+        systemBarsChannel?.setMethodCallHandler(null)
+        systemBarsChannel = null
         unregisterSurfaceChannel()
         libraryStorageReceiver?.let {
             try {
@@ -518,6 +526,7 @@ class MainActivity: FlutterFragmentActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         registerConcertCalendarChannel(messenger)
         registerAudioOutputChannel(messenger)
+        registerSystemBarsChannel(messenger)
         registerSurfaceChannel(flutterEngine)
 
         attachProgressStreams(messenger)

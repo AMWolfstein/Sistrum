@@ -626,6 +626,17 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                       .read(settingsProvider.notifier)
                       .setHeadphoneResume(mode),
                 ),
+                SettingsSwitchItem(
+                  icon: Icons.shuffle,
+                  title: context.l10n.playbackShuffleWhenEmpty,
+                  subtitle: context.l10n.playbackShuffleWhenEmptyDescription,
+                  value: settings.shuffleLibraryWhenEmpty,
+                  enabled: settings.playerMode == 'internal',
+                  onChanged: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setShuffleLibraryWhenEmpty(value),
+                  showDivider: false,
+                ),
               ],
             ),
             ...settingsSectionSlivers(
@@ -781,10 +792,14 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                     title: context.l10n.motionArtworkHideStatusBar,
                     subtitle:
                         context.l10n.motionArtworkHideStatusBarDescription,
-                    value: settings.hideStatusBarInFullScreenMotion,
+                    // Appearance's switch already hides it everywhere.
+                    value:
+                        settings.hideStatusBar ||
+                        settings.hideStatusBarInFullScreenMotion,
                     enabled:
                         settings.motionArtworkEnabled &&
-                        settings.fullScreenMotionArtwork,
+                        settings.fullScreenMotionArtwork &&
+                        !settings.hideStatusBar,
                     onChanged: (value) => ref
                         .read(settingsProvider.notifier)
                         .setHideStatusBarInFullScreenMotion(value),

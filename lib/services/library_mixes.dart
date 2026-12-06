@@ -1507,6 +1507,7 @@ class _MixBuilder {
       final picks = rankAutoplayTracks(
         seed: mix.first,
         candidates: candidates,
+        followSessionMood: false,
         upcoming: mix.sublist(1),
         recent: const [],
         dismissedSources: {...excluded, ...capped},

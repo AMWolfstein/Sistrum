@@ -226,6 +226,9 @@ class AppSettings {
   // One of [headphoneResumeModes].
   @JsonKey(readValue: readHeadphoneResume, fromJson: headphoneResumeFromJson)
   final String headphoneResume;
+  // Play from a car, headphones or the system with nothing queued shuffles
+  // the Library; a spoken request does regardless.
+  final bool shuffleLibraryWhenEmpty;
   // Start the next song the moment one ends; AutoMix replaces it while on.
   final bool gaplessPlayback;
   final bool autoMix;
@@ -283,6 +286,13 @@ class AppSettings {
 
   /// Delete an episode's download once the episode was heard.
   final bool podcastRemovePlayedDownloads;
+
+  /// Where finished episode downloads go: empty keeps them in the app's own
+  /// folder, else a folder path or an Android storage tree URI.
+  final String podcastFolder;
+
+  /// The name [podcastFolder] is shown by.
+  final String podcastFolderLabel;
   AutoMixOptions get autoMixOptions => AutoMixOptions(
     durationSeconds: autoMixDuration,
     effect: autoMixEffect,
@@ -461,6 +471,10 @@ class AppSettings {
   /// profile disabled it for this device tier. Off means "follow the
   /// device default".
   final bool forceBackdropBlur;
+
+  /// Phones and tablets: the status bar stays hidden in every screen and
+  /// shows for a moment on a swipe from the top.
+  final bool hideStatusBar;
 
   /// Interface size: scales the whole app, on top of the automatic tablet
   /// and tablet scale. 1 is the normal size.
@@ -656,6 +670,7 @@ class AppSettings {
     this.loudVolumeLevel = 80,
     this.pauseOnMute = true,
     this.headphoneResume = 'off',
+    this.shuffleLibraryWhenEmpty = true,
     this.gaplessPlayback = true,
     this.autoMix = false,
     this.autoMixDuration = 0,
@@ -676,6 +691,8 @@ class AppSettings {
     this.podcastNewEpisodeNotice = false,
     this.podcastAutoDownload = false,
     this.podcastRemovePlayedDownloads = true,
+    this.podcastFolder = '',
+    this.podcastFolderLabel = '',
     this.usbBitPerfect = false,
     this.usbDirect = false,
     this.usbDsdOverPcm = false,
@@ -752,6 +769,7 @@ class AppSettings {
     this.autoUpdateExtensions = true,
     this.heroAnimationsEnabled = true,
     this.forceBackdropBlur = false,
+    this.hideStatusBar = false,
     this.interfaceScale = 1,
     this.animationSpeed = 1,
     this.extensionVerificationBrowserMode = 'in_app_first',
@@ -886,6 +904,7 @@ class AppSettings {
     int? loudVolumeLevel,
     bool? pauseOnMute,
     String? headphoneResume,
+    bool? shuffleLibraryWhenEmpty,
     bool? gaplessPlayback,
     bool? autoMix,
     int? autoMixDuration,
@@ -906,6 +925,8 @@ class AppSettings {
     bool? podcastNewEpisodeNotice,
     bool? podcastAutoDownload,
     bool? podcastRemovePlayedDownloads,
+    String? podcastFolder,
+    String? podcastFolderLabel,
     bool? usbBitPerfect,
     bool? usbDirect,
     bool? usbDsdOverPcm,
@@ -980,6 +1001,7 @@ class AppSettings {
     bool? autoUpdateExtensions,
     bool? heroAnimationsEnabled,
     bool? forceBackdropBlur,
+    bool? hideStatusBar,
     double? interfaceScale,
     double? animationSpeed,
     String? extensionVerificationBrowserMode,
@@ -1077,6 +1099,8 @@ class AppSettings {
       loudVolumeLevel: loudVolumeLevel ?? this.loudVolumeLevel,
       pauseOnMute: pauseOnMute ?? this.pauseOnMute,
       headphoneResume: headphoneResume ?? this.headphoneResume,
+      shuffleLibraryWhenEmpty:
+          shuffleLibraryWhenEmpty ?? this.shuffleLibraryWhenEmpty,
       gaplessPlayback: gaplessPlayback ?? this.gaplessPlayback,
       autoMix: autoMix ?? this.autoMix,
       autoMixDuration: autoMixDuration ?? this.autoMixDuration,
@@ -1099,6 +1123,8 @@ class AppSettings {
       podcastAutoDownload: podcastAutoDownload ?? this.podcastAutoDownload,
       podcastRemovePlayedDownloads:
           podcastRemovePlayedDownloads ?? this.podcastRemovePlayedDownloads,
+      podcastFolder: podcastFolder ?? this.podcastFolder,
+      podcastFolderLabel: podcastFolderLabel ?? this.podcastFolderLabel,
       usbBitPerfect: usbBitPerfect ?? this.usbBitPerfect,
       usbDirect: usbDirect ?? this.usbDirect,
       usbDsdOverPcm: usbDsdOverPcm ?? this.usbDsdOverPcm,
@@ -1193,6 +1219,7 @@ class AppSettings {
       heroAnimationsEnabled:
           heroAnimationsEnabled ?? this.heroAnimationsEnabled,
       forceBackdropBlur: forceBackdropBlur ?? this.forceBackdropBlur,
+      hideStatusBar: hideStatusBar ?? this.hideStatusBar,
       interfaceScale: interfaceScale ?? this.interfaceScale,
       animationSpeed: animationSpeed ?? this.animationSpeed,
       extensionVerificationBrowserMode:

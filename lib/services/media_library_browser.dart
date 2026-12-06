@@ -7,6 +7,17 @@ import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/models/album_track_order.dart';
 import 'package:mornye/models/download_history.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/services/audiobooks/audiobook_database.dart';
+import 'package:mornye/services/audiobooks/audiobook_models.dart';
+import 'package:mornye/services/audiobooks/audiobook_names.dart';
+import 'package:mornye/services/audiobooks/audiobook_progress.dart';
+import 'package:mornye/services/media_kind.dart';
+import 'package:mornye/services/media_progress.dart';
+import 'package:mornye/services/podcasts/podcast_database.dart';
+import 'package:mornye/services/podcasts/podcast_models.dart';
+import 'package:mornye/services/radio/radio_database.dart';
+import 'package:mornye/services/radio/radio_station.dart';
+import 'package:mornye/services/spoken_playables.dart';
 import 'package:mornye/utils/cover_references.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/library_collections_database.dart';
@@ -14,7 +25,10 @@ import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_search.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/services/track_file_resolver.dart';
+import 'package:mornye/utils/file_access.dart' show fileExists;
 import 'package:path/path.dart' as p;
+
+part 'media_library_browser_spoken.dart';
 
 /// The songs a media browser item plays, the one to start at, and whether
 /// playing it turns shuffle on.
@@ -118,9 +132,23 @@ class MediaLibraryBrowser {
     required this.collections,
     required this.includeLocal,
     required this.strings,
+    bool Function()? showsSpoken,
+    RadioDatabase? radio,
+    PodcastDatabase? podcasts,
+    AudiobookDatabase? audiobooks,
+    MediaProgressStore? progress,
     Future<BrowserCoverProvider?> Function() coverProvider =
         BrowserCoverProvider.load,
-  }) : _loadCoverProvider = coverProvider;
+  }) : showsSpoken = showsSpoken ?? (() => false),
+       _loadCoverProvider = coverProvider {
+    _spoken = _SpokenBrowser(
+      this,
+      radio: radio ?? RadioDatabase.instance,
+      podcasts: podcasts ?? PodcastDatabase.instance,
+      audiobooks: audiobooks ?? AudiobookDatabase.instance,
+      progress: progress ?? MediaProgressStore.instance,
+    );
+  }
 
   final LibraryDatabase library;
   final HistoryDatabase history;
@@ -129,6 +157,18 @@ class MediaLibraryBrowser {
   /// Whether scanned songs belong to the Library, as on the Library tab.
   final bool Function() includeLocal;
   final AppLocalizations Function() strings;
+
+  /// Whether radio, podcasts and audiobooks show, as the app's Radio
+  /// destination does.
+  final bool Function() showsSpoken;
+
+  /// Notes a station a browser item starts, as the Radio page does.
+  Future<void> Function(RadioStation station)? onStation;
+
+  /// Notes an episode a browser item starts, as the podcast pages do.
+  Future<void> Function(PodcastEpisode episode)? onEpisode;
+
+  late final _SpokenBrowser _spoken;
 
   final Future<BrowserCoverProvider?> Function() _loadCoverProvider;
   Future<void>? _coverProviderLoad;
@@ -139,6 +179,7 @@ class MediaLibraryBrowser {
   /// The most items one list shows. Cars cut long lists short while driving,
   /// and a search reaches the rest.
   static const listLimit = 500;
+  static const _itemsPerFolder = 50;
 
   static const songsId = '$_scheme:songs';
   static const albumsId = '$_scheme:albums';
@@ -146,6 +187,10 @@ class MediaLibraryBrowser {
   static const playlistsId = '$_scheme:playlists';
   static const shuffleId = '$_scheme:shuffle';
   static const lovedId = '$_scheme:loved';
+  static const libraryId = '$_scheme:library';
+  static const radioId = '$_scheme:radio';
+  static const podcastsId = '$_scheme:podcasts';
+  static const audiobooksId = '$_scheme:audiobooks';
 
   /// Extras for [AudioServiceConfig.androidBrowsableRootExtras]: searchable,
   /// with items in lists unless a folder asks for a grid.
@@ -164,8 +209,11 @@ class MediaLibraryBrowser {
 
   static bool isBrowserId(String id) => id.startsWith('$_scheme:');
 
-  static String _id(String path, Map<String, String> query) =>
-      Uri(scheme: _scheme, path: path, queryParameters: query).toString();
+  static String _id(String path, Map<String, String> query) => Uri(
+    scheme: _scheme,
+    path: path,
+    queryParameters: query.isEmpty ? null : query,
+  ).toString();
 
   static Uri? _parse(String id) {
     final uri = Uri.tryParse(id);
@@ -184,40 +232,77 @@ class MediaLibraryBrowser {
     await _prepareCovers();
     final uri = _parse(parentId);
     if (uri == null) return const [];
-    final query = uri.queryParameters;
+    final query = Map.of(uri.queryParameters);
+    final folderOffset = query.remove('offset');
+    final offset = int.tryParse(folderOffset ?? '0');
+    if (offset == null || offset < 0) return const [];
+    final folderId = folderOffset == null ? parentId : _id(uri.path, query);
+    final page = options?['android.media.browse.extra.PAGE'];
+    final size = options?['android.media.browse.extra.PAGE_SIZE'];
+    final paged = page is int && page >= 0 && size is int && size > 0;
+    final hostPages = paged && folderOffset == null;
+    final hostStart = hostPages ? page * size : 0;
+    final songs = uri.path == 'songs';
+    // Shuffle occupies the first position of a host-paged Songs list.
+    // Folder offsets count actual songs so saved folder IDs keep working.
+    final shuffle = songs && offset == 0 && hostStart == 0;
+    final start = hostPages && hostStart > 0
+        ? hostStart - (songs ? 1 : 0)
+        : offset;
+    if (songs && start >= listLimit) return const [];
+    final requested = hostPages ? size - (shuffle ? 1 : 0) : _itemsPerFolder;
+    final count = min(requested, _itemsPerFolder);
     final items = switch (uri.path) {
-      'songs' => [
-        _shuffleItem(),
-        ..._trackItems(songsId, await _librarySongs(limit: listLimit)),
-      ],
+      'library' => _libraryTabs(),
+      'radio' => await _spoken.stationItems(),
+      'podcasts' => await _spoken.podcastItems(),
+      'show' => await _spoken.episodeItems(query['id'] ?? ''),
+      'audiobooks' => await _spoken.bookItems(),
+      'songs' => _trackItems(
+        songsId,
+        await _librarySongs(limit: min(start + count + 1, listLimit)),
+      ),
       'albums' => await _albumItems(),
       'artists' => await _artistItems(),
       'playlists' => await _playlistItems(),
-      'album' => _trackItems(parentId, await _albumSongs(query)),
+      'album' => _trackItems(folderId, await _albumSongs(query)),
       'artist' => await _albumItems(artist: query['name'] ?? ''),
-      'loved' => _trackItems(parentId, await _lovedSongs()),
+      'loved' => _trackItems(folderId, await _lovedSongs()),
       'playlist' => _trackItems(
-        parentId,
+        folderId,
         await _playlistSongs(query['id'] ?? ''),
       ),
       _ => const <MediaItem>[],
     };
-    return _page(items, options);
+    if (start >= items.length) return const [];
+    final end = min(start + count, items.length);
+    final children = [
+      if (shuffle) _shuffleItem(),
+      ...items.getRange(start, end),
+      if (end < items.length && (!hostPages || requested > _itemsPerFolder))
+        MediaItem(
+          id: _id(uri.path, {...query, 'offset': '$end'}),
+          title: strings().librarySearchShowMore,
+          playable: false,
+        ),
+    ];
+    // A continuation folder can itself be opened by a host that requests
+    // pages. Its page numbers start at zero inside this folder.
+    if (!paged || hostPages) return children;
+    final from = min(page * size, children.length);
+    return children.sublist(from, min(from + size, children.length));
   }
 
-  /// One page when the browser asks for pages, otherwise every item.
-  static List<MediaItem> _page(
-    List<MediaItem> items,
-    Map<String, dynamic>? options,
-  ) {
-    final page = options?['android.media.browse.extra.PAGE'];
-    final size = options?['android.media.browse.extra.PAGE_SIZE'];
-    if (page is! int || size is! int || page < 0 || size <= 0) return items;
-    final start = min(page * size, items.length);
-    return items.sublist(start, min(start + size, items.length));
+  Future<List<MediaItem>> _tabs() async {
+    final spoken = await _spoken.tabs();
+    if (spoken.isEmpty) return _libraryTabs();
+    return [
+      MediaItem(id: libraryId, title: strings().navLibrary, playable: false),
+      ...spoken,
+    ];
   }
 
-  List<MediaItem> _tabs() {
+  List<MediaItem> _libraryTabs() {
     final l10n = strings();
     return [
       MediaItem(id: songsId, title: l10n.searchSongs, playable: false),
@@ -386,11 +471,10 @@ class MediaLibraryBrowser {
 
   /// The Library songs in Library order, or the first [limit] of them.
   Future<List<PlayableMedia>> _librarySongs({int? limit}) async {
-    const pageSize = 1000;
+    final size = min(limit ?? 1000, 1000);
     final songs = <PlayableMedia>[];
     QueueLibraryDbCursor? cursor;
-    for (var offset = 0; limit == null || offset < limit; offset += pageSize) {
-      final size = limit == null ? pageSize : min(pageSize, limit - offset);
+    for (var offset = 0; ; offset += size) {
       final page = await library.getQueueTrackPageResult(
         QueueLibraryDbQuery(
           includeLocal: includeLocal(),
@@ -408,12 +492,14 @@ class MediaLibraryBrowser {
           ),
           _ => null,
         };
-        if (media != null) songs.add(media);
+        if (media == null || media.source.trim().isEmpty) continue;
+        songs.add(media);
+        if (songs.length == limit) return songs;
       }
       if (page.rows.length < size) break;
       cursor = page.nextCursor;
     }
-    return _playable(songs);
+    return songs;
   }
 
   Future<List<PlayableMedia>> _albumSongs(Map<String, String> album) async {
@@ -531,7 +617,7 @@ class MediaLibraryBrowser {
     if (text.isEmpty) return const [];
     await _prepareCovers();
     final l10n = strings();
-    final (songs, albums, artists, playlists) = await (
+    final (songs, albums, artists, playlists, spoken) = await (
       _searchSongs(text),
       library.searchLibrary(
         query: text,
@@ -546,6 +632,7 @@ class MediaLibraryBrowser {
         limit: 20,
       ),
       _searchPlaylists(text),
+      _spoken.search(text),
     ).wait;
     return [
       ..._trackItems(
@@ -566,6 +653,7 @@ class MediaLibraryBrowser {
         _artistItem(hit.title, cover: hit.cover, group: l10n.searchArtists),
       for (final playlist in playlists)
         _playlistItem(playlist, group: l10n.searchPlaylists),
+      ...spoken,
     ];
   }
 
@@ -574,6 +662,9 @@ class MediaLibraryBrowser {
   Future<BrowserQueue?> queueFor(String mediaId) async {
     final uri = _parse(mediaId);
     if (uri == null) return null;
+    if (uri.path case 'station' || 'episode' || 'book') {
+      return _spoken.queueFor(uri);
+    }
     if (uri.path == 'shuffle') return _shuffled(await librarySongs());
     if (uri.path != 'track') return null;
     final parent = _parse(uri.queryParameters['parent'] ?? '');
@@ -651,6 +742,6 @@ class MediaLibraryBrowser {
       final songs = await find();
       if (songs.isNotEmpty) return (items: songs, index: 0, shuffle: false);
     }
-    return null;
+    return _spoken.queueForSearch(text);
   }
 }

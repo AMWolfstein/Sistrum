@@ -218,6 +218,16 @@ class AppearanceSettingsPage extends ConsumerWidget {
               connected: true,
               children: [
                 const _InterfaceSizeSlider(),
+                SettingsSwitchItem(
+                  key: const ValueKey('hide-status-bar'),
+                  icon: Icons.fullscreen,
+                  title: context.l10n.appearanceHideStatusBar,
+                  subtitle: context.l10n.appearanceHideStatusBarSubtitle,
+                  value: settings.hideStatusBar,
+                  onChanged: ref
+                      .read(settingsProvider.notifier)
+                      .setHideStatusBar,
+                ),
                 _HistoryViewSelector(
                   currentMode: settings.historyViewMode,
                   onChanged: (mode) => ref

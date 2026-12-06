@@ -362,10 +362,13 @@ void main() {
     );
     await tester.pump();
     await _waitForCover(tester, _cached);
+    final width = PlayerArtwork.transitionCacheWidth(
+      tester.element(find.byType(MaterialPlayerBackdrop)),
+    );
     // Two copies of the cover share the box: one above the fade, one in it.
     final artwork = find
         .byWidgetPredicate(
-          (widget) => widget is PlayerArtwork && widget.cacheWidth == 160,
+          (widget) => widget is PlayerArtwork && widget.cacheWidth == width,
         )
         .first;
     await _waitForCover(
@@ -621,10 +624,13 @@ void main() {
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(_app(_bandMask(_item(_cover), true)));
+    final width = PlayerArtwork.transitionCacheWidth(
+      tester.element(find.byType(MaterialPlayerBackdrop)),
+    );
     // Both copies of the cover, above the fade and in it, fade together.
     final covers = tester.widgetList<PlayerArtwork>(
       find.byWidgetPredicate(
-        (widget) => widget is PlayerArtwork && widget.cacheWidth == 400,
+        (widget) => widget is PlayerArtwork && widget.cacheWidth == width,
       ),
     );
     expect(covers, hasLength(2));

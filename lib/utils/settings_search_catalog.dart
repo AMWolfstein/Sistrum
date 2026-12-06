@@ -673,6 +673,21 @@ class SettingsSearchCatalog {
              ],
            ),
            SettingsSearchEntry(
+             icon: Icons.shuffle,
+             title: l10n.playbackShuffleWhenEmpty,
+             subtitle: l10n.playbackShuffleWhenEmptyDescription,
+             keywords: const [
+               'shuffle',
+               'random',
+               'empty',
+               'queue',
+               'car',
+               'bluetooth',
+               'headphone',
+               'acak',
+             ],
+           ),
+           SettingsSearchEntry(
              icon: Icons.linear_scale,
              title: l10n.gaplessPlayback,
              subtitle: l10n.gaplessPlaybackDescription,
@@ -831,6 +846,11 @@ class SettingsSearchCatalog {
            title: l10n.settingsPodcastRemovePlayed,
            subtitle: l10n.settingsPodcastRemovePlayedSubtitle,
            keywords: const ['podcast', 'storage', 'space', 'clean'],
+         ),
+         SettingsSearchEntry(
+           icon: Icons.folder_outlined,
+           title: l10n.settingsPodcastFolder,
+           keywords: const ['podcast', 'folder', 'location', 'files'],
          ),
          SettingsSearchEntry(
            icon: Icons.sd_storage_outlined,

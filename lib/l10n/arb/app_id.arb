@@ -2726,6 +2726,14 @@
   "@appearanceForceBlurSubtitle": {
     "description": "Subtitle for the force-blur toggle"
   },
+  "appearanceHideStatusBar": "Sembunyikan bilah status",
+  "@appearanceHideStatusBar": {
+    "description": "Toggle on phones and tablets that hides the system status bar (clock, battery, signal) in every screen of the app"
+  },
+  "appearanceHideStatusBarSubtitle": "Geser turun dari tepi atas layar untuk melihatnya sebentar",
+  "@appearanceHideStatusBarSubtitle": {
+    "description": "Subtitle for the hide status bar toggle; 'it' is the status bar"
+  },
   "appearanceInterfaceSize": "Ukuran antarmuka",
   "@appearanceInterfaceSize": {
     "description": "Title of the slider that scales the whole app"
@@ -6977,6 +6985,14 @@
       }
     }
   },
+  "podcastSelectEpisode": "Pilih",
+  "podcastSelectEpisodes": "Pilih episode",
+  "podcastSelectionTapToSelect": "Ketuk episode untuk memilih",
+  "podcastSelectionAllSelected": "Semua episode dipilih",
+  "podcastSelectionDownloadCount": "Unduh ({count})",
+  "podcastSelectionRemoveDownloadCount": "Hapus unduhan ({count})",
+  "podcastSelectionDownloadStarted": "{count, plural, other{Mengunduh {count} episode}}",
+  "podcastSelectionRemoveDownloadMessage": "{count, plural, other{Hapus berkas unduhan {count} episode?}}",
   "podcastDownloadFailed": "Unduhan gagal",
   "@podcastDownloadFailed": {
     "description": "Episode row: the download stopped with an error"
@@ -10317,6 +10333,8 @@
   "playbackHeadphonesAlways": "Selalu",
   "playbackHeadphonesOffDescription": "Menghubungkan earphone atau mobil tidak memulai pemutaran.",
   "playbackHeadphonesChoices": "Mati, setelah terputus, atau setiap kali earphone atau mobil terhubung.",
+  "playbackShuffleWhenEmpty": "Acak Koleksi saat antrean kosong",
+  "playbackShuffleWhenEmptyDescription": "Saat mobil, earphone, atau sistem meminta putar dan tidak ada antrean untuk dilanjutkan, putar Koleksi secara acak. Jika mati, tidak ada yang diputar. Permintaan suara tetap memutar. Hanya untuk pemutar bawaan.",
   "appearanceCustomFont": "Font kustom",
   "appearanceCustomFontSubtitle": "Impor file TTF atau OTF (maksimal 10 MB). Menggantikan font tema dan sistem.",
   "appearanceCustomFontInvalid": "Font tidak dapat dimuat. Pilih file TTF atau OTF yang valid, maksimal 10 MB.",
@@ -10837,6 +10855,22 @@
   "settingsPodcastRemovePlayedSubtitle": "Hapus unduhan episode setelah selesai kamu dengar",
   "@settingsPodcastRemovePlayedSubtitle": {
     "description": "Explanation under the Remove downloads after listening switch"
+  },
+  "settingsPodcastFolder": "Folder episode",
+  "@settingsPodcastFolder": {
+    "description": "Settings row that picks the folder downloaded podcast episodes are saved to"
+  },
+  "settingsPodcastFolderApp": "Di dalam aplikasi, hanya bisa diputar di Mornye",
+  "@settingsPodcastFolderApp": {
+    "description": "Episode folder row when no folder is chosen and downloads stay in the app's private storage"
+  },
+  "settingsPodcastFolderUseApp": "Simpan episode baru di aplikasi",
+  "@settingsPodcastFolderUseApp": {
+    "description": "Settings row that stops saving new episode downloads to the chosen folder; files already saved stay there"
+  },
+  "settingsPodcastFolderInLibrary": "Folder ini bagian dari library, jadi episodenya akan muncul sebagai lagu. Pilih folder di luar library.",
+  "@settingsPodcastFolderInLibrary": {
+    "description": "Message when the chosen episode folder is inside a music library folder"
   },
   "settingsPodcastDownloads": "Unduhan episode",
   "@settingsPodcastDownloads": {

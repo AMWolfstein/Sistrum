@@ -16,12 +16,14 @@ import 'package:mornye/services/audiobooks/audiobook_scanner.dart';
 import 'package:mornye/services/media_kind.dart';
 import 'package:mornye/services/media_progress.dart';
 import 'package:mornye/services/playable_media.dart';
+import 'package:mornye/services/spoken_playables.dart';
 import 'package:mornye/utils/logger.dart';
 
 export 'package:mornye/services/audiobooks/audiobook_models.dart';
 export 'package:mornye/services/audiobooks/audiobook_progress.dart';
 export 'package:mornye/services/audiobooks/audiobook_scanner.dart'
     show AudiobookScanProgress;
+export 'package:mornye/services/spoken_playables.dart' show bookPlayables;
 
 final _log = AppLogger('Audiobooks');
 
@@ -552,25 +554,6 @@ final audiobookBookmarksProvider = FutureProvider.autoDispose
       });
       return resolved;
     });
-
-/// The queue items of [book]: every part, in order.
-List<PlayableMedia> bookPlayables(Audiobook book) {
-  final art = book.coverPath == null ? null : Uri.file(book.coverPath!);
-  return [
-    for (final part in book.parts)
-      PlayableMedia(
-        id: book.partMediaId(part.index),
-        source: part.source,
-        title: part.title.isNotEmpty ? part.title : book.title,
-        artist: book.author,
-        album: book.title,
-        artUri: art?.toString(),
-        duration: part.duration,
-        kind: MediaKind.book,
-        collectionId: book.id,
-      ),
-  ];
-}
 
 /// Playing and marking books.
 class AudiobookActions {

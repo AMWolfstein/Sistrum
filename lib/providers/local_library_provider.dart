@@ -26,7 +26,7 @@ part 'local_library_provider_covers.dart';
 final _log = AppLogger('LocalLibrary');
 
 const _excludedDownloadedCountKey = 'local_library_excluded_downloaded_count';
-final _prefs = SharedPreferences.getInstance();
+Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
 
 class LocalLibraryState {
   final bool isLoading;
@@ -256,6 +256,13 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
       return Future<void>.value();
     }
     return _loadFuture ??= _loadFromDatabase();
+  }
+
+  /// Waits until the configured sources are read, for checks that must not
+  /// run against a still-loading list. False when that read failed.
+  Future<bool> ensureSourcesLoaded() async {
+    await _ensureLoadedFromDatabase();
+    return ref.mounted && !state.loadFailed;
   }
 
   List<LocalLibrarySource> _visibleSources(List<LocalLibrarySource> sources) =>
