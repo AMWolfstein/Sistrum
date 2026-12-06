@@ -132,7 +132,6 @@ impl StoreKind {
 struct Identity {
     length: u64,
     modified: Option<SystemTime>,
-    #[cfg(unix)]
     inode: u64,
 }
 
@@ -185,7 +184,6 @@ impl ExtensionStore {
         }
         let mut builder = fs::DirBuilder::new();
         builder.recursive(true);
-        #[cfg(unix)]
         {
             use std::os::unix::fs::DirBuilderExt;
             builder.mode(0o700);
@@ -364,12 +362,10 @@ fn file_identity(path: &Path) -> Result<Option<Identity>, StorageError> {
     if !metadata.is_file() {
         return Err(StorageError::InvalidPath);
     }
-    #[cfg(unix)]
     use std::os::unix::fs::MetadataExt;
     Ok(Some(Identity {
         length: metadata.len(),
         modified: metadata.modified().ok(),
-        #[cfg(unix)]
         inode: metadata.ino(),
     }))
 }
@@ -468,7 +464,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     #[test]
     fn setting_an_unchanged_value_does_not_rewrite_the_store() {
         use serde_json::json;

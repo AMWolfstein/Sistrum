@@ -40,8 +40,19 @@ void main() {
     ),
   );
 
+  setUp(() {
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.zarz.mornye/local_network'),
+      (call) async => call.method == 'isGranted' || call.method == 'request',
+    );
+  });
+
   tearDown(() {
     messenger.setMockMethodCallHandler(channel, null);
+    messenger.setMockMethodCallHandler(
+      const MethodChannel('com.zarz.mornye/local_network'),
+      null,
+    );
     messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
   });
   testWidgets('a button removed under its sheet still reports it closed', (
@@ -76,7 +87,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(visibility, [true, false]);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 
   testWidgets('opens native output picker once and reports failure visibly', (
     tester,
@@ -110,7 +121,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(visibility, [true, false]);
     expect(find.text('Unable to open audio output settings.'), findsOneWidget);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 
   testWidgets('Android draws the pointer under rings in Mornye and the '
       'speakers in Material, on the button and its sheet row', (tester) async {
@@ -140,7 +151,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       await tester.pumpAndSettle();
     }
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 
   testWidgets('a failed picker shows the Mornye message look', (tester) async {
     messenger.setMockMethodCallHandler(channel, (_) async => false);
@@ -157,7 +168,7 @@ void main() {
       find.ancestor(of: message, matching: find.byType(MornyeGlassPanel)),
       findsOneWidget,
     );
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 
   group('Android cast rows', () {
     const castChannel = MethodChannel('android-cast-test');
@@ -207,7 +218,7 @@ void main() {
       });
       expect(find.text('Looking for DLNA and FCast devices…'), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    });
 
     testWidgets('a session of another kind is named on its own row and stops', (
       tester,
@@ -236,7 +247,7 @@ void main() {
       expect(calls.last.method, 'disconnect');
       expect(output.connected, isFalse);
       expect(find.byType(SnackBar), findsNothing);
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    });
 
     testWidgets('a stop that fails names no Google service', (tester) async {
       await output.initialize();
@@ -260,7 +271,7 @@ void main() {
         find.text('Unable to reach cast devices. Check local network access.'),
         findsOneWidget,
       );
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    });
 
     testWidgets('a Google Cast session is named on the Cast row', (
       tester,
@@ -280,7 +291,7 @@ void main() {
       );
       expect(find.byKey(const ValueKey('audio-output-stop')), findsOneWidget);
       await tester.pumpWidget(const SizedBox());
-    }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+    });
   });
 
   testWidgets('successful native request has no error and disposal is safe', (
@@ -304,7 +315,7 @@ void main() {
     completion.complete(false);
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 
   testWidgets('a filled button is a pill as wide as asked and still opens', (
     tester,
@@ -327,5 +338,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(requests, 1);
     await tester.pumpWidget(const SizedBox());
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 }

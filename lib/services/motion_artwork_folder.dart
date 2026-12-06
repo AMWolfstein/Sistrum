@@ -41,7 +41,7 @@ class MotionArtworkFolder {
              : (treeUri, relativeDir, name, _, path) =>
                    createDocument(treeUri, relativeDir, name, path),
        ),
-       _documents = documents ?? Platform.isAndroid;
+       _documents = documents ?? true;
 
   final Future<Directory> Function() _directory;
   final Future<MotionArtworkDocument?> Function(String song, String name)

@@ -1,7 +1,5 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/services/spatial_audio.dart';
 
 /// A control or submenu that can be discovered from the root Settings search.
 ///
@@ -56,7 +54,6 @@ class SettingsSearchCatalog {
   /// only shape the built-in player are left out, as their pages hide them.
   SettingsSearchCatalog(
     AppLocalizations l10n, {
-    bool androidAudio = false,
     bool builtInPlayer = true,
     bool showsRadioTab = false,
   }) : extensions = [
@@ -701,56 +698,51 @@ class SettingsSearchCatalog {
                'speed',
              ],
            ),
-           if (androidAudio) ...[
-             SettingsSearchEntry(
-               icon: Icons.play_circle_outline,
-               title: l10n.newPlaybackEngine,
-               subtitle: l10n.newPlaybackEngineDescription,
-               keywords: const [
-                 'engine',
-                 'beta',
-                 'crackle',
-                 'static',
-                 'distortion',
-                 'media player',
-               ],
-             ),
-             SettingsSearchEntry(
-               icon: Icons.fast_forward_outlined,
-               title: l10n.skipSilence,
-               subtitle: l10n.skipSilenceDescription,
-               keywords: const ['silence', 'quiet', 'gap', 'skip', 'hening'],
-             ),
-             SettingsSearchEntry(
-               icon: Icons.usb,
-               title: l10n.usbBitPerfect,
-               subtitle: l10n.usbBitPerfectDescription,
-               keywords: const ['usb', 'dac', 'dsd', 'dop', 'hardware volume'],
-             ),
-             SettingsSearchEntry(
-               icon: Icons.headphones,
-               title: l10n.dapExclusive,
-               subtitle: l10n.dapExclusiveDescription,
-               keywords: const ['oboe', 'aaudio', 'exclusive', 'hi-res'],
-               targetLabel: l10n.usbBitPerfect,
-             ),
-           ],
-           // Windows and Linux leave spatial audio to the system.
-           if (androidAudio ||
-               spatialAudioPlatform != SpatialAudioPlatform.none)
-             SettingsSearchEntry(
-               icon: Icons.spatial_audio_outlined,
-               title: l10n.spatialAudio,
-               subtitle: l10n.spatialAudioDescription,
-               keywords: const [
-                 'spatial',
-                 'surround',
-                 'head tracking',
-                 'dolby atmos',
-                 '3d',
-                 'spasial',
-               ],
-             ),
+           SettingsSearchEntry(
+             icon: Icons.play_circle_outline,
+             title: l10n.newPlaybackEngine,
+             subtitle: l10n.newPlaybackEngineDescription,
+             keywords: const [
+               'engine',
+               'beta',
+               'crackle',
+               'static',
+               'distortion',
+               'media player',
+             ],
+           ),
+           SettingsSearchEntry(
+             icon: Icons.fast_forward_outlined,
+             title: l10n.skipSilence,
+             subtitle: l10n.skipSilenceDescription,
+             keywords: const ['silence', 'quiet', 'gap', 'skip', 'hening'],
+           ),
+           SettingsSearchEntry(
+             icon: Icons.usb,
+             title: l10n.usbBitPerfect,
+             subtitle: l10n.usbBitPerfectDescription,
+             keywords: const ['usb', 'dac', 'dsd', 'dop', 'hardware volume'],
+           ),
+           SettingsSearchEntry(
+             icon: Icons.headphones,
+             title: l10n.dapExclusive,
+             subtitle: l10n.dapExclusiveDescription,
+             keywords: const ['oboe', 'aaudio', 'exclusive', 'hi-res'],
+             targetLabel: l10n.usbBitPerfect,
+           ),
+           SettingsSearchEntry(
+             icon: Icons.spatial_audio_outlined,
+             title: l10n.spatialAudio,
+             subtitle: l10n.spatialAudioDescription,
+             keywords: const [
+               'spatial',
+               'surround',
+               'head tracking',
+               'dolby atmos',
+               '3d',
+               'spasial',
+             ],
+           ),
          ],
        ),
        metadata = [
@@ -882,13 +874,12 @@ class SettingsSearchCatalog {
              subtitle: l10n.lyricsLockScreenKeepTitleSubtitle,
              keywords: const ['lockscreen', 'lyrics', 'artist', 'track name'],
            ),
-           if (defaultTargetPlatform == TargetPlatform.android)
-             SettingsSearchEntry(
-               icon: Icons.notifications_outlined,
-               title: l10n.lyricsLockScreenNotification,
-               subtitle: l10n.lyricsLockScreenNotificationSubtitle,
-               keywords: const ['lockscreen', 'lyrics', 'media controls'],
-             ),
+           SettingsSearchEntry(
+             icon: Icons.notifications_outlined,
+             title: l10n.lyricsLockScreenNotification,
+             subtitle: l10n.lyricsLockScreenNotificationSubtitle,
+             keywords: const ['lockscreen', 'lyrics', 'media controls'],
+           ),
            SettingsSearchEntry(
              icon: Icons.widgets_outlined,
              title: l10n.lyricsLockScreenWidget,

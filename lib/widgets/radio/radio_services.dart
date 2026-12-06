@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show Rect;
 
@@ -50,12 +49,7 @@ class RadioStationFiles {
   Future<RadioPickedFile?> pick() async {
     // Android maps extensions to media types and hides files it cannot map,
     // so it lists every file and the parser decides.
-    final picked = Platform.isAndroid
-        ? await FilePicker.pickFile(type: FileType.any)
-        : await FilePicker.pickFile(
-            type: FileType.custom,
-            allowedExtensions: const ['m3u', 'm3u8', 'pls'],
-          );
+    final picked = await FilePicker.pickFile(type: FileType.any);
     if (picked == null) return null;
     if ((await picked.length() ?? 0) > _maxBytes) {
       throw const FormatException('Station list too large');

@@ -12,9 +12,8 @@ target=aarch64-linux-android
 compiler=aarch64-linux-android24-clang
 : "${ANDROID_NDK_HOME:?Set ANDROID_NDK_HOME}"
 case "$(uname -s)" in
-  Darwin) ndk_host=darwin-x86_64 ;;
   Linux) ndk_host=linux-x86_64 ;;
-  *) exit 2 ;;
+  *) echo "Error: use a Linux host for this check." >&2; exit 2 ;;
 esac
 ndk_bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$ndk_host/bin"
 target_env="${target//-/_}"

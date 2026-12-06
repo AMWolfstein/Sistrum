@@ -35,7 +35,7 @@ class CoverDownloadService {
     try {
       final download = await PlatformBridge.downloadCoverToFile(
         normalizedUrl,
-        PlatformBridge.supportsCoreBackend ? '' : tempPath,
+        '',
       );
       final error = download['error']?.toString().trim() ?? '';
       if (error.isNotEmpty) throw StateError(error);
@@ -49,7 +49,7 @@ class CoverDownloadService {
       final format = await detectCoverFileFormat(tempFile);
       final requestedFileName = '${resolvedBaseName}_cover.${format.extension}';
 
-      if (Platform.isAndroid && settings.storageMode == 'saf') {
+      if (settings.storageMode == 'saf') {
         final treeUri = settings.downloadTreeUri.trim();
         if (treeUri.isEmpty) {
           throw const FileSystemException('No storage access');

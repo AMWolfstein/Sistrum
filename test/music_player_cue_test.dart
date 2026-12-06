@@ -293,7 +293,6 @@ void main() {
         ),
         sourceDeletionEvents: SourceDeletionEvents(),
         sourceMetadataEvents: SourceMetadataEvents(),
-        isAndroid: false,
       ),
     );
     addTearDown(runtime.dispose);

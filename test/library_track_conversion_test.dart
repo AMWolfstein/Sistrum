@@ -62,6 +62,8 @@ void main() {
       final calls = <String>[];
       String? coverPath;
       messenger.setMockMethodCallHandler(backend, (call) async {
+        if (call.method == 'acquireDownloadDirectory') return '';
+        if (call.method == 'releaseDownloadDirectory') return null;
         calls.add(call.method);
         final arguments = call.arguments as Map;
         switch (call.method) {
@@ -118,6 +120,8 @@ void main() {
     await source.writeAsString('original audio');
     final calls = <String>[];
     messenger.setMockMethodCallHandler(backend, (call) async {
+      if (call.method == 'acquireDownloadDirectory') return '';
+      if (call.method == 'releaseDownloadDirectory') return null;
       calls.add(call.method);
       final arguments = call.arguments as Map;
       if (call.method == 'readFileMetadata') {

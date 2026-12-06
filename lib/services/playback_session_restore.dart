@@ -25,7 +25,6 @@ Future<PlaybackResumePreview?> loadPlaybackResumePreview(
     );
     if (saved == null) return null;
     if (!saved.isNetwork && !await files.fileExists(saved.source)) {
-      if (!runtime.dependencies.isAndroid) return null;
       final replacement = await runtime.dependencies.recoverMovedDownload(
         saved.source,
         saved.id,
@@ -197,13 +196,11 @@ Future<bool> restorePlaybackSession(
 
     final prepared = await prepareRestoredPlaybackMedia(
       rawMedia,
-      recoverSource: runtime.dependencies.isAndroid
-          ? (media) => runtime.dependencies.recoverMovedDownload(
-              media.source,
-              media.id,
-              runtime.settings,
-            )
-          : null,
+      recoverSource: (media) => runtime.dependencies.recoverMovedDownload(
+        media.source,
+        media.id,
+        runtime.settings,
+      ),
       loadLibraryCoverPath: (media) async {
         final database = runtime.dependencies.libraryDatabase;
         final row = await database.getById(media.id);

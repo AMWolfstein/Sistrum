@@ -109,7 +109,6 @@ class _Player {
           autoplay: false,
         ),
         dependencies: PlaybackDependencies(
-          isAndroid: android,
           synchronizePlaybackState: () async {},
           recoverMissingFile: recoverMissingFile ?? (_) async => null,
           fileAccess: fileAccess,

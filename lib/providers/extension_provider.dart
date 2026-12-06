@@ -66,7 +66,6 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
   Future<void> _syncDownloadDirectory(AppSettings settings) {
     _downloadDirectorySync = _downloadDirectorySync
         .then((_) async {
-          if (!PlatformBridge.supportsCoreBackend) return;
           final candidate = settings.downloadDirectory.trim();
           final path =
               settings.storageMode == 'app' &&
@@ -162,19 +161,6 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
 
     state = state.copyWith(isLoading: true, error: null);
 
-    if (!PlatformBridge.supportsExtensionSystem) {
-      state = state.copyWith(
-        isInitialized: true,
-        isLoading: false,
-        extensions: const [],
-        error: null,
-      );
-      _log.i('Extension system disabled on this platform');
-      completer.complete();
-      _initializationCompleter = null;
-      return;
-    }
-
     try {
       final settings = ref.read(settingsProvider.notifier);
       await settings.ensureLoaded();
@@ -190,12 +176,10 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
           allowedDirectories.add(directory.path);
         }
       }
-      if (Platform.isAndroid) {
-        try {
-          await PlatformBridge.prepareRuntimeState(dataDir);
-        } catch (e) {
-          _log.w('Runtime state restore unavailable: $e');
-        }
+      try {
+        await PlatformBridge.prepareRuntimeState(dataDir);
+      } catch (e) {
+        _log.w('Runtime state restore unavailable: $e');
       }
       await PlatformBridge.initExtensionSystem(
         extensionsDir,
@@ -214,12 +198,9 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
         loadProviderPriority(),
         loadMetadataProviderPriority(),
       ]);
-      if (Platform.isAndroid) {
-        // Exchange a cold-start browser callback before restored downloads can
-        // bootstrap a replacement challenge and invalidate its original state.
-        // Desktop queues a launch URL in the backend before this point.
-        await PlatformBridge.processPendingExtensionCallbacks();
-      }
+      // Exchange a cold-start browser callback before restored downloads can
+      // bootstrap a replacement challenge and invalidate its original state.
+      await PlatformBridge.processPendingExtensionCallbacks();
       state = state.copyWith(
         isInitialized: true,
         isLoading: false,
@@ -243,7 +224,7 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
   Future<void> waitForInitialization({
     Duration timeout = const Duration(seconds: 30),
   }) async {
-    if (state.isInitialized || !PlatformBridge.supportsExtensionSystem) {
+    if (state.isInitialized) {
       return;
     }
 
@@ -644,14 +625,6 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
   Future<Map<String, dynamic>> exportBackup({
     required bool includeSecrets,
   }) async {
-    if (!PlatformBridge.supportsExtensionSystem) {
-      return {
-        'registry_urls': const <String>[],
-        'registry_url': '',
-        'items': const <Map<String, dynamic>>[],
-      };
-    }
-
     // The saved list is the configured one, also before Repo is opened.
     final registryUrls = await RepoNotifier.savedRegistryUrls();
     final pins = await RepoNotifier.savedExtensionSources();
@@ -714,10 +687,6 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
   Future<ExtensionRestoreResult> restoreFromBackup(
     Map<String, dynamic> data,
   ) async {
-    if (!PlatformBridge.supportsExtensionSystem) {
-      return const ExtensionRestoreResult();
-    }
-
     await ensureInitialized();
 
     final listedUrls = data['registry_urls'];

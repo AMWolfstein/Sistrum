@@ -7,7 +7,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/platform_bridge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _registry = 'https://example.test/extensions/registry.json';
@@ -110,7 +109,6 @@ void main() {
   late ProviderContainer container;
 
   setUp(() async {
-    PlatformBridge.debugSupportsCoreBackend = true;
     SharedPreferences.setMockInitialValues({
       'store_registry_urls': jsonEncode([_registry]),
     });
@@ -129,7 +127,6 @@ void main() {
     );
   });
   tearDown(() async {
-    PlatformBridge.debugSupportsCoreBackend = null;
     container.dispose();
     messenger.setMockMethodCallHandler(
       const MethodChannel('com.zarz.mornye/backend'),

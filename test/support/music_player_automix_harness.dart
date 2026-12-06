@@ -351,7 +351,11 @@ late FakeHapticsAnalyzer hapticsAnalyzer;
 late List<String?> hapticSongs;
 late VirtualTime time;
 
+Future<void> _noopSynchronizePlaybackState() async {}
+
 void _setUpPlayer() {
+  PlaybackDependencies.debugSynchronizePlaybackStateOverride =
+      _noopSynchronizePlaybackState;
   musicPlayerRuntime.configure(
     musicPlayerRuntime.settings.copyWith(
       musicHaptics: false,
@@ -386,6 +390,7 @@ void _setUpPlayer() {
     hapticsAnalyzer: hapticsAnalyzer,
     hapticPulse: (_, _) async => hapticSongs.add(handler.mediaItem.value?.id),
   );
+  musicPlayerRuntime.attach(handler);
 }
 
 /// Registers the shared player setUp and tearDown in the calling `main`.
@@ -404,6 +409,7 @@ void setUpMusicPlayerHarness() {
 
   tearDown(() async {
     await handler.dispose();
+    PlaybackDependencies.debugSynchronizePlaybackStateOverride = null;
     configurePlaybackNotification(
       presentation: const PlaybackNotification(),
       toggleFavorite: (_) async => false,

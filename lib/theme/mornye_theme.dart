@@ -1,5 +1,4 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/models/theme_settings.dart';
 import 'package:mornye/theme/app_tokens.dart';
@@ -129,14 +128,9 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
 
   // Theme construction includes seeded color generation and typography. Reuse
   // identical themes across routes; bound artwork-derived variants so browsing
-  // many artists cannot grow the cache indefinitely. Platform is part of the
-  // key because it controls fonts and route transitions; desktop because it
-  // sets the tooltip delay.
+  // many artists cannot grow the cache indefinitely.
   static final _themeCache =
-      <
-        (TargetPlatform, bool, Brightness, Color?, MornyeAccent, bool, String?),
-        ThemeData
-      >{};
+      <(bool, Brightness, Color?, MornyeAccent, bool, String?), ThemeData>{};
   static final _glassVariants = Expando<ThemeData>();
 
   static ThemeData build(
@@ -149,7 +143,6 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     bool glassOutlines = true,
   }) {
     final key = (
-      defaultTargetPlatform,
       false,
       brightness,
       chromeSurface,

@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_platform_interface/audio_service_platform_interface.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/media_session_filter.dart';
@@ -583,32 +582,22 @@ void main() {
     setUp(() => original = AudioServicePlatform.instance);
 
     tearDown(() {
-      debugDefaultTargetPlatformOverride = null;
       AudioServicePlatform.instance = original;
     });
 
     test('filters the Android session only', () {
-      for (final platform in TargetPlatform.values) {
-        final os = _Os();
-        AudioServicePlatform.instance = os;
-        debugDefaultTargetPlatformOverride = platform;
-        installMediaSessionFilter();
-        installMediaSessionFilter();
-        final installed = AudioServicePlatform.instance;
-        if (platform == TargetPlatform.android) {
-          expect(
-            installed,
-            isA<MediaSessionFilter>().having(
-              (filter) => filter.platform,
-              'platform',
-              same(os),
-            ),
-            reason: platform.name,
-          );
-        } else {
-          expect(installed, same(os), reason: platform.name);
-        }
-      }
+      final os = _Os();
+      AudioServicePlatform.instance = os;
+      installMediaSessionFilter();
+      installMediaSessionFilter();
+      expect(
+        AudioServicePlatform.instance,
+        isA<MediaSessionFilter>().having(
+          (filter) => filter.platform,
+          'platform',
+          same(os),
+        ),
+      );
     });
   });
 

@@ -50,8 +50,7 @@ Future<PreparedCollectionTrackBatch> prepareCollectionTrackBatch({
 }) async {
   final snapshot = tracks.toList(growable: false);
   String? inputDirectory;
-  if (snapshot.length >= _nativeThreshold &&
-      (useNative ?? PlatformBridge.supportsCoreBackend)) {
+  if (snapshot.length >= _nativeThreshold && (useNative ?? true)) {
     inputDirectory =
         (await (temporaryDirectory ?? await getTemporaryDirectory()).createTemp(
           'playlist-input-',

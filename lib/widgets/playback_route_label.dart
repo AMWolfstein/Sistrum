@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -9,10 +8,9 @@ import 'package:mornye/widgets/audio_output_button.dart';
 
 /// The Bluetooth device music plays on, null on this phone's own
 /// speaker, on a wire and where the platform lists no devices.
-final wirelessOutputNameProvider = StreamProvider.autoDispose<String?>((ref) {
-  final mobile = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-  return mobile ? wirelessOutputNames() : const Stream.empty();
-});
+final wirelessOutputNameProvider = StreamProvider.autoDispose<String?>(
+  (ref) => wirelessOutputNames(),
+);
 
 /// "Playing on (device)" for a Cast receiver or a wireless speaker, in the
 /// row under the player's actions that names the playback route.

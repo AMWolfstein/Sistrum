@@ -59,33 +59,28 @@ void main() {
       // the load overlaps the Activity's creation.
       final preferences = SharedPreferences.getInstance();
       Future<(InstallationState?, Object?)>? installMarker;
-      if (Platform.isAndroid) {
-        // A media service can start the engine before MainActivity registers
-        // the backend and platform channels. Calls made earlier would fail or
-        // never be answered, leaving extensions uninitialized. Playback has
-        // its channels on the engine, so a car's media browser that started
-        // the app can browse and play at once.
-        if (!isActivityAttached(binding)) {
-          unawaited(_startBackgroundPlayback());
-        }
-        await waitForActivityAttachment(binding);
-        unawaited(RasterSnapshots.start());
-        // Overlap the install marker IPC with preferences and orientation.
-        installMarker = PlatformBridge.ensureInstallMarker()
-            .then<(InstallationState?, Object?)>(
-              (state) => (state, null),
-              onError: (Object error) => (null, error),
-            );
-        // Android 15 and later enforce this; older versions stop the app
-        // above the navigation bar, so no screen could reach the bottom edge.
-        unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+      // A media service can start the engine before MainActivity registers
+      // the backend and platform channels. Calls made earlier would fail or
+      // never be answered, leaving extensions uninitialized. Playback has
+      // its channels on the engine, so a car's media browser that started
+      // the app can browse and play at once.
+      if (!isActivityAttached(binding)) {
+        unawaited(_startBackgroundPlayback());
       }
+      await waitForActivityAttachment(binding);
+      unawaited(RasterSnapshots.start());
+      // Overlap the install marker IPC with preferences.
+      installMarker = PlatformBridge.ensureInstallMarker()
+          .then<(InstallationState?, Object?)>(
+            (state) => (state, null),
+            onError: (Object error) => (null, error),
+          );
+      // Android 15 and later enforce this; older versions stop the app above
+      // the navigation bar, so no screen could reach the bottom edge.
+      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
       // Asked after attachment, so an app a media browser started long
       // before it opens still reads the current wallpaper colors.
       final dynamicColors = DynamicColors.request();
-      // Awaited before runApp, which reports a failure once.
-      final orientation = _initializeOrientation()..ignore();
-
       LicenseRegistry.addLicense(() async* {
         yield LicenseEntryWithLineBreaks(
           const [AppInfo.appName],
@@ -122,21 +117,19 @@ void main() {
           'FFmpeg',
           'FFmpegKit',
         ], await rootBundle.loadString('LICENSE'));
-        if (Platform.isAndroid) {
-          yield LicenseEntryWithLineBreaks(const [
-            'libusb',
-            'libusb1-sys',
-          ], await rootBundle.loadString('assets/licenses/usb.txt'));
-          yield LicenseEntryWithLineBreaks(const [
-            'Oboe',
-          ], await rootBundle.loadString('assets/licenses/oboe.txt'));
-          yield LicenseEntryWithLineBreaks(const [
-            'WavPack',
-          ], await rootBundle.loadString('assets/licenses/wavpack.txt'));
-          yield LicenseEntryWithLineBreaks(const [
-            'libFLAC',
-          ], await rootBundle.loadString('assets/licenses/flac.txt'));
-        }
+        yield LicenseEntryWithLineBreaks(const [
+          'libusb',
+          'libusb1-sys',
+        ], await rootBundle.loadString('assets/licenses/usb.txt'));
+        yield LicenseEntryWithLineBreaks(const [
+          'Oboe',
+        ], await rootBundle.loadString('assets/licenses/oboe.txt'));
+        yield LicenseEntryWithLineBreaks(const [
+          'WavPack',
+        ], await rootBundle.loadString('assets/licenses/wavpack.txt'));
+        yield LicenseEntryWithLineBreaks(const [
+          'libFLAC',
+        ], await rootBundle.loadString('assets/licenses/flac.txt'));
       });
       _startupBenchmark?.observeFirstFrame();
 
@@ -181,7 +174,6 @@ void main() {
           : _detectInitialSafAccessLoss(safValidation);
       final runtimeProfile = await _resolveRuntimeProfile(prefs);
       _configureImageCache(runtimeProfile);
-      await orientation;
       // Usually answered by now, so the first frame has the final theme. Only
       // a Material theme with dynamic color uses the answer.
       if (bootstrapTheme.style != AppThemeStyle.mornye &&
@@ -198,10 +190,9 @@ void main() {
             deviceSupportsBackdropBlurProvider.overrideWithValue(
               runtimeProfile.enableBackdropBlur,
             ),
-            // The RAM tiers describe Android hardware. Other platforms keep
-            // the existing full material by default.
+            // The RAM tiers describe Android hardware.
             deviceSupportsLiquidGlassProvider.overrideWithValue(
-              !Platform.isAndroid || runtimeProfile.enableBackdropBlur,
+              runtimeProfile.enableBackdropBlur,
             ),
             initialSettingsProvider.overrideWithValue(bootstrapSettings),
             initialSafValidationProvider.overrideWithValue(
@@ -220,28 +211,26 @@ void main() {
       // Waits until startup settles, then analyzes how songs sound for
       // Autoplay. Media browsers that start without the app shell skip it.
       musicPlayerRuntime.startSongAnalysis();
-      if (Platform.isAndroid) {
-        unawaited(
-          PlayerWidgetService.instance.initialize((command) async {
-            await restorePersistedPlaybackSession();
-            final handler = await initMusicPlayer();
-            if (command == 'open') {
-              await WidgetsBinding.instance.endOfFrame;
-              final navigator =
-                  AppNavigationService.rootNavigatorKey.currentState;
-              if (navigator != null && handler.mediaItem.value != null) {
-                unawaited(
-                  navigator.push<void>(
-                    NowPlayingRoute(child: const NowPlayingScreen()),
-                  ),
-                );
-              }
-            } else {
-              await PlayerWidgetService.control(handler, command);
+      unawaited(
+        PlayerWidgetService.instance.initialize((command) async {
+          await restorePersistedPlaybackSession();
+          final handler = await initMusicPlayer();
+          if (command == 'open') {
+            await WidgetsBinding.instance.endOfFrame;
+            final navigator =
+                AppNavigationService.rootNavigatorKey.currentState;
+            if (navigator != null && handler.mediaItem.value != null) {
+              unawaited(
+                navigator.push<void>(
+                  NowPlayingRoute(child: const NowPlayingScreen()),
+                ),
+              );
             }
-          }),
-        );
-      }
+          } else {
+            await PlayerWidgetService.control(handler, command);
+          }
+        }),
+      );
     },
     (error, stack) {
       _log.e('Uncaught zone error: $error');
@@ -361,16 +350,6 @@ Future<void> _startBackgroundPlayback() async {
   }
 }
 
-/// Resolves the orientation alongside the other startup
-/// calls.
-Future<void> _initializeOrientation() async {
-  // MainActivity.onCreate already asks phones for portrait and lets tablets
-  // follow the device, as the request below would, and the router observer
-  // repeats it on the first page.
-  if (Platform.isAndroid) return;
-  await setAppOrientation();
-}
-
 const _runtimeProfileTierKey = 'runtime_profile_tier_v1';
 
 /// Returns whether a restored-installation reset started, which may have
@@ -379,8 +358,6 @@ Future<bool> _prepareAndroidInstallationState(
   SharedPreferences prefs, {
   Future<(InstallationState?, Object?)>? installMarker,
 }) async {
-  if (!Platform.isAndroid) return false;
-
   var resetStarted = false;
   try {
     final hasPersistedSettings = hasPersistedAppSettings(prefs);
@@ -418,8 +395,7 @@ Future<bool> _prepareAndroidInstallationState(
 /// Starts the startup SAF grant check for [settings]. A failure is captured
 /// with the result, so a check that is replaced never reports an error.
 Future<(bool, Object?)>? _startSafTreeValidation(AppSettings settings) {
-  if (!Platform.isAndroid ||
-      settings.isFirstLaunch ||
+  if (settings.isFirstLaunch ||
       settings.storageMode != 'saf' ||
       settings.downloadTreeUri.isEmpty) {
     return null;
@@ -455,11 +431,6 @@ Future<_RuntimeProfile> _resolveRuntimeProfile(SharedPreferences prefs) async {
   }
 
   const defaults = _RuntimeProfile.standard();
-
-  if (!Platform.isAndroid) {
-    await prefs.setString(_runtimeProfileTierKey, defaults.tier);
-    return defaults;
-  }
 
   try {
     final androidInfo = await DeviceInfoPlugin().androidInfo;
@@ -809,7 +780,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
   }
 
   Future<void> _consumeVerificationNotification() async {
-    if (!mounted || !Platform.isAndroid) return;
+    if (!mounted) return;
     try {
       final payload = await PlatformBridge.consumeVerificationNotification();
       if (mounted) {

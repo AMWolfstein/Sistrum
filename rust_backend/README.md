@@ -93,7 +93,7 @@ The host step always runs first. It builds `mornye-mobile` in release
 mode, then runs `mornye-bindgen generate` against the host library for
 Kotlin. Output goes to `rust_backend/target/`:
 
-- `target/release/`: host library (`.dylib` on macOS, `.so` on Linux)
+- `target/release/`: host library (`.so` on Linux)
 - `target/bindings/kotlin/`: generated bindings
 - `target/android/jniLibs/arm64-v8a/`: Android libraries
 

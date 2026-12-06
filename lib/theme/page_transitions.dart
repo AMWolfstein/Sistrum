@@ -46,8 +46,9 @@ class PictureScaleTransition extends AnimatedWidget {
   }
 }
 
-/// Material page transitions: Android phones push a solid page and pop it as
-/// a card, and the desktops share one light builder.
+/// Material page transitions: Android pushes a solid page and pops it as a
+/// card. Flutter keys the map by [TargetPlatform]; Android is the only
+/// platform this app runs on.
 const PageTransitionsTheme materialPageTransitionsTheme = PageTransitionsTheme(
   builders: <TargetPlatform, PageTransitionsBuilder>{
     TargetPlatform.android: ReducedMotionPageTransitionsBuilder(
@@ -56,7 +57,8 @@ const PageTransitionsTheme materialPageTransitionsTheme = PageTransitionsTheme(
   },
 );
 
-/// Mornye pushes pages like a phone app.
+/// Mornye pushes pages like a phone app. The map is keyed by [TargetPlatform]
+/// because that is Flutter's API; Android is the only runtime key.
 const PageTransitionsTheme mornyePageTransitionsTheme = PageTransitionsTheme(
   builders: <TargetPlatform, PageTransitionsBuilder>{
     TargetPlatform.android: ReducedMotionPageTransitionsBuilder(

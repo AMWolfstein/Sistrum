@@ -856,7 +856,7 @@ fn update(run: &Run, completed: usize, path: &str, error: Option<&String>) {
     }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use crate::RuntimeLimits;
@@ -923,7 +923,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     #[test]
     fn walk_still_rejects_nested_symlinks() {
         let root = tempfile::tempdir().unwrap();
@@ -1118,11 +1117,11 @@ mod tests {
             assert_eq!(Path::new(cover).parent().unwrap(), covers);
             assert_eq!(fs::read(cover).unwrap(), *expected[album]);
         }
-        assert_eq!(thumbnails(&covers).len(), 6);
+        assert_eq!(thumbnails(&covers).len(), 2);
     }
 
     #[test]
-    fn a_scan_stores_one_thumbnail_file_per_picture_under_every_song_name() {
+    fn a_scan_stores_one_content_thumbnail_per_picture() {
         use std::os::unix::fs::MetadataExt;
         let root = tempfile::tempdir().unwrap();
         let library = library_with_artwork(root.path(), 2, 3, 8_000);
@@ -1141,21 +1140,16 @@ mod tests {
         for row in result["scanned"].as_array().unwrap() {
             let song = Path::new(row["filePath"].as_str().unwrap());
             let cover = row["coverPath"].as_str().unwrap();
-            assert!(names.insert(cover.to_owned()));
+            names.insert(cover.to_owned());
             albums
                 .entry(song.parent().unwrap().to_string_lossy().into_owned())
                 .or_default()
                 .insert(fs::metadata(cover).unwrap().ino());
         }
-        assert_eq!(names.len(), 6);
-        assert_eq!(thumbnails(&covers).len(), 6);
+        assert_eq!(names.len(), 2);
+        assert_eq!(thumbnails(&covers).len(), 2);
         let files: BTreeSet<_> = albums.values().flatten().collect();
-        if cfg!(target_os = "linux") {
-            assert!(albums.values().all(|inodes| inodes.len() == 1));
-            assert_eq!(files.len(), 2);
-        } else {
-            assert_eq!(files.len(), 6);
-        }
+        assert_eq!(files.len(), 2);
     }
 
     /// A FLAC file with stream info and no picture block.
@@ -1512,10 +1506,8 @@ mod tests {
             .unwrap()
             .map(|entry| entry.unwrap().metadata().unwrap().ino())
             .collect();
-        assert_eq!(names, 20);
-        if cfg!(target_os = "linux") {
-            assert_eq!(files.len(), 1);
-        }
+        assert_eq!(names, 1);
+        assert_eq!(files.len(), 1);
     }
 
     /// Writes `album.cue` naming `audio` beside `a.flac` and `b.flac` and

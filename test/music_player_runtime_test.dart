@@ -713,7 +713,6 @@ MusicPlayerRuntime _runtime({
   AutoplayTaste Function()? createTaste,
   AutoplayRanker Function()? createRanker,
   SuggestionOutcomes Function()? createSuggestionOutcomes,
-  bool isAndroid = false,
   Future<void> Function()? synchronizePlaybackState,
   _Session? session,
   AppStateDatabase? sessionDatabase,
@@ -725,15 +724,11 @@ MusicPlayerRuntime _runtime({
   Future<ContentUriPlaybackLease?> Function(String)? openPlaybackLease,
   Future<bool> Function()? callActive,
 }) {
-  if (isAndroid) {
-    const channel = MethodChannel(
-      'com.ryanheise.audio_service.handler.methods',
-    );
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(channel, (_) async => null);
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-  }
+  const channel = MethodChannel('com.ryanheise.audio_service.handler.methods');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  messenger.setMockMethodCallHandler(channel, (_) async => null);
+  addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
   final audioSession = session ?? _Session();
   addTearDown(audioSession.dispose);
   final runtime = MusicPlayerRuntime(
@@ -777,7 +772,6 @@ MusicPlayerRuntime _runtime({
       volumeChanges: volumeChanges,
       sourceDeletionEvents: sourceDeletionEvents ?? SourceDeletionEvents(),
       sourceMetadataEvents: sourceMetadataEvents ?? SourceMetadataEvents(),
-      isAndroid: isAndroid,
     ),
   );
   addTearDown(runtime.dispose);
@@ -800,25 +794,21 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the media3 engine setting reaches the decks on Android only', () {
+  test('the media3 engine setting reaches the decks', () {
     addTearDown(() => playbackMedia3Engine.value = false);
-    final android = _runtime(isAndroid: true);
-    android.configure(android.settings.copyWith(media3Engine: true));
+    final runtime = _runtime();
+    runtime.configure(runtime.settings.copyWith(media3Engine: true));
     expect(playbackMedia3Engine.value, isTrue);
-    android.configure(android.settings.copyWith(media3Engine: false));
-    expect(playbackMedia3Engine.value, isFalse);
-
-    final other = _runtime();
-    other.configure(other.settings.copyWith(media3Engine: true));
+    runtime.configure(runtime.settings.copyWith(media3Engine: false));
     expect(playbackMedia3Engine.value, isFalse);
   });
 
-  test('skip silence needs Android, the media3 engine and no AutoMix', () {
+  test('skip silence needs the media3 engine and no AutoMix', () {
     addTearDown(() {
       playbackMedia3Engine.value = false;
       playbackSkipSilence.value = false;
     });
-    final android = _runtime(isAndroid: true);
+    final android = _runtime();
     final on = android.settings.copyWith(
       media3Engine: true,
       skipSilence: true,
@@ -832,15 +822,11 @@ void main() {
     expect(playbackSkipSilence.value, isFalse);
     android.configure(on.copyWith(skipSilence: false));
     expect(playbackSkipSilence.value, isFalse);
-
-    final other = _runtime();
-    other.configure(on);
-    expect(playbackSkipSilence.value, isFalse);
   });
 
   test('spatial audio follows the setting for the decks', () {
     addTearDown(() => playbackSpatialAudio.value = true);
-    final runtime = _runtime(isAndroid: true);
+    final runtime = _runtime();
     runtime.configure(runtime.settings.copyWith(spatialAudio: false));
     expect(playbackSpatialAudio.value, isFalse);
     runtime.configure(runtime.settings.copyWith(spatialAudio: true));
@@ -1298,7 +1284,6 @@ void main() {
       final decks = <_Deck>[];
       final store = _ResumeSessionStore();
       final runtime = _runtime(
-        isAndroid: true,
         decks: decks,
         sessionDatabase: store,
         recoverMovedDownload: (source, id, settings) async =>
@@ -1335,7 +1320,6 @@ void main() {
       final opened = <String>[];
       const song = 'content://tree/a/document/song';
       final handler = await _runtime(
-        isAndroid: true,
         decks: decks,
         recoverMovedDownload: (source, id, settings) async {
           recoveries.add(source);
@@ -1368,7 +1352,6 @@ void main() {
       const song = 'content://tree/a/document/old';
       const moved = 'content://tree/a/document/new';
       final handler = await _runtime(
-        isAndroid: true,
         decks: decks,
         recoverMovedDownload: (source, id, settings) async {
           recoveries.add(source);
@@ -1400,7 +1383,6 @@ void main() {
       final pending = Completer<String?>();
       final decks = <_Deck>[];
       final handler = await _runtime(
-        isAndroid: true,
         decks: decks,
         recoverMovedDownload: (source, id, settings) async =>
             source == _track.source ? pending.future : null,
@@ -2358,7 +2340,6 @@ void main() {
       final handler = await _runtime(
         session: session,
         decks: decks,
-        isAndroid: true,
       ).initialize();
       await handler.restoreSession(
         items: [_track],
@@ -2756,7 +2737,6 @@ void main() {
       final handler = await _runtime(
         session: session,
         decks: decks,
-        isAndroid: true,
         synchronizePlaybackState: () async => promotion?.future,
       ).initialize();
       await handler.setQueueAndPlay([_track]);
@@ -2863,8 +2843,12 @@ void main() {
       final time = VirtualTime();
       await time.run(() async {
         final session = _Session();
-        var asked = 0;
-        final (handler, deck) = await playing(session, () async => ++asked > 1);
+        final watch = time.stopwatch()..start();
+        var callOver = false;
+        final (handler, deck) = await playing(
+          session,
+          () async => !callOver && watch.elapsed >= const Duration(seconds: 1),
+        );
         session.interruptions.add(
           AudioInterruptionEvent(true, AudioInterruptionType.pause),
         );
@@ -2874,6 +2858,7 @@ void main() {
         expect(deck.state, PlaybackDeckState.paused);
         expect(handler.playbackState.value.playing, isFalse);
 
+        callOver = true;
         session.interruptions.add(
           AudioInterruptionEvent(false, AudioInterruptionType.pause),
         );
@@ -2892,7 +2877,6 @@ void main() {
       final handler = await _runtime(
         session: session,
         decks: decks,
-        isAndroid: true,
         callActive: callActive,
       ).initialize();
       await handler.setQueueAndPlay([_track]);
@@ -3053,7 +3037,6 @@ void main() {
     final handler = await _runtime(
       session: session,
       decks: decks,
-      isAndroid: true,
       synchronizePlaybackState: () async => promotion?.future,
     ).initialize();
     await handler.setQueueAndPlay([_track]);
@@ -3078,7 +3061,6 @@ void main() {
       final handler = await _runtime(
         session: session,
         decks: decks,
-        isAndroid: true,
         synchronizePlaybackState: () async =>
             throw PlatformException(code: 'foreground-denied'),
       ).initialize();

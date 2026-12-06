@@ -228,21 +228,10 @@ fn clean_path(name: &[u8]) -> Result<PathBuf, PackageError> {
     if parts.is_empty() {
         return Err(unsafe_path());
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::ffi::OsStringExt;
-        Ok(PathBuf::from(std::ffi::OsString::from_vec(
-            parts.join(&b'/'),
-        )))
-    }
-    // Extraction joins this onto the staging directory with `std::fs`, so a
-    // drive prefix, stream name or device name would escape it on Windows.
-    #[cfg(not(unix))]
-    {
-        let joined = String::from_utf8(parts.join(&b'/')).map_err(|_| unsafe_path())?;
-        crate::windows_path::check_relative(&joined).map_err(|_| unsafe_path())?;
-        Ok(PathBuf::from(joined))
-    }
+    use std::os::unix::ffi::OsStringExt;
+    Ok(PathBuf::from(std::ffi::OsString::from_vec(
+        parts.join(&b'/'),
+    )))
 }
 
 fn number16(bytes: &[u8], offset: usize) -> u64 {

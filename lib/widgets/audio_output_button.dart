@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -198,16 +197,10 @@ class _AudioOutputButtonState extends State<AudioOutputButton> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    if (kIsWeb) return const SizedBox.shrink();
-    return switch (defaultTargetPlatform) {
-      TargetPlatform.android => ListenableBuilder(
-        listenable: _output,
-        builder: (context, _) => _button(context),
-      ),
-      _ => const SizedBox.shrink(),
-    };
-  }
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _output,
+    builder: (context, _) => _button(context),
+  );
 
   Widget _button(BuildContext context) {
     final icon = _output.connected

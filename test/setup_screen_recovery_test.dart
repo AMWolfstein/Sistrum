@@ -26,6 +26,7 @@ class _Settings extends SettingsNotifier {
 const _backend = MethodChannel('com.zarz.mornye/backend');
 const _device = MethodChannel('dev.fluttercommunity.plus/device_info');
 const _permissions = MethodChannel('flutter.baseflow.com/permissions/methods');
+const _localNetwork = MethodChannel('com.zarz.mornye/local_network');
 const _treeUri =
     'content://com.android.externalstorage.documents/tree/primary%3AMusic';
 const _selection = '{"tree_uri":"$_treeUri","display_name":"Music"}';
@@ -117,6 +118,10 @@ void main() {
       }
       throw StateError('Unexpected permission request: ${call.method}');
     });
+    messenger.setMockMethodCallHandler(
+      _localNetwork,
+      (call) async => call.method == 'isGranted' || call.method == 'request',
+    );
     messenger.setMockMethodCallHandler(_backend, (call) async {
       switch (call.method) {
         case 'getAndroidSdkVersion':
@@ -150,7 +155,7 @@ void main() {
   });
 
   tearDown(() {
-    for (final channel in [_device, _permissions, _backend]) {
+    for (final channel in [_device, _permissions, _localNetwork, _backend]) {
       messenger.setMockMethodCallHandler(channel, null);
     }
   });

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -112,10 +111,7 @@ ScrollBehavior appScrollBehavior({
     return const _VerticalScrollbarBehavior().copyWith(overscroll: false);
   }
 
-  return _FluidScrollBehavior(
-    androidGlide:
-        materialStyle && defaultTargetPlatform == TargetPlatform.android,
-  );
+  return _FluidScrollBehavior(androidGlide: materialStyle);
 }
 
 /// Fades the app content in on phones and tablets after an orientation change

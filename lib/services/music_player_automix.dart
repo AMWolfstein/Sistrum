@@ -84,14 +84,14 @@ class _MusicAutoMix {
   bool _writing = false;
 
   void _setStatus(AutoMixStatus status) {
-    if (identical(musicPlayerRuntime.handler, handler)) {
+    if (identical(handler._runtime.handler, handler)) {
       autoMixStatus.value = status;
     }
   }
 
   void _setPreparing(bool preparing) {
     _preparing = preparing;
-    if (identical(musicPlayerRuntime.handler, handler)) {
+    if (identical(handler._runtime.handler, handler)) {
       autoMixPreparing.value = preparing;
     }
   }

@@ -13,24 +13,20 @@ class LocalNetworkPermissionException implements Exception {
 /// servers.
 class LocalNetworkAccess {
   LocalNetworkAccess({
-    bool? isAndroid,
     MethodChannel channel = const MethodChannel(
       'com.zarz.mornye/local_network',
     ),
     Future<List<InternetAddress>> Function(String)? lookup,
-  }) : _isAndroid = isAndroid ?? Platform.isAndroid,
-       _channel = channel,
+  }) : _channel = channel,
        _lookup = lookup ?? InternetAddress.lookup;
 
   static final instance = LocalNetworkAccess();
-  final bool _isAndroid;
   final MethodChannel _channel;
   final Future<List<InternetAddress>> Function(String) _lookup;
   Future<void>? _pending;
   Future<bool>? _checking;
 
   Future<void> ensureAccess(Uri target) async {
-    if (!_isAndroid) return;
     // Also returns true on older Android releases. Recheck after revocation.
     if (await isGranted()) return;
     if (!await _isLocalTarget(target)) return;
@@ -44,10 +40,8 @@ class LocalNetworkAccess {
     await (_pending ??= _request().whenComplete(() => _pending = null));
   }
 
-  /// Whether LAN access is allowed. Always true off Android and before
-  /// Android 17, which have no such permission.
+  /// Whether LAN access is allowed.
   Future<bool> isGranted() {
-    if (!_isAndroid) return Future.value(true);
     return _checking ??= _channel
         .invokeMethod<bool>('isGranted')
         .then((value) => value == true)

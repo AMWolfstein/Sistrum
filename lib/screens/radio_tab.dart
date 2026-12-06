@@ -246,6 +246,7 @@ class _KeptPageState extends State<_KeptPage>
         excluding: !widget.current,
         child: PrimaryScrollController(
           controller: _scroll!,
+          // Flutter's media controls key this set by TargetPlatform.
           automaticallyInheritForPlatforms: TargetPlatform.values.toSet(),
           child: widget.child,
         ),

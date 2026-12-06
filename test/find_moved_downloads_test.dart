@@ -71,7 +71,7 @@ class _History extends Fake implements HistoryDatabase {
 }
 
 class _Notifier extends DownloadHistoryNotifier {
-  _Notifier(this.history) : super(database: history, safFolders: true);
+  _Notifier(this.history) : super(database: history);
 
   final _History history;
 

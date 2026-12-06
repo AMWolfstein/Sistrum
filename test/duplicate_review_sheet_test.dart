@@ -38,7 +38,7 @@ void main() {
             localLibraryProvider.overrideWith(_Library.new),
             songLeftoversProvider.overrideWithValue(_StuckLeftovers()),
             duplicateReviewGroupsLoaderProvider.overrideWithValue(
-              () async => _groups(TargetPlatform.linux, count: 2),
+              () async => _groups(count: 2),
             ),
           ],
           child: MaterialApp(
@@ -71,121 +71,118 @@ void main() {
     });
   }
 
-  for (final platform in [TargetPlatform.windows, TargetPlatform.linux]) {
-    testWidgets('duplicate query can retry on $platform', (tester) async {
-      final previousDebugPrint = debugPrint;
-      final logs = <String>[];
-      debugPrint = (message, {wrapWidth}) {
-        if (message != null) logs.add(message);
-      };
-      addTearDown(() => debugPrint = previousDebugPrint);
-      var attempts = 0;
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            settingsProvider.overrideWith(FixedSettingsNotifier.new),
-            localLibraryProvider.overrideWith(_Library.new),
-            duplicateReviewGroupsLoaderProvider.overrideWithValue(() async {
-              if (++attempts == 1) throw StateError('Duplicate query failed');
-              return _groups(platform);
-            }),
-          ],
-          child: MaterialApp(
-            theme: AppTheme.dark().copyWith(platform: platform),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(body: DuplicateReviewSheet()),
-          ),
+  testWidgets('duplicate query can retry', (tester) async {
+    final previousDebugPrint = debugPrint;
+    final logs = <String>[];
+    debugPrint = (message, {wrapWidth}) {
+      if (message != null) logs.add(message);
+    };
+    addTearDown(() => debugPrint = previousDebugPrint);
+    var attempts = 0;
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(FixedSettingsNotifier.new),
+          localLibraryProvider.overrideWith(_Library.new),
+          duplicateReviewGroupsLoaderProvider.overrideWithValue(() async {
+            if (++attempts == 1) throw StateError('Duplicate query failed');
+            return _groups();
+          }),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark(),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(body: DuplicateReviewSheet()),
         ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('No duplicate tracks found.'), findsNothing);
-      await tester.tap(find.text('Retry'));
-      await tester.pumpAndSettle();
-      expect(attempts, 2);
-      expect(
-        logs.any((line) => line.contains('Could not load duplicate copies')),
-        isTrue,
-      );
-      expect(find.text('Track 0').hitTestable(), findsOneWidget);
-      expect(tester.takeException(), isNull);
-      debugPrint = previousDebugPrint;
-    });
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No duplicate tracks found.'), findsNothing);
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+    expect(attempts, 2);
+    expect(
+      logs.any((line) => line.contains('Could not load duplicate copies')),
+      isTrue,
+    );
+    expect(find.text('Track 0').hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    debugPrint = previousDebugPrint;
+  });
 
-    for (final mornye in [false, true]) {
-      for (final brightness in Brightness.values) {
-        testWidgets(
-          'duplicate rows with percent paths render on $platform ($mornye, $brightness)',
-          (tester) async {
-            tester.view.physicalSize = const Size(1280, 720);
-            tester.view.devicePixelRatio = 1;
-            addTearDown(tester.view.reset);
-            final theme = mornye
-                ? MornyeTheme.build(brightness)
-                : brightness == Brightness.dark
-                ? AppTheme.dark()
-                : AppTheme.light();
-            final count = brightness == Brightness.dark ? 10 : 24;
-            await tester.pumpWidget(
-              ProviderScope(
-                overrides: [
-                  settingsProvider.overrideWith(FixedSettingsNotifier.new),
-                  localLibraryProvider.overrideWith(_Library.new),
-                  duplicateReviewGroupsLoaderProvider.overrideWithValue(
-                    () async => _groups(platform, count: count),
-                  ),
-                ],
-                child: MaterialApp(
-                  theme: theme.copyWith(platform: platform),
-                  localizationsDelegates:
-                      AppLocalizations.localizationsDelegates,
-                  supportedLocales: AppLocalizations.supportedLocales,
-                  home: Scaffold(
-                    body: Builder(
-                      builder: (context) => TextButton(
-                        onPressed: () => DuplicateReviewSheet.show(context),
-                        child: const Text('Review'),
-                      ),
+  for (final mornye in [false, true]) {
+    for (final brightness in Brightness.values) {
+      testWidgets(
+        'duplicate rows with percent paths render ($mornye, $brightness)',
+        (tester) async {
+          tester.view.physicalSize = const Size(1280, 720);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          final theme = mornye
+              ? MornyeTheme.build(brightness)
+              : brightness == Brightness.dark
+              ? AppTheme.dark()
+              : AppTheme.light();
+          final count = brightness == Brightness.dark ? 10 : 24;
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                settingsProvider.overrideWith(FixedSettingsNotifier.new),
+                localLibraryProvider.overrideWith(_Library.new),
+                duplicateReviewGroupsLoaderProvider.overrideWithValue(
+                  () async => _groups(count: count),
+                ),
+              ],
+              child: MaterialApp(
+                theme: theme,
+                localizationsDelegates: AppLocalizations.localizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: Scaffold(
+                  body: Builder(
+                    builder: (context) => TextButton(
+                      onPressed: () => DuplicateReviewSheet.show(context),
+                      child: const Text('Review'),
                     ),
                   ),
                 ),
               ),
+            ),
+          );
+          await tester.tap(find.text('Review'));
+          await tester.pumpAndSettle();
+          expect(tester.takeException(), isNull);
+          expect(find.text('Track 0').hitTestable(), findsOneWidget);
+          if (count > 12) {
+            await tester.scrollUntilVisible(
+              find.text('Track ${count - 1}'),
+              300,
             );
-            await tester.tap(find.text('Review'));
             await tester.pumpAndSettle();
-            expect(tester.takeException(), isNull);
-            expect(find.text('Track 0').hitTestable(), findsOneWidget);
-            if (count > 12) {
-              await tester.scrollUntilVisible(
-                find.text('Track ${count - 1}'),
-                300,
-              );
-              await tester.pumpAndSettle();
-              expect(
-                find.text('Track ${count - 1}').hitTestable(),
-                findsOneWidget,
-              );
-              tester
-                  .state<ScrollableState>(find.byType(Scrollable).last)
-                  .position
-                  .jumpTo(0);
-              await tester.pumpAndSettle();
-            }
-            await tester.tap(find.text('Keep best for all'));
-            await tester.pump(const Duration(milliseconds: 400));
-            expect(find.textContaining('$count tracks'), findsOneWidget);
-            expect(tester.takeException(), isNull);
-            await tester.tap(find.text('Cancel'));
+            expect(
+              find.text('Track ${count - 1}').hitTestable(),
+              findsOneWidget,
+            );
+            tester
+                .state<ScrollableState>(find.byType(Scrollable).last)
+                .position
+                .jumpTo(0);
             await tester.pumpAndSettle();
-            expect(find.text('Track 0').hitTestable(), findsOneWidget);
-          },
-        );
-      }
+          }
+          await tester.tap(find.text('Keep best for all'));
+          await tester.pump(const Duration(milliseconds: 400));
+          expect(find.textContaining('$count tracks'), findsOneWidget);
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.text('Cancel'));
+          await tester.pumpAndSettle();
+          expect(find.text('Track 0').hitTestable(), findsOneWidget);
+        },
+      );
     }
   }
 }
 
-List<IsrcDuplicateGroup> _groups(TargetPlatform platform, {int count = 10}) => [
+List<IsrcDuplicateGroup> _groups({int count = 10}) => [
   for (var group = 0; group < count; group++)
     IsrcDuplicateGroup(
       isrc: 'ISRC$group',
@@ -196,10 +193,7 @@ List<IsrcDuplicateGroup> _groups(TargetPlatform platform, {int count = 10}) => [
             source: 'local',
             trackName: 'Track $group',
             artistName: 'Artist',
-            filePath: platform == TargetPlatform.windows
-                ? r'C:\Music\Albums\Artist\100% Hits'
-                      '\\$copy\\Track $group.flac'
-                : '/music/Albums/Artist/100% Hits/$copy/Track $group.flac',
+            filePath: '/music/Albums/Artist/100% Hits/$copy/Track $group.flac',
             bitDepth: 16,
             sampleRate: 44100,
             format: 'flac',

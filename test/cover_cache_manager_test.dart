@@ -39,6 +39,39 @@ Future<void> _until(bool Function() condition, String what) async {
   }
 }
 
+Future<Map<String, dynamic>> _fakeTrimBudget(
+  Map<String, dynamic> request,
+) async {
+  final directory = Directory(request['directory'] as String);
+  final maximum = request['max_bytes'] as int;
+  final target = request['target_bytes'] as int;
+  final cutoff = DateTime.now().subtract(
+    Duration(microseconds: request['minimum_age_us'] as int),
+  );
+  final files = <(File, FileStat)>[];
+  var total = 0;
+  await for (final entry in directory.list(
+    recursive: true,
+    followLinks: false,
+  )) {
+    if (entry is! File || entry.path.endsWith('.json')) continue;
+    final stat = await entry.stat();
+    files.add((entry, stat));
+    total += stat.size;
+  }
+  if (total <= maximum) return {'deleted': 0};
+  files.sort((a, b) => a.$2.modified.compareTo(b.$2.modified));
+  var deleted = 0;
+  for (final (file, stat) in files) {
+    if (total <= target) break;
+    if (stat.modified.isAfter(cutoff)) continue;
+    await file.delete();
+    total -= stat.size;
+    deleted++;
+  }
+  return {'deleted': deleted};
+}
+
 void main() {
   final binding = TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('plugins.flutter.io/path_provider');
@@ -163,6 +196,17 @@ void main() {
   });
 
   test('the byte budget sweep forgets the covers it deleted', () async {
+    const backend = MethodChannel('com.zarz.mornye/backend');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(backend, (call) async {
+      expect(call.method, 'runNativeDataJob');
+      final args = call.arguments as Map;
+      final request =
+          jsonDecode(args['request_json'] as String) as Map<String, dynamic>;
+      return _fakeTrimBudget(request);
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(backend, null));
     final cache = CoverCacheManager.instance;
     final repository = cache.config.repo;
     final swept = [

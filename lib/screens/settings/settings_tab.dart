@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -236,7 +235,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
     final searchCatalog = SettingsSearchCatalog(
       l10n,
-      androidAudio: Platform.isAndroid,
       builtInPlayer: builtInPlayer,
       showsRadioTab: settings.showsRadioTab,
     );

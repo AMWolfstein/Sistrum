@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -35,9 +34,6 @@ class _AndroidKeyboardLifecycleState extends State<AndroidKeyboardLifecycle>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-      return;
-    }
     if (state == AppLifecycleState.resumed) {
       _backgrounded = false;
     } else if (!_backgrounded &&

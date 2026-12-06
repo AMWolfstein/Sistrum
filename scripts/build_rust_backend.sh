@@ -24,13 +24,8 @@ export LIBSQLITE3_FLAGS="${LIBSQLITE3_FLAGS:-} $BUNDLED_SQLITE_FLAGS"
 
 
 case "$(uname -s)" in
-  Darwin)
-    HOST_LIBRARY="$CARGO_TARGET_DIR/release/libmornye_mobile.dylib"
-    # Keep cc-rs (QuickJS) and Rust compatible with the host executable.
-    export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-11.0}"
-    ;;
   Linux) HOST_LIBRARY="$CARGO_TARGET_DIR/release/libmornye_mobile.so" ;;
-  *) echo "Error: use macOS or Linux for this build script." >&2; exit 1 ;;
+  *) echo "Error: use a Linux host for this build script." >&2; exit 1 ;;
 esac
 
 # Build separately from bindgen so CLI and cargo-metadata features are not
@@ -48,10 +43,7 @@ if [[ "$PLATFORM" == "android" ]]; then
     echo "Error: set ANDROID_NDK_HOME to Android NDK 30.0.16248370." >&2
     exit 1
   fi
-  case "$(uname -s)" in
-    Darwin) NDK_HOST="darwin-x86_64" ;;
-    Linux) NDK_HOST="linux-x86_64" ;;
-  esac
+  NDK_HOST="linux-x86_64"
   NDK_BIN="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$NDK_HOST/bin"
   NDK_SYSROOT="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/$NDK_HOST/sysroot"
   ANDROID_TARGET=aarch64-linux-android

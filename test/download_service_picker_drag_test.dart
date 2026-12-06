@@ -101,9 +101,7 @@ void main() {
               settingsProvider.overrideWith(FixedSettingsNotifier.new),
             ],
             child: MaterialApp(
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.dark)
-                  : ThemeData(platform: TargetPlatform.iOS),
+              theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: Scaffold(

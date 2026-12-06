@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
@@ -23,7 +21,6 @@ import 'package:mornye/widgets/settings_group.dart';
 /// Desktops and Android before 13 need no request.
 final notificationPermissionRequestProvider = Provider<Future<bool> Function()>(
   (ref) => () async {
-    if (!Platform.isAndroid) return true;
     final status = await Permission.notification.request();
     return status.isGranted || status.isProvisional;
   },

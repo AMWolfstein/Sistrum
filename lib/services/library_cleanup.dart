@@ -10,7 +10,6 @@ import 'package:mornye/services/library_collections_database.dart';
 import 'package:mornye/services/library_cover_snapshot.dart';
 import 'package:mornye/services/listening_statistics.dart';
 import 'package:mornye/services/native_cache_maintenance.dart';
-import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
@@ -150,18 +149,6 @@ Future<int> pruneUnreferencedLibraryCovers(
   final stored = await readStoredLibraryCoverPaths(directory, referenceColumns);
   if (canPrune != null && !canPrune()) return 0;
   if (libraryDatabase != null) {
-    if (nativeJobRunner == null && !PlatformBridge.supportsCoreBackend) {
-      return libraryDatabase.transaction((txn) async {
-        final paths = await readLibraryCoverReferences(txn);
-        if (canPrune != null && !canPrune()) return 0;
-        return _pruneUnreferencedLibraryCovers(
-          directory,
-          {...paths, ...stored},
-          requestId: requestId,
-          minimumAge: minimumAge,
-        );
-      }, exclusive: true);
-    }
     return withLibraryCoverSnapshot(
       libraryDatabase,
       (privatePath) => _pruneUnreferencedLibraryCovers(

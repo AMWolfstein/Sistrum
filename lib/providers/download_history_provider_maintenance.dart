@@ -18,17 +18,15 @@ extension _HistoryStartupMaintenance on DownloadHistoryNotifier {
           final prefs = await SharedPreferences.getInstance();
           if (!ref.mounted) return;
 
-          if (Platform.isAndroid) {
-            await _repairMissingSafEntries(
-              initialItems,
-              maxItems: DownloadHistoryNotifier._safRepairMaxPerLaunch,
-              prefs: prefs,
-            );
-            if (!ref.mounted) return;
-            await Future<void>.delayed(
-              DownloadHistoryNotifier._startupMaintenanceStepGap,
-            );
-          }
+          await _repairMissingSafEntries(
+            initialItems,
+            maxItems: DownloadHistoryNotifier._safRepairMaxPerLaunch,
+            prefs: prefs,
+          );
+          if (!ref.mounted) return;
+          await Future<void>.delayed(
+            DownloadHistoryNotifier._startupMaintenanceStepGap,
+          );
 
           if (!ref.mounted) return;
           await _cleanupOrphanedDownloadsIncremental(

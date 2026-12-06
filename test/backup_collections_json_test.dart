@@ -2,10 +2,22 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:archive/archive_io.dart';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/backup_service.dart';
 
+import 'support/native_backup_fixture.dart';
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel('com.zarz.mornye/backend');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  setUp(() {
+    installNativeBackupFixture(NativeBackupFixture(), channel, messenger);
+  });
+  tearDown(() => messenger.setMockMethodCallHandler(channel, null));
   late Directory directory;
   setUp(() async {
     directory = await Directory.systemTemp.createTemp(

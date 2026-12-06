@@ -98,6 +98,48 @@ class _CleanupDatabase implements Database, Transaction {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// Emulates the Rust cover prune for the Dart-side reference and age contract.
+Future<Map<String, dynamic>> _fakePruneCovers(
+  Map<String, dynamic> request,
+) async {
+  final directory = Directory(request['directory'] as String);
+  final references = {
+    for (final path in request['referenced_paths'] as List) path as String,
+  };
+  for (final path in references.toList()) {
+    try {
+      references.add(await File(path).resolveSymbolicLinks());
+    } on FileSystemException {
+      // A missing reference stays as it is.
+    }
+  }
+  final cutoff = DateTime.now().subtract(
+    Duration(microseconds: request['minimum_age_us'] as int),
+  );
+  var deleted = 0;
+  await for (final entity in directory.list(
+    recursive: true,
+    followLinks: false,
+  )) {
+    if (entity is! File || references.contains(entity.path)) continue;
+    final stat = await entity.stat();
+    if (stat.modified.isAfter(cutoff)) continue;
+    try {
+      if (references.contains(await entity.resolveSymbolicLinks())) continue;
+    } on FileSystemException {
+      // A symlink to a missing target is still an orphan.
+    }
+    await entity.delete();
+    deleted++;
+  }
+  return {
+    'deleted': deleted,
+    'errors': <String>[],
+    'error_count': 0,
+    'committed': true,
+  };
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('com.zarz.mornye/backend');
@@ -115,6 +157,26 @@ void main() {
       addTearDown(database.close);
       await database.execute('CREATE TABLE library (cover_path TEXT)');
       await database.execute("INSERT INTO library VALUES ('retained.jpg')");
+      Map<String, dynamic>? request;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'runNativeDataJob');
+        final arguments = call.arguments as Map;
+        expect(arguments['request_id'], 'scan-lease');
+        request =
+            jsonDecode(arguments['request_json'] as String)
+                as Map<String, dynamic>;
+        final snapshotPath = request!['library_path'] as String;
+        expect(snapshotPath, isNot(databasePath));
+        expect(snapshotPath, endsWith('/local_library.db'));
+        expect(await File(snapshotPath).exists(), true);
+        return {
+          'deleted': 2,
+          'errors': <String>[],
+          'error_count': 0,
+          'committed': true,
+          'cancelled': true,
+        };
+      });
       final deleted = await pruneUnreferencedLibraryCovers(
         directory,
         {'not-transferred'},
@@ -123,28 +185,77 @@ void main() {
         temporaryDirectory: directory,
         requestId: 'scan-lease',
         minimumAge: const Duration(minutes: 1),
-        nativeJobRunner: (request, {requestId}) async {
-          expect(requestId, 'scan-lease');
-          final snapshotPath = request['library_path'] as String;
-          expect(snapshotPath, isNot(databasePath));
-          expect(snapshotPath, endsWith('/local_library.db'));
-          expect(await File(snapshotPath).exists(), true);
-          expect(request, {
-            'operation': 'cache_prune_library',
-            'directory': directory.absolute.path,
-            'library_path': snapshotPath,
-            'minimum_age_us': 60000000,
-          });
-          return {
-            'deleted': 2,
-            'errors': <String>[],
-            'error_count': 0,
-            'committed': true,
-            'cancelled': true,
-          };
-        },
       );
       expect(deleted, 2);
+      expect(request, {
+        'operation': 'cache_prune_library',
+        'directory': directory.absolute.path,
+        'library_path': request!['library_path'],
+        'minimum_age_us': 60000000,
+      });
+    },
+  );
+
+  test(
+    'cover cleanup retains recent payloads awaiting a DB reference',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('recent-prune-');
+      addTearDown(() => directory.delete(recursive: true));
+      final active = await File('${directory.path}/active').writeAsBytes([1]);
+      final stale = await File('${directory.path}/stale').writeAsBytes([2]);
+      await stale.setLastModified(DateTime(2020));
+      expect(
+        await pruneUnreferencedLibraryCovers(
+          directory,
+          {},
+          referenceColumns: const [],
+          minimumAge: const Duration(minutes: 1),
+          nativeJobRunner: (request, {requestId}) => _fakePruneCovers(request),
+        ),
+        1,
+      );
+      expect(await active.exists(), true);
+      expect(await stale.exists(), false);
+    },
+  );
+
+  test(
+    'cover cleanup preserves references through directory aliases',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'library-cover-cleanup-',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final directory = await Directory('${root.path}/covers').create();
+      final alias = await Link('${root.path}/alias').create(directory.path);
+      final canonical = await File(
+        '${directory.path}/canonical.jpg',
+      ).writeAsBytes([1]);
+      final legacy = await File(
+        '${directory.path}/legacy.jpg',
+      ).writeAsBytes([2]);
+      final orphan = await File(
+        '${directory.path}/orphan.jpg',
+      ).writeAsBytes([3]);
+      final outside = await File('${root.path}/outside.jpg').writeAsBytes([4]);
+      await Link('${directory.path}/outside.jpg').create(outside.path);
+
+      final deleted = await pruneUnreferencedLibraryCovers(
+        Directory(alias.path),
+        {
+          await canonical.resolveSymbolicLinks(),
+          '${alias.path}/legacy.jpg',
+          '${alias.path}/already-missing.jpg',
+        },
+        referenceColumns: const [],
+        nativeJobRunner: (request, {requestId}) => _fakePruneCovers(request),
+      );
+
+      expect(await canonical.exists(), isTrue);
+      expect(await legacy.exists(), isTrue);
+      expect(await orphan.exists(), isFalse);
+      expect(await outside.readAsBytes(), [4]);
+      expect(deleted, 1);
     },
   );
 
@@ -331,64 +442,6 @@ void main() {
       expect(await markCoverlessLibraryRows(database), 2);
     });
   });
-
-  test(
-    'cover cleanup retains recent payloads awaiting a DB reference',
-    () async {
-      final directory = await Directory.systemTemp.createTemp('recent-prune-');
-      addTearDown(() => directory.delete(recursive: true));
-      final active = await File('${directory.path}/active').writeAsBytes([1]);
-      final stale = await File('${directory.path}/stale').writeAsBytes([2]);
-      await stale.setLastModified(DateTime(2020));
-      expect(
-        await pruneUnreferencedLibraryCovers(
-          directory,
-          {},
-          referenceColumns: const [],
-          minimumAge: const Duration(minutes: 1),
-        ),
-        1,
-      );
-      expect(await active.exists(), true);
-      expect(await stale.exists(), false);
-    },
-  );
-
-  test(
-    'cover cleanup preserves references through directory aliases',
-    () async {
-      final root = await Directory.systemTemp.createTemp(
-        'library-cover-cleanup-',
-      );
-      addTearDown(() => root.delete(recursive: true));
-      final directory = await Directory('${root.path}/covers').create();
-      final alias = await Link('${root.path}/alias').create(directory.path);
-      final canonical = await File(
-        '${directory.path}/canonical.jpg',
-      ).writeAsBytes([1]);
-      final legacy = await File(
-        '${directory.path}/legacy.jpg',
-      ).writeAsBytes([2]);
-      final orphan = await File(
-        '${directory.path}/orphan.jpg',
-      ).writeAsBytes([3]);
-      final outside = await File('${root.path}/outside.jpg').writeAsBytes([4]);
-      await Link('${directory.path}/outside.jpg').create(outside.path);
-
-      final deleted =
-          await pruneUnreferencedLibraryCovers(Directory(alias.path), {
-            await canonical.resolveSymbolicLinks(),
-            '${alias.path}/legacy.jpg',
-            '${alias.path}/already-missing.jpg',
-          }, referenceColumns: const []);
-
-      expect(await canonical.exists(), isTrue);
-      expect(await legacy.exists(), isTrue);
-      expect(await orphan.exists(), isFalse);
-      expect(await outside.readAsBytes(), [4]);
-      expect(deleted, 1);
-    },
-  );
 
   test(
     'cleanup pages without skipping after deletions and preserves unknown',

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/app_tokens.dart';
@@ -64,7 +63,6 @@ class _FilesSettingsPageState extends ConsumerState<FilesSettingsPage> {
   }
 
   Future<void> _checkSafAccess() async {
-    if (!Platform.isAndroid) return;
     final settings = ref.read(settingsProvider);
     if (settings.storageMode != 'saf' || settings.downloadTreeUri.isEmpty) {
       if (mounted && _safAccessLost) setState(() => _safAccessLost = false);
@@ -81,17 +79,15 @@ class _FilesSettingsPageState extends ConsumerState<FilesSettingsPage> {
   }
 
   Future<void> _initDeviceInfo() async {
-    if (Platform.isAndroid) {
-      final deviceInfo = DeviceInfoPlugin();
-      final androidInfo = await deviceInfo.androidInfo;
-      final sdkVersion = androidInfo.version.sdkInt;
-      final hasAccess = await Permission.manageExternalStorage.isGranted;
-      if (mounted) {
-        setState(() {
-          _androidSdkVersion = sdkVersion;
-          _hasAllFilesAccess = hasAccess;
-        });
-      }
+    final deviceInfo = DeviceInfoPlugin();
+    final androidInfo = await deviceInfo.androidInfo;
+    final sdkVersion = androidInfo.version.sdkInt;
+    final hasAccess = await Permission.manageExternalStorage.isGranted;
+    if (mounted) {
+      setState(() {
+        _androidSdkVersion = sdkVersion;
+        _hasAllFilesAccess = hasAccess;
+      });
     }
   }
 
@@ -147,8 +143,7 @@ class _FilesSettingsPageState extends ConsumerState<FilesSettingsPage> {
                 ),
               ],
             ),
-            if (Platform.isAndroid &&
-                _safAccessLost &&
+            if (_safAccessLost &&
                 settings.storageMode == 'saf' &&
                 settings.downloadTreeUri.isNotEmpty)
               SliverToBoxAdapter(
@@ -403,7 +398,7 @@ class _FilesSettingsPageState extends ConsumerState<FilesSettingsPage> {
               ],
             ),
 
-            if (Platform.isAndroid && _androidSdkVersion >= 33) ...[
+            if (_androidSdkVersion >= 33) ...[
               ...settingsSectionSlivers(
                 title: context.l10n.sectionStorageAccess,
                 children: [
@@ -525,9 +520,7 @@ class _FilesSettingsPageState extends ConsumerState<FilesSettingsPage> {
   }
 
   Future<void> _pickDirectory(BuildContext context, WidgetRef ref) async {
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      _showAndroidDirectoryOptions(context, ref);
-    }
+    _showAndroidDirectoryOptions(context, ref);
   }
 
   Future<String> _getDefaultAndroidDirectory() async {

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:io';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:logger/logger.dart';
@@ -341,24 +340,22 @@ class LogBuffer extends ChangeNotifier {
     try {
       final deviceInfo = DeviceInfoPlugin();
 
-      if (Platform.isAndroid) {
-        final android = await deviceInfo.androidInfo;
-        buffer.writeln('Platform: Android');
-        buffer.writeln('Device: ${android.manufacturer} ${android.model}');
-        buffer.writeln('Brand: ${android.brand}');
-        buffer.writeln(
-          'Android Version: ${android.version.release} (SDK ${android.version.sdkInt})',
-        );
-        buffer.writeln('Build ID: ${android.id}');
-        if (android.version.securityPatch != null &&
-            android.version.securityPatch!.isNotEmpty) {
-          buffer.writeln('Security Patch: ${android.version.securityPatch}');
-        }
-        buffer.writeln('Hardware: ${android.hardware}');
-        buffer.writeln('Product: ${android.product}');
-        buffer.writeln('Supported ABIs: ${android.supportedAbis.join(', ')}');
-        buffer.writeln('Is Physical Device: ${android.isPhysicalDevice}');
+      final android = await deviceInfo.androidInfo;
+      buffer.writeln('Platform: Android');
+      buffer.writeln('Device: ${android.manufacturer} ${android.model}');
+      buffer.writeln('Brand: ${android.brand}');
+      buffer.writeln(
+        'Android Version: ${android.version.release} (SDK ${android.version.sdkInt})',
+      );
+      buffer.writeln('Build ID: ${android.id}');
+      if (android.version.securityPatch != null &&
+          android.version.securityPatch!.isNotEmpty) {
+        buffer.writeln('Security Patch: ${android.version.securityPatch}');
       }
+      buffer.writeln('Hardware: ${android.hardware}');
+      buffer.writeln('Product: ${android.product}');
+      buffer.writeln('Supported ABIs: ${android.supportedAbis.join(', ')}');
+      buffer.writeln('Is Physical Device: ${android.isPhysicalDevice}');
     } catch (e) {
       buffer.writeln('Failed to get device info: $e');
     }

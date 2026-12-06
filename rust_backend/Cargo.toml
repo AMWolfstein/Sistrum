@@ -70,7 +70,6 @@ time = { version = "=0.3.55", features = ["parsing"] }
 # Pure-Rust FLAC decoder for the Hi-Res authenticity check.
 claxon = "=0.4.3"
 chrono = { version = "=0.4.45", default-features = false, features = ["clock"] }
-tz-rs = "=0.7.3"
 httpdate = "=1.0.3"
 cap-std = "=4.0.3"
 rustix = { version = "=1.1.6", features = ["fs"] }

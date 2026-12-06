@@ -137,8 +137,7 @@ class ExtensionStorageService {
   /// files private to the app and Android backs none of them up, so there a
   /// local key costs little and one loss is enough. Elsewhere one loss can be
   /// a restored backup or a changed keyring, so the store gets a second key.
-  static int get _lossLimit =>
-      defaultTargetPlatform == TargetPlatform.android ? 1 : 2;
+  static int get _lossLimit => 1;
 
   /// Sets aside what the lost key encrypted and counts the loss.
   static Future<_KeyRecord> _recordLoss(

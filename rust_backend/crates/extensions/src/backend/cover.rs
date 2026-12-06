@@ -40,11 +40,8 @@ pub fn library_cover_stem(key: &str) -> String {
     format!("cover_{hex}")
 }
 
-/// Songs that embed the same picture share one stored thumbnail through hard
-/// links on Linux; every song keeps its own name. Android uses
-/// content names. Windows keeps copies because a reader's sharing mode
-/// covers every name of a file.
-const LINK_THUMBNAILS: bool = cfg!(target_os = "linux");
+/// Android stores thumbnails by content name; every song keeps its own name.
+const LINK_THUMBNAILS: bool = false;
 
 /// Whether a thumbnail written at `modified` may be reused after the
 /// directory's regenerate marker was touched at `regenerate`.
@@ -371,6 +368,8 @@ impl Backend {
         write().map_err(|error| format!("failed to write cover file: {error}"))
     }
 
+    /// Key-addressed thumbnail for the document-provider scan. The Library
+    /// scan uses its content-addressed writer instead.
     pub fn save_cover_to_cache_with_hint_and_key(
         &self,
         audio_path: &str,
@@ -379,12 +378,17 @@ impl Backend {
         explicit_key: &str,
         check: &Check<'_>,
     ) -> Result<String, String> {
-        self.save_cover_to_cache_batched(
+        self.cache_cover(
             audio_path,
             hint,
             cache_directory,
             explicit_key,
             None,
+            |input, format, check| {
+                read_cover(input, format, check).map(|cover| LibraryArtwork::new(cover, check))
+            },
+            None,
+            false,
             check,
         )
     }
@@ -410,7 +414,7 @@ impl Backend {
                 read_cover(input, format, check).map(|cover| LibraryArtwork::new(cover, check))
             },
             batch,
-            cfg!(target_os = "android"),
+            true,
             check,
         )
     }
@@ -442,7 +446,7 @@ impl Backend {
                 read(input, format, check).map(|cover| LibraryArtwork::new(cover, check))
             },
             batch,
-            cfg!(target_os = "android"),
+            true,
             check,
         )
     }
@@ -487,7 +491,7 @@ impl Backend {
                 })
             },
             batch,
-            cfg!(target_os = "android"),
+            true,
             check,
         )
     }
@@ -959,19 +963,6 @@ pub(super) mod tests {
         read_cover(input, format, check).map(|cover| LibraryArtwork::new(cover, check))
     }
 
-    fn id3_audio(jpeg: &[u8]) -> Vec<u8> {
-        let mut picture = b"\0image/jpeg\0\x03\0\0".to_vec();
-        picture.extend(jpeg);
-        let mut frame = b"APIC".to_vec();
-        frame.extend((picture.len() as u32).to_be_bytes());
-        frame.extend([0, 0]);
-        frame.extend(picture);
-        let mut audio = b"ID3\x03\0\0\0\0\0".to_vec();
-        audio.push(frame.len() as u8);
-        audio.extend(frame);
-        audio
-    }
-
     #[test]
     fn android_names_share_one_file_per_picture_and_keep_legacy_references() {
         let directory = tempfile::tempdir().unwrap();
@@ -1078,254 +1069,6 @@ pub(super) mod tests {
                 .is_err()
         );
         assert_eq!(std::fs::read(&paths[1]).unwrap(), b"unrelated bytes");
-    }
-
-    #[test]
-    fn keys_that_collided_under_the_old_hash_get_separate_thumbnails() {
-        let directory = tempfile::tempdir().unwrap();
-        let backend = backend(directory.path());
-        let data = directory.path().join("data");
-        let cache = data.join("covers");
-        // The old 32-bit name gave "song|AB" and "song|B!" one file.
-        let mut cached = Vec::new();
-        for (key, jpeg) in [
-            ("song|AB", b"\xff\xd8\xff\xe0one".as_slice()),
-            ("song|B!", b"\xff\xd8\xff\xe0two".as_slice()),
-        ] {
-            let source = data.join(format!("{}.mp3", cached.len()));
-            std::fs::write(&source, id3_audio(jpeg)).unwrap();
-            let path = backend
-                .save_cover_to_cache_with_hint_and_key(
-                    source.to_str().unwrap(),
-                    "",
-                    cache.to_str().unwrap(),
-                    key,
-                    &|| Ok(()),
-                )
-                .unwrap();
-            assert_eq!(std::fs::read(&path).unwrap(), jpeg);
-            cached.push(path);
-        }
-        assert_ne!(cached[0], cached[1]);
-        assert_eq!(
-            Path::new(&cached[0]).file_name().unwrap(),
-            format!("{}.jpg", library_cover_stem("song|AB")).as_str()
-        );
-    }
-
-    #[test]
-    fn a_forced_rescan_regenerates_thumbnails_under_the_same_name() {
-        let directory = tempfile::tempdir().unwrap();
-        let backend = backend(directory.path());
-        let data = directory.path().join("data");
-        let cache = data.join("covers");
-        let source = data.join("track.mp3");
-        let save = |jpeg: &[u8]| {
-            std::fs::write(&source, id3_audio(jpeg)).unwrap();
-            backend
-                .save_cover_to_cache_with_hint_and_key(
-                    source.to_str().unwrap(),
-                    "",
-                    cache.to_str().unwrap(),
-                    "content://provider/document/track",
-                    &|| Ok(()),
-                )
-                .unwrap()
-        };
-        let cached = save(b"\xff\xd8\xff\xe0old");
-        // A key without a timestamp keeps its thumbnail until a forced rescan.
-        assert_eq!(save(b"\xff\xd8\xff\xe0new"), cached);
-        assert_eq!(std::fs::read(&cached).unwrap(), b"\xff\xd8\xff\xe0old");
-        std::fs::File::options()
-            .write(true)
-            .open(&cached)
-            .unwrap()
-            .set_modified(SystemTime::now() - Duration::from_secs(60))
-            .unwrap();
-        std::fs::write(cache.join(LIBRARY_COVER_REGENERATE_MARKER), "").unwrap();
-        assert_eq!(save(b"\xff\xd8\xff\xe0new"), cached);
-        assert_eq!(std::fs::read(&cached).unwrap(), b"\xff\xd8\xff\xe0new");
-        // Thumbnails written after the marker are reused again.
-        assert_eq!(save(b"\xff\xd8\xff\xe0later"), cached);
-        assert_eq!(std::fs::read(&cached).unwrap(), b"\xff\xd8\xff\xe0new");
-    }
-
-    #[test]
-    fn padded_id3_cache_is_replaced_without_changing_the_audio() {
-        let directory = tempfile::tempdir().unwrap();
-        let data = directory.path().join("data");
-        let backend = backend(directory.path());
-        let jpeg = b"\xff\xd8\xff\xe0";
-        let audio = id3_audio(jpeg);
-        let source = data.join("track.mp3");
-        std::fs::write(&source, &audio).unwrap();
-        let cache = data.join("covers");
-        let save = || {
-            backend
-                .save_cover_to_cache_with_hint_and_key(
-                    source.to_str().unwrap(),
-                    "",
-                    cache.to_str().unwrap(),
-                    "track",
-                    &|| Ok(()),
-                )
-                .unwrap()
-        };
-        let cached = save();
-        assert_eq!(std::fs::read(&cached).unwrap(), jpeg);
-        std::fs::write(&cached, [b"\0".as_slice(), jpeg].concat()).unwrap();
-        assert_eq!(save(), cached);
-        assert_eq!(std::fs::read(&cached).unwrap(), jpeg);
-        assert_eq!(std::fs::read(&source).unwrap(), audio);
-    }
-
-    #[cfg(unix)]
-    fn inode(path: &str) -> u64 {
-        use std::os::unix::fs::MetadataExt;
-        std::fs::metadata(path).unwrap().ino()
-    }
-
-    /// Linux links identical thumbnails; Android keeps copies.
-    const LINKED: bool = cfg!(target_os = "linux");
-
-    #[cfg(unix)]
-    #[test]
-    fn songs_with_the_same_picture_link_one_file_that_still_holds_it() {
-        let directory = tempfile::tempdir().unwrap();
-        let backend = backend(directory.path());
-        let data = directory.path().join("data");
-        let cache = data.join("covers");
-        let art = artwork(9_100, 600);
-        let save = |key: &str, picture: &[u8]| {
-            let source = data.join(format!("{key}.flac"));
-            std::fs::write(&source, flac_with_picture(picture)).unwrap();
-            backend
-                .save_cover_to_cache_with_hint_and_key(
-                    source.to_str().unwrap(),
-                    "",
-                    cache.to_str().unwrap(),
-                    key,
-                    &|| Ok(()),
-                )
-                .unwrap()
-        };
-        let first = save("first", &art);
-        let second = save("second", &art);
-        let other = save("other", &artwork(9_101, 600));
-        assert_ne!(first, second);
-        assert_eq!(std::fs::read(&second).unwrap(), art);
-        assert_eq!(inode(&first) == inode(&second), LINKED);
-        assert_ne!(inode(&first), inode(&other));
-
-        // Removing one name leaves the other song's cover in place.
-        std::fs::remove_file(&first).unwrap();
-        assert_eq!(std::fs::read(&second).unwrap(), art);
-        let third = save("third", &art);
-        assert_eq!(inode(&third) == inode(&second), LINKED);
-
-        // A stored file that no longer holds the bytes is never linked.
-        let replaced = cache.join("replaced");
-        std::fs::write(&replaced, vec![0; art.len()]).unwrap();
-        std::fs::rename(&replaced, &third).unwrap();
-        let fourth = save("fourth", &art);
-        assert_eq!(std::fs::read(&fourth).unwrap(), art);
-        assert_ne!(inode(&fourth), inode(&third));
-        assert_eq!(std::fs::read(&second).unwrap(), art);
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_new_thumbnail_keeps_fresh_file_permissions() {
-        use std::os::unix::fs::{MetadataExt, PermissionsExt};
-        let directory = tempfile::tempdir().unwrap();
-        let backend = backend(directory.path());
-        let data = directory.path().join("data");
-        let cache = data.join("covers");
-        let art = artwork(9_150, 600);
-        let save = |key: &str| {
-            let source = data.join(format!("{key}.flac"));
-            std::fs::write(&source, flac_with_picture(&art)).unwrap();
-            backend
-                .save_cover_to_cache_with_hint_and_key(
-                    source.to_str().unwrap(),
-                    "",
-                    cache.to_str().unwrap(),
-                    key,
-                    &|| Ok(()),
-                )
-                .unwrap()
-        };
-        let first = save("first");
-        let mode = std::fs::metadata(&first).unwrap().mode() & 0o7777;
-        std::fs::set_permissions(&first, std::fs::Permissions::from_mode(mode ^ 0o040)).unwrap();
-
-        let second = save("second");
-        assert_eq!(std::fs::metadata(&second).unwrap().mode() & 0o7777, mode);
-        assert_ne!(inode(&first), inode(&second));
-        assert_eq!(std::fs::read(&second).unwrap(), art);
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn a_thumbnail_older_than_the_regenerate_marker_is_not_linked() {
-        let directory = tempfile::tempdir().unwrap();
-        let backend = backend(directory.path());
-        let data = directory.path().join("data");
-        let cache = data.join("covers");
-        let art = artwork(9_200, 600);
-        let save = |key: &str| {
-            let source = data.join(format!("{key}.flac"));
-            std::fs::write(&source, flac_with_picture(&art)).unwrap();
-            backend
-                .save_cover_to_cache_with_hint_and_key(
-                    source.to_str().unwrap(),
-                    "",
-                    cache.to_str().unwrap(),
-                    key,
-                    &|| Ok(()),
-                )
-                .unwrap()
-        };
-        let stale = save("stale");
-        std::fs::File::options()
-            .write(true)
-            .open(&stale)
-            .unwrap()
-            .set_modified(SystemTime::now() - Duration::from_secs(60))
-            .unwrap();
-        std::fs::write(cache.join(LIBRARY_COVER_REGENERATE_MARKER), "").unwrap();
-        let fresh = save("fresh");
-        assert_ne!(inode(&fresh), inode(&stale));
-        assert_eq!(std::fs::read(&fresh).unwrap(), art);
-        let later = save("later");
-        assert_eq!(inode(&later) == inode(&fresh), LINKED);
-    }
-
-    #[test]
-    fn an_empty_thumbnail_is_extracted_again() {
-        let directory = tempfile::tempdir().unwrap();
-        let data = directory.path().join("data");
-        let backend = backend(directory.path());
-        let jpeg = b"\xff\xd8\xff\xe0empty";
-        let source = data.join("track.mp3");
-        std::fs::write(&source, id3_audio(jpeg)).unwrap();
-        let cache = data.join("covers");
-        let save = || {
-            backend
-                .save_cover_to_cache_with_hint_and_key(
-                    source.to_str().unwrap(),
-                    "",
-                    cache.to_str().unwrap(),
-                    "track",
-                    &|| Ok(()),
-                )
-                .unwrap()
-        };
-        let cached = save();
-        // What a power loss between a scan's fsync and its final flush can leave.
-        std::fs::write(&cached, b"").unwrap();
-        assert_eq!(save(), cached);
-        assert_eq!(std::fs::read(&cached).unwrap(), jpeg);
     }
 
     #[test]

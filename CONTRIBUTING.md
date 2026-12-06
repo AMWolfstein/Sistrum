@@ -63,7 +63,8 @@ exact Flutter version declared in `.fvmrc` and replace `fvm flutter` with
    activate the pinned toolchain. Install Clang/libclang for the native bindings
    (`libclang-dev` on Ubuntu). Android Gradle
    builds the Rust libraries and bindings automatically. For a manual host build,
-   run `bash scripts/build_rust_backend.sh host`.
+   run `bash scripts/build_rust_backend.sh host` on Linux; the host build is not
+   supported on macOS.
 
 4. Run the app:
 

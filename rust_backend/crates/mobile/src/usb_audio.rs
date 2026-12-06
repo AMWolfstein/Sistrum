@@ -2,19 +2,13 @@
 //! No resampling or gain processing occurs at this boundary: a song whose
 //! rate the DAC refuses passes through [`UsbResampler`] before it gets here.
 
-#[cfg(any(test, target_os = "android"))]
 mod descriptors;
-#[cfg(any(test, target_os = "android"))]
 mod framing;
-#[cfg(any(test, target_os = "android"))]
 mod losses;
 mod resample;
-#[cfg(any(test, target_os = "android"))]
 mod settle;
-#[cfg(target_os = "android")]
 #[allow(unsafe_code)] // libusb ownership is confined to this worker module.
 mod transport;
-#[cfg(any(test, target_os = "android"))]
 mod volume;
 
 use std::sync::{Arc, Mutex};
@@ -55,7 +49,6 @@ pub struct UsbHardwareVolume {
 
 #[derive(uniffi::Object)]
 pub struct UsbDirectOutput {
-    #[cfg(target_os = "android")]
     output: transport::Output,
 }
 
@@ -72,104 +65,55 @@ impl UsbDirectOutput {
         dsd: bool,
         allow_dop: bool,
     ) -> Result<Arc<Self>, UsbAudioError> {
-        #[cfg(target_os = "android")]
-        {
-            let output = transport::Output::open(
-                fd,
-                descriptors,
-                sample_rate,
-                channels,
-                bits,
-                dsd,
-                allow_dop,
-            )?;
-            Ok(Arc::new(Self { output }))
-        }
-        #[cfg(not(target_os = "android"))]
-        {
-            let _ = (fd, descriptors, sample_rate, channels, bits, dsd, allow_dop);
-            Err("Direct USB audio requires Android".to_string().into())
-        }
+        let output =
+            transport::Output::open(fd, descriptors, sample_rate, channels, bits, dsd, allow_dop)?;
+        Ok(Arc::new(Self { output }))
     }
 
     pub fn format(&self) -> UsbOutputFormat {
-        #[cfg(target_os = "android")]
-        return self.output.format.clone();
-        #[cfg(not(target_os = "android"))]
-        unreachable!("Android-only constructor")
+        self.output.format.clone()
     }
 
     /// Nonblocking; returns zero when the bounded queue is full.
     pub fn write(&self, data: Vec<u8>) -> Result<u32, UsbAudioError> {
-        #[cfg(target_os = "android")]
-        return self.output.write(data).map_err(Into::into);
-        #[cfg(not(target_os = "android"))]
-        {
-            let _ = data;
-            unreachable!("Android-only constructor")
-        }
+        self.output.write(data).map_err(Into::into)
     }
 
     /// Advisory, frame-aligned capacity before copying a buffer across FFI.
     pub fn available_bytes(&self) -> Result<u32, UsbAudioError> {
-        #[cfg(target_os = "android")]
-        return self.output.available_bytes().map_err(Into::into);
-        #[cfg(not(target_os = "android"))]
-        unreachable!("Android-only constructor")
+        self.output.available_bytes().map_err(Into::into)
     }
 
     pub fn start(&self) -> Result<(), UsbAudioError> {
-        #[cfg(target_os = "android")]
-        return self.output.start().map_err(Into::into);
-        #[cfg(not(target_os = "android"))]
-        unreachable!("Android-only constructor")
+        self.output.start().map_err(Into::into)
     }
 
     /// Cancels in-flight transfers, clears buffered audio and resets position.
     pub fn flush(&self) -> Result<(), UsbAudioError> {
-        #[cfg(target_os = "android")]
-        return self.output.flush().map_err(Into::into);
-        #[cfg(not(target_os = "android"))]
-        unreachable!("Android-only constructor")
+        self.output.flush().map_err(Into::into)
     }
 
     /// Counts completed USB frames, excluding inserted silence.
     pub fn frames(&self) -> Result<u64, UsbAudioError> {
-        #[cfg(target_os = "android")]
-        return self.output.frames().map_err(Into::into);
-        #[cfg(not(target_os = "android"))]
-        unreachable!("Android-only constructor")
+        self.output.frames().map_err(Into::into)
     }
 
     /// Counts transfers the host skipped or failed in part since opening,
     /// each heard as a short gap.
     pub fn lost_transfers(&self) -> u64 {
-        #[cfg(target_os = "android")]
-        return self.output.lost_transfers();
-        #[cfg(not(target_os = "android"))]
-        unreachable!("Android-only constructor")
+        self.output.lost_transfers()
     }
 
     pub fn shutdown(&self) {
-        #[cfg(target_os = "android")]
         self.output.close();
     }
 
     pub fn volume(&self) -> UsbHardwareVolume {
-        #[cfg(target_os = "android")]
-        return self.output.volume();
-        #[cfg(not(target_os = "android"))]
-        unreachable!("Android-only constructor")
+        self.output.volume()
     }
 
     pub fn set_volume(&self, db: f64) -> Result<UsbHardwareVolume, UsbAudioError> {
-        #[cfg(target_os = "android")]
-        return self.output.set_volume(db).map_err(Into::into);
-        #[cfg(not(target_os = "android"))]
-        {
-            let _ = db;
-            unreachable!("Android-only constructor")
-        }
+        self.output.set_volume(db).map_err(Into::into)
     }
 }
 

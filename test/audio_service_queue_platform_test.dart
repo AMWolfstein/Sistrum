@@ -4,7 +4,6 @@ import 'dart:collection';
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_platform_interface/audio_service_platform_interface.dart';
 import 'package:audio_service_platform_interface/no_op_audio_service.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -148,8 +147,6 @@ void main() {
     handler.selections.clear();
     errors.clear();
   });
-
-  tearDown(() => debugDefaultTargetPlatformOverride = null);
 
   test('Android receives at most 500 queue entries on every change', () async {
     final songs = _songs(1000);
@@ -417,25 +414,6 @@ void main() {
       'setQueue codec bytes: ${full.lengthInBytes} -> ${actual.lengthInBytes}',
     );
   });
-
-  for (final target in [
-    TargetPlatform.iOS,
-    TargetPlatform.macOS,
-    TargetPlatform.windows,
-    TargetPlatform.linux,
-    TargetPlatform.fuchsia,
-  ]) {
-    test('${target.name} receives no queue', () async {
-      debugDefaultTargetPlatformOverride = target;
-      handler.queue.add(_songs(1000));
-      handler.mediaItem.add(_queue('current').single);
-      handler.queue.add(_songs(10));
-      await pumpEventQueue();
-
-      expect(platform.queues, isEmpty);
-      expect(platform.log, ['item current']);
-    });
-  }
 
   test('a burst during a send sends only the newest queue next', () async {
     platform.holdQueue = true;

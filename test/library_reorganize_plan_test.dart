@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -111,6 +112,9 @@ void main() {
   // The queue and history databases are process-wide singletons, so the
   // platform fakes stay installed for the whole file.
   setUpAll(() async {
+    WidgetsBinding.instance.handleAppLifecycleStateChanged(
+      AppLifecycleState.resumed,
+    );
     final previousFactory = databaseFactoryOrNull;
     databaseFactory = databaseFactorySqflitePlugin;
     AndroidFlutterLocalNotificationsPlugin.registerWith();
@@ -239,6 +243,14 @@ void main() {
   test(
     'reorganization rejects overlapping runs and releases the queue gate',
     () async {
+      WidgetsBinding.instance.handleAppLifecycleStateChanged(
+        AppLifecycleState.paused,
+      );
+      addTearDown(
+        () => WidgetsBinding.instance.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
       final queue = await queueWith(AppSettings(downloadDirectory: root.path));
       final plan = LibraryReorganizationPlan(
         root: root.path,
@@ -254,7 +266,13 @@ void main() {
       );
       held.release.complete();
       await first;
-      await Future<void>.delayed(Duration.zero);
+      for (
+        var attempt = 0;
+        attempt < 100 && queue.state.isProcessing;
+        attempt++
+      ) {
+        await Future<void>.delayed(Duration.zero);
+      }
       final next = await queue.applyLibraryReorganization(plan);
       expect(next.failed, 0);
     },

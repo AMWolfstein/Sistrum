@@ -236,19 +236,16 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
       _availabilityRetry?.cancel();
     });
 
-    if (Platform.isAndroid) {
-      _storageEventsSubscription = PlatformBridge.libraryStorageEvents().listen(
-        (_) {
-          _storageEventDebounce?.cancel();
-          _storageEventDebounce = Timer(
-            const Duration(milliseconds: 900),
-            () => refreshSourceAvailability(scanReconnected: true),
-          );
-        },
-        onError: (Object e) =>
-            _log.w('Library storage event stream failed: $e'),
-      );
-    }
+    _storageEventsSubscription = PlatformBridge.libraryStorageEvents().listen(
+      (_) {
+        _storageEventDebounce?.cancel();
+        _storageEventDebounce = Timer(
+          const Duration(milliseconds: 900),
+          () => refreshSourceAvailability(scanReconnected: true),
+        );
+      },
+      onError: (Object e) => _log.w('Library storage event stream failed: $e'),
+    );
 
     Future.microtask(_ensureLoadedFromDatabase);
     return LocalLibraryState(isLoading: true);
@@ -546,9 +543,8 @@ class LocalLibraryNotifier extends Notifier<LocalLibraryState> {
     if (sourceId != null) _pendingReconnectScans.remove(sourceId);
     _scanCancelRequested = false;
     _scanPauseRequested = false;
-    _nativeLibraryRequestId = PlatformBridge.supportsCoreBackend
-        ? 'library-scan-${DateTime.now().microsecondsSinceEpoch}'
-        : null;
+    _nativeLibraryRequestId =
+        'library-scan-${DateTime.now().microsecondsSinceEpoch}';
     try {
       await _runScan(
         folderPath,

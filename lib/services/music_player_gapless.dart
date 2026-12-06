@@ -136,7 +136,7 @@ class _MusicGapless {
         return;
       }
       if (!_current(generation)) return;
-      if (handler._dependencies.isAndroid && audio.isContentUri) {
+      if (audio.isContentUri) {
         try {
           lease = await PlatformBridge.openContentUriPlaybackLease(
             audio.source,

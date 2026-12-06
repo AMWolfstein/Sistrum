@@ -169,12 +169,8 @@ String? resolvePersistedHistoryQuality({
 }
 
 class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
-  DownloadHistoryNotifier({HistoryDatabase? database, bool? safFolders})
-    : _db = database ?? HistoryDatabase.instance,
-      _safFolders = safFolders ?? Platform.isAndroid;
-
-  /// Whether downloads in picked (SAF) folders can be inspected here.
-  final bool _safFolders;
+  DownloadHistoryNotifier({HistoryDatabase? database})
+    : _db = database ?? HistoryDatabase.instance;
 
   static const int _initialHistoryLoadLimit = 100;
   static const int _inMemoryHistoryTrimTrigger = 300;
@@ -978,9 +974,7 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
 
     const checkChunkSize = 16;
     final sharedStorageReadable =
-        !Platform.isAndroid ||
-        regularEntries.isEmpty ||
-        await _canReadAndroidSharedStorage();
+        regularEntries.isEmpty || await _canReadAndroidSharedStorage();
 
     for (var i = 0; i < regularEntries.length; i += checkChunkSize) {
       final end = (i + checkChunkSize < regularEntries.length)
@@ -1001,11 +995,9 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
               stored = null;
             }
 
-            final moved = Platform.isAndroid || recoverMovedFiles
-                ? await DownloadFileRecovery(
-                    history: _db,
-                  ).recover(filePath, historyId: id, knownMissing: true)
-                : null;
+            final moved = await DownloadFileRecovery(
+              history: _db,
+            ).recover(filePath, historyId: id, knownMissing: true);
             if (moved != null) {
               recoveredIds.add(id);
               return MapEntry(id, true);
@@ -1043,7 +1035,7 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
       }
     }
 
-    if (safEntries.isNotEmpty && _safFolders) {
+    if (safEntries.isNotEmpty) {
       final requests = <Map<String, dynamic>>[];
       for (final entry in safEntries) {
         final id = entry['id'] as String;

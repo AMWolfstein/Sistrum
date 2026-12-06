@@ -244,7 +244,7 @@ registerExtension({
   );
 
   final configurations = [
-    for (final nativeWorker in [false, if (Platform.isAndroid) true])
+    for (final nativeWorker in [false, true])
       for (final concurrency in [1, 2])
         (
           nativeWorker: nativeWorker,

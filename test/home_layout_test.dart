@@ -326,11 +326,16 @@ void main() {
         playbackProvider.overrideWith(
           () => PlaybackController(
             openExternal: (path) async => opened.add(path),
+            recoverExternal: (_) async => null,
           ),
         ),
       ],
     );
     await tester.tap(find.text('Example song'));
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
     await _settle(tester);
     expect(opened, ['/music/example.flac']);
     expect(tester.takeException(), isNull);

@@ -96,8 +96,6 @@ Future<SettingsSwitchItem> _scrollToRow(WidgetTester tester) async {
 
 void main() {
   tearDown(() {
-    debugAndroidAudioSettingsOverride = null;
-    debugSpatialAudioPlatformOverride = null;
     usbAudioStatus.value = const UsbAudioStatus();
   });
 
@@ -131,11 +129,7 @@ void main() {
       });
       expect(state.available, isFalse);
       expect(
-        spatialAudioStatus(
-          enabled: true,
-          platform: SpatialAudioPlatform.android,
-          state: state,
-        ),
+        spatialAudioStatus(enabled: true, state: state),
         SpatialAudioStatus.unavailable,
       );
     });
@@ -148,7 +142,6 @@ void main() {
       UsbAudioStatus? usb,
     }) => spatialAudioStatus(
       enabled: enabled,
-      platform: SpatialAudioPlatform.android,
       state: SpatialAudioState.fromMap(map),
       usb: usb,
     );
@@ -206,17 +199,7 @@ void main() {
 
     test('no status while the setting is off or nothing is known', () {
       expect(android(_android(stereo: true), enabled: false), isNull);
-      expect(
-        spatialAudioStatus(
-          enabled: true,
-          platform: SpatialAudioPlatform.android,
-        ),
-        isNull,
-      );
-      expect(
-        spatialAudioStatus(enabled: true, platform: SpatialAudioPlatform.none),
-        isNull,
-      );
+      expect(spatialAudioStatus(enabled: true), isNull);
     });
 
     test('every status has its message', () {
@@ -248,7 +231,6 @@ void main() {
     testWidgets('Android shows the live status and turns it off ($mornye)', (
       tester,
     ) async {
-      debugAndroidAudioSettingsOverride = true;
       _mockState(_android(stereo: true, headTracking: true));
       // The media3 engine applies the switch live, so no next-song note.
       final container = await _pumpPage(

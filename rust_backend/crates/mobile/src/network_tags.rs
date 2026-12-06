@@ -730,7 +730,6 @@ mod tests {
         assert_eq!(fs::read_dir(&covers).unwrap().count(), 1);
     }
 
-    #[cfg(unix)]
     #[test]
     fn cached_artwork_with_the_same_bytes_is_kept_and_renewed() {
         use std::os::unix::fs::MetadataExt;

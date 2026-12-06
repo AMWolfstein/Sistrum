@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/app_state_database.dart';
@@ -86,7 +86,6 @@ class PlaybackDependencies {
     SourceDeletionEvents? sourceDeletionEvents,
     SourceMetadataEvents? sourceMetadataEvents,
     Stream<double>? volumeChanges,
-    bool? isAndroid,
   }) : _streamGateway = streamGateway,
        _progressStore = progressStore,
        _chapters = chapters,
@@ -97,8 +96,7 @@ class PlaybackDependencies {
        _recorder = recorder,
        _sourceDeletionEvents = sourceDeletionEvents,
        _sourceMetadataEvents = sourceMetadataEvents,
-       _volumeChanges = volumeChanges,
-       _isAndroid = isAndroid;
+       _volumeChanges = volumeChanges;
 
   final PlaybackDeck Function(String playerId) createDeck;
   final PlaybackDeck Function(CastOutput output, MediaItem? Function() metadata)
@@ -173,7 +171,6 @@ class PlaybackDependencies {
   final SourceDeletionEvents? _sourceDeletionEvents;
   final SourceMetadataEvents? _sourceMetadataEvents;
   final Stream<double>? _volumeChanges;
-  final bool? _isAndroid;
 
   AppStateDatabase get sessionDatabase =>
       _sessionDatabase ?? AppStateDatabase.instance;
@@ -190,23 +187,18 @@ class PlaybackDependencies {
       _sourceMetadataEvents ?? SourceMetadataEvents.instance;
   Stream<double> get volumeChanges =>
       _volumeChanges ?? SystemVolumeService.instance.changes;
-  bool get isAndroid => _isAndroid ?? Platform.isAndroid;
-
   static int _media3Decks = 0;
 
   // Android moves ordinary sources to media3 while its beta engine is on.
   static PlaybackDeck _createDeck(String playerId) {
     final shared = AudioplayersPlaybackDeck(playerId: playerId);
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return Media3EngineDeck(
-        audioplayers: shared,
-        // A fresh native id each time, so a player still being released
-        // never shares one with its successor.
-        createMedia3: () =>
-            Media3PlaybackDeck(playerId: '$playerId-media3-${_media3Decks++}'),
-      );
-    }
-    return shared;
+    return Media3EngineDeck(
+      audioplayers: shared,
+      // A fresh native id each time, so a player still being released
+      // never shares one with its successor.
+      createMedia3: () =>
+          Media3PlaybackDeck(playerId: '$playerId-media3-${_media3Decks++}'),
+    );
   }
 
   static PlaybackDeck _createCastDeck(
@@ -237,7 +229,13 @@ class PlaybackDependencies {
     settings: settings,
   );
 
+  @visibleForTesting
+  static Future<void> Function()? debugSynchronizePlaybackStateOverride;
+
   static Future<void> _synchronizePlaybackState() async {
+    if (debugSynchronizePlaybackStateOverride != null) {
+      return debugSynchronizePlaybackStateOverride!();
+    }
     // The session's switch takes each state from the player a microtask
     // later; let the one just published reach it first.
     await Future<void>.delayed(Duration.zero);
@@ -440,24 +438,18 @@ class MusicPlayerRuntime {
     final previous = _settings;
     _settings = settings;
     // The decks read it as each song loads.
-    playbackMedia3Engine.value =
-        settings.media3Engine && dependencies.isAndroid;
+    playbackMedia3Engine.value = settings.media3Engine;
     // AutoMix times its fades and beat matching on the clock, which silence
     // skipping would outrun.
     playbackSkipSilence.value =
-        settings.skipSilence &&
-        settings.media3Engine &&
-        !settings.autoMix &&
-        dependencies.isAndroid;
+        settings.skipSilence && settings.media3Engine && !settings.autoMix;
     playbackSpatialAudio.value = settings.spatialAudio;
     playbackSpeed.value = _itemSpeed ?? settings.playbackSpeed;
     playbackPitch.value = _pitchFor(settings);
     configureLockScreenLyrics(
       enabled: settings.lockScreenLyrics,
       keepTitle: settings.lockScreenLyricsKeepTitle,
-      // iOS already shows the line wherever Mornye is in the background.
-      inNotification:
-          settings.lockScreenLyricsInNotification && dependencies.isAndroid,
+      inNotification: settings.lockScreenLyricsInNotification,
       inWidget: settings.lockScreenLyricsInWidget,
     );
     _songAnalysis?.configure(settings);
@@ -613,9 +605,7 @@ class MusicPlayerRuntime {
       }
       _initializing = false;
       _handlers.add(handler);
-      if (dependencies.isAndroid) {
-        PlayerWidgetService.instance.bind(handler);
-      }
+      PlayerWidgetService.instance.bind(handler);
       // Every service counts the same listen and keeps its own queue.
       for (final scrobbler in <Scrobbler>[lastfm, librefm, listenBrainz]) {
         scrobbler.bind(

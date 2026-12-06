@@ -5,7 +5,7 @@ extension _MainShellStartupPrompts on _MainShellState {
     bool knownLost = false,
     bool alreadyChecked = false,
   }) async {
-    if (!Platform.isAndroid || _safRepairDialogVisible) return;
+    if (_safRepairDialogVisible) return;
 
     var accessLost = knownLost;
     if (!accessLost && !alreadyChecked) {

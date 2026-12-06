@@ -34,6 +34,8 @@ void main() {
     applyEdits = true;
     saveSaf = true;
     messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'acquireDownloadDirectory') return '';
+      if (call.method == 'releaseDownloadDirectory') return null;
       calls.add(call.method);
       final args = Map<String, dynamic>.from(call.arguments as Map);
       switch (call.method) {

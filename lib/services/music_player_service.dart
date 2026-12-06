@@ -417,10 +417,7 @@ class MusicPlayerHandler extends BaseAudioHandler
           _log.w('Failed to update persisted playback session: $error'),
     );
     _player = _createDeck('music-player');
-    _cast = _MusicCast(
-      this,
-      castOutput ?? (Platform.isAndroid ? CastOutput.instance : null),
-    );
+    _cast = _MusicCast(this, castOutput ?? CastOutput.instance);
     _normalizationCache = PlaybackNormalizationCache(
       readMetadata: _dependencies.readMetadata,
       onReadError: (error) =>
@@ -1122,7 +1119,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// Resumes music a call paused for good once the call ends. A call can
   /// set its mode just after taking focus, so it is asked again a second on.
   Future<void> _resumeAfterCall() async {
-    if (!_dependencies.isAndroid || !_pausedByInterruption) return;
+    if (!_pausedByInterruption) return;
     final generation = _playRequestGeneration;
     for (final wait in const [Duration.zero, Duration(seconds: 1)]) {
       if (wait > Duration.zero) await Future<void>.delayed(wait);
@@ -1138,7 +1135,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   /// player resumed into that switch can stall, so it waits for the end.
   Future<void> _resumeAfterInterruption() async {
     final generation = _playRequestGeneration;
-    if (_dependencies.isAndroid && await _dependencies.callActive()) {
+    if (await _dependencies.callActive()) {
       if (!_disposed && generation == _playRequestGeneration) {
         _playWhenCallEnds(generation);
       }
@@ -1282,9 +1279,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     try {
       // Android 15+ rejects background focus requests without an active
       // foreground service. Publishing Dart state alone does not await it.
-      if (_dependencies.isAndroid) {
-        await _dependencies.synchronizePlaybackState();
-      }
+      await _dependencies.synchronizePlaybackState();
       if (generation != _playRequestGeneration || _disposed) return false;
       final session = _audioSession ?? await _dependencies.audioSession();
       _audioSession = session;
@@ -1294,7 +1289,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         _log.w('Audio focus request was not granted');
         // audio_session keeps a refused request and reports every later one
         // as granted without asking; dropping it makes the next one ask.
-        if (_dependencies.isAndroid) await session.setActive(false);
+        await session.setActive(false);
       }
       return granted;
     } catch (e) {
@@ -1305,7 +1300,6 @@ class MusicPlayerHandler extends BaseAudioHandler
 
   // Required on some Android builds because audio_session manages focus.
   Future<void> _claimHardwareMediaButtons() async {
-    if (!_dependencies.isAndroid) return;
     try {
       await AudioService.androidForceEnableMediaButtons();
     } catch (e) {
@@ -2471,7 +2465,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       'http',
       'https',
     }.contains(Uri.tryParse(path)?.scheme);
-    if (_settings.usbBitPerfect && _dependencies.isAndroid) {
+    if (_settings.usbBitPerfect) {
       // The USB output plays whole local files only: a song that streams
       // goes through Android's mixer, at the level the DAC was left on.
       final scheme = Uri.tryParse(media.source)?.scheme ?? '';
@@ -2605,10 +2599,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       }
       return;
     }
-    if (_dependencies.isAndroid &&
-        !media.isNetwork &&
-        cue == null &&
-        playbackLease == null) {
+    if (!media.isNetwork && cue == null && playbackLease == null) {
       final requested = media.source;
       try {
         final recovered = await _dependencies.recoverMovedDownload(
@@ -2820,7 +2811,7 @@ class MusicPlayerHandler extends BaseAudioHandler
   Future<ContentUriPlaybackLease?> _openPlaybackLease(
     PlayableMedia media,
   ) async {
-    if (!_dependencies.isAndroid || !media.isContentUri || _cast.active) {
+    if (!media.isContentUri || _cast.active) {
       return null;
     }
     try {
@@ -3080,9 +3071,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     final generation = _playRequestGeneration;
     await _serializeSourceChange(() async {
       if (generation != _playRequestGeneration || _disposed) return;
-      if (_dependencies.isAndroid) {
-        _broadcastState(playerState: PlaybackDeckState.playing, loading: true);
-      }
+      _broadcastState(playerState: PlaybackDeckState.playing, loading: true);
       final focusGranted = await _activateAudioSession(generation);
       if (generation != _playRequestGeneration || _disposed) return;
       if (!focusGranted) {
@@ -3090,9 +3079,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         if (generation == _playRequestGeneration && !_disposed) {
           _broadcastState(playerState: PlaybackDeckState.paused);
           // The phone app can hold focus a moment after the call ends.
-          if (afterInterruption &&
-              _dependencies.isAndroid &&
-              _deniedFocusRetries < 3) {
+          if (afterInterruption && _deniedFocusRetries < 3) {
             _deniedFocusRetries++;
             _pausedByInterruption = true;
             _playWhenCallEnds(generation);
@@ -3120,7 +3107,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       }
       _heldPaused = false;
       _broadcastState(playerState: PlaybackDeckState.playing);
-      if (afterInterruption && _dependencies.isAndroid) {
+      if (afterInterruption) {
         unawaited(_reloadIfStalled(generation));
       }
     });
@@ -3345,9 +3332,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       if (generation != _playRequestGeneration || _disposed) return;
       _saveProgress(_current, position);
     }
-    if (_dependencies.isAndroid &&
-        _settings.usbBitPerfect &&
-        _settings.usbDirect) {
+    if (_settings.usbBitPerfect && _settings.usbDirect) {
       await AudioplayersPlaybackDeck.endUsbSession();
     }
     await _player.stop();
@@ -3791,7 +3776,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     await _cast.dispose();
     _runtime.personalization.finish();
     await _runtime.personalization.flush();
-    if (identical(musicPlayerRuntime.handler, this)) {
+    if (identical(_runtime.handler, this)) {
       autoMixStatus.value = AutoMixStatus.idle;
       autoMixPreparing.value = false;
     }

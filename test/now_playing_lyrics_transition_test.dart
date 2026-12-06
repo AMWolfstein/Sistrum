@@ -619,7 +619,7 @@ void main() {
     expect(row.height, 36);
     expect(852 - row.bottom, 34);
     expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant.only(TargetPlatform.android));
+  });
 
   testWidgets('landscape artwork preference leaves a wide portrait player '
       'unchanged', (tester) async {
@@ -1978,9 +1978,7 @@ void main() {
   ) async {
     await pumpNowPlaying(
       tester,
-      theme: MornyeTheme.build(
-        Brightness.dark,
-      ).copyWith(platform: TargetPlatform.android),
+      theme: MornyeTheme.build(Brightness.dark),
       size: const Size(900, 420),
     );
     mediaItems.add(item('first'));
@@ -3028,9 +3026,7 @@ void main() {
     };
     await pumpNowPlaying(
       tester,
-      theme: MornyeTheme.build(
-        Brightness.dark,
-      ).copyWith(platform: TargetPlatform.android),
+      theme: MornyeTheme.build(Brightness.dark),
       size: const Size(393, 852),
     );
     mediaItems.add(item('first'));
@@ -4193,9 +4189,7 @@ void main() {
       coverScreenBars(tester);
       await pumpNowPlaying(
         tester,
-        theme: MornyeTheme.build(
-          Brightness.dark,
-        ).copyWith(platform: TargetPlatform.android),
+        theme: MornyeTheme.build(Brightness.dark),
         size: size,
       );
       mediaItems.add(item('first'));

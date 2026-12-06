@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -25,6 +25,7 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/profile_avatar.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
+import 'support/native_backup_fixture.dart';
 import 'support/page_back.dart';
 import 'support/tooltip_finder.dart';
 
@@ -126,6 +127,11 @@ void main() {
   });
 
   test('backup restores profile and photo into a new app directory', () async {
+    const channel = MethodChannel('com.zarz.mornye/backend');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    installNativeBackupFixture(NativeBackupFixture(), channel, messenger);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
     final sourcePreferences = await SharedPreferences.getInstance();
     final sourceStore = UserProfileStore(
       preferences: () async => sourcePreferences,

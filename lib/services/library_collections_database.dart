@@ -274,8 +274,7 @@ class LibraryCollectionsDatabase {
     Directory? temporaryDirectory,
     bool forceLegacy = false,
   }) async {
-    if (!forceLegacy &&
-        (nativeJobRunner != null || PlatformBridge.supportsCoreBackend)) {
+    if (!forceLegacy) {
       final probe = await db.rawQuery('''
         SELECT 1 FROM $_tableWishlist UNION ALL SELECT 1 FROM $_tableLoved
         UNION ALL SELECT 1 FROM $_tablePlaylists
@@ -358,8 +357,7 @@ class LibraryCollectionsDatabase {
     Directory? temporaryDirectory,
     bool forceLegacy = false,
   }) async {
-    if (!forceLegacy &&
-        (nativeJobRunner != null || PlatformBridge.supportsCoreBackend)) {
+    if (!forceLegacy) {
       final probe = await db.rawQuery(
         'SELECT 1 FROM $_tablePlaylistTracks WHERE playlist_id=? LIMIT 64',
         [playlistId],
@@ -1095,7 +1093,7 @@ class LibraryCollectionsDatabase {
     String? nowIso,
   }) async {
     final restoreTime = nowIso ?? DateTime.now().toIso8601String();
-    if (PlatformBridge.supportsCoreBackend) {
+    {
       final temporary = await Directory(
         (await getTemporaryDirectory()).path,
       ).createTemp('collection-restore-');
@@ -1194,44 +1192,6 @@ class LibraryCollectionsDatabase {
       _log.i('Restored collections from backup');
       return;
     }
-
-    final commands = await prepareCollectionRestoreCommands(
-      collectionsJson,
-      restoreTime,
-    );
-    await db.transaction((txn) async {
-      await txn.delete(_tablePlaylistTracks);
-      await txn.delete(_tablePlaylists);
-      await txn.delete(_tableWishlist);
-      await txn.delete(_tableLoved);
-      await txn.delete(_tableFavoriteArtists);
-
-      var batch = txn.batch();
-      var pending = 0;
-      for (final command in commands) {
-        final table = switch (command['kind']) {
-          'wishlist' => _tableWishlist,
-          'loved' => _tableLoved,
-          'artist' => _tableFavoriteArtists,
-          'playlist' => _tablePlaylists,
-          'playlist_track' => _tablePlaylistTracks,
-          _ => throw const FormatException('Unknown collection command'),
-        };
-        batch.insert(
-          table,
-          command['values'] as Map<String, dynamic>,
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
-        if (++pending == 500) {
-          await batch.commit(noResult: true);
-          batch = txn.batch();
-          pending = 0;
-        }
-      }
-      if (pending > 0) await batch.commit(noResult: true);
-    });
-
-    _log.i('Restored collections from backup');
   }
 }
 

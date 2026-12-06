@@ -1,28 +1,11 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/utils/logger.dart';
 
 final _log = AppLogger('SpatialAudio');
-
-/// Where the Spatial audio setting exists; `none` for a host without it.
-enum SpatialAudioPlatform { android, none }
-
-/// Overrides [spatialAudioPlatform] in tests.
-@visibleForTesting
-SpatialAudioPlatform? debugSpatialAudioPlatformOverride;
-
-SpatialAudioPlatform get spatialAudioPlatform {
-  final override = debugSpatialAudioPlatformOverride;
-  if (override != null) return override;
-
-  if (Platform.isAndroid) return SpatialAudioPlatform.android;
-  return SpatialAudioPlatform.none;
-}
 
 /// What the platform reports about spatial audio for the current output.
 /// Every field is optional: releases expose different subsets.
@@ -94,33 +77,27 @@ enum SpatialAudioStatus {
 /// Null while the setting is off or nothing is known.
 SpatialAudioStatus? spatialAudioStatus({
   required bool enabled,
-  required SpatialAudioPlatform platform,
   SpatialAudioState? state,
   UsbAudioStatus? usb,
 }) {
   if (!enabled) return null;
-  switch (platform) {
-    case SpatialAudioPlatform.none:
-      return null;
-    case SpatialAudioPlatform.android:
-      if (usb?.reason == 'active') {
-        return usb?.driver == 'aaudio_exclusive'
-            ? SpatialAudioStatus.directAAudio
-            : SpatialAudioStatus.directUsb;
-      }
-      if (state == null) return null;
-      if (state.available != true) return SpatialAudioStatus.unavailable;
-      if (state.enabled == false) return SpatialAudioStatus.systemOff;
-      if (state.stereo == true) {
-        return state.headTracking == true
-            ? SpatialAudioStatus.stereoHeadTracking
-            : SpatialAudioStatus.stereo;
-      }
-      if (state.multichannel == true) {
-        return SpatialAudioStatus.multichannelOnly;
-      }
-      return SpatialAudioStatus.unavailable;
+  if (usb?.reason == 'active') {
+    return usb?.driver == 'aaudio_exclusive'
+        ? SpatialAudioStatus.directAAudio
+        : SpatialAudioStatus.directUsb;
   }
+  if (state == null) return null;
+  if (state.available != true) return SpatialAudioStatus.unavailable;
+  if (state.enabled == false) return SpatialAudioStatus.systemOff;
+  if (state.stereo == true) {
+    return state.headTracking == true
+        ? SpatialAudioStatus.stereoHeadTracking
+        : SpatialAudioStatus.stereo;
+  }
+  if (state.multichannel == true) {
+    return SpatialAudioStatus.multichannelOnly;
+  }
+  return SpatialAudioStatus.unavailable;
 }
 
 String spatialAudioStatusLabel(
@@ -140,10 +117,7 @@ const _events = EventChannel('com.zarz.mornye/spatial_audio');
 
 /// The current state on listen, then each spatializer change Android reports.
 /// Empty where nothing reports it.
-Stream<SpatialAudioState> spatialAudioStates(SpatialAudioPlatform platform) {
-  if (platform != SpatialAudioPlatform.android) {
-    return const Stream.empty();
-  }
+Stream<SpatialAudioState> spatialAudioStates() {
   return _events
       .receiveBroadcastStream()
       .where((event) => event is Map)

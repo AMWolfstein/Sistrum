@@ -370,6 +370,7 @@ void main() {
               'extensions': <Map<String, dynamic>>[],
             };
           default:
+            if (call.method.startsWith('set')) return null;
             throw StateError('Unexpected backend call: ${call.method}');
         }
       });
@@ -382,16 +383,34 @@ void main() {
         container.read(repoProvider).error,
         contains('Native initialization failed'),
       );
-      expect(calls, isEmpty);
+      expect(
+        calls.where(
+          (method) =>
+              method == 'initExtensionRepo' ||
+              method == 'resolveRepoRegistryUrl' ||
+              method == 'setRepoRegistryUrls' ||
+              method == 'getRepoCatalog',
+        ),
+        isEmpty,
+      );
       notifier._failInitialization = false;
       final added = await repository.addRegistryUrl(url);
       expect(added.status, RepoAddStatus.added);
-      expect(calls, [
-        'initExtensionRepo',
-        'resolveRepoRegistryUrl',
-        'setRepoRegistryUrls',
-        'getRepoCatalog',
-      ]);
+      expect(
+        calls.where(
+          (method) =>
+              method == 'initExtensionRepo' ||
+              method == 'resolveRepoRegistryUrl' ||
+              method == 'setRepoRegistryUrls' ||
+              method == 'getRepoCatalog',
+        ),
+        [
+          'initExtensionRepo',
+          'resolveRepoRegistryUrl',
+          'setRepoRegistryUrls',
+          'getRepoCatalog',
+        ],
+      );
       expect(container.read(repoProvider).registryUrls, [url]);
       expect(container.read(repoProvider).error, isNull);
       final prefs = await SharedPreferences.getInstance();

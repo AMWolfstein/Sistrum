@@ -38,7 +38,6 @@ class MornyeArtistSurface extends StatefulWidget {
 class _MornyeArtistSurfaceState extends State<MornyeArtistSurface> {
   // Page rebuilds reuse the derived themes while their inputs are unchanged.
   ThemeData? _baseTheme;
-  TargetPlatform? _basePlatform;
   late ThemeData _darkTheme;
   late ThemeData _outerTheme;
   (Color, Color, Color, bool)? _innerKey;
@@ -85,14 +84,9 @@ class _MornyeArtistSurfaceState extends State<MornyeArtistSurface> {
 
   @override
   Widget build(BuildContext context) {
-    // Desktop album and playlist pages keep the plain pane background and
-    // app accent; artist pages keep their artwork tint.
-
     final baseTheme = Theme.of(context);
-    if (!identical(baseTheme, _baseTheme) ||
-        defaultTargetPlatform != _basePlatform) {
+    if (!identical(baseTheme, _baseTheme)) {
       _baseTheme = baseTheme;
-      _basePlatform = defaultTargetPlatform;
       _innerKey = null;
       _darkTheme = MornyeTheme.fromContext(
         context,

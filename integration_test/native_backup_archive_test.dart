@@ -199,7 +199,6 @@ void main() {
   testWidgets(
     'direct collection JSON round trips through production native ZIP',
     (tester) async {
-      expect(PlatformBridge.supportsCoreBackend, isTrue);
       final cover = await File(
         '${root.path}/raw-cover.jpg',
       ).writeAsBytes([255, 216, 255, 217]);

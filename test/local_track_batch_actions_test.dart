@@ -510,6 +510,8 @@ void main() {
         tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
           channel,
           (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             if (call.method != 'reEnrichFile') {
               throw StateError('unexpected call');
             }

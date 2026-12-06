@@ -368,9 +368,7 @@ extension _SetupScreenSteps on _SetupScreenState {
   Widget _buildDirectoryStep(ColorScheme colorScheme) {
     return _StepLayout(
       title: context.l10n.setupFolderChoose,
-      description: _platform == TargetPlatform.android
-          ? context.l10n.storageDownloadFolderHint
-          : context.l10n.setupFolderDescription,
+      description: context.l10n.storageDownloadFolderHint,
       icon: Icons.create_new_folder,
       child: Column(
         children: [

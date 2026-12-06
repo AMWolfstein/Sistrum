@@ -259,7 +259,7 @@ void main() {
   test('a load waits for the platform to say why the TV did not answer', () {
     fakeAsync((async) {
       final transport = _StuckLoadTransport();
-      final output = CastOutput(transport: transport, nativePicker: true);
+      final output = CastOutput(transport: transport);
       unawaited(output.initialize());
       async.flushMicrotasks();
       transport.sent.add({

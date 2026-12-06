@@ -17,7 +17,6 @@ pub(crate) fn configuration(extra_roots: &[CertificateDer<'static>]) -> io::Resu
         let load = || {
             let mut roots = rustls::RootCertStore::empty();
             roots.add_parsable_certificates(rustls_native_certs::load_native_certs().certs);
-            #[cfg(target_os = "android")]
             for directory in [
                 "/system/etc/security/cacerts",
                 "/data/misc/keychain/certs-added",
@@ -38,14 +37,11 @@ pub(crate) fn configuration(extra_roots: &[CertificateDer<'static>]) -> io::Resu
         };
         // Match Go's process-wide system CA snapshot on Android. Only immutable
         // trust anchors are shared; caller-supplied roots never enter this cache.
-        #[cfg(target_os = "android")]
         let roots = {
             static ROOTS: std::sync::OnceLock<Arc<rustls::RootCertStore>> =
                 std::sync::OnceLock::new();
             Arc::clone(ROOTS.get_or_init(load))
         };
-        #[cfg(not(target_os = "android"))]
-        let roots = load();
         let roots = if extra_roots.is_empty() {
             roots
         } else {

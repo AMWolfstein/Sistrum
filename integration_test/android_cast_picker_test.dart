@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,7 +10,6 @@ void main() {
   testWidgets('the Android bridge opens the real Google Cast device picker', (
     tester,
   ) async {
-    if (!Platform.isAndroid) return;
     await tester.pumpWidget(
       const MaterialApp(home: Scaffold(body: Text('Cast picker smoke test'))),
     );

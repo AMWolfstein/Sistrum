@@ -190,7 +190,6 @@ mod tests {
         assert!(root.path().join("file").exists());
     }
 
-    #[cfg(unix)]
     #[test]
     fn a_file_removed_before_size_lookup_preserves_partial_counts() {
         let root = tempfile::tempdir().unwrap();
@@ -210,7 +209,6 @@ mod tests {
         );
     }
 
-    #[cfg(unix)]
     #[test]
     fn links_follow_requested_policy_and_cycles_do_not_hide_aliases() {
         use std::os::unix::fs::symlink;

@@ -595,7 +595,7 @@ void main() {
         'history_path': history.path,
         'source_id': 'test-source',
         'expected_source_path': media.path,
-        'platform': Platform.isAndroid ? 'android' : 'ios',
+        'platform': 'android',
       };
       final firstRow = <String, dynamic>{
         'id': 'first',
@@ -748,10 +748,7 @@ void main() {
       final input = await File(
         '${root.path}/history-input.ndjson',
       ).writeAsString('${jsonEncode(track)}\n');
-      final common = {
-        'history_path': database.path,
-        'platform': Platform.isAndroid ? 'android' : 'ios',
-      };
+      final common = {'history_path': database.path, 'platform': 'android'};
       expect(
         (await _job('backup_history_import', {
           ...common,

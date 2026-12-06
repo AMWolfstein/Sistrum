@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 const _androidStoragePathAliases = <String>[
   '/storage/emulated/0',
@@ -153,11 +152,9 @@ Set<String> _buildPathMatchKeys(
       } catch (_) {}
     }
 
-    if (Platform.isAndroid) {
-      for (final alias in _androidEquivalentPaths(trimmed)) {
-        if (alias != trimmed) {
-          addNormalized(alias);
-        }
+    for (final alias in _androidEquivalentPaths(trimmed)) {
+      if (alias != trimmed) {
+        addNormalized(alias);
       }
     }
   }

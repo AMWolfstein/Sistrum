@@ -6,8 +6,8 @@ typedef NativeCacheJobRunner =
       String? requestId,
     });
 
-/// Returns null on the test host adapter. Android filesystem work uses the
-/// existing cancellable native worker without changing the public FFI API.
+/// Android filesystem work uses the existing cancellable native worker
+/// without changing the public FFI API.
 Future<Map<String, dynamic>?> runNativeCacheMaintenance(
   Map<String, dynamic> request, {
   String? requestId,
@@ -16,7 +16,6 @@ Future<Map<String, dynamic>?> runNativeCacheMaintenance(
   if (nativeJobRunner != null) {
     return nativeJobRunner(request, requestId: requestId);
   }
-  if (!PlatformBridge.supportsCoreBackend) return null;
   return PlatformBridge.runNativeDataJob(request, requestId: requestId);
 }
 

@@ -91,7 +91,7 @@ class _EngineNotice extends ConsumerWidget {
     final engine = ref.watch(
       settingsProvider.select((settings) => settings.media3Engine),
     );
-    if (!needed || engine || defaultTargetPlatform != TargetPlatform.android) {
+    if (!needed || engine) {
       return const SizedBox.shrink();
     }
     final l10n = context.l10n;

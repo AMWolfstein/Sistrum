@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -48,7 +47,6 @@ class NotificationService {
   /// Keeps user-started work running when the screen turns off (Android
   /// foreground service). Pair with [endBackgroundWork].
   Future<void> beginBackgroundWork(String kind, {required String title}) async {
-    if (!Platform.isAndroid) return;
     try {
       final started = await PlatformBridge.startBackgroundWork(
         kind,
@@ -61,7 +59,6 @@ class NotificationService {
   }
 
   Future<void> endBackgroundWork(String kind) async {
-    if (!Platform.isAndroid) return;
     _serviceNotificationKinds.remove(kind);
     try {
       await PlatformBridge.stopBackgroundWork(kind);
@@ -150,54 +147,52 @@ class NotificationService {
       verificationNotifications.receive(launch?.notificationResponse?.payload);
     }
 
-    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      final androidImpl = _notifications
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      await androidImpl?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          channelId,
-          channelName,
-          description: channelDescription,
-          importance: Importance.low,
-          showBadge: false,
-          playSound: false,
-          enableVibration: false,
-        ),
-      );
-      await androidImpl?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          alertChannelId,
-          alertChannelName,
-          description: alertChannelDescription,
-          importance: Importance.defaultImportance,
-          playSound: true,
-          enableVibration: true,
-        ),
-      );
-      await androidImpl?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          libraryChannelId,
-          libraryChannelName,
-          description: libraryChannelDescription,
-          importance: Importance.low,
-          showBadge: false,
-          playSound: false,
-          enableVibration: false,
-        ),
-      );
-      await androidImpl?.createNotificationChannel(
-        const AndroidNotificationChannel(
-          newEpisodesChannelId,
-          newEpisodesChannelName,
-          description: newEpisodesChannelDescription,
-          importance: Importance.defaultImportance,
-          playSound: false,
-          enableVibration: false,
-        ),
-      );
-    }
+    final androidImpl = _notifications
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    await androidImpl?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        channelId,
+        channelName,
+        description: channelDescription,
+        importance: Importance.low,
+        showBadge: false,
+        playSound: false,
+        enableVibration: false,
+      ),
+    );
+    await androidImpl?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        alertChannelId,
+        alertChannelName,
+        description: alertChannelDescription,
+        importance: Importance.defaultImportance,
+        playSound: true,
+        enableVibration: true,
+      ),
+    );
+    await androidImpl?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        libraryChannelId,
+        libraryChannelName,
+        description: libraryChannelDescription,
+        importance: Importance.low,
+        showBadge: false,
+        playSound: false,
+        enableVibration: false,
+      ),
+    );
+    await androidImpl?.createNotificationChannel(
+      const AndroidNotificationChannel(
+        newEpisodesChannelId,
+        newEpisodesChannelName,
+        description: newEpisodesChannelDescription,
+        importance: Importance.defaultImportance,
+        playSound: false,
+        enableVibration: false,
+      ),
+    );
 
     _isInitialized = true;
   }

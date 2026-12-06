@@ -99,7 +99,7 @@ void main() {
           disableAnimations || reduceMotion,
         );
       }
-    }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+    });
   }
 
   for (final brightness in Brightness.values) {

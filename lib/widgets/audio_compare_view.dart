@@ -43,7 +43,7 @@ Future<void> _deleteAudioComparePickerCopy(
   String path,
   String referencePath,
 ) async {
-  if (!Platform.isAndroid || path == referencePath) return;
+  if (path == referencePath) return;
   try {
     final cache = await getTemporaryDirectory();
     if (!isAudioComparePickerCopy(path, cacheDir: cache.path)) return;

@@ -2,9 +2,14 @@ import 'dart:io';
 import 'dart:convert';
 
 import 'package:archive/archive_io.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mornye/services/history_database.dart';
+import 'package:sqflite/sqflite.dart' show Database;
 import 'package:path/path.dart' as p;
 import 'package:mornye/services/backup_service.dart';
+
+import 'support/native_backup_fixture.dart';
 
 class _UnreadableArchiveFile extends ArchiveFile {
   _UnreadableArchiveFile(this.failure) : super('history.ndjson', 0, <int>[]);
@@ -19,6 +24,27 @@ class _UnreadableArchiveFile extends ArchiveFile {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const channel = MethodChannel('com.zarz.mornye/backend');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  Database? historyDatabase;
+
+  setUp(() async {
+    historyDatabase = await openBackupHistoryDatabase();
+  });
+  tearDown(() async {
+    messenger.setMockMethodCallHandler(channel, null);
+    HistoryDatabase.debugReplaceDatabaseForTest(null);
+    await historyDatabase?.close();
+  });
+
+  NativeBackupFixture installBackup(List<Map<String, dynamic>> history) {
+    final fixture = NativeBackupFixture(historyRows: history);
+    installNativeBackupFixture(fixture, channel, messenger);
+    return fixture;
+  }
+
   test('archive output closes when reading its payload throws', () async {
     final root = await Directory.systemTemp.createTemp('unreadable-backup-');
     addTearDown(() => root.delete(recursive: true));
@@ -38,75 +64,62 @@ void main() {
     expect(await File(path).readAsBytes(), [1, 2, 3]);
   });
 
-  test(
-    'ZIP backup pages history and streams cover files during restore',
-    () async {
-      final root = await Directory.systemTemp.createTemp('mornye-backup-test-');
-      addTearDown(() async {
-        if (await root.exists()) await root.delete(recursive: true);
-      });
-      final output = await Directory(p.join(root.path, 'output')).create();
-      final temporary = await Directory(
-        p.join(root.path, 'temporary'),
-      ).create();
-      final cover = File(p.join(root.path, 'cover.jpg'));
-      await cover.writeAsBytes([0xff, 0xd8, 0xff, 0xd9]);
-      final history = List.generate(
-        1203,
-        (index) => <String, dynamic>{'id': 'item-$index', 'value': index},
-      );
-      final offsets = <int>[];
+  test('ZIP backup streams history and cover files during restore', () async {
+    final root = await Directory.systemTemp.createTemp('mornye-backup-test-');
+    addTearDown(() async {
+      if (await root.exists()) await root.delete(recursive: true);
+    });
+    final output = await Directory(p.join(root.path, 'output')).create();
+    final temporary = await Directory(p.join(root.path, 'temporary')).create();
+    final cover = File(p.join(root.path, 'cover.jpg'));
+    await cover.writeAsBytes([0xff, 0xd8, 0xff, 0xd9]);
+    final history = List.generate(
+      1203,
+      (index) => <String, dynamic>{'id': 'item-$index', 'value': index},
+    );
+    installBackup(history);
 
-      final file = await BackupService.writeBackupArchive(
-        settings: const {'theme': 'dark'},
-        loadHistoryPage: (limit, offset) async {
-          offsets.add(offset);
-          if (offset >= history.length) {
-            return const <Map<String, dynamic>>[];
-          }
-          final end = (offset + limit).clamp(0, history.length);
-          return history.sublist(offset, end);
-        },
-        collections: const {
-          'loved': <dynamic>[],
-          'wishlist': <dynamic>[],
-          'playlists': <dynamic>[],
-        },
-        playlistCoverFiles: {
-          'playlist-1': {'ext': '.jpg', 'path': cover.path},
-        },
-        extensions: const {'items': <dynamic>[]},
-        outputDirectory: output,
-        temporaryDirectory: temporary,
-      );
+    final file = await BackupService.writeBackupArchive(
+      settings: const {'theme': 'dark'},
+      loadHistoryPage: (_, _) async => const [],
+      collections: const {
+        'loved': <dynamic>[],
+        'wishlist': <dynamic>[],
+        'playlists': <dynamic>[],
+      },
+      playlistCoverFiles: {
+        'playlist-1': {'ext': '.jpg', 'path': cover.path},
+      },
+      extensions: const {'items': <dynamic>[]},
+      outputDirectory: output,
+      temporaryDirectory: temporary,
+    );
 
-      expect(file.path, endsWith('.${BackupService.fileExtension}'));
-      expect(offsets, [0, 500, 1000]);
-      final bundle = await BackupService.parseFile(
-        file.path,
-        temporaryDirectory: temporary,
-      );
-      expect(bundle, isNotNull);
-      expect(bundle!.formatVersion, 3);
-      expect(bundle.historyCount, history.length);
-      final restoredHistory = await bundle.streamHistory().toList();
-      expect(restoredHistory, hasLength(history.length));
-      expect(restoredHistory.last['id'], 'item-1202');
-      final restoredCover = bundle.playlistCovers['playlist-1'];
-      expect(restoredCover, isA<Map<String, dynamic>>());
-      final restoredCoverPath =
-          (restoredCover as Map<String, dynamic>)['path'] as String;
-      expect(await File(restoredCoverPath).readAsBytes(), [
-        0xff,
-        0xd8,
-        0xff,
-        0xd9,
-      ]);
+    expect(file.path, endsWith('.${BackupService.fileExtension}'));
+    final bundle = await BackupService.parseFile(
+      file.path,
+      temporaryDirectory: temporary,
+    );
+    expect(bundle, isNotNull);
+    expect(bundle!.formatVersion, 3);
+    expect(bundle.historyCount, history.length);
+    final restoredHistory = await bundle.streamHistory().toList();
+    expect(restoredHistory, hasLength(history.length));
+    expect(restoredHistory.last['id'], 'item-1202');
+    final restoredCover = bundle.playlistCovers['playlist-1'];
+    expect(restoredCover, isA<Map<Object?, Object?>>());
+    final restoredCoverPath =
+        (restoredCover! as Map<Object?, Object?>)['path'] as String;
+    expect(await File(restoredCoverPath).readAsBytes(), [
+      0xff,
+      0xd8,
+      0xff,
+      0xd9,
+    ]);
 
-      await bundle.cleanup();
-      expect(await File(restoredCoverPath).exists(), isFalse);
-    },
-  );
+    await bundle.cleanup();
+    expect(await File(restoredCoverPath).exists(), isFalse);
+  });
 
   test('selective backups round trip every category combination', () async {
     final root = await Directory.systemTemp.createTemp('selective-backup-');
@@ -116,16 +129,17 @@ void main() {
       final history = mask & 2 != 0;
       final collections = mask & 4 != 0;
       final extensions = mask & 8 != 0;
-      var historyReads = 0;
+      final fixture = installBackup(
+        history
+            ? [
+                {'id': 'download-1'},
+              ]
+            : const [],
+      );
       final file = await BackupService.writeBackupArchive(
         settings: settings ? {'theme': 'dark'} : null,
         includeHistory: history,
-        loadHistoryPage: (_, _) async {
-          historyReads++;
-          return [
-            {'id': 'download-1'},
-          ];
-        },
+        loadHistoryPage: (_, _) async => const [],
         collections: collections
             ? {
                 'loved': ['track-1'],
@@ -151,7 +165,7 @@ void main() {
       expect(data.containsKey('collections'), collections);
       expect(data.containsKey('extensions'), extensions);
       expect(archive.find('history.ndjson') != null, history);
-      expect(historyReads, history ? 1 : 0);
+      expect(fixture.historyExports, history ? 1 : 0);
       final bundle = (await BackupService.parseFile(
         file.path,
         temporaryDirectory: root,
@@ -174,6 +188,7 @@ void main() {
   });
 
   test('profile archive rejects foreign paths and missing photos', () async {
+    installBackup(const []);
     final root = await Directory.systemTemp.createTemp('profile-backup-');
     addTearDown(() => root.delete(recursive: true));
     for (final photo in ['../avatar.png', 'profile/avatar.png']) {

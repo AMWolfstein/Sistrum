@@ -258,8 +258,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> syncLyricsSettingsToBackend({AppSettings? settings}) async {
     final snapshot = settings ?? state;
-    if (!PlatformBridge.supportsCoreBackend) return;
-
     await Future.wait([
       PlatformBridge.setLyricsProviders(snapshot.lyricsProviders).catchError((
         Object e,
@@ -275,8 +273,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 
   Future<void> _syncNetworkCompatibilitySettingsToBackend() async {
-    if (!PlatformBridge.supportsCoreBackend) return;
-
     final compatibilityMode = state.networkCompatibilityMode;
     await Future.wait([
       PlatformBridge.setNetworkCompatibilityOptions(
@@ -294,8 +290,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 
   Future<void> _syncExtensionFallbackSettingsToBackend() async {
-    if (!PlatformBridge.supportsCoreBackend) return;
-
     await PlatformBridge.setDownloadFallbackExtensionIds(
       state.downloadFallbackExtensionIds,
     ).catchError((Object e) {

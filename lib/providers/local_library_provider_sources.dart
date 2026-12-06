@@ -168,7 +168,7 @@ extension _LocalLibrarySources on LocalLibraryNotifier {
       if (_availabilityProbe != null) {
         return await _availabilityProbe(path, bookmark: bookmark);
       }
-      if (Platform.isAndroid && isContentUri(path)) {
+      if (isContentUri(path)) {
         return await PlatformBridge.probeSafTreeReadAccess(path);
       }
       return await Directory(path).exists();

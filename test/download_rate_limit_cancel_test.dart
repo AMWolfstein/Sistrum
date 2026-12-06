@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState, WidgetsBinding;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -88,6 +89,9 @@ void main() {
   setUpAll(() {
     databaseFactory = databaseFactorySqflitePlugin;
     AndroidFlutterLocalNotificationsPlugin.registerWith();
+    WidgetsBinding.instance.handleAppLifecycleStateChanged(
+      AppLifecycleState.resumed,
+    );
   });
   tearDownAll(() => databaseFactory = previousFactory);
   tearDown(() {

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
@@ -48,7 +47,6 @@ class BrowserCoverProvider {
   /// This app's cover provider, or null where there is none or it could
   /// not be reached.
   static Future<BrowserCoverProvider?> load() async {
-    if (!Platform.isAndroid) return null;
     try {
       final info = await _channel.invokeMapMethod<String, Object?>('provider');
       final authority = info?['authority'];

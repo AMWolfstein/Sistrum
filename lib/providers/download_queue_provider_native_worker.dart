@@ -197,9 +197,7 @@ extension _DownloadQueueNativeWorker on DownloadQueueNotifier {
   }
 
   bool _canUseAndroidNativeWorker(AppSettings settings) {
-    if (!Platform.isAndroid || !settings.nativeDownloadWorkerEnabled) {
-      return false;
-    }
+    if (!settings.nativeDownloadWorkerEnabled) return false;
     if (!settings.useExtensionProviders) {
       return false;
     }
@@ -307,10 +305,6 @@ extension _DownloadQueueNativeWorker on DownloadQueueNotifier {
     // user may have flipped mid-run. If a native batch is already running we
     // must reconcile with it regardless, or the Dart queue would download the
     // same items a second time alongside it.
-    if (!Platform.isAndroid) {
-      return false;
-    }
-
     Map<String, dynamic> snapshot;
     try {
       snapshot = await PlatformBridge.getNativeDownloadWorkerSnapshot();
@@ -1038,7 +1032,7 @@ extension _DownloadQueueNativeWorker on DownloadQueueNotifier {
       if (pendingReplacements.isEmpty) return;
       state = state.withItemReplacements(pendingReplacements);
       pendingReplacements.clear();
-      if (Platform.isAndroid && finalizingItems.isNotEmpty) {
+      if (finalizingItems.isNotEmpty) {
         final queueCount = state.lookup.queuedCount;
         for (final next in finalizingItems) {
           PlatformBridge.clearItemProgress(next.id).catchError((_) {});

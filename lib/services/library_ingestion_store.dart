@@ -47,42 +47,17 @@ class LibraryIngestionStore {
     required bool Function() isCancelled,
   }) async {
     if (isCancelled()) throw StateError('Library scan cancelled');
-    if (PlatformBridge.supportsCoreBackend) {
-      final db = await database;
-      await _ensureHistoryAttached(db);
-      final result = await LibraryNativeAdapter(db).importScanFile(
-        sourceId,
-        scan,
-        requestId: requestId,
-        isCancelled: isCancelled,
-      );
-      return (
-        inserted: (result['inserted'] as num).toInt(),
-        skipped: (result['skipped'] as num).toInt(),
-      );
-    }
-    Stream<Map<String, dynamic>> validatedRows() async* {
-      var count = 0;
-      await for (final row in scan.rows()) {
-        if (isCancelled()) {
-          throw StateError('Library scan cancelled during ingestion');
-        }
-        count++;
-        yield row;
-      }
-      if (count != scan.expectedCount) {
-        throw FormatException(
-          'Library scan row count mismatch: decoded $count, '
-          'expected ${scan.expectedCount}',
-        );
-      }
-    }
-
-    return replaceSourceStream(
+    final db = await database;
+    await _ensureHistoryAttached(db);
+    final result = await LibraryNativeAdapter(db).importScanFile(
       sourceId,
-      validatedRows(),
-      preserveMissing: scan.errorCount > 0,
-      preserveMissingPaths: scan.preserveMissingPaths,
+      scan,
+      requestId: requestId,
+      isCancelled: isCancelled,
+    );
+    return (
+      inserted: (result['inserted'] as num).toInt(),
+      skipped: (result['skipped'] as num).toInt(),
     );
   }
 

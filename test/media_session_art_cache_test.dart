@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_platform_interface/audio_service_platform_interface.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/cover_cache_manager.dart';
@@ -114,16 +113,7 @@ void main() {
     expect(downloads, 2);
   });
 
-  test('only Android reads session art in process', () {
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    for (final platform in TargetPlatform.values) {
-      debugDefaultTargetPlatformOverride = platform;
-      final readInProcess = platform == TargetPlatform.android;
-      expect(
-        mediaSessionArtCache(),
-        readInProcess ? isA<MediaSessionArtCache>() : isNull,
-        reason: platform.name,
-      );
-    }
+  test('Android reads session art in process', () {
+    expect(mediaSessionArtCache(), isA<MediaSessionArtCache>());
   });
 }
