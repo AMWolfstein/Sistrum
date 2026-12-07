@@ -35,6 +35,7 @@ import 'package:mornye/widgets/on_screen_listener.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/library_search_results.dart';
 import 'package:mornye/screens/library_artist_screen.dart';
+import 'package:mornye/routes/mornye_zoom_route.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';

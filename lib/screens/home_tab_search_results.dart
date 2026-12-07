@@ -731,7 +731,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
           providerId: extensionId,
         );
 
-    pushPage<void>(
+    pushCardPage<void>(
       context,
       (context) => ExtensionAlbumScreen(
         extensionId: extensionId,
@@ -758,7 +758,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
           providerId: extensionId,
         );
 
-    pushPage<void>(
+    pushCardPage<void>(
       context,
       (context) => ExtensionPlaylistScreen(
         extensionId: extensionId,

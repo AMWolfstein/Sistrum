@@ -17,6 +17,7 @@ import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 import 'package:mornye/widgets/mornye_glass_press.dart';
+import 'package:mornye/widgets/mornye_bar_anchor.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -179,13 +180,15 @@ class AlbumDetailHeader extends StatelessWidget {
     // Built once, so toolbar rebuilds keep the same glass button element.
     final back = Padding(
       padding: EdgeInsetsDirectional.only(start: edgeInset),
-      child:
-          leading ??
-          HeaderCircleButton(
-            icon: CupertinoIcons.back,
-            tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-            onPressed: () => Navigator.pop(context),
-          ),
+      child: MornyeBarAnchor(
+        child:
+            leading ??
+            HeaderCircleButton(
+              icon: CupertinoIcons.back,
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+              onPressed: () => Navigator.pop(context),
+            ),
+      ),
     );
     // The title dissolves in on the effects spring, and with reduced motion
     // as well.
@@ -760,26 +763,29 @@ class MornyeActionCapsule extends ConsumerWidget {
     final radius = (extent ?? mornyeToolbarButtonSize) / 2;
     return Center(
       widthFactor: 1,
-      // On a computer only the button under the pointer lights, at once.
-      child: MornyeGlassPress(
-        radius: radius,
-        enabled: true,
-        child: MornyeGlass.navigation(
+      // Stays put while its page slides, as the system's bar does.
+      child: MornyeBarAnchor(
+        child: MornyeGlassPress(
           radius: radius,
-          tintColor: dark ? Colors.black : Colors.white,
-          tintOpacity: dark ? 0.45 : 0.55,
-          blurEnabled: ref.watch(mornyeBlurEnabledProvider),
-          child: HeaderActionGroup(
-            extent: extent,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: inset),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // The capsule is not round, so a button's menu has no
-                  // round drop: it presses the glyph back instead.
-                  for (final child in children) MornyeMenuReturn(child: child),
-                ],
+          enabled: true,
+          child: MornyeGlass.navigation(
+            radius: radius,
+            tintColor: dark ? Colors.black : Colors.white,
+            tintOpacity: dark ? 0.45 : 0.55,
+            blurEnabled: ref.watch(mornyeBlurEnabledProvider),
+            child: HeaderActionGroup(
+              extent: extent,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: inset),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // The capsule is not round, so a button's menu has no
+                    // round drop: it presses the glyph back instead.
+                    for (final child in children)
+                      MornyeMenuReturn(child: child),
+                  ],
+                ),
               ),
             ),
           ),

@@ -33,7 +33,7 @@ import 'package:mornye/services/cast_playback_deck.dart'
 import 'package:mornye/utils/cover_references.dart';
 import 'package:mornye/services/music_player_runtime.dart';
 import 'package:mornye/services/media3_playback_deck.dart'
-    show Media3EngineDeck;
+    show Media3EngineDeck, Media3PlaybackDeck;
 import 'package:mornye/services/music_playback_deck.dart';
 import 'package:mornye/services/playback_deck.dart';
 import 'package:mornye/services/queue_dedup.dart';
@@ -51,6 +51,7 @@ import 'package:mornye/services/music_haptics.dart';
 import 'package:mornye/utils/int_utils.dart';
 import 'package:mornye/utils/playback_artwork.dart';
 import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
+import 'package:mornye/utils/audio_format_utils.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/utils/file_access.dart' show isCueVirtualPath;
@@ -69,6 +70,20 @@ part 'music_player_failures.dart';
 part 'music_player_gapless.dart';
 
 final _log = AppLogger('MusicPlayer');
+
+void _rememberSourceFormat(
+  PlaybackDeck deck,
+  String path,
+  PlayableMedia media,
+) {
+  final engine = deck is ClipPlaybackDeck ? deck.inner : deck;
+  if (engine is Media3EngineDeck) {
+    engine.rememberSourceFormat(
+      path,
+      media.format ?? fileExtension(media.source),
+    );
+  }
+}
 
 /// Gain and rate the player applies to the current track.
 class PlaybackProcessing {
@@ -2452,9 +2467,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     PlaybackClip? clip,
   }) async {
     final file = audio ?? media;
-    if (_player case final Media3EngineDeck deck) {
-      deck.rememberDolbyFormat(path, file.format);
-    }
+    _rememberSourceFormat(_player, path, file);
     if (_player case final ClipPlaybackDeck deck) deck.clip = clip;
     // AudioPlayer.play combines prepare/seek/resume without a cancellation
     // boundary. A late prepare from an old request could resume the wrong
