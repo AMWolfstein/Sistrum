@@ -1037,6 +1037,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setSwipeToQueue(bool enabled) =>
       _commit(state.copyWith(swipeToQueue: enabled));
 
+  void setLibraryArtistPictures(bool enabled) =>
+      _commit(state.copyWith(libraryArtistPictures: enabled));
+
   void setShowAlbumTrackFormat(bool show) =>
       _commit(state.copyWith(showAlbumTrackFormat: show));
 

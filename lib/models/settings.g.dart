@@ -173,6 +173,7 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
       ) ??
       AlbumTrackTime.compact,
   swipeToQueue: json['swipeToQueue'] as bool? ?? true,
+  libraryArtistPictures: json['libraryArtistPictures'] as bool? ?? false,
   librarySongTap:
       json['librarySongTap'] as String? ?? AppSettings.librarySongTapDetails,
   askQualityBeforeDownload: json['askQualityBeforeDownload'] as bool? ?? true,
@@ -414,6 +415,7 @@ Map<String, dynamic> _$AppSettingsToJson(
   'showAlbumTrackFormat': instance.showAlbumTrackFormat,
   'albumTrackTime': _$AlbumTrackTimeEnumMap[instance.albumTrackTime]!,
   'swipeToQueue': instance.swipeToQueue,
+  'libraryArtistPictures': instance.libraryArtistPictures,
   'librarySongTap': instance.librarySongTap,
   'askQualityBeforeDownload': instance.askQualityBeforeDownload,
   'enableLogging': instance.enableLogging,

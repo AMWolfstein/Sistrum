@@ -48,6 +48,7 @@ import 'package:mornye/widgets/shared/track_table.dart'
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
+import 'package:mornye/widgets/library_artist_picture.dart';
 import 'package:mornye/widgets/local_library_artwork_builder.dart';
 import 'package:mornye/widgets/library_search_results.dart';
 import 'package:mornye/widgets/library_selection_playback_actions.dart'
@@ -1268,9 +1269,23 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                             )
                           : _openArtist(entry.artist);
 
+                      const side = 56.0;
                       final artwork = SizedBox.square(
-                        dimension: 56,
-                        child: LibraryBrowseArtwork(entry: entry),
+                        dimension: side,
+                        // An artist's own picture, over one of their covers.
+                        child: _genres
+                            ? LibraryBrowseArtwork(entry: entry)
+                            : LibraryArtistPicture(
+                                artist: entry.artist,
+                                cacheWidth:
+                                    (side *
+                                            MediaQuery.devicePixelRatioOf(
+                                              context,
+                                            ))
+                                        .ceil(),
+                                fallback: (_) =>
+                                    LibraryBrowseArtwork(entry: entry),
+                              ),
                       );
                       final leading = _genres
                           ? ClipRRect(
@@ -1312,6 +1327,12 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                                     ),
                                   ),
                                 ],
+                                if (!_genres)
+                                  artistPictureMenuActions(
+                                    context,
+                                    ref,
+                                    entry.artist,
+                                  ),
                               ],
                             ),
                             child: ListTile(
