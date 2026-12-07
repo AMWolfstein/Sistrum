@@ -184,7 +184,7 @@ extension _ArtistScreenDiscography on _ArtistScreenState {
       showAppDialog<void>(
         context: context,
         barrierDismissible: false,
-        builder: (ctx) => _FetchingProgressDialog(
+        builder: (ctx) => DiscographyFetchingDialog(
           key: progressDialogKey,
           totalAlbums: albums.length,
           onCancel: () {
@@ -475,22 +475,24 @@ class _DiscographyOptionTile extends StatelessWidget {
   }
 }
 
-class _FetchingProgressDialog extends StatefulWidget {
+/// The progress of fetching an artist's albums before they download.
+@visibleForTesting
+class DiscographyFetchingDialog extends StatefulWidget {
   final int totalAlbums;
   final VoidCallback onCancel;
 
-  const _FetchingProgressDialog({
+  const DiscographyFetchingDialog({
     super.key,
     required this.totalAlbums,
     required this.onCancel,
   });
 
   @override
-  State<_FetchingProgressDialog> createState() =>
+  State<DiscographyFetchingDialog> createState() =>
       _FetchingProgressDialogState();
 }
 
-class _FetchingProgressDialogState extends State<_FetchingProgressDialog> {
+class _FetchingProgressDialogState extends State<DiscographyFetchingDialog> {
   int _current = 0;
   int _total = 0;
 

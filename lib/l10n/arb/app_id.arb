@@ -11206,5 +11206,11 @@
   "albumSortMostPlayed": "Paling Sering Diputar",
   "albumSortCustom": "Urutan Sendiri",
   "playingOn": "Diputar di {name}",
-  "fileReading": "Membaca tag..."
+  "fileReading": "Membaca tag...",
+  "trackTableTime": "Durasi",
+  "collectionSuggestionsTitle": "Lagu yang disarankan",
+  "collectionSuggestionsRelated": "Berdasarkan lagu di atas",
+  "collectionSuggestionsByArtists": "Lainnya dari artis-artis ini",
+  "collectionSuggestionsRefresh": "Sarankan lagu lain",
+  "collectionSuggestionsAddHere": "Tambahkan ke playlist ini"
 }
