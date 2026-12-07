@@ -5,8 +5,10 @@ import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
+import 'package:mornye/widgets/header_toolbar_actions.dart';
 import 'package:mornye/widgets/mornye_page_sheet.dart';
 import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
@@ -84,10 +86,6 @@ class AppSliverHeader extends StatelessWidget {
 
   final bool _showLeading;
 
-  /// Left inset of the collapsed title when a leading button is present: enough
-  /// to clear a 48dp icon button plus the 8dp toolbar margin.
-  static const double _leadingClearance = 56;
-
   /// Content margin the expanded title aligns to.
   static const double _contentMargin = 24;
 
@@ -95,7 +93,7 @@ class AppSliverHeader extends StatelessWidget {
   static const double _titleTrailingExtent = 56;
 
   /// Air between the status bar and a Mornye tab root's large title.
-  static const double _tabRootTopGap = 6;
+  static const double _tabRootTopGap = 1;
 
   /// Air between the Settings tab band and its form, as measured.
   static const double _formTopGap = 20;
@@ -150,6 +148,83 @@ class AppSliverHeader extends StatelessWidget {
         ),
         child: child,
       );
+
+  /// A glass toolbar button's size on a Mornye phone. Android's accessibility
+  /// target is 48; the reference phone's 44 is too small here.
+  static const double _barButton = mornyeToolbarButtonSize;
+
+  /// [child] on a round glass disc when [glass].
+  static Widget _onBarGlass(bool glass, Widget child) =>
+      glass ? _BarGlass(children: [child]) : child;
+
+  /// A page's own actions on glass: one round disc or one capsule. Groups
+  /// that already draw their glass are left alone.
+  static List<Widget>? _barActions(List<Widget>? actions) {
+    if (actions == null ||
+        actions.isEmpty ||
+        actions.any(
+          (action) =>
+              action is HeaderToolbarGroup ||
+              action is HeaderToolbarActions ||
+              action is HeaderCircleButton ||
+              action is HeaderMoreButton ||
+              action is HeaderShareMore,
+        )) {
+      return actions;
+    }
+    return [_BarGlass(children: actions)];
+  }
+
+  /// The width of a Mornye header control at its 48 pt Android target.
+  static double _capsuleWidth(int count, double inset) =>
+      count * mornyeToolbarButtonSize + 2 * inset;
+
+  /// A toolbar action's width, from the known glass controls' sizes.
+  static double _actionWidth(Widget action) {
+    if (action is HeaderToolbarGroup) {
+      final children = action.children;
+      if (children.isEmpty) return 0;
+      if (children.length == 1) return _actionWidth(children.single);
+      return _capsuleWidth(children.length, 2);
+    }
+    if (action is HeaderToolbarActions) {
+      // Sort and one action, or sort and one More: at most two buttons.
+      return _capsuleWidth(headerToolbarLimit, 2);
+    }
+    if (action is HeaderShareMore) return _capsuleWidth(2, 2);
+    if (action is HeaderCircleButton) {
+      return action.buttonSize ?? mornyeToolbarButtonSize;
+    }
+    if (action is HeaderMoreButton) return mornyeToolbarButtonSize;
+    if (action is MornyeActionCapsule) {
+      final children = action.children;
+      if (children.isEmpty) return 0;
+      if (children.length == 1) return _actionWidth(children.single);
+      return _capsuleWidth(children.length, action.inset);
+    }
+    return mornyeToolbarButtonSize;
+  }
+
+  /// The width the actions take before their end padding, measuring the
+  /// known glass groups instead of guessing one fixed number.
+  static double _actionsWidth(List<Widget>? actions, {required bool glass}) {
+    if (actions == null || actions.isEmpty) return 0;
+    if (glass) {
+      final carriesGlass = actions.any(
+        (action) =>
+            action is HeaderToolbarGroup ||
+            action is HeaderToolbarActions ||
+            action is HeaderCircleButton ||
+            action is HeaderMoreButton ||
+            action is HeaderShareMore ||
+            action is MornyeActionCapsule,
+      );
+      if (!carriesGlass) {
+        return _capsuleWidth(actions.length, actions.length > 1 ? 2 : 0);
+      }
+    }
+    return actions.fold(0.0, (sum, action) => sum + _actionWidth(action));
+  }
 
   static bool _isNestedNavigatorRoot(BuildContext context) {
     if (ModalRoute.of(context)?.canPop ?? true) return false;
@@ -293,16 +368,28 @@ class AppSliverHeader extends StatelessWidget {
     // page, and only the status bar's band stays.
     final scrollsAway = (titleLed) && !isShortWindow(screenSize);
     final edgeInset = detailHeaderEdgeInset(context);
+    // A Mornye page's controls float on glass with plain glyphs, as the
+    // system's toolbar buttons do.
+    final barGlass = _showLeading && context.isMornye;
     final contentOffset = alignToContent
         ? contentInset ?? wideListInset(context)
         : 0.0;
-    final contentMargin = _contentMargin + contentOffset;
+    final contentMargin =
+        (context.isMornye ? mornyePageMargin() : _contentMargin) +
+        contentOffset;
     final trailingInset = edgeInset + contentOffset;
-    final titleEnd = titleTrailing == null
-        ? tokens.gapLg
+    final trailingEnd = titleTrailing == null
+        ? 0.0
         : trailingInset +
               (titleTrailingWidth ?? _titleTrailingExtent) +
               tokens.gapSm;
+    // A page title ends before the actions on the right. Their glass groups
+    // have measured widths; the old fixed 16 pt was inside the buttons.
+    final actionsWidth = _actionsWidth(actions, glass: barGlass);
+    final actionsEnd = context.isMornye && actionsWidth > 0
+        ? (barGlass ? tokens.gapLg : edgeInset) + actionsWidth + tokens.gapSm
+        : 0.0;
+    final titleEnd = math.max(tokens.gapLg, math.max(trailingEnd, actionsEnd));
 
     Widget trailingButton(double scale) => PositionedDirectional(
       end: trailingInset,
@@ -403,40 +490,50 @@ class AppSliverHeader extends StatelessWidget {
       backgroundColor: colorScheme.surface,
       surfaceTintColor: Colors.transparent,
       automaticallyImplyLeading: false,
-      leadingWidth: showLeading ? kToolbarHeight + edgeInset : null,
+      leadingWidth: !showLeading
+          ? null
+          : barGlass
+          ? tokens.gapLg + _barButton
+          : kToolbarHeight + edgeInset,
       leading: showLeading
           ? Padding(
-              padding: EdgeInsetsDirectional.only(start: edgeInset),
-              child:
-                  leading ??
-                  (context.isMornye
-                      ? AppIconButton(
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).backButtonTooltip,
-                          icon: const AppIcon.adaptive(Icons.arrow_back),
-                          onPressed: onBack ?? () => Navigator.pop(context),
-                        )
-                      // Expressive app bars hold navigation in a tonal circle.
-                      : AppIconButton.filledTonal(
-                          tooltip: MaterialLocalizations.of(
-                            context,
-                          ).backButtonTooltip,
-                          icon: const AppIcon(Icons.arrow_back),
-                          style: ButtonStyle(
-                            backgroundColor: WidgetStatePropertyAll(
-                              colorScheme.surfaceContainerHighest,
+              padding: EdgeInsetsDirectional.only(
+                start: barGlass ? tokens.gapLg : edgeInset,
+              ),
+              child: _onBarGlass(
+                barGlass,
+                leading ??
+                    (context.isMornye
+                        ? AppIconButton(
+                            tooltip: MaterialLocalizations.of(
+                              context,
+                            ).backButtonTooltip,
+                            icon: const AppIcon.adaptive(Icons.arrow_back),
+                            onPressed: onBack ?? () => Navigator.pop(context),
+                          )
+                        // Expressive app bars hold navigation in a tonal circle.
+                        : AppIconButton.filledTonal(
+                            tooltip: MaterialLocalizations.of(
+                              context,
+                            ).backButtonTooltip,
+                            icon: const AppIcon(Icons.arrow_back),
+                            style: ButtonStyle(
+                              backgroundColor: WidgetStatePropertyAll(
+                                colorScheme.surfaceContainerHighest,
+                              ),
+                              foregroundColor: WidgetStatePropertyAll(
+                                colorScheme.onSurface,
+                              ),
                             ),
-                            foregroundColor: WidgetStatePropertyAll(
-                              colorScheme.onSurface,
-                            ),
-                          ),
-                          onPressed: onBack ?? () => Navigator.pop(context),
-                        )),
+                            onPressed: onBack ?? () => Navigator.pop(context),
+                          )),
+              ),
             )
           : null,
-      actionsPadding: EdgeInsetsDirectional.only(end: edgeInset),
-      actions: actions,
+      actionsPadding: EdgeInsetsDirectional.only(
+        end: barGlass ? tokens.gapLg : edgeInset,
+      ),
+      actions: barGlass ? _barActions(actions) : actions,
       flexibleSpace: LayoutBuilder(
         builder: (context, constraints) {
           // SliverAppBar adds the platform's actual top safe-area inset to its
@@ -454,16 +551,27 @@ class AppSliverHeader extends StatelessWidget {
           final expandRatio = extentDelta > 0
               ? ((currentExtent - minExtent) / extentDelta).clamp(0.0, 1.0)
               : 0.0;
-          final leftPadding = showLeading
-              ? (_leadingClearance + edgeInset) -
-                    (((_leadingClearance + edgeInset) - contentMargin) *
-                        expandRatio)
-              : contentMargin;
           final fontSize =
               tokens.headerCollapsedTitleSize +
               (tokens.headerExpandedTitleSize -
                       tokens.headerCollapsedTitleSize) *
                   expandRatio;
+          // Once the title rises into the toolbar band it starts after the
+          // back button, at every point of the collapse. Expanded, while it
+          // still sits below the controls, it keeps the page margin.
+          final titleScale = fontSize / tokens.headerExpandedTitleSize;
+          final leadingEnd = barGlass
+              ? tokens.gapLg + _barButton
+              : kToolbarHeight + edgeInset;
+          final interpolatedLeft = showLeading
+              ? leadingEnd - ((leadingEnd - contentMargin) * expandRatio)
+              : contentMargin;
+          final titleTop =
+              currentExtent - tokens.gapLg - lineHeight * titleScale;
+          // minExtent is the toolbar band including the real status bar.
+          final leftPadding = showLeading && titleTop < minExtent
+              ? math.max(interpolatedLeft, leadingEnd)
+              : interpolatedLeft;
           final collapsedTitleStyle = TextStyle(
             fontSize: tokens.headerCollapsedTitleSize,
             fontWeight: FontWeight.bold,
@@ -563,6 +671,31 @@ class AppSliverHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Toolbar controls of a Mornye page on one glass shape, round for a single
+/// control, with their glyphs in the page's text color.
+class _BarGlass extends StatelessWidget {
+  const _BarGlass({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => IconButtonTheme(
+    data: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        foregroundColor: Theme.of(context).colorScheme.onSurface,
+        minimumSize: const Size.square(AppSliverHeader._barButton),
+        iconSize: 22,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ).merge(IconButtonTheme.of(context).style),
+    ),
+    child: MornyeActionCapsule(
+      extent: AppSliverHeader._barButton,
+      inset: children.length > 1 ? 2 : 0,
+      children: children,
+    ),
+  );
 }
 
 /// Marks a page that a sidebar link opened in place of its section's root:

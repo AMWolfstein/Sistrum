@@ -32,6 +32,14 @@ import 'package:mornye/widgets/sliver_layout_info_builder.dart';
 /// Corner of the sheet the list under a Material header rises as.
 const materialHeaderSheetEdge = 28.0;
 
+/// The side of a Mornye phone album's centered cover, 253 pt on a 390 pt
+/// screen as on the reference phone.
+double mornyeCenteredCoverSize(double width) => math.min(width * 0.65, 280);
+
+/// How far a page with that cover scrolls before its title has left.
+double mornyeCenteredTitleOffset(BuildContext context) =>
+    mornyeCenteredCoverSize(MediaQuery.widthOf(context)) + 62;
+
 /// Collapsing album-detail header shared by the album, local-album, and
 /// downloaded-album screens: full-bleed [background] (optionally blurred and
 /// scrimmed), bottom gradient, centered square cover, title, optional
@@ -282,18 +290,27 @@ class AlbumDetailHeader extends StatelessWidget {
     ];
   }
 
+  // A centered cover's details sit as tight as the platform's and close with
+  // a line over the first song.
   Widget _buildMornyeDetails(BuildContext context) => Padding(
-    padding: EdgeInsets.fromLTRB(20, immersive ? 0 : 20, 20, 28),
+    padding: EdgeInsets.fromLTRB(
+      20,
+      immersive ? 0 : 12,
+      20,
+      immersive ? 28 : 0,
+    ),
     child: Column(
       children: [
         if (!immersive)
           ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 280),
+            constraints: BoxConstraints(
+              maxWidth: mornyeCenteredCoverSize(MediaQuery.widthOf(context)),
+            ),
             child: AspectRatio(
               aspectRatio: 1,
               child: DecoratedBox(
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(10),
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black.withValues(alpha: 0.16),
@@ -303,7 +320,7 @@ class AlbumDetailHeader extends StatelessWidget {
                   ],
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(10),
                   child: LayoutBuilder(
                     builder: (context, constraints) =>
                         coverBuilder!(context, constraints.maxWidth),
@@ -312,7 +329,7 @@ class AlbumDetailHeader extends StatelessWidget {
               ),
             ),
           ),
-        if (!immersive) const SizedBox(height: 22),
+        if (!immersive) const SizedBox(height: 20),
         Text(
           title,
           textAlign: TextAlign.center,
@@ -321,13 +338,25 @@ class AlbumDetailHeader extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        if (subtitle != null) ...[const SizedBox(height: 5), subtitle!],
-        if (meta != null) ...[const SizedBox(height: 5), meta!],
+        if (subtitle != null) ...[
+          SizedBox(height: immersive ? 5 : 1),
+          subtitle!,
+        ],
+        if (meta != null) ...[if (immersive) const SizedBox(height: 5), meta!],
         if (actions != null) ...[
-          SizedBox(height: immersive ? 16 : 24),
+          SizedBox(height: immersive ? 16 : 12),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: actions!,
+          ),
+        ],
+        if (!immersive) ...[
+          const SizedBox(height: 23),
+          Divider(
+            height: 1,
+            color: Theme.of(
+              context,
+            ).colorScheme.onSurface.withValues(alpha: 0.16),
           ),
         ],
       ],
@@ -705,19 +734,30 @@ class HeaderActionGroup extends InheritedWidget {
       extent != oldWidget.extent;
 }
 
+/// A Mornye header control's Android tap target.
+const double mornyeToolbarButtonSize = 48;
+
 /// Mornye page actions grouped in one glass capsule.
 class MornyeActionCapsule extends ConsumerWidget {
-  const MornyeActionCapsule({super.key, this.extent, required this.children});
+  const MornyeActionCapsule({
+    super.key,
+    this.extent,
+    this.inset = 2,
+    required this.children,
+  });
 
   /// The capsule's height; null keeps 44, level with the round back button.
   final double? extent;
+
+  /// Room at the capsule's ends; none keeps a single control round.
+  final double inset;
   final List<Widget> children;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Level with the round back button beside it.
-    final radius = (extent ?? 44) / 2;
+    final radius = (extent ?? mornyeToolbarButtonSize) / 2;
     return Center(
       widthFactor: 1,
       // On a computer only the button under the pointer lights, at once.
@@ -732,7 +772,7 @@ class MornyeActionCapsule extends ConsumerWidget {
           child: HeaderActionGroup(
             extent: extent,
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 2),
+              padding: EdgeInsets.symmetric(horizontal: inset),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -883,7 +923,8 @@ class AlbumPlayActions extends StatelessWidget {
   final bool showShuffle;
   final bool isPlaying;
 
-  /// Desktop only: a round "+" after Play that adds the songs to a playlist.
+  /// Mornye and desktop: a round "+" after Play that adds the songs to a
+  /// playlist.
   final VoidCallback? onAddToPlaylist;
   final VoidCallback? onDownload;
 
@@ -893,36 +934,47 @@ class AlbumPlayActions extends StatelessWidget {
     final scheme = HeaderPalette.of(context);
 
     if (context.isMornye) {
+      // The reference phone's row: round buttons either side of a 160 pt
+      // Play capsule.
+      Widget round(IconData icon, String tooltip, VoidCallback onPressed) =>
+          HeaderCircleButton(
+            icon: icon,
+            tooltip: tooltip,
+            tonal: true,
+            buttonSize: 48,
+            iconColor: scheme.onSurface,
+            onPressed: onPressed,
+          );
       return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        spacing: 14,
         children: [
-          if (onDownload != null) ...[
-            HeaderCircleButton(
-              icon: Icons.download_for_offline_outlined,
-              tooltip: context.l10n.offlineSave,
-              tonal: true,
-              onPressed: onDownload,
+          if (onDownload != null)
+            round(
+              Icons.download_for_offline_outlined,
+              context.l10n.offlineSave,
+              onDownload!,
             ),
-            const SizedBox(width: 12),
-          ],
-          Expanded(
-            child: HeaderFilledButton(
-              icon: isPlaying
-                  ? CupertinoIcons.pause_fill
-                  : CupertinoIcons.play_fill,
-              label: playLabel,
-              onPressed: onPlay,
-            ),
-          ),
-          if (showShuffle) ...[
-            const SizedBox(width: 12),
-            Expanded(
-              child: _MornyeHeaderButton(
-                icon: CupertinoIcons.shuffle,
-                label: shuffleTooltip,
-                onPressed: onShuffle,
+          if (showShuffle)
+            round(CupertinoIcons.shuffle, shuffleTooltip, onShuffle),
+          Flexible(
+            child: SizedBox(
+              width: 160,
+              child: HeaderFilledButton(
+                icon: isPlaying
+                    ? CupertinoIcons.pause_fill
+                    : CupertinoIcons.play_fill,
+                label: playLabel,
+                onPressed: onPlay,
               ),
             ),
-          ],
+          ),
+          if (onAddToPlaylist != null)
+            round(
+              CupertinoIcons.add,
+              context.l10n.tooltipAddToPlaylist,
+              onAddToPlaylist!,
+            ),
         ],
       );
     }
@@ -1102,7 +1154,7 @@ class HeaderCircleButton extends ConsumerWidget {
             // capsule.
             minimumSize: extent != null
                 ? Size.square(extent)
-                : Size.square(buttonSize ?? 44),
+                : Size.square(buttonSize ?? mornyeToolbarButtonSize),
             padding: null,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             foregroundColor: iconColor ?? scheme.onSurface,
@@ -1118,7 +1170,7 @@ class HeaderCircleButton extends ConsumerWidget {
 
         Widget circle(bool pressed) => CupertinoButton(
           padding: EdgeInsets.zero,
-          minimumSize: Size.square(buttonSize ?? 44),
+          minimumSize: Size.square(buttonSize ?? mornyeToolbarButtonSize),
           borderRadius: BorderRadius.circular((buttonSize ?? 48) / 2),
           pressedOpacity: 0.4,
           // Desktop circles take a monochrome glyph; in the dark theme their
@@ -1137,10 +1189,10 @@ class HeaderCircleButton extends ConsumerWidget {
         return Tooltip(
           message: tooltip,
           child: SizedBox.square(
-            dimension: buttonSize ?? 44,
+            dimension: buttonSize ?? mornyeToolbarButtonSize,
             // The reference app's circle does not change under the pointer.
             child: MornyeGlassPress(
-              radius: (buttonSize ?? 44) / 2,
+              radius: (buttonSize ?? mornyeToolbarButtonSize) / 2,
               enabled: onPressed != null,
               child: button,
             ),
@@ -1149,7 +1201,7 @@ class HeaderCircleButton extends ConsumerWidget {
       }
       final blurEnabled = ref.watch(mornyeBlurEnabledProvider);
       var style = IconButton.styleFrom(
-        minimumSize: Size.square(buttonSize ?? 44),
+        minimumSize: Size.square(buttonSize ?? mornyeToolbarButtonSize),
         // Keep the glass circle at the button's size for the pointer.
         tapTargetSize: null,
         foregroundColor: iconColor ?? scheme.onSurface,

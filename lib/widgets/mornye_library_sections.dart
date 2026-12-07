@@ -24,8 +24,8 @@ class MornyeLibraryHeaderControls extends StatelessWidget {
     required this.onDone,
   });
 
-  /// The capsule of two 44 pt symbols, a 6 pt gap and the 56 pt avatar.
-  static const double width = 154;
+  /// The capsule of two 48 pt symbols, a 6 pt gap and the 56 pt avatar.
+  static const double width = 162;
 
   final Animation<double> swap;
   final bool editing;
@@ -65,13 +65,15 @@ class MornyeLibraryHeaderControls extends StatelessWidget {
         dimension: 56,
         child: Center(
           child: SizedBox.square(
-            dimension: 44,
+            dimension: mornyeToolbarButtonSize,
             child: MornyeGlassPress(
-              radius: 22,
+              radius: mornyeToolbarButtonSize / 2,
               child: CupertinoButton(
                 padding: EdgeInsets.zero,
-                minimumSize: const Size.square(44),
-                borderRadius: BorderRadius.circular(22),
+                minimumSize: const Size.square(mornyeToolbarButtonSize),
+                borderRadius: BorderRadius.circular(
+                  mornyeToolbarButtonSize / 2,
+                ),
                 color: colors.primary,
                 onPressed: onDone,
                 child: AppIcon.adaptive(
@@ -165,8 +167,12 @@ class MornyeLibrarySectionRow extends StatelessWidget {
   /// Space before the icon, inside the row, so a dragged row has a margin.
   static const double padding = 12;
 
-  static const double _iconSize = 28;
-  static const double _titleGap = 16;
+  /// The glyph's square, its gap to the label and the row's height, as
+  /// measured on the reference app's phone Library.
+  static const double _iconSize = 26;
+  static const double _titleGap = 13;
+  static const double _rowHeight = 51;
+  static const double _labelSize = 17;
   static const double _circle = 24;
   static const double _circleGap = 16;
 
@@ -204,7 +210,8 @@ class MornyeLibrarySectionRow extends StatelessWidget {
         final slot = editable ? t : 0.0;
         final tile = ListTile(
           contentPadding: const EdgeInsets.symmetric(horizontal: padding),
-          minVerticalPadding: 12,
+          minTileHeight: _rowHeight,
+          minVerticalPadding: 8,
           minLeadingWidth: _iconSize,
           horizontalTitleGap: _titleGap,
           leading: Row(
@@ -222,10 +229,10 @@ class MornyeLibrarySectionRow extends StatelessWidget {
                   ),
                 ),
               ),
-              AppIcon.adaptive(icon, color: colors.primary, size: _iconSize),
+              AppIcon.adaptive(icon, color: colors.onSurface, size: _iconSize),
             ],
           ),
-          title: Text(label, style: const TextStyle(fontSize: 22)),
+          title: Text(label, style: const TextStyle(fontSize: _labelSize)),
           trailing: editable
               ? SizedBox(
                   height: 44,
@@ -243,7 +250,10 @@ class MornyeLibrarySectionRow extends StatelessWidget {
                             ],
                             AppIcon.adaptive(
                               Icons.chevron_right,
-                              color: colors.onSurfaceVariant,
+                              size: 18,
+                              color: colors.onSurfaceVariant.withValues(
+                                alpha: 0.6,
+                              ),
                             ),
                           ],
                         ),

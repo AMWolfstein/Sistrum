@@ -565,6 +565,23 @@ void main() {
     });
   }
 
+  testWidgets('Mornye portrait puts the title and transport low', (
+    tester,
+  ) async {
+    await pumpNowPlaying(
+      tester,
+      theme: MornyeTheme.build(Brightness.dark),
+      size: const Size(412, 915),
+    );
+    mediaItems.add(item('first'));
+    await settlePlayer(tester);
+    final title = tester.getRect(find.byType(PlayerMetadataTitle).first);
+    final toolbar = tester.getRect(find.byType(AudioOutputButton));
+    expect(915 - toolbar.bottom, 36);
+    expect(title.top, closeTo(568, 0.5));
+    expect(tester.takeException(), isNull);
+  });
+
   for (final mornye in [true, false]) {
     final style = mornye ? 'Mornye' : 'Material';
     final theme = mornye

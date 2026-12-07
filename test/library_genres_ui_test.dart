@@ -237,12 +237,7 @@ void main() {
         expect(player.starts.single, 0);
         expect(player.shuffles, [false]);
 
-        // The Mornye phone header labels its Shuffle button.
-        await tester.tap(
-          mornye && !desktop
-              ? find.text('Shuffle')
-              : findByTooltip('Shuffle').hitTestable().first,
-        );
+        await tester.tap(findByTooltip('Shuffle').hitTestable().first);
         await tester.runAsync(
           () => Future<void>.delayed(const Duration(milliseconds: 100)),
         );

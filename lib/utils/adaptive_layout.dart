@@ -219,6 +219,10 @@ double wideListInset(BuildContext context, {double? contentMaxWidth}) {
 /// for the reference app's 34pt page margin.
 double homeContentInset(BuildContext context) => wideListInset(context);
 
+/// A Mornye page's side margin: the reference phone's 20 pt on a phone or
+/// tablet.
+double mornyePageMargin() => 20;
+
 const double desktopContentMaxWidth = 1600;
 
 /// The M3 large window class starts at 1200dp; the extra 80dp leaves room
