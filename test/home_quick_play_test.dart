@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/app_localizations.dart';
+import 'package:mornye/models/home_layout.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/track.dart';
@@ -49,10 +50,15 @@ List<Override> _overrides(
   AppSettings settings, {
   required bool player,
   required bool saved,
+  List<UnifiedLibraryItem>? recentlyAdded,
+  Stream<List<WeeklyRelease>>? newReleases,
+  List<Track>? recommendations,
 }) => [
-  homeRecommendationsProvider.overrideWith((ref) async => const <Track>[]),
+  homeRecommendationsProvider.overrideWith(
+    (ref) async => recommendations ?? const <Track>[],
+  ),
   homeNewReleasesProvider.overrideWith(
-    (ref) => Stream.value(const <WeeklyRelease>[]),
+    (ref) => newReleases ?? Stream.value(const <WeeklyRelease>[]),
   ),
   settingsProvider.overrideWith(() => FixedSettingsNotifier(settings)),
   extensionProvider.overrideWith(_Extensions.new),
@@ -63,7 +69,10 @@ List<Override> _overrides(
   libraryMixesProvider.overrideWith((ref) async => const []),
   homeTopPicksProvider.overrideWith((ref) async => const <ExploreItem>[]),
   homeRecentlyAddedProvider.overrideWith(
-    (ref) async => (items: [_song('Newest')], trackCount: 10),
+    (ref) async => (
+      items: recentlyAdded ?? [_song('Newest')],
+      trackCount: recentlyAdded?.length ?? 10,
+    ),
   ),
   homeRecentlyPlayedProvider.overrideWith((ref) async => const []),
   homeOnRepeatProvider.overrideWith((ref) async => const []),
@@ -105,18 +114,29 @@ Future<void> _open(
   bool saved = true,
   bool desktop = false,
   double width = 400,
+  double height = 2000,
   List<int>? reads,
   List<Override> overrides = const [],
+  List<UnifiedLibraryItem>? recentlyAdded,
+  Stream<List<WeeklyRelease>>? newReleases,
+  List<Track>? recommendations,
 }) async {
   SharedPreferences.setMockInitialValues({});
-  tester.view.physicalSize = Size(width, 2000);
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   if (desktop) {}
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        ..._overrides(settings, player: player, saved: saved),
+        ..._overrides(
+          settings,
+          player: player,
+          saved: saved,
+          recentlyAdded: recentlyAdded,
+          newReleases: newReleases,
+          recommendations: recommendations,
+        ),
         homeQuickSongsProvider.overrideWith((ref) async {
           reads?.add(1);
           return songs ?? _nine;
@@ -229,6 +249,110 @@ void main() {
       );
       expect(names(picks).toSet(), {'Only', 'Two'});
     });
+  });
+
+  group('Home shelves', () {
+    testWidgets(
+      'phone shelves build near the viewport and restore their scroll',
+      (tester) async {
+        final firstSections = [
+          HomeSection.recentlyAdded,
+          HomeSection.quickPlay,
+          HomeSection.recommended,
+          HomeSection.newReleases,
+        ];
+        final order = [
+          ...firstSections,
+          ...HomeSection.values.where(
+            (section) => !firstSections.contains(section),
+          ),
+        ];
+        final layout = const HomeLayout()
+            .withOrder(order)
+            .withVisible(HomeSection.topPicks, false);
+        await _open(
+          tester,
+          const HomeTab(mode: HomeTabMode.browse),
+          mornye: true,
+          saved: false,
+          width: 393,
+          height: 640,
+          settings: _noFeed.copyWith(homeLayout: layout),
+          recentlyAdded: _nine,
+          recommendations: [for (final song in _nine) song.toTrack()],
+          newReleases: Stream.value([
+            WeeklyRelease(
+              id: 'release',
+              name: 'Last shelf album',
+              artist: 'Artist',
+              providerId: 'example',
+              date: DateTime(2026, 11),
+            ),
+          ]),
+        );
+        const headings = [
+          'Recently added',
+          'Quick play',
+          'Recommended for you',
+          'New releases',
+        ];
+        expect(
+          headings.where((title) => find.text(title).evaluate().isNotEmpty),
+          ['Recently added', 'Quick play'],
+        );
+        expect(find.text('Last shelf album'), findsNothing);
+
+        final recent = find.byKey(
+          const PageStorageKey(HomeSection.recentlyAdded),
+        );
+        ScrollPosition recentPosition() => tester
+            .state<ScrollableState>(
+              find.descendant(of: recent, matching: find.byType(Scrollable)),
+            )
+            .position;
+        final vertical = Scrollable.of(
+          tester.element(find.text('Recently added')),
+          axis: Axis.vertical,
+        ).position;
+        recentPosition().jumpTo(180);
+        await tester.pump();
+        await tester.scrollUntilVisible(
+          find.text('Last shelf album'),
+          260,
+          scrollable: find.byWidget(vertical.context.storageContext.widget),
+        );
+        expect(find.text('Recently added'), findsNothing);
+        vertical.jumpTo(0);
+        await _settle(tester);
+        expect(recentPosition().pixels, 180);
+
+        final settings = ProviderScope.containerOf(
+          tester.element(find.byType(HomeTab)),
+        ).read(settingsProvider.notifier);
+        settings.setHomeLayout(
+          layout.withOrder([order[1], order[0], ...order.skip(2)]),
+        );
+        await _settle(tester);
+        expect(
+          _top(tester, 'Quick play'),
+          lessThan(_top(tester, 'Recently added')),
+        );
+        expect(recentPosition().pixels, 180);
+        final originalHeight = tester.getSize(recent).height;
+        settings.setHomeSectionVisible(HomeSection.recentlyAdded, false);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 80));
+        final shrinkingHeight = tester.getSize(recent).height;
+        expect(shrinkingHeight, greaterThan(0));
+        expect(shrinkingHeight, lessThan(originalHeight));
+        await _settle(tester);
+        expect(find.text('Recently added'), findsNothing);
+        settings.setHomeSectionVisible(HomeSection.recentlyAdded, true);
+        await _settle(tester);
+        expect(recentPosition().pixels, 180);
+        expect(tester.takeException(), isNull);
+      },
+    );
   });
 
   group('Edit Home', () {

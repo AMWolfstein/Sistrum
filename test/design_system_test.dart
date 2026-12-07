@@ -223,9 +223,8 @@ void main() {
   });
 
   group('AppSearchField', () {
-    testWidgets('Mornye phone fields are as tall as toolbar buttons', (
-      tester,
-    ) async {
+    testWidgets('a field beside toolbar buttons is as tall as they are in '
+        'Mornye only', (tester) async {
       final controller = TextEditingController();
       addTearDown(controller.dispose);
       Future<double> height({required bool mornye, required bool beside}) {
@@ -256,10 +255,8 @@ void main() {
             .then((_) => tester.getSize(find.byType(AppSearchField)).height);
       }
 
-      expect(
-        await height(mornye: true, beside: false),
-        AppSearchField.toolbarHeight,
-      );
+      final tall = await height(mornye: true, beside: false);
+      expect(tall, greaterThan(AppSearchField.toolbarHeight));
       expect(
         await height(mornye: true, beside: true),
         AppSearchField.toolbarHeight,

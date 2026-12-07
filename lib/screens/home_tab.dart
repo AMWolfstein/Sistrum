@@ -1354,13 +1354,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
     return SliverToBoxAdapter(
       child: Padding(
         // Centered with the search results on tablets.
-        padding: EdgeInsets.fromLTRB(
-          side,
-          // A Mornye phone's field sits right under the large title.
-          mornyePhone ? 0 : 8,
-          side,
-          8,
-        ),
+        padding: EdgeInsets.fromLTRB(side, 8, side, 8),
         child: _buildSearchBar(),
       ),
     );
@@ -1440,19 +1434,19 @@ class _HomeTabState extends ConsumerState<HomeTab>
   }
 
   Widget _buildHomeSectionsSliver(AppMotionSpec sectionMotion) {
-    return SliverToBoxAdapter(
-      child: _resizeSection(
-        sectionMotion,
-        !_showsHome
-            ? const SizedBox.shrink()
-            : _HomeSections(
-                // Mornye's sections add 8 to reach its page margin.
-                inset:
-                    (context.isMornye ? mornyePageMargin() - 8 : 16) +
-                    homeContentInset(context),
-              ),
-      ),
-    );
+    final phoneShelves =
+        _showsHome && context.isMornye && !_usesTabletSizes(context);
+    final sections = !_showsHome
+        ? const SizedBox.shrink()
+        : _HomeSections(
+            // Mornye's sections add 8 to reach its page margin.
+            inset:
+                (context.isMornye ? mornyePageMargin() - 8 : 16) +
+                homeContentInset(context),
+            sliverMotion: phoneShelves ? sectionMotion : null,
+          );
+    if (phoneShelves) return sections;
+    return SliverToBoxAdapter(child: _resizeSection(sectionMotion, sections));
   }
 
   /// Opens or closes the space a Home section takes. Sections stay where

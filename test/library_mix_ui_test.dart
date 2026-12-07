@@ -144,6 +144,12 @@ void main() {
     final tickers = ValueNotifier(true);
     addTearDown(tickers.dispose);
     await _pumpHome(tester, mornye: true, mixes: [_mix], tickers: tickers);
+    await tester.scrollUntilVisible(
+      find.byType(MornyeMixBanner),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
     final banner = find.byType(MornyeMixBanner);
     expect(banner, findsOneWidget);
     final made = tester.widget<MornyeMixBanner>(banner);

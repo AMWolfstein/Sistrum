@@ -29,11 +29,7 @@ void main() {
         // value is literal so a move back to 24 fails here.
         final pageMargin = mornye ? 20.0 : 16.0;
         expect(rect.left, closeTo(pageMargin + homeContentInset(context), 0.5));
-        if (mornye) {
-          expect(rect.height, AppSearchField.toolbarHeight);
-        } else {
-          expect(rect.height, greaterThan(AppSearchField.toolbarHeight));
-        }
+        expect(rect.height, greaterThan(AppSearchField.toolbarHeight));
         expect(tester.takeException(), isNull);
       });
     }

@@ -67,8 +67,7 @@ class AppSearchField extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final mornye = context.isMornye;
-    // A Mornye phone's fields are the reference app's 44 pt everywhere.
-    final level = !compact && mornye;
+    final level = !compact && mornye && besideToolbar;
     final fixed = compact || level;
     final form = compact && mornye && MornyeSettingsForm.of(context);
     // A Mornye toolbar field's placeholder and glass, which render as the
@@ -117,18 +116,12 @@ class AppSearchField extends StatelessWidget {
           prefixIconConstraints: compact
               ? BoxConstraints.tightFor(height: height)
               : level
-              ? BoxConstraints.tightFor(
-                  width: prefixIcon == null ? 48 : null,
-                  height: height,
-                )
+              ? BoxConstraints.tightFor(width: 48, height: height)
               : null,
           suffixIconConstraints: compact
               ? BoxConstraints.tightFor(height: height)
               : level
-              ? BoxConstraints.tightFor(
-                  width: suffixIcon == null ? 48 : null,
-                  height: height,
-                )
+              ? BoxConstraints.tightFor(width: 48, height: height)
               : null,
           prefixIcon:
               prefixIcon ??
