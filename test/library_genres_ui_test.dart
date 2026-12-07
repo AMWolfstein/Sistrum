@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'dart:io';
 
@@ -8,6 +9,7 @@ import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
+import 'package:mornye/providers/library_artist_songs_provider.dart';
 import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/providers/library_genres_provider.dart';
 import 'package:mornye/providers/library_song_reads.dart';
@@ -101,6 +103,7 @@ Future<_Player> _pump(
   bool desktop = false,
   List<LibraryBrowseEntry> genres = const [_rock, _jazz],
   List<UnifiedLibraryItem> albumSongs = const [],
+  List<UnifiedLibraryItem> Function()? artistSongs,
 }) async {
   tester.view.physicalSize = desktop
       ? const Size(1280, 900)
@@ -125,6 +128,9 @@ Future<_Player> _pump(
           (ref, genre) async => _songs[genre] ?? const [],
         ),
         libraryAlbumSongsProvider.overrideWith((ref, key) async => albumSongs),
+        libraryArtistSongsProvider.overrideWith(
+          (ref, artist) async => artistSongs?.call() ?? const [],
+        ),
         musicPlayerControllerProvider.overrideWithValue(player),
       ],
       child: MaterialApp(
@@ -193,6 +199,68 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets(
+    'album section rows survive selection and refresh with the Library',
+    (tester) async {
+      var items = [
+        for (var index = 0; index < 400; index++)
+          UnifiedLibraryItem.fromLocalLibrary(
+            LocalLibraryItem(
+              id: 'track-$index',
+              trackName: 'Song track-$index',
+              artistName: 'Artist',
+              albumName: 'Album',
+              filePath: '/music/track-$index.flac',
+              scannedAt: DateTime(2026, 11, 16),
+              duration: 180,
+            ),
+          ),
+      ];
+      await _pump(
+        tester,
+        const LibraryMixScreen.artist(artist: 'Artist', albumSections: true),
+        mornye: true,
+        desktop: true,
+        artistSongs: () => items,
+      );
+      await _settle(tester);
+      SliverTrackTable table() =>
+          tester.widget<SliverTrackTable>(find.byType(SliverTrackTable));
+      final rows = table().rows;
+      expect(rows, hasLength(400));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.tap(find.text('Song track-0'));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await _settle(tester);
+      expect(table().selectedIds, {rows.first.id});
+      expect(table().rows, same(rows));
+
+      tester.view.physicalSize = const Size(1440, 900);
+      await _settle(tester);
+      expect(table().rows, same(rows));
+      items = [
+        UnifiedLibraryItem.fromLocalLibrary(
+          LocalLibraryItem(
+            id: 'replacement',
+            trackName: 'Song replacement',
+            artistName: 'Artist',
+            albumName: 'Album',
+            filePath: '/music/replacement.flac',
+            scannedAt: DateTime(2026, 11, 16),
+            duration: 180,
+          ),
+        ),
+      ];
+      ProviderScope.containerOf(
+        tester.element(find.byType(LibraryMixScreen)),
+      ).invalidate(libraryArtistSongsProvider('Artist'));
+      await _settle(tester);
+      expect(table().rows.single.title, 'Song replacement');
+      expect(table().selectedIds, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   for (final desktop in [false]) {
     testWidgets('the Mornye Library lists genres and opens one '
         '(desktop: $desktop)', (tester) async {
@@ -244,6 +312,68 @@ void main() {
     expect(find.text('Your music will appear here'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'album section rows survive selection and refresh with the Library',
+    (tester) async {
+      var items = [
+        for (var index = 0; index < 400; index++)
+          UnifiedLibraryItem.fromLocalLibrary(
+            LocalLibraryItem(
+              id: 'track-$index',
+              trackName: 'Song track-$index',
+              artistName: 'Artist',
+              albumName: 'Album',
+              filePath: '/music/track-$index.flac',
+              scannedAt: DateTime(2026, 11, 16),
+              duration: 180,
+            ),
+          ),
+      ];
+      await _pump(
+        tester,
+        const LibraryMixScreen.artist(artist: 'Artist', albumSections: true),
+        mornye: true,
+        desktop: true,
+        artistSongs: () => items,
+      );
+      await _settle(tester);
+      SliverTrackTable table() =>
+          tester.widget<SliverTrackTable>(find.byType(SliverTrackTable));
+      final rows = table().rows;
+      expect(rows, hasLength(400));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.tap(find.text('Song track-0'));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await _settle(tester);
+      expect(table().selectedIds, {rows.first.id});
+      expect(table().rows, same(rows));
+
+      tester.view.physicalSize = const Size(1440, 900);
+      await _settle(tester);
+      expect(table().rows, same(rows));
+      items = [
+        UnifiedLibraryItem.fromLocalLibrary(
+          LocalLibraryItem(
+            id: 'replacement',
+            trackName: 'Song replacement',
+            artistName: 'Artist',
+            albumName: 'Album',
+            filePath: '/music/replacement.flac',
+            scannedAt: DateTime(2026, 11, 16),
+            duration: 180,
+          ),
+        ),
+      ];
+      ProviderScope.containerOf(
+        tester.element(find.byType(LibraryMixScreen)),
+      ).invalidate(libraryArtistSongsProvider('Artist'));
+      await _settle(tester);
+      expect(table().rows.single.title, 'Song replacement');
+      expect(table().selectedIds, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   for (final desktop in [false]) {
     for (final mornye in [false, true]) {

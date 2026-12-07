@@ -360,7 +360,7 @@ class _PodcastShowScreenState extends ConsumerState<PodcastShowScreen>
             child: _FeedError(
               error: listed.error,
               onRetry: () => followed
-                  ? ref.invalidate(podcastEpisodesProvider(show.id))
+                  ? ref.invalidate(podcastEpisodeRecordsProvider(show.id))
                   : ref.invalidate(podcastPreviewProvider(widget.feedUrl)),
             ),
           ),
