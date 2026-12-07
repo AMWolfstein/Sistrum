@@ -333,6 +333,9 @@ class MusicPlayerHandler extends BaseAudioHandler
   bool get isDisposed => _disposed;
   int get playbackRequestGeneration => _playRequestGeneration;
 
+  /// The songs autoplay suggested lately, which a backup carries.
+  AutoplayHistory get autoplayHistory => _autoplay.history;
+
   /// Counts the queues that replaced the whole queue, so one tells which
   /// queue plays. Reordering or adding songs keeps it.
   int get queueGeneration => _queueGeneration;
@@ -3312,6 +3315,14 @@ class MusicPlayerHandler extends BaseAudioHandler
     if (_media.isNotEmpty && _index >= 0) {
       unawaited(_persistSession(position: playbackState.value.position));
     }
+  }
+
+  /// Android cleared the app from recent apps. Playback goes on behind the
+  /// notification unless the person chose to stop it; the queue then stays
+  /// for Home's Resume, as after a dismissed notification.
+  @override
+  Future<void> onTaskRemoved() async {
+    if (_settings.stopWhenClearedFromRecents) await stop();
   }
 
   /// The system stops without arguments, as when the playback notification

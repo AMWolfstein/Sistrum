@@ -229,6 +229,9 @@ class AppSettings {
   // Play from a car, headphones or the system with nothing queued shuffles
   // the Library; a spoken request does regardless.
   final bool shuffleLibraryWhenEmpty;
+  // Android: clearing the app from recent apps stops playback, playing or
+  // paused, instead of leaving it running behind the notification.
+  final bool stopWhenClearedFromRecents;
   // Start the next song the moment one ends; AutoMix replaces it while on.
   final bool gaplessPlayback;
   final bool autoMix;
@@ -671,6 +674,7 @@ class AppSettings {
     this.pauseOnMute = true,
     this.headphoneResume = 'off',
     this.shuffleLibraryWhenEmpty = true,
+    this.stopWhenClearedFromRecents = false,
     this.gaplessPlayback = true,
     this.autoMix = false,
     this.autoMixDuration = 0,
@@ -905,6 +909,7 @@ class AppSettings {
     bool? pauseOnMute,
     String? headphoneResume,
     bool? shuffleLibraryWhenEmpty,
+    bool? stopWhenClearedFromRecents,
     bool? gaplessPlayback,
     bool? autoMix,
     int? autoMixDuration,
@@ -1101,6 +1106,8 @@ class AppSettings {
       headphoneResume: headphoneResume ?? this.headphoneResume,
       shuffleLibraryWhenEmpty:
           shuffleLibraryWhenEmpty ?? this.shuffleLibraryWhenEmpty,
+      stopWhenClearedFromRecents:
+          stopWhenClearedFromRecents ?? this.stopWhenClearedFromRecents,
       gaplessPlayback: gaplessPlayback ?? this.gaplessPlayback,
       autoMix: autoMix ?? this.autoMix,
       autoMixDuration: autoMixDuration ?? this.autoMixDuration,

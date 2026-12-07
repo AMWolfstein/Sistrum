@@ -170,8 +170,13 @@ fn read_internal(
 ) -> Result<Value, String> {
     let mut reader = RangeReader::new(url, check)?;
     let mut cover = None;
-    let mut metadata =
-        tags::read_file_metadata_with_cover(&mut reader, hint, hint, Some(&mut cover), check)?;
+    let mut metadata = tags::read_file_metadata_with_cover_without_quality(
+        &mut reader,
+        hint,
+        hint,
+        Some(&mut cover),
+        check,
+    )?;
     let cover = if cover.is_some() {
         cover
     } else {

@@ -334,3 +334,31 @@ fn stage_from_preserves_existing_destination_and_cleans_cancelled_stage() {
     assert!(!destination.absolute.exists());
     assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 1);
 }
+
+#[test]
+fn temporary_grants_never_recreate_a_moved_folder() {
+    use std::io::Read;
+
+    let root = tempfile::tempdir().unwrap();
+    let registry = Arc::new(FileRegistry::default());
+    let moved = root.path().join("Artist - Album");
+    let Err(error) = registry.grant_temporary_directory(&moved) else {
+        panic!("granted a folder that does not exist");
+    };
+    assert_eq!(error.kind(), io::ErrorKind::NotFound);
+    assert!(!moved.exists());
+
+    std::fs::create_dir(&moved).unwrap();
+    std::fs::write(moved.join("song.flac"), b"audio").unwrap();
+    let _grant = registry.grant_temporary_directory(&moved).unwrap();
+    let files = registry.extension(&root.path().join("extension")).unwrap();
+    let mut data = Vec::new();
+    files
+        .resolve(&moved.join("song.flac").to_string_lossy())
+        .unwrap()
+        .open_native_read()
+        .unwrap()
+        .read_to_end(&mut data)
+        .unwrap();
+    assert_eq!(data, b"audio");
+}

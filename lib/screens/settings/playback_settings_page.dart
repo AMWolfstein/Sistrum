@@ -635,6 +635,17 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   onChanged: (value) => ref
                       .read(settingsProvider.notifier)
                       .setShuffleLibraryWhenEmpty(value),
+                  showDivider: true,
+                ),
+                SettingsSwitchItem(
+                  icon: Icons.stop_circle_outlined,
+                  title: context.l10n.playbackStopWhenCleared,
+                  subtitle: context.l10n.playbackStopWhenClearedDescription,
+                  value: settings.stopWhenClearedFromRecents,
+                  enabled: settings.playerMode == 'internal',
+                  onChanged: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setStopWhenClearedFromRecents(value),
                   showDivider: false,
                 ),
               ],

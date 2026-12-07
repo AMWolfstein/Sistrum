@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' show Random;
 import 'package:mornye/widgets/open_audio_button.dart';
+import 'package:mornye/utils/logger.dart';
 import 'package:flutter/foundation.dart'
     show ValueListenable, listEquals, setEquals;
 import 'package:material_ui/material_ui.dart';
@@ -166,6 +167,8 @@ class _QueueTabState extends ConsumerState<QueueTab> {
   bool _embeddedCoverBroadcastAll = false;
 
   bool _isSelectionMode = false;
+  bool _hasMoreSelectableTracks = false;
+  Object? _pendingSelectAll;
   bool _isDraggingLibraryTrack = false;
   final Set<String> _selectedIds = {};
   String? _selectionAnchorId;
@@ -1181,6 +1184,9 @@ class _QueueTabState extends ConsumerState<QueueTab> {
       _ => queueCounts.allTrackCount,
     };
     final hasMoreLibrary = currentLoadedCount < currentTotalCount;
+    _hasMoreSelectableTracks =
+        hasMoreLibrary ||
+        (countsValue.isLoading && currentLoadedCount >= _libraryPageSize);
     final isLibraryPageLoading =
         countsValue.isLoading || activePageValue.isLoading;
     final hasAnyLibraryItems =
@@ -1235,12 +1241,15 @@ class _QueueTabState extends ConsumerState<QueueTab> {
     }
 
     final page = PopScope(
-      canPop: !_isSelectionMode && !_isPlaylistSelectionMode,
+      canPop:
+          !_isSelectionMode &&
+          !_isPlaylistSelectionMode &&
+          _pendingSelectAll == null,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
           if (_isPlaylistSelectionMode) {
             _exitPlaylistSelectionMode();
-          } else if (_isSelectionMode) {
+          } else if (_isSelectionMode || _pendingSelectAll != null) {
             _exitSelectionMode();
           }
         }
@@ -1441,26 +1450,29 @@ class _QueueTabState extends ConsumerState<QueueTab> {
                     ),
             ),
           ),
+          if (_pendingSelectAll != null)
+            const Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: EdgeInsets.all(12),
+                child: AppLoadingIndicator(size: 20),
+              ),
+            ),
         ],
       ),
     );
     return KeyboardListScope(
       onSelectAll: selectionItems.isEmpty
           ? null
-          : () {
-              _applySelectionClick(
-                selectionItems.first.id,
-                SelectionClick.replace,
-                const [],
-              );
-              _selectAll(selectionItems);
-            },
+          : () => _selectAll(selectionItems),
       onClearSelection: _isPlaylistSelectionMode
           ? _exitPlaylistSelectionMode
-          : _isSelectionMode
+          : _isSelectionMode || _pendingSelectAll != null
           ? _exitSelectionMode
           : null,
-      onDelete: _isSelectionMode ? () => _deleteSelected(selectionItems) : null,
+      onDelete: _isSelectionMode && _pendingSelectAll == null
+          ? () => _deleteSelected(selectionItems)
+          : null,
       onActivate: () {
         final anchor = selectionItems
             .where((item) => item.id == _selectionAnchorId)

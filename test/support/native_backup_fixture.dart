@@ -98,6 +98,10 @@ class NativeBackupFixture {
     if (archive.find('history.ndjson') != null) {
       historyPath = (await extract('history.ndjson')).path;
     }
+    String? learningPath;
+    if (archive.find('learning.ndjson') != null) {
+      learningPath = (await extract('learning.ndjson')).path;
+    }
     String? profilePhotoPath;
     final profile = data['profile'];
     if (profile is Map && profile['photo'] != null) {
@@ -129,6 +133,7 @@ class NativeBackupFixture {
       'temporary_directory_path': staging.path,
       'metadata_path': metadata.path,
       'history_path': historyPath,
+      'learning_path': learningPath,
       'profile_photo_path': profilePhotoPath,
       'playlist_covers': covers,
     };
