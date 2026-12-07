@@ -70,13 +70,15 @@ void main() {
       container.listen(provider, (_, _) {});
       await container.read(provider.future);
       final notifier = container.read(provider.notifier);
-      while (container.read(provider).requireValue.entries.length < 1000) {
+      while (container.read(provider).requireValue.entries.length < 500) {
         await notifier.loadMore();
       }
-      await db.rawUpdate('UPDATE library SET album_name=? WHERE album_key=?', [
-        'Fresh album',
-        'album 0000|artist 0000',
-      ]);
+      for (final table in ['library', 'history_db.history']) {
+        await db.rawUpdate('UPDATE $table SET album_name=? WHERE album_key=?', [
+          'Fresh album',
+          'album 0000|artist 0000',
+        ]);
+      }
       reads.clear();
       returned = 0;
       (container.read(downloadHistoryProvider.notifier) as _History).revise();
@@ -108,24 +110,25 @@ void main() {
       );
       expect(
         returned,
-        1000,
-        reason: 'refresh transfers each retained row once',
+        500,
+        reason: 'refresh transfers each retained album once',
       );
-      expect(reads.map((page) => page.offset), [0, 200, 400, 600, 800]);
-      expect(reads.every((page) => page.browse.limit == 200), true);
+      expect(reads.map((page) => page.offset), [0, 200, 400]);
+      expect(reads.every((page) => page.browse.limit <= 200), true);
+      expect(
+        reads.take(reads.length - 1).every((page) => page.browse.limit == 200),
+        true,
+      );
       expect(reads.skip(1).every((page) => page.cursor != null), true);
 
       await notifier.loadMore();
-      expect(reads.last.browse.limit, 40);
-      expect(reads.last.offset, 1000);
-      expect(reads.last.cursor, isNotNull);
-      expect(container.read(provider).requireValue.entries, hasLength(1000));
+      expect(container.read(provider).requireValue.entries, hasLength(500));
       expect(container.read(provider).requireValue.hasMore, false);
     },
   );
 
   test(
-    '1000 albums preserve source ties, dedup, filters and order on paging',
+    '500 combined albums keep dedup, filters and order on paging',
     () async {
       for (final scenario in [
         (
@@ -240,9 +243,7 @@ void main() {
           );
           expect(reads.every((page) => page.browse.limit == 40), true);
           expect(
-            actual.every(
-              (entry) => entry.trackCount == (request.artists ? 4 : 2),
-            ),
+            actual.every((entry) => entry.trackCount == 4),
             true,
             reason: 'mirrors and unavailable source must not increase counts',
           );
@@ -250,7 +251,7 @@ void main() {
               request.search.isEmpty &&
               request.artist == null &&
               request.completeness == null) {
-            expect(actual, hasLength(1000));
+            expect(actual, hasLength(500));
             expect(reads.skip(1).every((page) => page.cursor != null), true);
           }
           reads.clear();

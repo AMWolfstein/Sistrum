@@ -14,13 +14,17 @@ import 'package:mornye/providers/library_artist_songs_provider.dart';
 import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/library_genres_provider.dart';
+import 'package:mornye/providers/library_song_reads.dart';
+import 'package:mornye/screens/mornye_library_screen.dart'
+    show LibraryBrowseArtwork;
 import 'package:mornye/providers/library_mixes_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/batch_track_actions.dart';
 import 'package:mornye/services/library_mixes.dart';
 import 'package:mornye/services/local_track_redownload_service.dart';
-import 'package:mornye/services/playable_media.dart' show PlayableMedia;
+import 'package:mornye/services/playable_media.dart'
+    show PlayableMedia, playableFromHistory, playableFromLocal;
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -115,7 +119,8 @@ String libraryMixSubtitle(
 /// [LibraryMixScreen.artist] every song of one Library artist.
 class LibraryMixScreen extends ConsumerStatefulWidget {
   const LibraryMixScreen({super.key, required LibraryMixView this.view})
-    : genre = null,
+    : album = null,
+      genre = null,
       artist = null,
       toolbar = null,
       albumSections = false,
@@ -128,7 +133,8 @@ class LibraryMixScreen extends ConsumerStatefulWidget {
   const LibraryMixScreen.genre({
     super.key,
     required LibraryBrowseEntry this.genre,
-  }) : view = null,
+  }) : album = null,
+       view = null,
        artist = null,
        toolbar = null,
        albumSections = false,
@@ -146,7 +152,8 @@ class LibraryMixScreen extends ConsumerStatefulWidget {
     this.albumSections = false,
     this.toolbarSearch,
     this.artistActions = const [],
-  }) : view = null,
+  }) : album = null,
+       view = null,
        genre = null,
        allArtists = false,
        onOpenArtist = null;
@@ -158,7 +165,8 @@ class LibraryMixScreen extends ConsumerStatefulWidget {
     super.key,
     this.toolbarSearch,
     this.onOpenArtist,
-  }) : view = null,
+  }) : album = null,
+       view = null,
        genre = null,
        artist = null,
        toolbar = null,
@@ -166,6 +174,20 @@ class LibraryMixScreen extends ConsumerStatefulWidget {
        artistActions = const [],
        allArtists = true;
 
+  const LibraryMixScreen.album({
+    super.key,
+    required LibraryBrowseEntry this.album,
+  }) : view = null,
+       genre = null,
+       artist = null,
+       toolbar = null,
+       albumSections = false,
+       toolbarSearch = null,
+       artistActions = const [],
+       allArtists = false,
+       onOpenArtist = null;
+
+  final LibraryBrowseEntry? album;
   final LibraryMixView? view;
   final LibraryBrowseEntry? genre;
   final String? artist;
@@ -198,6 +220,7 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
 
   /// Where a genre's or an artist's songs come from; null for a mix.
   late final _songsProvider = switch (widget) {
+    LibraryMixScreen(:final album?) => libraryAlbumSongsProvider(album.key),
     LibraryMixScreen(:final genre?) => libraryGenreSongsProvider(genre.key),
     LibraryMixScreen(:final artist?) => libraryArtistSongsProvider(artist),
     LibraryMixScreen(allArtists: true) => libraryAllSongsProvider,
@@ -245,6 +268,7 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
   }
 
   String _title(AppLocalizations l10n) =>
+      widget.album?.name ??
       widget.genre?.name ??
       widget.artist ??
       (widget.allArtists
@@ -479,7 +503,7 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
     // A genre counts its songs from the list until they load; an artist's
     // count is known only then.
     final count = _songsProvider != null && _loadedGenreSongs == null
-        ? widget.genre?.trackCount
+        ? widget.album?.trackCount ?? widget.genre?.trackCount
         : _items.length;
     // A page left with no songs has nothing to play or save.
     final empty = count == 0;
@@ -490,20 +514,26 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
         ) ~/
         60;
     final cover = _paletteSource;
+    Widget artwork(double size) => switch (widget.album) {
+      final album? => SizedBox.square(
+        dimension: size,
+        child: LibraryBrowseArtwork(entry: album),
+      ),
+      null => LibraryMixCover(items: _items, size: size),
+    };
     return AlbumDetailHeader(
       title: title,
       immersive: context.isMornye,
       expandedHeight: calculateExpandedHeight(context),
       showTitleInAppBar: false,
       showTitleListenable: showTitleNotifier,
-      background: LibraryMixCover(items: _items, size: 400),
+      background: artwork(400),
       paletteSource: cover,
       blurAndScrimBackground: cover != null,
-      coverBuilder: (context, coverSize) =>
-          LibraryMixCover(items: _items, size: coverSize),
+      coverBuilder: (context, coverSize) => artwork(coverSize),
       // Built inside the header, so desktop reads its artwork scheme.
       subtitle: mix == null
-          ? null
+          ? (widget.album == null ? null : Text(widget.album!.artist))
           : Builder(
               builder: (header) => Text(
                 libraryMixSubtitle(l10n, mix),
@@ -1030,4 +1060,27 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
         [for (final item in _items) item.toTrack()],
         playlistNamePrefill: _title(context.l10n),
       );
+}
+
+/// Plays one album whose tracks come from both Library sources.
+Future<void> playMixedAlbum(
+  WidgetRef ref,
+  String key, {
+  bool shuffle = false,
+}) async {
+  final controller = ref.read(musicPlayerControllerProvider);
+  final items = await ref.read(libraryAlbumSongsProvider(key).future);
+  final media = [
+    for (final item in items)
+      if (item.localItem case final local?)
+        playableFromLocal(local)
+      else if (item.historyItem case final history?)
+        playableFromHistory(history),
+  ];
+  if (media.isEmpty) return;
+  await controller.playAll(
+    media,
+    initialIndex: shuffle ? Random().nextInt(media.length) : 0,
+  );
+  if (shuffle) await controller.setShuffle(true);
 }

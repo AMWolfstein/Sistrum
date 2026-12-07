@@ -708,17 +708,34 @@ extension _QueueTabItemWidgets on _QueueTabState {
     double? size,
   ]) {
     final isDownloaded = item.source == LibraryItemSource.downloaded;
+    Widget artwork(Widget child) => TrackArtworkThumbnail(
+      source: item.filePath,
+      title: item.trackName,
+      artist: item.artistName,
+      album: item.albumName,
+      size: size,
+      radius: size == null ? 0 : 8,
+      child: child,
+    );
 
     // Scanned SAF tracks also recover artwork after a transient provider error.
     if (isDownloaded || item.filePath.startsWith('content://')) {
-      return ValueListenableBuilder<int>(
-        valueListenable: _embeddedCoverListenable(item.filePath),
-        builder: (context, _, child) =>
-            _buildUnifiedCoverImageInner(item, colorScheme, isDownloaded, size),
+      return artwork(
+        ValueListenableBuilder<int>(
+          valueListenable: _embeddedCoverListenable(item.filePath),
+          builder: (context, _, child) => _buildUnifiedCoverImageInner(
+            item,
+            colorScheme,
+            isDownloaded,
+            size,
+          ),
+        ),
       );
     }
 
-    return _buildUnifiedCoverImageInner(item, colorScheme, isDownloaded, size);
+    return artwork(
+      _buildUnifiedCoverImageInner(item, colorScheme, isDownloaded, size),
+    );
   }
 
   Widget _buildUnifiedCoverImageInner(

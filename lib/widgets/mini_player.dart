@@ -1137,7 +1137,8 @@ class _MiniPlayerMotionArtworkPrewarmer extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(mornyeLiquidGlassProvider) ||
+    if (mediaItem.extras?['trackArtwork'] == true ||
+        !ref.watch(mornyeLiquidGlassProvider) ||
         !ref.watch(settingsProvider.select((s) => s.motionArtworkEnabled)) ||
         MediaQuery.disableAnimationsOf(context)) {
       return const SizedBox.shrink();

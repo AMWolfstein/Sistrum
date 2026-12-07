@@ -485,7 +485,7 @@ class _MusicAutoMix {
       rate = plan.rate;
       handler._runtime.personalization.begin(_learningTrack(next));
       handler._playbackInstance++;
-      handler.mediaItem.add(
+      handler._covers.publish(
         handler
             ._toMediaItem(
               next,
@@ -529,6 +529,7 @@ class _MusicAutoMix {
               elapsed,
               transition,
               fadeDuration: fadeDuration,
+              limitSummedGain: playbackEqualizer.value.enabled,
             );
             final dry = _effectDry;
             final progress = (clock.elapsedMicroseconds / 240000).clamp(

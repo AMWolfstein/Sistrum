@@ -501,6 +501,12 @@ class SettingsSearchCatalog {
              keywords: const ['wrapped', 'statistics', 'listening', 'stats'],
            ),
            SettingsSearchEntry(
+             icon: Icons.folder_outlined,
+             title: l10n.trackArtworkFolder,
+             subtitle: l10n.trackArtworkFolderHint,
+             keywords: const ['custom cover', 'artwork', 'gif', 'webp'],
+           ),
+           SettingsSearchEntry(
              icon: Icons.motion_photos_on_outlined,
              title: l10n.motionArtwork,
              subtitle: l10n.motionArtworkDescription,

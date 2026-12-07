@@ -8,6 +8,7 @@ class DownloadHistoryItem {
   final String albumName;
   final String? albumArtist;
   final String? coverUrl;
+
   final String filePath;
   final String? storageMode;
   final String? downloadTreeUri;

@@ -10,6 +10,7 @@ import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
 import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/providers/library_genres_provider.dart';
+import 'package:mornye/providers/library_song_reads.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/library_mix_screen.dart';
@@ -99,6 +100,7 @@ Future<_Player> _pump(
   required bool mornye,
   bool desktop = false,
   List<LibraryBrowseEntry> genres = const [_rock, _jazz],
+  List<UnifiedLibraryItem> albumSongs = const [],
 }) async {
   tester.view.physicalSize = desktop
       ? const Size(1280, 900)
@@ -122,6 +124,7 @@ Future<_Player> _pump(
         libraryGenreSongsProvider.overrideWith(
           (ref, genre) async => _songs[genre] ?? const [],
         ),
+        libraryAlbumSongsProvider.overrideWith((ref, key) async => albumSongs),
         musicPlayerControllerProvider.overrideWithValue(player),
       ],
       child: MaterialApp(
@@ -145,6 +148,51 @@ Future<void> _settle(WidgetTester tester) async {
 
 void main() {
   tearDownAll(() => _music.deleteSync(recursive: true));
+  testWidgets(
+    'a mixed album plays the downloaded and scanned songs in displayed order',
+    (tester) async {
+      const album = LibraryBrowseEntry(
+        source: 'mixed',
+        key: 'release|artist',
+        name: 'Release',
+        artist: 'Artist',
+        samplePath: '',
+        trackCount: 2,
+      );
+      final downloadPath = '${_music.path}/download.flac';
+      File(downloadPath)
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(const [0]);
+      final download = UnifiedLibraryItem.fromDownloadHistory(
+        DownloadHistoryItem(
+          id: 'd1',
+          trackName: 'First song',
+          artistName: album.artist,
+          albumName: album.name,
+          filePath: downloadPath,
+          service: 'example',
+          downloadedAt: DateTime(2026),
+        ),
+      );
+      final items = [download, _song('second')];
+      final player = await _pump(
+        tester,
+        const LibraryMixScreen.album(album: album),
+        mornye: true,
+        albumSongs: items,
+      );
+      await _settle(tester);
+      expect(find.text('Release'), findsWidgets);
+      expect(find.text('2 tracks'), findsOneWidget);
+      await tester.tap(find.text('Play'));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+      await _settle(tester);
+      expect(player.queues.single, [for (final item in items) item.filePath]);
+      expect(tester.takeException(), isNull);
+    },
+  );
   for (final desktop in [false]) {
     testWidgets('the Mornye Library lists genres and opens one '
         '(desktop: $desktop)', (tester) async {

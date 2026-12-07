@@ -32,7 +32,7 @@ import 'package:mornye/services/listening_statistics.dart';
 import 'package:mornye/services/direct_usb_handover.dart';
 import 'package:mornye/services/media_library_browser.dart';
 import 'package:mornye/services/music_playback_deck.dart'
-    show UsbAudioStatus, usbAudioStatus;
+    show UsbAudioStatus, UsbVolumeState, usbAudioStatus, usbHardwareVolume;
 import 'package:mornye/services/music_player_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/playback_deck.dart';
@@ -40,12 +40,14 @@ import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/services/source_deletion_events.dart';
 import 'package:mornye/services/source_metadata_events.dart';
 import 'package:mornye/services/suggestion_outcomes.dart';
+import 'package:mornye/services/track_artwork_folder.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/lyrics_parser.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart'
     show databaseFactoryFfi, sqfliteFfiInit;
 
+import 'support/animated_cover.dart';
 import 'support/fixed_settings.dart';
 import 'support/virtual_time.dart';
 
@@ -794,6 +796,57 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+    'track artwork replaces the notification cover while the queue keeps the original',
+    () async {
+      final directory = await Directory.systemTemp.createTemp('track-artwork-');
+      addTearDown(() => directory.delete(recursive: true));
+      const paths = MethodChannel('plugins.flutter.io/path_provider');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(paths, (_) async => directory.path);
+      addTearDown(() => messenger.setMockMethodCallHandler(paths, null));
+      final pictures = await Directory('${directory.path}/pictures').create();
+      await File(
+        '${pictures.path}/Intro.gif',
+      ).writeAsBytes(base64Decode(animatedCoverGif));
+      final artwork = TrackArtworkFolder.instance;
+      await artwork.select((path: pictures.path, name: 'Covers'));
+      addTearDown(() => artwork.select(null));
+      final songFile = await File(
+        '${directory.path}/01 - Intro.flac',
+      ).writeAsBytes(const [1, 2, 3]);
+      final original = Uri.file('${pictures.path}/original.gif');
+      final song = PlayableMedia(
+        id: 'intro',
+        source: songFile.path,
+        title: 'Intro',
+        artist: 'Artist',
+        artUri: original.toString(),
+      );
+      final handler = await _runtime().initialize();
+      addTearDown(handler.dispose);
+      await handler.setQueueAndPlay([song]);
+      await artwork.refresh();
+      final item = await handler.mediaItem
+          .firstWhere((item) => item?.extras?['trackArtwork'] == true)
+          .timeout(const Duration(seconds: 5));
+      expect(item!.artUri!.path, endsWith('.png'));
+      expect(item.extras!['trackArtworkAnimation'], endsWith('.gif'));
+      expect(handler.queue.value.single.artUri, original);
+      await File('${pictures.path}/Intro.gif').delete();
+      await artwork.refresh();
+      final restored = await handler.mediaItem
+          .firstWhere(
+            (item) =>
+                item?.artUri?.toString() == original.toString() &&
+                item?.extras?['trackArtwork'] != true,
+          )
+          .timeout(const Duration(seconds: 5));
+      expect(restored, isNotNull);
+    },
+  );
+
   test('the media3 engine setting reaches the decks', () {
     addTearDown(() => playbackMedia3Engine.value = false);
     final runtime = _runtime();
@@ -1209,6 +1262,65 @@ void main() {
     });
   });
 
+  test('Android volume buttons and slider use the active DAC range', () async {
+    const channel = MethodChannel('com.zarz.mornye/usb_pcm');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final levels = <double>[];
+    final reply = Completer<void>();
+    const dac = {'available': true, 'minDb': -80.0, 'maxDb': 0.0, 'token': 72};
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'volume');
+      final args = call.arguments as Map;
+      expect(args['token'], dac['token']);
+      final db = args['db'] as double;
+      levels.add(db);
+      await reply.future;
+      // The hardware supports 4 dB steps and rounds down.
+      return {...dac, 'currentDb': (db / 4).floor() * 4.0};
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    addTearDown(() => usbHardwareVolume.value = null);
+    final handler = await _runtime().initialize();
+    expect(handler.androidPlaybackInfo.value, isA<LocalAndroidPlaybackInfo>());
+    usbHardwareVolume.value = UsbVolumeState({...dac, 'currentDb': -40.0});
+    RemoteAndroidPlaybackInfo info() =>
+        handler.androidPlaybackInfo.value as RemoteAndroidPlaybackInfo;
+    expect(info().volumeControlType, AndroidVolumeControlType.absolute);
+    expect(info().volume, 50);
+    expect(info().maxVolume, 100);
+    final keys = [
+      for (final direction in [
+        AndroidVolumeDirection.raise,
+        AndroidVolumeDirection.raise,
+        AndroidVolumeDirection.lower,
+        AndroidVolumeDirection.same,
+      ])
+        handler.androidAdjustRemoteVolume(direction),
+    ];
+    reply.complete();
+    await Future.wait(keys);
+    expect(levels, [-38, -36, -38]);
+    expect(info().volume, 50);
+    await handler.androidAdjustRemoteVolume(AndroidVolumeDirection.raise);
+    expect(info().volume, 55);
+    await handler.androidSetRemoteVolume(120);
+    await handler.androidAdjustRemoteVolume(AndroidVolumeDirection.raise);
+    await handler.androidSetRemoteVolume(-1);
+    await handler.androidAdjustRemoteVolume(AndroidVolumeDirection.lower);
+    expect(levels, [-38, -36, -38, -36, 0, -80]);
+    expect(info().volume, 0);
+
+    usbHardwareVolume.value = UsbVolumeState({'available': false, 'token': 73});
+    expect(info().volumeControlType, AndroidVolumeControlType.fixed);
+    await handler.androidAdjustRemoteVolume(AndroidVolumeDirection.raise);
+    await handler.androidSetRemoteVolume(80);
+    usbHardwareVolume.value = null;
+    expect(handler.androidPlaybackInfo.value, isA<LocalAndroidPlaybackInfo>());
+    await handler.androidAdjustRemoteVolume(AndroidVolumeDirection.lower);
+    expect(levels, hasLength(6));
+  });
+
   test('a receiver without a volume level gets no remote volume', () async {
     const channel = MethodChannel('volume-cast-test');
     final messenger =
@@ -1226,6 +1338,18 @@ void main() {
     await output.initialize();
     await handler.setQueueAndPlay([_track]);
     await handler.pause();
+    addTearDown(() => usbHardwareVolume.value = null);
+    usbHardwareVolume.value = UsbVolumeState({
+      'available': true,
+      'minDb': -80,
+      'maxDb': 0,
+      'currentDb': -60,
+      'token': 84,
+    });
+    expect(
+      (handler.androidPlaybackInfo.value as RemoteAndroidPlaybackInfo).volume,
+      25,
+    );
     events.add({
       'connected': true,
       'deviceId': 'dlna:uuid-1',
@@ -1254,6 +1378,10 @@ void main() {
     expect((info as RemoteAndroidPlaybackInfo).volume, 30);
     await handler.androidAdjustRemoteVolume(AndroidVolumeDirection.raise);
     expect(calls, contains('volume'));
+    events.add({'connected': false});
+    await handler.androidPlaybackInfo.firstWhere(
+      (info) => info is RemoteAndroidPlaybackInfo && info.volume == 25,
+    );
     await runtime.dispose();
     output.dispose();
     await events.close();
