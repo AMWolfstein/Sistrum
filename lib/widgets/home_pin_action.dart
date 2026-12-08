@@ -78,8 +78,7 @@ ContextMenuAction homePinMenuAction(
 /// A pin only shows in the Pinned section, or among the Shortcuts on
 /// Material phones and tablets. While that section is off, say so.
 void _sayWhenPinsHidden(BuildContext context, WidgetRef ref) {
-  final section =
-      HomeSection.pins.availableIn(mornye: context.isMornye, desktop: false)
+  final section = HomeSection.pins.availableIn(mornye: context.isMornye)
       ? HomeSection.pins
       : HomeSection.shortcuts;
   if (ref.read(settingsProvider).homeShows(section)) return;

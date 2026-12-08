@@ -169,7 +169,7 @@ class AudioCompareResult {
 String audioCompareDisplayName(String path) {
   var name = path;
   final uri = Uri.tryParse(path);
-  // One-letter schemes are Windows drive letters, not URIs.
+  // A one-letter scheme is a drive letter, not a URI.
   if (uri != null && uri.scheme.length > 1) {
     name = uri.pathSegments.isEmpty ? path : uri.pathSegments.last;
   }

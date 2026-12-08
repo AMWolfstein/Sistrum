@@ -11,6 +11,25 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _album = (album: 'Example Album', artist: 'Example Artist');
 const _songs = ['First', 'Second', 'Third'];
 
+class _SortMenuHarness extends ConsumerWidget {
+  const _SortMenuHarness();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) => Scaffold(
+    body: Center(
+      child: TextButton(
+        onPressed: () => showAlbumTrackSortMenu(
+          context,
+          ref,
+          albumKey: _album,
+          songs: _songs,
+        ),
+        child: const Text('Sort'),
+      ),
+    ),
+  );
+}
+
 Future<void> _flush() => Future<void>.delayed(Duration.zero);
 
 void main() {
@@ -60,9 +79,7 @@ void main() {
   });
 
   for (final mornye in [false, true]) {
-    testWidgets('the button offers the sorts (Mornye: $mornye)', (
-      tester,
-    ) async {
+    testWidgets('the menu offers the sorts (Mornye: $mornye)', (tester) async {
       final container = ProviderContainer();
       addTearDown(container.dispose);
       await tester.pumpWidget(
@@ -72,16 +89,12 @@ void main() {
             theme: mornye ? MornyeTheme.build(Brightness.dark) : null,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const Scaffold(
-              body: Center(
-                child: AlbumTrackSortButton(albumKey: _album, songs: _songs),
-              ),
-            ),
+            home: const _SortMenuHarness(),
           ),
         ),
       );
       Future<void> openMenu() async {
-        await tester.tap(find.byType(AlbumTrackSortButton));
+        await tester.tap(find.text('Sort'));
         await tester.pumpAndSettle();
       }
 

@@ -58,7 +58,7 @@ class RadioStationFiles {
     return (name: picked.name, text: utf8.decode(bytes, allowMalformed: true));
   }
 
-  /// Saves [text] where the listener picks on desktop, else opens the share
+  /// Saves [text] where the listener picks on wide, else opens the share
   /// sheet with it as a file. False when the listener cancels a save.
   Future<bool> export(String text, {Rect? origin}) async {
     final bytes = Uint8List.fromList(utf8.encode(text));

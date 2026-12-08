@@ -265,7 +265,7 @@ class PlayerChapterLine extends ConsumerWidget {
   final Color color;
   final TextStyle? style;
 
-  /// In place of the chapter sheet, as the desktop side panel.
+  /// In place of the chapter sheet, as the wide side panel.
   final VoidCallback? onTap;
 
   @override

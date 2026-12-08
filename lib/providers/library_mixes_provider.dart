@@ -76,8 +76,8 @@ class LibraryMixView {
 /// Whether the cached mixes give way to new ones: on a new day, when Local
 /// Library is switched, or when the Library grew or shrank by a tenth (at
 /// least ten songs). A Library that made no mixes is checked again as soon as
-/// it changes, even when its total holds: songs copied from a paired phone
-/// swap a network row for a file.
+/// it changes, even when its total holds: a song downloaded from an extension
+/// swaps a network row for a file.
 @visibleForTesting
 bool libraryMixesStale({
   required String cachedDay,

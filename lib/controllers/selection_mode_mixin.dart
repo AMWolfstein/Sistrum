@@ -12,7 +12,7 @@ import 'package:mornye/widgets/selection_bottom_bar.dart';
 /// local album and library tracks folder screens; queue_tab keeps its own
 /// selection state.
 ///
-/// Desktop clicks go through [applySelectionClick] and [showSelectionMenu],
+/// Wide clicks go through [applySelectionClick] and [showSelectionMenu],
 /// which drive the same selection mode.
 mixin SelectionModeMixin<T extends StatefulWidget> on State<T> {
   bool isSelectionMode = false;
@@ -24,7 +24,7 @@ mixin SelectionModeMixin<T extends StatefulWidget> on State<T> {
 
   bool get showsSelectionBar => isSelectionMode && !contextMenuSelection;
 
-  /// Where a desktop Shift-click range starts: the item clicked last without
+  /// Where a wide Shift-click range starts: the item clicked last without
   /// Shift.
   String? selectionAnchorId;
 
@@ -94,7 +94,7 @@ mixin SelectionModeMixin<T extends StatefulWidget> on State<T> {
     slideSelect.begin(itemId);
   }
 
-  /// Applies a desktop click of [kind] on [itemId]. [orderedIds] lists the
+  /// Applies a wide click of [kind] on [itemId]. [orderedIds] lists the
   /// visible items in display order, for Shift ranges.
   void applySelectionClick(
     String itemId,
@@ -113,7 +113,7 @@ mixin SelectionModeMixin<T extends StatefulWidget> on State<T> {
     });
   }
 
-  /// Opens the desktop menu of [itemId] with [show], which returns whether a
+  /// Opens the context menu of [itemId] with [show], which returns whether a
   /// row was chosen. A right-click outside the selection selects only that
   /// item, so the menu acts on the item it was opened on. That selection is
   /// for the menu: the bar stays hidden under it, and the selection ends if
@@ -147,7 +147,7 @@ mixin SelectionModeMixin<T extends StatefulWidget> on State<T> {
     });
   }
 
-  /// Adds [ids] to the selection, entering selection mode for desktop
+  /// Adds [ids] to the selection, entering selection mode for wide
   /// Cmd/Ctrl+A.
   void selectAll(Iterable<String> ids) {
     setState(() {

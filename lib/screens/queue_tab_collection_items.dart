@@ -473,7 +473,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
     );
   }
 
-  /// The desktop menu of a folder that offers nothing beyond opening it.
+  /// The context menu of a folder that offers nothing beyond opening it.
   void _showOpenMenu(
     BuildContext context,
     Offset position,
@@ -492,7 +492,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
     ],
   );
 
-  /// The desktop menu of a playlist: open, rename, and delete. Deleting a
+  /// The context menu of a playlist: open, rename, and delete. Deleting a
   /// playlist outside the selection deletes only that playlist.
   void _showPlaylistMenu(
     BuildContext context,

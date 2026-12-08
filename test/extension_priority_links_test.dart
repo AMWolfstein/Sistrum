@@ -11,9 +11,6 @@ import 'package:mornye/screens/settings/extensions_page.dart';
 import 'package:mornye/screens/settings/metadata_provider_priority_page.dart';
 import 'package:mornye/screens/settings/provider_priority_page.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/settings_form.dart';
-import 'package:mornye/widgets/settings_form_choice.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
 import 'support/fixed_settings.dart';
@@ -261,75 +258,4 @@ void main() {
       });
     }
   }
-
-  for (final chosen in ['', 'example.music']) {
-    testWidgets('the form picks the download service from a pop-up '
-        '(${chosen.isEmpty ? 'unset' : 'set'})', (tester) async {
-      tester.view.physicalSize = const Size(1200, 2400);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            settingsProvider.overrideWith(
-              () => FixedSettingsNotifier(AppSettings(defaultService: chosen)),
-            ),
-            extensionProvider.overrideWith(() => _Extensions(extension)),
-          ],
-          child: MaterialApp(
-            theme: MornyeTheme.build(Brightness.dark),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const MornyeSettingsForm(child: DownloadSettingsPage()),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final service = find.byWidgetPredicate(
-        (widget) =>
-            widget is SettingsFormPopUp && widget.semanticLabel == 'Service',
-      );
-      expect(service, findsOneWidget);
-      expect(
-        find.descendant(
-          of: service,
-          matching: find.text(chosen.isEmpty ? 'Not set' : 'Example Music'),
-        ),
-        findsOneWidget,
-      );
-      expect(find.byType(SettingsChoiceChip), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
-  }
-
-  testWidgets('an empty priority page is a note in the desktop form', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      ProviderScope(
-        overrides: [
-          settingsProvider.overrideWith(FixedSettingsNotifier.new),
-          extensionProvider.overrideWith(
-            () => _Extensions(extension.copyWith(hasMetadataProvider: false)),
-          ),
-        ],
-        child: MaterialApp(
-          theme: MornyeTheme.build(Brightness.dark),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const MornyeSettingsForm(child: MetadataProviderPriorityPage()),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.ancestor(
-        of: find.text('No extensions with metadata provider'),
-        matching: find.byType(SettingsInfoCard),
-      ),
-      findsOneWidget,
-    );
-    expect(find.byType(EmptyState), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
 }

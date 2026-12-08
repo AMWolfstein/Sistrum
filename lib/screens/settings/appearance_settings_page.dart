@@ -16,9 +16,6 @@ import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/settings_choice_item.dart';
-import 'package:mornye/widgets/settings_form.dart';
-import 'package:mornye/widgets/settings_form_choice.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/settings_percent_slider.dart';
 import 'package:mornye/widgets/app_icon.dart';
@@ -71,18 +68,15 @@ class AppearanceSettingsPage extends ConsumerWidget {
               ],
             ),
 
-            // The preview draws a phone's tab bar, which the desktop window
-            // does not have, so the Settings form leaves it out.
-            if (!MornyeSettingsForm.of(context))
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: 16 + wideListInset(context),
-                    vertical: 8,
-                  ),
-                  child: _ThemePreviewCard(),
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: EdgeInsets.symmetric(
+                  horizontal: 16 + wideListInset(context),
+                  vertical: 8,
                 ),
+                child: _ThemePreviewCard(),
               ),
+            ),
 
             if (themeSettings.style == AppThemeStyle.mornye)
               ...settingsSectionSlivers(

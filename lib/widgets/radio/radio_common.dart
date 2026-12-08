@@ -15,7 +15,7 @@ import 'package:mornye/widgets/track_card.dart';
 double radioHeadingInset(BuildContext context) =>
     connectedRunTitleInset + radioPageInset(context);
 
-/// How far a Mornye computer moves the Radio tab's pages in, lining them up
+/// How far a Mornye wide layout moves the Radio tab's pages in, lining them up
 /// with Home's columns as the reference app does.
 double radioDesktopShift(BuildContext context) => 0;
 
@@ -86,7 +86,7 @@ class RadioSectionHeading extends StatelessWidget {
                 spacing: 4,
                 children: [
                   Flexible(child: heading),
-                  // On a computer the chevron spans the cap height.
+                  // On a wide screen the chevron spans the cap height.
                   AppIcon.adaptive(
                     Icons.chevron_right,
                     size: 15,

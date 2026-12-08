@@ -2,7 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/services/backend/backend_channel.dart';
 
-/// The Android and iOS backend: the host platform channels, unchanged.
+/// The Android backend: the host platform channels.
 class MethodChannelBackend extends BackendChannel {
   const MethodChannelBackend(this.channel);
 

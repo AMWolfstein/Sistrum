@@ -151,7 +151,6 @@ void main() {
           includeSecrets: includeSecrets,
         );
         final item = (data['items'] as List).single as Map;
-        expect(data['registry_url'], _registry);
         expect(item['settings'], {
           'region': 'gb',
           if (includeSecrets) 'api_key': 'example-secret',
@@ -159,28 +158,5 @@ void main() {
         expect(item['secrets_omitted'], includeSecrets ? null : true);
       },
     );
-  }
-
-  for (final backupUrl in <String?>[null, '', '  ']) {
-    test('older backup reuses saved repository (URL=$backupUrl)', () async {
-      final result = await notifier().restoreFromBackup({
-        'registry_url': ?backupUrl,
-        'items': [
-          {
-            'id': 'example-one',
-            'enabled': false,
-            'settings': {'region': 'jp'},
-          },
-        ],
-      });
-      expect(result.installed, 1);
-      expect(result.failedIds, isEmpty);
-      expect(result.failed, 0);
-      expect(repository.registryUrls, [_registry]);
-      expect(repository.downloads, ['example-one']);
-      expect(repository.downloadSources['example-one'], '');
-      expect(repository.installed['example-one']!['enabled'], isFalse);
-      expect(repository.settings['example-one'], {'region': 'jp'});
-    });
   }
 }

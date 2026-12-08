@@ -10,7 +10,6 @@ import 'package:mornye/widgets/mornye_selection_pill.dart';
 import 'package:mornye/widgets/mornye_liquid_backdrop.dart';
 import 'package:mornye/widgets/mornye_squircle_border.dart';
 import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/settings_form.dart';
 
 class MornyeSegmentedControl extends ConsumerWidget {
   const MornyeSegmentedControl({
@@ -29,18 +28,11 @@ class MornyeSegmentedControl extends ConsumerWidget {
   /// See [MornyeGlass.samplesBackdrop].
   final bool samplesBackdrop;
 
-  /// A pointer-sized control for a desktop toolbar, 36 tall.
+  /// A pointer-sized control for a wide toolbar, 36 tall.
   final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsFormSegments(
-        labels: labels,
-        selectedIndex: selectedIndex,
-        onChanged: onChanged,
-      );
-    }
     final theme = Theme.of(context);
     final scaler = MediaQuery.textScalerOf(context);
     // At least 56 so each segment keeps a 48 dp target inside the pill inset.
@@ -63,7 +55,7 @@ class MornyeSegmentedControl extends ConsumerWidget {
             child: MornyeSelectionPill(
               contrastBlocked: contrastBlocked,
               // The held lens follows a finger. A click never holds it, and
-              // over an opaque toolbar it only refracts a flat fill, so desktop
+              // over an opaque toolbar it only refracts a flat fill, so wide
               // skips it.
               liquidInteraction:
                   ref.watch(mornyeLiquidGlassProvider) &&

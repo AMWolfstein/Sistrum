@@ -176,7 +176,8 @@ void main() {
       _row('parent', '/music/d.flac'),
     ]);
 
-    final folder = await libraryFolderTree('/music/A/', library);
+    final rows = await library.getFilePathRows();
+    final folder = folderTreeOfRows('/music/A/', rows);
     expect((folder.name, folder.path), ('A', '/music/A'));
     expect(folder.ids, ['deep', 'top-b', 'top-a']);
     expect(
@@ -186,7 +187,7 @@ void main() {
       ],
       ['top-a', 'top-b', 'deep'],
     );
-    expect((await libraryFolderTree('/elsewhere', library)).ids, isEmpty);
+    expect(folderTreeOfRows('/elsewhere', rows).ids, isEmpty);
   });
 
   test('one numbered album plays by disc and track, others by file', () {

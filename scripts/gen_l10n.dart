@@ -262,11 +262,10 @@ String _findFlutterExecutable() {
   final dartFile = File(Platform.resolvedExecutable);
   // Standard layout: <flutter>/bin/cache/dart-sdk/bin/dart
   final candidate = File(
-    '${dartFile.parent.parent.parent.parent.path}/'
-    '${Platform.isWindows ? 'flutter.bat' : 'flutter'}',
+    '${dartFile.parent.parent.parent.parent.path}/flutter',
   );
   if (candidate.existsSync()) return candidate.path;
-  return Platform.isWindows ? 'flutter.bat' : 'flutter';
+  return 'flutter';
 }
 
 String _classNameFor(String localeCode) {

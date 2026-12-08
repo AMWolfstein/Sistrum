@@ -365,10 +365,6 @@
   "@aboutMobileDeveloper": {
     "description": "Role description for mobile dev"
   },
-  "aboutLogoArtist": "有才华的艺术家创建了我们美丽的应用图标！",
-  "@aboutLogoArtist": {
-    "description": "Role description for logo artist"
-  },
   "aboutTranslators": "译者",
   "@aboutTranslators": {
     "description": "Section for translators"
@@ -562,10 +558,6 @@
   "setupFolderChoose": "选择下载文件夹",
   "@setupFolderChoose": {
     "description": "Button to choose folder"
-  },
-  "setupFolderDescription": "选择保存您下载的音乐的文件夹。",
-  "@setupFolderDescription": {
-    "description": "Explanation for folder selection"
   },
   "setupSelectFolder": "选择文件夹",
   "@setupSelectFolder": {

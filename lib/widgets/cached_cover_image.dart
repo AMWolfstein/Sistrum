@@ -380,7 +380,7 @@ class _LocalImageFadeState extends State<_LocalImageFade> {
   }
 }
 
-/// Builds a cover with the constraints it decodes for. On desktop a pane
+/// Builds a cover with the constraints it decodes for. On wide a pane
 /// resizes across many frames, so a cover keeps its decode while its cell
 /// shrinks or grows a little and decodes again once the size settles.
 Widget _decodeLayout(

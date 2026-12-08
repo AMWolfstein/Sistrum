@@ -33,7 +33,7 @@ class ToolButton {
 /// A page's tools (sort, filter, view) as one connected Material 3
 /// Expressive button group, so the related controls read as one object, as
 /// on Library pages and search results. The group is 48dp tall on phones,
-/// the Android touch target, and 40dp for desktop pointer input.
+/// the Android touch target, and 40dp for wide pointer input.
 class ToolButtonGroup extends StatefulWidget {
   const ToolButtonGroup({super.key, required this.tools});
 

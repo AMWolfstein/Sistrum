@@ -243,13 +243,6 @@ extension _QueueTabFilterWidgets on _QueueTabState {
         : const <_CollectionEntry>[];
     // Material lists group rows under pinned sections.
     final sectioned = rootLibrary && !context.isMornye;
-    // The striped table keeps its tools in the toolbar.
-    final songsTable = _songsTableLayout(context, filterMode);
-    final stripedTable =
-        songsTable &&
-        (filteredUnifiedItems.isNotEmpty ||
-            leadCount > 0 ||
-            collectionCount > 0);
 
     // Indexes into collectionState.playlists, name-filtered by the search
     // query, for the 'playlists' view.
@@ -320,7 +313,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
     // Active downloads and the library tracks below them form one connected
     // run of rows.
     Widget leadListCell(int index) {
-      // Sectioned lists and desktop tables keep the active downloads as
+      // Sectioned lists and song tables keep the active downloads as
       // their own run.
       final runLength = (rootLibrary && !context.isMornye)
           ? leadCount
@@ -462,16 +455,12 @@ extension _QueueTabFilterWidgets on _QueueTabState {
             ),
           ),
 
-        if (totalTrackCount > 0 &&
-            showShuffle &&
-            context.isMornye &&
-            !songsTable)
+        if (totalTrackCount > 0 && showShuffle && context.isMornye)
           SliverToBoxAdapter(
             child: _buildLibraryShuffleButton(context, onPressed: shuffleSongs),
           ),
 
-        if (totalTrackCount > 0 && filterMode == 'all' && !songsTable)
-          trackCountHeader(),
+        if (totalTrackCount > 0 && filterMode == 'all') trackCountHeader(),
 
         if ((filteredGroupedAlbums.isNotEmpty ||
                 filteredGroupedLocalAlbums.isNotEmpty) &&
@@ -506,7 +495,6 @@ extension _QueueTabFilterWidgets on _QueueTabState {
           ),
 
         if ((filterMode == 'all' || filterMode == 'singles') &&
-            !songsTable &&
             totalTrackCount == 0 &&
             !showFilteringIndicator &&
             (_activeFilterCount > 0 || unifiedItems.isNotEmpty))
@@ -658,7 +646,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
         ],
 
         if (filterMode == 'singles') ...[
-          if (totalTrackCount > 0 && !songsTable) trackCountHeader(),
+          if (totalTrackCount > 0) trackCountHeader(),
           _buildQueueHeaderSliver(context, colorScheme),
         ],
 
@@ -764,8 +752,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
             hasScrollBody: false,
             child: _buildEmptyState(context, colorScheme, filterMode),
           )
-        // A spinner would break the stripes; more rows simply follow.
-        else if (isPageLoading && !stripedTable)
+        else if (isPageLoading)
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.fromLTRB(edge, 12, edge, 8),
@@ -779,16 +766,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
             ),
           ),
 
-        // Empty stripes run on below the table's last song.
-        if (stripedTable)
-          Builder(
-            builder: (context) => SliverTrackTableFill(
-              rowCount: filteredUnifiedItems.length,
-              minExtent:
-                  (_isSelectionMode ? 100 : 16) + context.navBarBottomInset,
-            ),
-          )
-        else ...[
+        ...[
           if (hasQueueItems ||
               totalTrackCount > 0 ||
               (filterMode == 'albums' &&

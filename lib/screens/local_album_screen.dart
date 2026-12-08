@@ -41,7 +41,6 @@ import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/widgets/collection_suggestions_section.dart';
 import 'package:mornye/widgets/album_related_shelves.dart';
 import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/shared/library_track_menu.dart';
 import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -353,7 +352,7 @@ class _LocalAlbumScreenState extends ConsumerState<LocalAlbumScreen>
           )
         else ...[
           // Loaded songs fade in once over the skeleton's place where their
-          // rows do not stagger in: the desktop table, and phone rows that
+          // rows do not stagger in: the song table, and phone rows that
           // load after the page opens.
           LoadedSliverFadeIn(
             key: const ValueKey('local-album-tracks'),
@@ -407,20 +406,7 @@ class _LocalAlbumScreenState extends ConsumerState<LocalAlbumScreen>
       ],
       selectionBar: _buildSelectionBottomBar(tracks, bottomPadding),
     );
-    return KeyboardListScope(
-      onSelectAll: tracks.isEmpty
-          ? null
-          : () => selectAll(tracks.map((track) => track.id)),
-      onClearSelection: isSelectionMode ? exitSelectionMode : null,
-      onDelete: isSelectionMode ? () => _deleteSelected(tracks) : null,
-      onActivate: () {
-        final anchor = tracks
-            .where((track) => track.id == selectionAnchorId)
-            .firstOrNull;
-        if (anchor != null) _openFile(anchor);
-      },
-      child: scaffold,
-    );
+    return scaffold;
   }
 
   Widget _buildAppBar(
@@ -521,7 +507,7 @@ class _LocalAlbumScreenState extends ConsumerState<LocalAlbumScreen>
                 color: colorScheme.onSurfaceVariant,
               ),
             ),
-      // Built inside the header, so desktop reads its artwork scheme.
+      // Built inside the header, so wide reads its artwork scheme.
       subtitle: Builder(
         builder: (header) => Text(
           widget.artistName,
@@ -746,7 +732,7 @@ class _LocalAlbumScreenState extends ConsumerState<LocalAlbumScreen>
 
   Widget _buildLocalHeaderMeta(BuildContext context, String qualityLabelMode) {
     final tracks = _sortedTracksCache;
-    // Mornye desktop lists the counts under the songs instead.
+    // Mornye wide layout lists the counts under the songs instead.
 
     final totalSeconds = tracks.fold<int>(
       0,

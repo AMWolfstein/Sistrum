@@ -23,12 +23,12 @@ class MornyePlayerSlider extends StatelessWidget {
     this.knobColor = Colors.white,
   });
 
-  /// A pill drawn at the value, as on a desktop volume slider. Its center
+  /// A pill drawn at the value, as on a wide volume slider. Its center
   /// travels half its width inside the track's ends.
   final Size? knob;
   final Color knobColor;
 
-  /// The track thickness; the desktop capsule uses a hairline.
+  /// The track thickness; the wide capsule uses a hairline.
   final double trackHeight;
 
   /// The touch band around the track.

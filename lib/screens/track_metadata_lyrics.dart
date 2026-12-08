@@ -628,10 +628,10 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
   /// result, or null when it has already told the user why nothing was
   /// written. SAF and network tracks are rendered into a temp directory and
   /// published to the download tree or the scanned audio document's parent,
-  /// or uploaded to the song's NAS folder, replacing a file of that name as
-  /// a local save does; filesystem tracks are written next to the audio
-  /// file. Once the audio file is gone, its old folder says nothing about
-  /// where the song went, so the user picks the folder instead.
+  /// replacing a file of that name as a local save does; filesystem tracks
+  /// are written next to the audio file. Once the audio file is gone, its old
+  /// folder says nothing about where the song went, so the user picks the
+  /// folder instead.
   /// Exceptions propagate to the caller.
   Future<void> _publishSidecarFile({
     required String baseName,

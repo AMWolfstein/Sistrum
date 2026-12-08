@@ -8,7 +8,6 @@ import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
@@ -430,15 +429,6 @@ class _ContributorItem extends StatelessWidget {
       );
     }
 
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsFormLinkRow(
-        leading: avatar(24),
-        title: name,
-        subtitle: description,
-        onTap: open,
-      );
-    }
-
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -571,34 +561,6 @@ class _TranslatorsSection extends StatelessWidget {
           )
         : colorScheme.surfaceContainerHighest;
 
-    // The desktop form lists the names in two columns of plain text on its
-    // control column, without a card or chips.
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsFormGroup(
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                const gap = 12.0;
-                final width = (constraints.maxWidth - gap) / 2;
-                return Wrap(
-                  spacing: gap,
-                  children: [
-                    for (final translator in _translators)
-                      SizedBox(
-                        width: width,
-                        child: _FormTranslatorName(translator: translator),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ],
-      );
-    }
-
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Container(
@@ -674,50 +636,6 @@ class _TranslatorChip extends StatelessWidget {
   }
 }
 
-/// A translator in the desktop form: the name in 13pt with the flag after
-/// it, lit under the pointer; a click opens the translator's profile.
-class _FormTranslatorName extends StatelessWidget {
-  const _FormTranslatorName({required this.translator});
-
-  final _Translator translator;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Semantics(
-      link: true,
-      child: InkWell(
-        onTap: () => _launchUrl(
-          context,
-          'https://crowdin.com/profile/${translator.crowdinUsername}',
-        ),
-        borderRadius: BorderRadius.circular(6),
-        hoverColor: colors.onSurface.withValues(alpha: 0.05),
-        highlightColor: colors.onSurface.withValues(alpha: 0.08),
-        splashFactory: NoSplash.splashFactory,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 3),
-          child: Row(
-            children: [
-              Flexible(
-                child: Text(
-                  translator.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge,
-                ),
-              ),
-              const SizedBox(width: 5),
-              Text(translator.flag, style: const TextStyle(fontSize: 12)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _AboutSettingsItem extends StatelessWidget {
   final IconData icon;
   final String title;
@@ -736,22 +654,6 @@ class _AboutSettingsItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsSearchTarget(
-        label: title,
-        child: SettingsFormLinkRow(
-          leading: AppIcon(
-            context.adaptiveIcon(icon),
-            color: colorScheme.primary,
-            size: 18,
-          ),
-          title: title,
-          subtitle: subtitle,
-          onTap: onTap,
-        ),
-      );
-    }
 
     final content = Column(
       mainAxisSize: MainAxisSize.min,

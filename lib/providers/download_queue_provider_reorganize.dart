@@ -58,7 +58,7 @@ extension DownloadQueueLibraryReorganization on DownloadQueueNotifier {
     if (!safMode && state.outputDir.isEmpty) await _initOutputDir();
     final root = safMode
         ? settings.downloadTreeUri
-        : p.normalize(plainWindowsPath(state.outputDir));
+        : p.normalize(state.outputDir);
 
     if (!settings.separateSingles && settings.folderOrganization == 'custom') {
       // Fail fast with a clear error instead of once per track.
@@ -310,56 +310,6 @@ extension DownloadQueueLibraryReorganization on DownloadQueueNotifier {
     }
   }
 
-  /// The folder the Files settings give [item], a song already in the
-  /// Library, inside a download folder: where a download of it would go,
-  /// from its tags. Uploads to network storage lay out their copies with it.
-  /// Rules that name the source playlist, which the Library does not keep,
-  /// give the song the folder it has inside the download folder, else none.
-  ///
-  /// Throws [FormatException] when the custom folder template is invalid.
-  Future<String> libraryFolderFor(
-    UnifiedLibraryItem item,
-    AppSettings settings,
-  ) async {
-    final history = item.historyItem;
-    final local = item.localItem;
-    if (_keepsPlaylistFolders(settings)) {
-      final safMode = _isSafMode(settings);
-      final directory = settings.downloadDirectory.isNotEmpty
-          ? settings.downloadDirectory
-          : state.outputDir;
-      final root = safMode
-          ? settings.downloadTreeUri
-          : directory.isEmpty
-          ? ''
-          : p.normalize(plainWindowsPath(directory));
-      final location = history != null
-          ? _storedLocation(history, root: root, safMode: safMode)
-          : _libraryLocation(item.filePath, root: root, safMode: safMode);
-      return location?.relativeDir ?? '';
-    }
-    final facts = history != null
-        ? _TrackFacts(
-            _trackFromHistory(history),
-            service: history.service,
-            quality: history.quality ?? '',
-          )
-        : _TrackFacts(
-            local != null
-                ? _trackFromLibrary(local)
-                : Track(
-                    id: item.id,
-                    name: item.trackName,
-                    artistName: item.artistName,
-                    albumName: item.albumName,
-                    duration: 0,
-                  ),
-          );
-    return normalizeRelativeLibraryDir(
-      await _ruleFolderFor(facts.track, facts, settings),
-    );
-  }
-
   /// Whether the folder rules name the source playlist, which neither
   /// history nor the Local Library keeps.
   bool _keepsPlaylistFolders(AppSettings settings) =>
@@ -374,12 +324,10 @@ extension DownloadQueueLibraryReorganization on DownloadQueueNotifier {
       ignoreCase ? a.toLowerCase() == b.toLowerCase() : a == b;
 
   /// Identity of a stored file across history and the Local Library.
-  /// Windows paths ignore case and the verbatim `\\?\` prefix, as the file
-  /// system does.
   String _pathKey(String path, {required bool safMode}) {
     final trimmed = path.trim();
     if (safMode || isContentUri(trimmed)) return trimmed;
-    final normalized = p.normalize(plainWindowsPath(trimmed));
+    final normalized = p.normalize(trimmed);
     return normalized;
   }
 
@@ -432,8 +380,7 @@ extension DownloadQueueLibraryReorganization on DownloadQueueNotifier {
 
   _StoredLocation? _localLocation(String path, String root) {
     if (isContentUri(path) || root.isEmpty) return null;
-    // Scanned Windows files arrive as `\\?\C:\…`; compare plain spellings.
-    final normalized = p.normalize(plainWindowsPath(path));
+    final normalized = p.normalize(path);
     if (!p.isWithin(root, normalized)) return null;
     final relativeDir = p.relative(p.dirname(normalized), from: root);
     return _StoredLocation(

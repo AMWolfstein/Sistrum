@@ -12,7 +12,7 @@ class PlaybackSeekSlider extends StatefulWidget {
   final PlaybackSeekPreview? preview;
   final bool playing;
 
-  /// Mornye only: a hairline track with no side inset, for the desktop
+  /// Mornye only: a hairline track with no side inset, for the wide
   /// player capsule.
   final bool hairline;
 

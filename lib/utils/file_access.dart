@@ -8,7 +8,7 @@ import 'package:mornye/services/source_deletion_events.dart';
 import 'package:mornye/utils/mime_utils.dart';
 
 /// Returns whether [path] is an absolute local filesystem path (POSIX `/...`
-/// or Windows drive/UNC path, excluding root-relative `\...` paths).
+/// or a drive/UNC path, excluding root-relative `\...` paths).
 bool isAbsoluteLocalPath(String path) {
   final trimmed = path.trim();
   if (trimmed.isEmpty) return false;
@@ -76,8 +76,7 @@ Future<bool> fileExists(String? path) async {
   if (path == null || path.isEmpty) return false;
   final realPath = isCueVirtualPath(path) ? stripCueTrackSuffix(path) : path;
   if (isContentUri(realPath)) {
-    // A phone's content URI can arrive with synced statistics; a computer has
-    // no way to open one.
+    // A content URI can arrive with synced statistics; open it through SAF.
 
     return PlatformBridge.safExists(realPath);
   }
@@ -124,7 +123,7 @@ Future<bool?> storedFileState(String? path) async {
   if (path == null || path.isEmpty) return null;
   final realPath = stripCueTrackSuffix(path);
   if (isContentUri(realPath)) {
-    // A computer cannot open a phone's content URI; see [fileExists].
+    // A content URI is checked through SAF; see [fileExists].
 
     try {
       return await PlatformBridge.safExists(realPath);
@@ -182,9 +181,9 @@ Future<bool> _storageAvailableFor(String path) async {
 }
 
 /// Folders that hold mounted drives, cards and shares rather than files of
-/// their own: a filesystem root, a Windows drive or share root, `/Volumes` on
-/// macOS, the `/media`, `/run/media` and `/mnt` mount points on Linux, and
-/// `/storage` on Android. When one of these is the nearest folder left of a
+/// their own: a filesystem root, a drive or share root, `/Volumes`, the
+/// `/media`, `/run/media` and `/mnt` mount points, and `/storage` on Android.
+/// When one of these is the nearest folder left of a
 /// file's path, the storage beneath it is gone, not the file.
 @visibleForTesting
 bool isStorageMountContainer(String directory, {p.Context? context}) {

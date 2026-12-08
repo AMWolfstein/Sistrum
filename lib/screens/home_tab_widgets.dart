@@ -358,7 +358,7 @@ class _TrackItemWithStatus extends ConsumerWidget {
 
   /// A tap on a search song: skip a queued song, play a copy the person
   /// already has unless duplicates or variants are allowed, otherwise
-  /// download it. The desktop song table runs the same on a click.
+  /// download it. The wide song table runs the same on a click.
   static Future<void> activate(
     BuildContext context,
     WidgetRef ref,

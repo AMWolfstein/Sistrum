@@ -40,7 +40,6 @@ class ExtensionStorageService {
 
   static const FlutterSecureStorage _secureStorage = FlutterSecureStorage(
     aOptions: secureStorageAndroidOptions,
-    mOptions: secureStorageMacOsOptions,
   );
   static Future<ExtensionStoragePaths>? _preparing;
 
@@ -299,7 +298,7 @@ class ExtensionStorageService {
     await file.create(exclusive: true);
     try {
       // Set owner-only access before writing any key bytes. Phones keep app
-      // files private to the app, and Windows to the user's profile.
+      // files private to the app.
 
       await file.writeAsString(key, flush: true);
     } catch (_) {

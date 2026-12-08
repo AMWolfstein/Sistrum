@@ -98,7 +98,7 @@ class _LoadingOrErrorScaffold extends StatelessWidget {
           ),
         );
       }
-      // Desktop shows its compact header in both styles.
+      // Wide shows its compact header in both styles.
       if ((!context.isMornye) && collectionHeader) {
         // The real header with the title and cover already known; only the
         // rows that wait for the tracks are skeletons.
@@ -238,7 +238,7 @@ class _ArtistLoadingScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Mornye keeps its full-pane hero on desktop too.
+    // Mornye keeps its full-pane hero on wide too.
 
     if (context.isMornye) {
       return MornyeArtistSurface(

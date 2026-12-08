@@ -12,7 +12,6 @@ import 'package:mornye/models/download_item.dart';
 import 'package:mornye/models/download_result.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/track.dart';
-import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart'
     show localLibraryProvider;
@@ -32,7 +31,6 @@ import 'package:mornye/services/download_metadata_embedding.dart';
 import 'package:mornye/services/download_saf_file_replacer.dart';
 import 'package:mornye/services/download_connectivity_policy.dart';
 import 'package:mornye/services/connectivity_monitor.dart';
-import 'package:mornye/services/download_keep_awake.dart';
 import 'package:mornye/services/download_scheduler.dart';
 import 'package:mornye/services/download_retry_backoff.dart';
 import 'package:mornye/services/source_deletion_events.dart';
@@ -860,8 +858,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       _translateLyricsOf(next);
       final settings = ref.read(settingsProvider);
       final path = next.filePath;
-      if (Platform.isAndroid &&
-          settings.localLibraryEnabled &&
+      if (settings.localLibraryEnabled &&
           !settings.saveDownloadHistory &&
           path != null &&
           isContentUri(path)) {
@@ -1594,7 +1591,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       // queue owner still releases the execution window before another run.
       try {
         await PlatformBridge.stopDownloadService();
-        await downloadKeepAwake.end();
       } catch (cleanupError, cleanupStack) {
         _log.e(
           'Failed to release download execution window: $cleanupError',
@@ -1741,9 +1737,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       }
     }
 
-    // Desktop: keep the computer from idle sleeping until the queue stops.
-    if (_totalQueuedAtStart > 0) await downloadKeepAwake.begin();
-
     if (!isSafMode && state.outputDir.isEmpty) {
       _log.d('Output dir empty, initializing...');
       await _initOutputDir();
@@ -1774,8 +1767,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     } catch (e) {
       _log.e('Failed to stop foreground service: $e');
     }
-
-    await downloadKeepAwake.end();
 
     if (stoppedWhilePaused && _downloadCount > 0) {
       try {

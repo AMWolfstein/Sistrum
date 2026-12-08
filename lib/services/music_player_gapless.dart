@@ -211,10 +211,7 @@ class _MusicGapless {
       await deck.setVolume(volume);
       if (!_current(generation)) return;
       if (const {'http', 'https'}.contains(Uri.tryParse(path)?.scheme)) {
-        await deck.setNetworkSource(
-          path,
-          arriving: handler._runtime.streamsArrivingFile(path),
-        );
+        await deck.setNetworkSource(path);
       } else {
         await deck.setFileSource(path);
       }

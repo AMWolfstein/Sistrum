@@ -447,13 +447,6 @@ final podcastsProvider = NotifierProvider<PodcastsNotifier, PodcastsState>(
   PodcastsNotifier.new,
 );
 
-/// One followed show and its counts, or null.
-final podcastShowProvider = Provider.autoDispose
-    .family<PodcastShowSummary?, String>(
-      (ref, showId) =>
-          ref.watch(podcastsProvider.select((state) => state.byId(showId))),
-    );
-
 // Episodes.
 
 /// An episode with what the app knows about it.
@@ -667,16 +660,6 @@ final podcastChartProvider = FutureProvider.autoDispose
 final podcastDownloadStateProvider = Provider.autoDispose
     .family<PodcastDownloadState, String>((ref, episodeId) {
       final listenable = ref.watch(podcastDownloadsProvider).stateOf(episodeId);
-      void changed() => ref.invalidateSelf();
-      listenable.addListener(changed);
-      ref.onDispose(() => listenable.removeListener(changed));
-      return listenable.value;
-    });
-
-/// All episode downloads together.
-final podcastDownloadsSummaryProvider =
-    Provider.autoDispose<PodcastDownloadsSummary>((ref) {
-      final listenable = ref.watch(podcastDownloadsProvider).summary;
       void changed() => ref.invalidateSelf();
       listenable.addListener(changed);
       ref.onDispose(() => listenable.removeListener(changed));

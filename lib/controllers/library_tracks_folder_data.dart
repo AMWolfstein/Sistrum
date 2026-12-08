@@ -15,11 +15,6 @@ class LibraryTracksFolderData {
   LocalLibraryCoverBatchRequest? _coverRequest;
   LocalLibraryCoverBatchRequest get coverRequest => _coverRequest ??=
       LocalLibraryCoverBatchRequest(tracks.map(LocalLibraryCoverRequest.of));
-  bool? _needsDesktopCoverLookup;
-  bool get needsDesktopCoverLookup => _needsDesktopCoverLookup ??= tracks.any(
-    (track) =>
-        !collectionCoverIsPortable(LocalLibraryCoverRequest.of(track).cover),
-  );
   int? _firstCoverIndex;
   String? get firstCover {
     final index = _firstCoverIndex ??= tracks.indexWhere(
@@ -32,29 +27,8 @@ class LibraryTracksFolderData {
   HistoryBatchLookupRequest get historyRequest => _history.request;
   List<String> get historyLookupKeys => _history.lookupKeys;
   List<Track>? _newestFirstTracks;
-  List<String>? _resolvedIds;
-  List<String?>? _resolvedCovers;
-  List<String?>? _pendingCovers;
   Set<String>? _inHistoryKeys;
   List<bool> _inHistory = const [];
-
-  /// Keep the last resolved covers visible while a changed list loads.
-  /// Only a new order needs to match the old answers by entry key.
-  List<String?>? desktopCovers(List<String?>? resolved) {
-    if (resolved != null && resolved.length == ids.length) {
-      _resolvedIds = ids;
-      _resolvedCovers = resolved;
-      _pendingCovers = null;
-    }
-    final previous = _resolvedCovers;
-    if (previous == null || identical(ids, _resolvedIds)) return previous;
-    if (_pendingCovers case final pending?) return pending;
-    final byId = Map.fromIterables(_resolvedIds!, previous);
-    return _pendingCovers = [
-      for (var i = 0; i < ids.length; i++)
-        byId.containsKey(ids[i]) ? byId[ids[i]] : tracks[i].coverUrl,
-    ];
-  }
 
   /// The tracks by `addedAt`, newest first.
   List<Track> get newestFirstTracks => _newestFirstTracks ??= [
@@ -81,9 +55,7 @@ class LibraryTracksFolderData {
     keys = Set.unmodifiable(ids);
     tracks = List.unmodifiable(entries.map((entry) => entry.track));
     _coverRequest = null;
-    _needsDesktopCoverLookup = null;
     _firstCoverIndex = null;
-    _pendingCovers = null;
     _history.update(tracks);
     _newestFirstTracks = null;
     _inHistoryKeys = null;

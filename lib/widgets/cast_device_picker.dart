@@ -24,7 +24,7 @@ String castKindNames(AppLocalizations l10n, [Set<CastKind>? kinds]) {
 }
 
 /// The app's own receiver list, of [kinds] or of every kind when null: all
-/// of them on iOS and desktop, the ones Google's dialog does not offer on
+/// of them on iOS and wide, the ones Google's dialog does not offer on
 /// Android. Looks for receivers while open; a row connects on tap and closes
 /// the sheet, and a connected session offers Stop Casting.
 Future<void> showCastDevicePicker(

@@ -238,14 +238,9 @@ void _showHomePinMenu(
 /// A pin among the Material Home's shortcuts: the same tile, with the
 /// pin's cover where a shortcut has its icon.
 class _HomePinShortcutTile extends ConsumerWidget {
-  const _HomePinShortcutTile({
-    required this.pin,
-    required this.layout,
-    this.more,
-  });
+  const _HomePinShortcutTile({required this.pin, this.more});
 
   final HomePin pin;
-  final _HomeShortcutsLayout layout;
 
   /// Menu rows beyond the pin's own, read when the menu opens.
   final List<ContextMenuAction> Function()? more;
@@ -283,8 +278,6 @@ class _HomePinShortcutTile extends ConsumerWidget {
         position,
         more: more?.call() ?? const [],
       ),
-      layout: layout,
-      position: (index: 0, count: 1),
     );
   }
 }
@@ -340,8 +333,7 @@ class _HomePinShelfTile extends ConsumerWidget {
   }
 }
 
-/// What the person pinned: a shelf on Mornye, and on the Material desktop,
-/// where Shortcuts keep their fixed row, rows of shortcut tiles.
+/// What the person pinned: a shelf of shortcuts.
 class _HomePinsSection extends ConsumerWidget {
   const _HomePinsSection({required this.inset});
 
@@ -353,46 +345,6 @@ class _HomePinsSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pins = ref.watch(homePinsProvider);
-    if (!context.isMornye) {
-      return _HomeSection(
-        title: context.l10n.homePinned,
-        inset: inset,
-        child: Column(
-          children: [
-            for (
-              var row = 0;
-              row < pins.length;
-              row += HomeShortcut.slotCount
-            ) ...[
-              if (row > 0) const SizedBox(height: 8),
-              // A label that wraps keeps its neighbors the same height.
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (
-                      var slot = 0;
-                      slot < HomeShortcut.slotCount;
-                      slot++
-                    ) ...[
-                      if (slot > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: row + slot < pins.length
-                            ? _HomePinShortcutTile(
-                                pin: pins[row + slot],
-                                layout: _HomeShortcutsLayout.row,
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      );
-    }
     final shelfInset = inset + 8;
     return _HomeSection(
       title: context.l10n.homePinned,

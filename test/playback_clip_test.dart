@@ -65,8 +65,7 @@ class _Deck implements QueuedPlaybackDeck {
   @override
   Future<void> setPlaybackRate(double rate) async {}
   @override
-  Future<void> setNetworkSource(String url, {bool arriving = false}) async =>
-      calls.add('network $url');
+  Future<void> setNetworkSource(String url) async => calls.add('network $url');
   @override
   Future<void> setFileSource(
     String path, {

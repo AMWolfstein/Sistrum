@@ -7,7 +7,6 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/shared/compact_menu.dart' show CompactMenuPress;
 import 'package:mornye/widgets/mornye_context_menu.dart';
 
 /// One row of an [AppMenuButton].
@@ -58,10 +57,10 @@ class AppMenuButton<T extends Object> extends StatelessWidget {
   Widget build(BuildContext context) {
     if (context.isMornye) {
       return Builder(
-        builder: (buttonContext) => CompactMenuPress(
-          builder: (context, onPressed) =>
-              AppIconButton(icon: icon, tooltip: tooltip, onPressed: onPressed),
-          onOpen: items.isEmpty
+        builder: (buttonContext) => AppIconButton(
+          icon: icon,
+          tooltip: tooltip,
+          onPressed: items.isEmpty
               ? null
               : () async {
                   final picked = await showMornyeContextMenu<T>(
@@ -233,7 +232,7 @@ class _ExpressiveMenuAnchorState<T extends Object>
     _entry = OverlayEntry(
       builder: (context) => themes.wrap(
         MaterialExpressiveScope(
-          // The popup draws its own scrollbar; the app's desktop scroll
+          // The popup draws its own scrollbar; the app's wide scroll
           // behavior would stack a second one beside it.
           child: ScrollConfiguration(
             behavior: ScrollConfiguration.of(

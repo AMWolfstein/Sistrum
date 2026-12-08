@@ -37,7 +37,7 @@ class _LyricsOptionsActivityState extends State<LyricsOptionsActivity> {
   @override
   Widget build(BuildContext context) {
     // The full player supplies one region for its controls and lyrics pane.
-    // A standalone desktop inspector supplies its own around the lyric list.
+    // A standalone wide inspector supplies its own around the lyric list.
     if (LyricsOptionsActivity.maybeOf(context) != null) return widget.child;
     return _LyricsOptionsActivityScope(
       activity: _activity,

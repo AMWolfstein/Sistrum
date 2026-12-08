@@ -41,7 +41,7 @@ bool canEditPlayerLyrics(PlayerMetadataController metadata) {
 }
 
 /// Opens the lyrics editor for [metadata]'s track: a full-height sheet on
-/// phones, a 720dp editor dialog on desktop.
+/// phones, a 720dp editor dialog on wide.
 Future<void> openLyricsEditor(
   BuildContext context,
   PlayerMetadataController metadata,

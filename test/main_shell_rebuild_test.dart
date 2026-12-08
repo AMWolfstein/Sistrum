@@ -160,7 +160,6 @@ void main() {
             find.byKey(ValueKey('tab-${tab.name}')).last.hitTestable(),
             findsOneWidget,
           );
-          expect(ShellNavigationService.canNavigateBack, isFalse);
           // Mornye ends Search's title line with the profile too.
           if (tab == StartupTab.search) {
             expect(
@@ -206,7 +205,6 @@ void main() {
           find.byKey(const ValueKey('tab-home')).last.hitTestable(),
           findsOneWidget,
         );
-        expect(ShellNavigationService.canNavigateBack, isFalse);
       },
     );
   }

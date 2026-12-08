@@ -32,11 +32,11 @@ class MornyePlayerQueue extends ConsumerStatefulWidget {
   /// color on a plain panel.
   final Color foreground;
 
-  /// Drawn in the desktop side panel: slimmer mode buttons, a one-line
+  /// Drawn in the wide side panel: slimmer mode buttons, a one-line
   /// heading and a hairline under it, as in a native music library app.
   final bool panel;
 
-  /// With [panel]: the wide panel of the desktop Now Playing, whose 33 pt
+  /// With [panel]: the wide panel of the wide Now Playing, whose 33 pt
   /// mode buttons name their mode beside the glyph.
   final bool modeLabels;
 
@@ -158,7 +158,7 @@ class _MornyePlayerQueueState extends ConsumerState<MornyePlayerQueue> {
       ),
     );
 
-    // Desktop shuffle and repeat live in the player capsule, so the
+    // Wide shuffle and repeat live in the player capsule, so the
     // panel keeps only the two wide queue modes, drawn as their icons.
 
     final list = CustomScrollView(

@@ -5,7 +5,6 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/page_transitions.dart';
 import 'package:mornye/widgets/mornye_page_sheet.dart'
     show MornyePageSheetScope, mornyePageSheetColor;
-import 'package:mornye/widgets/settings_form.dart' show MornyeSettingsForm;
 
 /// Flutter counterpart of Mornye's iPhone visual system. Reference values come
 /// from AccentColor.colorset, Components.swift, PlayerViews.swift and Motion.md
@@ -252,7 +251,7 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
     final dark = brightness == Brightness.dark;
     final accent = accentColor(selectedAccent, brightness);
     final foreground = dark ? Colors.white : Colors.black;
-    // Dark desktop windows use the reference app's graphite, not black, so
+    // Dark wide windows use the reference app's graphite, not black, so
     // grouped surfaces step lighter than the page instead of darker.
 
     // There, text and glyphs take the system label color, white at 85%
@@ -375,7 +374,7 @@ class MornyeTheme extends ThemeExtension<MornyeTheme> {
         displayColor: scheme.onPrimary,
       ),
       pageTransitionsTheme: mornyePageTransitionsTheme,
-      // Desktop help tags wait for a deliberate hover, as the sidebar rows
+      // Wide help tags wait for a deliberate hover, as the sidebar rows
       // already do, instead of flashing while the pointer passes.
       tooltipTheme: null,
       appBarTheme: AppBarTheme(
@@ -520,8 +519,7 @@ class MornyeSettingsTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The desktop Settings form keeps the window's plain background.
-    if (!context.isMornye || MornyeSettingsForm.of(context)) return child;
+    if (!context.isMornye) return child;
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
     // A page sheet sits one level up, so its groups take the next fill.

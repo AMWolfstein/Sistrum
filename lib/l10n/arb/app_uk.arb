@@ -116,18 +116,6 @@
   "@homeRecent": {
     "description": "Section header for recent searches"
   },
-  "searchRecentlySearched": "Історія пошуку",
-  "@searchRecentlySearched": {
-    "description": "Section header for recent searches on the desktop Search page"
-  },
-  "searchLibraryPrompt": "Пошук у вашій бібліотеці",
-  "@searchLibraryPrompt": {
-    "description": "Shown on the desktop Search page when the Library scope has no search words yet"
-  },
-  "searchBrowse": "Огляд",
-  "@searchBrowse": {
-    "description": "Section header for home feed tiles on the desktop Search page"
-  },
   "historyFilterAll": "Усі",
   "@historyFilterAll": {
     "description": "Filter chip - show all items"
@@ -564,10 +552,6 @@
   "@aboutMobileDeveloper": {
     "description": "Role description for mobile dev"
   },
-  "aboutLogoArtist": "Талановитий художник, який створив чудовий логотип нашого додатку!",
-  "@aboutLogoArtist": {
-    "description": "Role description for logo artist"
-  },
   "aboutTranslators": "Перекладачі",
   "@aboutTranslators": {
     "description": "Section for translators"
@@ -782,10 +766,6 @@
   "@setupFolderChoose": {
     "description": "Button to choose folder"
   },
-  "setupFolderDescription": "Виберіть теку, де буде збережено завантажену музику.",
-  "@setupFolderDescription": {
-    "description": "Explanation for folder selection"
-  },
   "setupSelectFolder": "Вибрати теку",
   "@setupSelectFolder": {
     "description": "Button to select folder"
@@ -813,14 +793,6 @@
   "permissionNearbyDevices": "Пристрої поблизу",
   "@permissionNearbyDevices": {
     "description": "Nearby devices permission type label; use Android's name for this permission"
-  },
-  "whatsNewLinkNearbyAllow": "Дозволити пристрої поблизу",
-  "@whatsNewLinkNearbyAllow": {
-    "description": "Main button on the Nearby devices page of the What's New tour that asks for Android's Nearby devices permission"
-  },
-  "whatsNewLinkNearbyGranted": "Пристрої поблизу дозволено",
-  "@whatsNewLinkNearbyGranted": {
-    "description": "Shown on the Nearby devices page of the What's New tour after the Nearby devices permission is granted"
   },
   "setupNext": "Далі",
   "@setupNext": {
@@ -3141,74 +3113,6 @@
   "@tutorialReadyMessage": {
     "description": "Tutorial completion message"
   },
-  "whatsNewIntroTitle": "Mornye {version} вже тут",
-  "@whatsNewIntroTitle": {
-    "description": "First page of the tour shown once after updating; version is like 5.3",
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "whatsNewIntroDesc": "Наше найбільше оновлення! Ось короткий огляд того, що нового.",
-  "whatsNewLinkPlayTitle": "Слухайте на різних пристроях",
-  "whatsNewLinkPlayBody": "Переглядайте бібліотеку комп'ютера з телефона, керуйте відтворенням та переходьте з пристрою на пристрій без втрати поточної позиції.",
-  "whatsNewLinkTransferTitle": "Двостороннє перенесення пісень",
-  "whatsNewLinkTransferBody": "Надсилайте пісні на комп'ютер або зберігайте їх на телефон прямо з меню пісні.",
-  "whatsNewLinkSyncTitle": "Завжди в синхроні",
-  "whatsNewLinkSyncBody": "Колекції та історія прослуховування залишаються однаковими на підключених пристроях.",
-  "whatsNewHomeTitle": "Головна Сторінка, що вчиться",
-  "whatsNewHomeDesc": "Мікси та автовідтворення тепер підлаштовуються під те, як ви насправді слухаєте музику.",
-  "whatsNewHomeMixesTitle": "Мікси з вашої бібліотеки",
-  "whatsNewHomeMixesBody": "Нові мікси, створені на основі ваших власних пісень, зокрема окремий мікс для кожного жанру.",
-  "whatsNewHomeAutoplayTitle": "Розумніше автовідтворення",
-  "whatsNewHomeAutoplayBody": "Автовідтворення підлаштовується під вашу поточну сесію та вчиться на основі улюблених треків, списків відтворення і повторів.",
-  "whatsNewHomeAnalysisTitle": "Аналіз пісні",
-  "whatsNewHomeAnalysisBody": "Mornye може аналізувати звучання ваших пісень для точнішого підбору схожої музики. Функція вимкнена, поки ви не увімкнете її в Налаштуваннях.",
-  "whatsNewPlayerTitle": "Програвач і тексти пісень",
-  "whatsNewPlayerDesc": "Плавне відтворення, та тексти пісень усіма мовами.",
-  "whatsNewPlayerGaplessTitle": "Відтворення без пауз",
-  "whatsNewPlayerGaplessBody": "Пісні в альбомах відтворюються безперервно, плавно переходячи від однієї до наступної без пауз.",
-  "whatsNewPlayerTranslateTitle": "Переклад тексту пісні",
-  "whatsNewPlayerTranslateBody": "Перекладайте або романізуйте тексти пісень за допомогою налаштованого вами ШІ-провайдера.",
-  "whatsNewPlayerTimingTitle": "Таймінг тексту",
-  "whatsNewPlayerTimingBody": "Зсувайте синхронізований текст вперед або назад, якщо він розбігається з піснею.",
-  "whatsNewPlayerAutoTitle": "Android Auto",
-  "whatsNewPlayerAutoBody": "Browse and play your Library from your car's screen.",
-  "whatsNewPlayerExclusiveTitle": "Exclusive output",
-  "whatsNewPlayerExclusiveBody": "Send audio straight to your output device without the system mixer.",
-  "whatsNewLibraryTitle": "Library and search",
-  "whatsNewLibraryDesc": "New ways to find and organize your music.",
-  "whatsNewLibraryFoldersTitle": "Browse by folder",
-  "whatsNewLibraryFoldersBody": "Explore your Library the way it's stored on disk.",
-  "whatsNewLibrarySuggestionsTitle": "Suggested songs",
-  "whatsNewLibrarySuggestionsBody": "Albums, singles and playlists now suggest songs that fit.",
-  "whatsNewLibraryRecognizeTitle": "Recognize music",
-  "whatsNewLibraryRecognizeBody": "Tap the microphone in Search to find out what's playing nearby.",
-  "whatsNewLibraryPlaylistsTitle": "Better playlists",
-  "whatsNewLibraryPlaylistsBody": "Reorder songs, create a playlist from a folder, or import playlist files.",
-  "whatsNewFasterTitle": "Faster everywhere",
-  "whatsNewFasterDesc": "Quicker and lighter, especially with large libraries.",
-  "whatsNewFasterLibraryTitle": "A quicker Library",
-  "whatsNewFasterLibraryBody": "Tabs and albums open faster, and scrolling stays smooth.",
-  "whatsNewFasterNetworkTitle": "Faster network music",
-  "whatsNewFasterQueueTitle": "Long queues that last",
-  "whatsNewFasterQueueBody": "Large queues save quickly and come back after a restart.",
-  "whatsNewFasterBackgroundTitle": "Lighter in the background",
-  "whatsNewFasterBackgroundBody": "The app starts faster and does less work while music plays.",
-  "whatsNewDone": "Start listening",
-  "@whatsNewDone": {
-    "description": "Button on the last page of the What's New tour"
-  },
-  "whatsNewAboutTitle": "What's new in {version}",
-  "@whatsNewAboutTitle": {
-    "description": "About page row that reopens the What's New tour; version is like 5.3",
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
   "libraryForceFullScan": "Примусове повне сканування",
   "@libraryForceFullScan": {
     "description": "Button to force a complete rescan of library"
@@ -5081,17 +4985,9 @@
   "@hiResCheckTitle": {
     "description": "Title of the fake Hi-Res check card"
   },
-  "hiResCheckSummary": "Перевірте спектр та активну розрядність на наявність ознак підвищення частоти дискретизації або простір між вмістом елемента та його рамкою/межами.",
-  "@hiResCheckSummary": {
-    "description": "Introductory text for the sampled Hi-Res analysis"
-  },
   "hiResCheckLimitedBandwidth": "Обмежена пропускна здатність",
   "@hiResCheckLimitedBandwidth": {
     "description": "Neutral finding: a limited spectrum alone does not prove upsampling"
-  },
-  "hiResCheckNoEvidence": "Підвищення частоти дискретизації або доповнення не виявлено",
-  "@hiResCheckNoEvidence": {
-    "description": "No evidence was detected; this does not certify the master"
   },
   "hiResCheckEstimatedCutoff": "Орієнтовне обмеження",
   "@hiResCheckEstimatedCutoff": {
@@ -5104,15 +5000,6 @@
   "hiResCheckBandwidthExplanation": "Нижча межа відсікання може бути обумовлена освоєнням. Саме по собі це не доводить наявність підвищеної частоти дискретизації.",
   "@hiResCheckBandwidthExplanation": {
     "description": "Explains why the limited-bandwidth finding is neutral"
-  },
-  "hiResCheckSampledExplanation": "На основі {seconds} секунд аудіозапису. Цей аналіз не може підтвердити автентичність оригіналу.",
-  "@hiResCheckSampledExplanation": {
-    "description": "Limits of the sampled Hi-Res analysis; seconds is a formatted duration",
-    "placeholders": {
-      "seconds": {
-        "type": "String"
-      }
-    }
   },
   "hiResCheckImagingEvidence": "Спектр містить дзеркальні смуги, характерні для підвищення частоти дискретизації.",
   "@hiResCheckImagingEvidence": {
@@ -5140,17 +5027,9 @@
   "@hiResCheckRun": {
     "description": "Button that starts the Hi-Res authenticity check"
   },
-  "hiResCheckChecking": "Перевірка автентичності Hi-Res...",
-  "@hiResCheckChecking": {
-    "description": "Loading text while the Hi-Res check runs"
-  },
   "hiResCheckVerdictFake": "Ймовірно підробка Hi-Res",
   "@hiResCheckVerdictFake": {
     "description": "Verdict: the file claims Hi-Res but does not measure as it"
-  },
-  "hiResCheckVerdictStandard": "Стандартна якість, зауважень немає",
-  "@hiResCheckVerdictStandard": {
-    "description": "Verdict: neither sample rate nor bit depth claims Hi-Res"
   },
   "hiResCheckVerdictInconclusive": "Невизначений результат: проаналізований фрагмент занадто тихий або короткий",
   "@hiResCheckVerdictInconclusive": {
@@ -6601,10 +6480,6 @@
   "nowPlayingNoLyricsOnline": "Текст пісні не знайдено в мережі",
   "@nowPlayingNoLyricsOnline": {
     "description": "Empty state after an online lyrics search for the playing track found nothing"
-  },
-  "nowPlayingTranslateLyrics": "Translate Lyrics",
-  "@nowPlayingTranslateLyrics": {
-    "description": "Player lyrics menu action that translates the current lyrics with the user's AI provider"
   },
   "nowPlayingCancelTranslation": "Cancel Translation",
   "@nowPlayingCancelTranslation": {
@@ -8253,24 +8128,6 @@
   "optionsEmbeddedCoverSizeOriginal": "Вихідна роздільна здатність",
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
-  },
-  "desktopTableSortedAscending": "{column} Від найдавніших",
-  "@desktopTableSortedAscending": {
-    "description": "Screen reader label of a song table column header that sorts the table A to Z",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopTableSortedDescending": "{column} Від найновіших",
-  "@desktopTableSortedDescending": {
-    "description": "Screen reader label of a song table column header that sorts the table Z to A",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
   },
   "desktopMenuOpen": "Відкрити",
   "@desktopMenuOpen": {

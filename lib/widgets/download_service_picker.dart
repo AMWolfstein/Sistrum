@@ -49,7 +49,7 @@ class DownloadServicePicker extends ConsumerStatefulWidget {
       useRootNavigator: true,
       isScrollControlled: true,
       showDragHandle: !mornye,
-      // Phones float the glass above the home indicator; the desktop dialog
+      // Phones float the glass above the home indicator; the wide dialog
       // draws its own glass around the picker.
       mornyeGlass: false,
       // Explicit constraints replace the theme's, so repeat its tablet width.

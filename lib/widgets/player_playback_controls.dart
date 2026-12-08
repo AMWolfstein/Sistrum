@@ -36,12 +36,12 @@ import 'package:mornye/widgets/player_timeline_pill.dart';
 
 const _mornyeTimelinePadding = 28.0;
 
-/// Shuffle and repeat in the desktop player, drawn as large as the
+/// Shuffle and repeat in the wide player, drawn as large as the
 /// reference app's.
 const _desktopModeIconSize = 24.0;
 
 /// Mornye's times drop to the plate's text line, except beside the
-/// desktop's plain label.
+/// wide's plain label.
 Widget _mornyeClock(Widget time, {required bool plain}) =>
     plain ? time : MornyeTimelineText(child: time);
 
@@ -98,7 +98,7 @@ class PlayerPlaybackControls extends ConsumerWidget {
       chapters: chapters,
     );
     final nextTooltip = playerNextTooltip(l10n, kind, chapters: chapters);
-    // Mornye's desktop player keeps a compact transport, with shuffle
+    // Mornye's wide player keeps a compact transport, with shuffle
     // and repeat at the timeline's ends; its phone player has them in the queue.
     final desktopMornye = mornye && edgeAligned;
     final showModes =
@@ -109,7 +109,7 @@ class PlayerPlaybackControls extends ConsumerWidget {
         : compact
         ? (isPlaying ? 44.0 : 40.0)
         : (isPlaying ? 60.0 : 54.0);
-    // The desktop times are faint, white at 31% in the reference app.
+    // The wide times are faint, white at 31% in the reference app.
     final timeStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
       fontSize: desktopMornye ? 10 : null,
       color: desktopMornye
@@ -704,7 +704,7 @@ class PlayerPlaybackModeButton extends ConsumerWidget {
   /// The glyph's size in Mornye, which keeps the plain icon button.
   final double mornyeIconSize;
 
-  /// Mornye only: an off mode draws at 55%, as the reference app's desktop
+  /// Mornye only: an off mode draws at 55%, as the reference app's wide
   /// player draws it.
   final bool dimWhenOff;
   final bool enabled;
@@ -909,7 +909,7 @@ class _QualityBadge extends ConsumerWidget {
   final PlayerMetadataController metadata;
   final ColorScheme colorScheme;
 
-  /// The desktop player's plain 10 pt label, with no plate behind it.
+  /// The wide player's plain 10 pt label, with no plate behind it.
   final bool plain;
 
   const _QualityBadge({

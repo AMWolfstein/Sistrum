@@ -26,7 +26,7 @@ Color queuePanelSelectionColor(ColorScheme scheme) {
       .toColor();
 }
 
-/// A song of the desktop Up Next panel, measured from the reference app: a
+/// A song of the wide Up Next panel, measured from the reference app: a
 /// 48 pt row with a 34 pt cover, two lines over a rule and a More button
 /// whose dots take the accent while the pointer is on the row. A click
 /// marks it, a double click plays it and a right click opens its menu.

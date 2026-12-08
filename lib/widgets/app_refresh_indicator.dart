@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -14,10 +13,8 @@ import 'package:mornye/theme/mornye_theme.dart';
 /// Mornye phones, whose lists bounce, use the iOS refresh control instead.
 /// It is a sliver, so a [CustomScrollView] under this widget places
 /// [AppRefreshIndicator.sliver] right after its large title. Mornye on
-/// desktop, or with bouncing off (low-end phones), keeps [RefreshIndicator].
+/// wide, or with bouncing off (low-end phones), keeps [RefreshIndicator].
 ///
-/// The page on screen also refreshes through [refreshVisible], which the
-/// desktop Refresh command (Cmd/Ctrl+R) runs.
 class AppRefreshIndicator extends StatefulWidget {
   const AppRefreshIndicator({
     super.key,
@@ -30,25 +27,11 @@ class AppRefreshIndicator extends StatefulWidget {
   final ScrollNotificationPredicate notificationPredicate;
   final Widget child;
 
-  static final _mounted = <_AppRefreshIndicatorState>[];
-
   /// The iOS refresh control where the enclosing [AppRefreshIndicator]
   /// uses it, and an empty sliver elsewhere. [enabled] false hides it, for
   /// pages whose `notificationPredicate` turns refreshing off.
   static Widget sliver({bool enabled = true}) =>
       _AppRefreshSliver(enabled: enabled);
-
-  /// Refreshes the most recently opened page that is on screen, showing its
-  /// indicator. Returns whether one was found.
-  static bool refreshVisible() {
-    for (final state in _mounted.reversed) {
-      if (state._onScreen) {
-        unawaited(state._show());
-        return true;
-      }
-    }
-    return false;
-  }
 
   @override
   State<AppRefreshIndicator> createState() => _AppRefreshIndicatorState();
@@ -63,34 +46,11 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator> {
   M3ERefreshStatus? _status;
   double _pull = 0;
 
-  bool get _onScreen =>
-      mounted &&
-      TickerMode.valuesOf(context).enabled &&
-      (ModalRoute.of(context)?.isCurrent ?? true);
-
   /// A pull being pushed back shrinks the indicator first; the list only
   /// scrolls once the pull is gone.
   bool _holdsPull() =>
       (_status == M3ERefreshStatus.drag || _status == M3ERefreshStatus.armed) &&
       _pull > 0;
-
-  @override
-  void initState() {
-    super.initState();
-    AppRefreshIndicator._mounted.add(this);
-  }
-
-  @override
-  void dispose() {
-    AppRefreshIndicator._mounted.remove(this);
-    super.dispose();
-  }
-
-  // The iOS control has no programmatic show; it only runs on phones, which
-  // have no Refresh command.
-  Future<void> _show() => _usesExpressive
-      ? _expressive.show()
-      : _materialKey.currentState?.show() ?? widget.onRefresh();
 
   static bool _bounces(BuildContext context) {
     ScrollPhysics? physics = ScrollConfiguration.of(

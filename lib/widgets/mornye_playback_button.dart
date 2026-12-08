@@ -60,7 +60,7 @@ class MornyePlaybackButton extends StatefulWidget {
   final EdgeInsetsGeometry padding;
   final bool loading;
 
-  /// The desktop capsule's press: a dark disc fades in under the glyph,
+  /// The wide capsule's press: a dark disc fades in under the glyph,
   /// which shrinks to 90%, and a new glyph grows in with a bounce. The
   /// button shows no tooltip, as the reference app's capsule; [tooltip]
   /// still names it to screen readers.

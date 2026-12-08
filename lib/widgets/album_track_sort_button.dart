@@ -2,34 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/album_track_sort_provider.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/shared/context_menu.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
 import 'package:mornye/widgets/scaled_drag_proxy.dart';
 import 'package:mornye/widgets/settings_group.dart';
-
-/// Picks how a Library album orders its songs, for the header. [songs] are
-/// the album's titles as the page shows them.
-class AlbumTrackSortButton extends ConsumerWidget {
-  const AlbumTrackSortButton({
-    super.key,
-    required this.albumKey,
-    required this.songs,
-  });
-
-  final AlbumTrackSortKey albumKey;
-  final List<String> songs;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) => HeaderCircleButton(
-    icon: Icons.sort,
-    tooltip: context.l10n.albumSortSongs,
-    onPressed: () =>
-        showAlbumTrackSortMenu(context, ref, albumKey: albumKey, songs: songs),
-  );
-}
 
 /// The Sort row of a phone album's More menu, which opens the choices out
 /// of [button], the More button itself.

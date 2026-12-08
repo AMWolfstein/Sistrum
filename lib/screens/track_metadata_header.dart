@@ -33,7 +33,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
   ) {
     final push = direction == HeroFlightDirection.push;
     final header = push ? to : from;
-    // The desktop Mornye header clips with continuous corners instead.
+    // The wide Mornye header clips with continuous corners instead.
     final headerCorners =
         header.findAncestorWidgetOfExactType<ClipRRect>()?.borderRadius ??
         header.findAncestorWidgetOfExactType<ClipRSuperellipse>()?.borderRadius;

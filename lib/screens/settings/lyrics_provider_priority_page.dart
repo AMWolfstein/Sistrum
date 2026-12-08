@@ -8,8 +8,8 @@ import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/widgets/discard_changes_dialog.dart';
 import 'package:mornye/widgets/priority_settings_scaffold.dart';
+import 'package:mornye/widgets/scaled_drag_proxy.dart';
 import 'package:mornye/widgets/reorderable_priority_item.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/constants/music_services.dart';
 
@@ -78,8 +78,6 @@ class _LyricsProviderPriorityPageState
     final disabled = allProviderIds
         .where((id) => !_enabledProviders.contains(id))
         .toList();
-    final form = MornyeSettingsForm.of(context);
-
     return PrioritySettingsScaffold(
       hasChanges: _hasChanges,
       title: context.l10n.lyricsProvidersTitle,
@@ -102,7 +100,7 @@ class _LyricsProviderPriorityPageState
         if (_enabledProviders.isNotEmpty)
           SliverPriorityPadding(
             sliver: SliverReorderableList(
-              proxyDecorator: priorityDragProxy(context),
+              proxyDecorator: ScaledDragProxy.plain,
               itemCount: _enabledProviders.length,
               itemBuilder: (context, index) {
                 final id = _enabledProviders[index];
@@ -125,8 +123,6 @@ class _LyricsProviderPriorityPageState
                     semanticLabel: info.name,
                     onChanged: (_) => _disableProvider(id),
                   ),
-                  form: form,
-                  onChecked: (_) => _disableProvider(id),
                 );
               },
               onReorderItem: (oldIndex, newIndex) {
@@ -156,14 +152,6 @@ class _LyricsProviderPriorityPageState
                   context,
                   extensionNames[id],
                 );
-                if (form) {
-                  return FormPriorityOffRow(
-                    key: ValueKey(id),
-                    name: info.name,
-                    subtitle: info.description,
-                    onChecked: (_) => _enableProvider(id),
-                  );
-                }
                 return _DisabledProviderItem(
                   key: ValueKey(id),
                   info: info,

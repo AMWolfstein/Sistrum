@@ -35,7 +35,7 @@ final _partKeyPattern = RegExp(r'^[0-9a-f]{12}$');
 
 /// Where an audiobook folder lives.
 enum AudiobookFolderKind {
-  /// A plain file system path (desktop, iOS, Android 9 and older).
+  /// A plain file system path (wide, iOS, Android 9 and older).
   localPath,
 
   /// An Android document tree (`content://` tree uri).

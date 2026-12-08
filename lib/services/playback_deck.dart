@@ -10,15 +10,6 @@ enum PlaybackDeckState { stopped, playing, paused, completed, disposed }
 /// (normalization, AutoMix fades) by this value. Android keeps it at 1.
 final playbackOutputVolume = ValueNotifier<double>(1);
 
-/// [playbackOutputVolume] as a stream: the current value, then each change.
-Stream<double> playbackOutputVolumeChanges() =>
-    Stream<double>.multi((listener) {
-      void changed() => listener.add(playbackOutputVolume.value);
-      playbackOutputVolume.addListener(changed);
-      changed();
-      listener.onCancel = () => playbackOutputVolume.removeListener(changed);
-    });
-
 /// Android: the beta `media3Engine` setting, off by default. While it is on,
 /// the music player and AutoMix decks play through media3
 /// (`Media3EngineDeck`), except sources for the native USB and AAudio
@@ -162,9 +153,8 @@ abstract interface class PlaybackDeck {
   Future<void> setVolume(double volume);
   Future<void> setPlaybackRate(double rate);
 
-  /// Loads [url]. [arriving] marks a file still being written behind it (a
-  /// song a paired phone is sending), which must start before it is whole.
-  Future<void> setNetworkSource(String url, {bool arriving = false});
+  /// Loads [url].
+  Future<void> setNetworkSource(String url);
 
   /// Loads a local file. The output flags request Android's native USB and
   /// exclusive paths; other decks ignore them, except that [requiresDsd]

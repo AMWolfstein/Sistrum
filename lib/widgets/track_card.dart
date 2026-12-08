@@ -180,7 +180,7 @@ class TrackCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
-  /// Desktop right-click, with the global pointer position. See
+  /// Wide right-click, with the global pointer position. See
   /// [ContextMenuRegion].
   final ValueChanged<Offset>? onContextMenu;
 
@@ -627,7 +627,7 @@ class TrackGridCard extends StatelessWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
-  /// Desktop right-click, with the global pointer position.
+  /// Wide right-click, with the global pointer position.
   final ValueChanged<Offset>? onContextMenu;
   final bool isSelected;
   final String? semanticLabel;

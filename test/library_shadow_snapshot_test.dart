@@ -591,7 +591,7 @@ void main() {
       ),
     ], sourceId: 'music');
     await _expectCurrent('incremental scan');
-    await library.deleteByPaths(['/Users/me/Music/Scan/1.flac']);
+    await library.deleteByPath('/Users/me/Music/Scan/1.flac');
     await _expectCurrent('scan removal');
 
     // A writer on another Library connection.

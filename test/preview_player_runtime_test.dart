@@ -429,7 +429,7 @@ class _PreviewDeck implements PlaybackDeck {
   @override
   Future<void> setPlaybackRate(double rate) async => calls.add('rate $rate');
   @override
-  Future<void> setNetworkSource(String url, {bool arriving = false}) async {
+  Future<void> setNetworkSource(String url) async {
     calls.add('network $url');
     if (dead.contains(url)) throw StateError('HTTP 403');
   }

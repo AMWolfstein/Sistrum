@@ -401,7 +401,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
     );
   }
 
-  /// A download's actions: a menu at [position] on desktop, a sheet
+  /// A download's actions: a menu at [position] on wide, a sheet
   /// elsewhere. Only a queued download is reordered or cancelled here.
   Future<void> _showDownloadItemMenu(
     BuildContext context,
@@ -1188,7 +1188,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
               child: _buildLibraryQualityBadge(context, colorScheme, quality),
             ),
           ),
-        // A desktop click selects, so the play button stays during selection.
+        // A wide click selects, so the play button stays during selection.
         if (!_isSelectionMode)
           PositionedDirectional(
             end: 4,

@@ -226,8 +226,6 @@ Future<void> openLyricsShare(
         lines: lines,
         initialSelection: {if (selected >= 0) selected},
         style: style,
-        // The Linux share target takes text only, never an image file.
-        canShare: !false,
       ),
     ),
   );
@@ -241,7 +239,6 @@ class LyricsShareScreen extends StatefulWidget {
     this.initialSelection = const {},
     this.style = const LyricsCardStyle(),
     this.saveImage = saveShareCardWithSystemDialog,
-    this.canShare = true,
   });
 
   final MediaItem mediaItem;
@@ -251,9 +248,6 @@ class LyricsShareScreen extends StatefulWidget {
   /// The look the card opens with.
   final LyricsCardStyle style;
   final LyricsCardSaver saveImage;
-
-  /// False where the system can't share an image; only Save shows.
-  final bool canShare;
 
   @override
   State<LyricsShareScreen> createState() => _LyricsShareScreenState();
@@ -538,20 +532,16 @@ class _LyricsShareScreenState extends State<LyricsShareScreen> {
                       child: Text(l10n.lyricsShareSave),
                     ),
                   ),
-                  if (widget.canShare) ...[
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ExpressiveButton(
-                        key: _shareButtonKey,
-                        icon: const AppIcon(Icons.ios_share),
-                        style: _actionStyle(theme),
-                        onPressed: _selected.isEmpty || _sharing
-                            ? null
-                            : _share,
-                        child: Text(l10n.lyricsShareAction),
-                      ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ExpressiveButton(
+                      key: _shareButtonKey,
+                      icon: const AppIcon(Icons.ios_share),
+                      style: _actionStyle(theme),
+                      onPressed: _selected.isEmpty || _sharing ? null : _share,
+                      child: Text(l10n.lyricsShareAction),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),

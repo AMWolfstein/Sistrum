@@ -20,10 +20,9 @@ class DeckSource {
     this.dapExclusive = false,
     this.usbMaxSampleRate = 0,
     this.usbDitherHighPass = false,
-  }) : network = false,
-       arriving = false;
+  }) : network = false;
 
-  const DeckSource.network(this.location, {this.arriving = false})
+  const DeckSource.network(this.location)
     : network = true,
       preferBitPerfect = false,
       directUsb = false,
@@ -43,7 +42,6 @@ class DeckSource {
   /// A path or URL.
   final String location;
   final bool network;
-  final bool arriving;
   final bool preferBitPerfect;
   final bool directUsb;
   final bool allowDop;
@@ -60,7 +58,7 @@ class DeckSource {
   bool get needsNativeOutput => preferBitPerfect || requiresDsd;
 
   Future<void> loadOn(PlaybackDeck deck) => network
-      ? deck.setNetworkSource(location, arriving: arriving)
+      ? deck.setNetworkSource(location)
       : deck.setFileSource(
           location,
           preferBitPerfect: preferBitPerfect,
@@ -389,8 +387,7 @@ abstract class SwitchingPlaybackDeck
   }
 
   @override
-  Future<void> setNetworkSource(String url, {bool arriving = false}) =>
-      _load(DeckSource.network(url, arriving: arriving));
+  Future<void> setNetworkSource(String url) => _load(DeckSource.network(url));
 
   @override
   Future<void> setFileSource(

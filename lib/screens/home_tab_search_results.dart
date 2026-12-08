@@ -857,7 +857,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     ];
     // The chips never overlap, so their glass shares one backdrop read.
     final chipRow = GlassBackdropGroup(
-      // A mouse cannot swipe a clipped row, so desktop windows wrap every
+      // A pointer cannot swipe a clipped row, so wide windows wrap every
       // filter onto view.
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,

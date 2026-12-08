@@ -530,7 +530,7 @@ class DownloadedEmbeddedCoverResolver {
       // A SAF provider may temporarily be offline or still opening its remote
       // file. Do not turn that failure into "no artwork" for the whole session.
       // Retry on demand, with a cooldown so scrolling cannot flood the NAS.
-      // A plain file can fail as well, such as a read before the desktop
+      // A plain file can fail as well, such as a read before the wide
       // backend has started: playing or opening the song asks again, a list
       // does not, so files without a cover are not read at every scroll.
       final failedAt = _failedExtract[cleanPath]!;

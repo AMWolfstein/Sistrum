@@ -54,7 +54,7 @@ import 'package:mornye/widgets/mornye_library_sections.dart';
 import 'package:mornye/widgets/scaled_drag_proxy.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
 
-/// [recent] is the desktop's Library root: albums by when they were added,
+/// [recent] is the wide's Library root: albums by when they were added,
 /// in periods, as the reference app's Recently Added.
 enum MornyeLibraryPage { overview, albums, artists, genres, recent }
 
@@ -106,7 +106,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
   bool _loading = true;
   bool _hasMore = false;
 
-  /// The desktop album a press selected, ringed in the accent color.
+  /// The wide album a press selected, ringed in the accent color.
   String? _selectedAlbum;
 
   bool get _overview => widget.page == MornyeLibraryPage.overview;
@@ -450,16 +450,6 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
     return rows.map(LocalLibraryItem.fromJson).toList(growable: false);
   }
 
-  /// Desktop shows the choices as a checked menu below [buttonContext];
-  /// returns null there and on phones, where the caller opens its sheet.
-  Future<String?>? _chooseFromMenu(
-    BuildContext buttonContext,
-    List<(String, String, IconData)> options,
-    String current,
-  ) {
-    return null;
-  }
-
   Future<void> _chooseSort(BuildContext buttonContext) async {
     final options = [
       ('a-z', context.l10n.searchSortTitleAZ, Icons.sort_by_alpha),
@@ -487,26 +477,22 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
         ),
       ],
     ];
-    final selected =
-        await (_chooseFromMenu(buttonContext, options, _sort) ??
-            showAppBottomSheet<String>(
-              context: context,
-              builder: (context) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final option in options)
-                    ListTile(
-                      title: Text(option.$2),
-                      selected: _sort == option.$1,
-                      selectedColor: Theme.of(context).colorScheme.onSurface,
-                      trailing: _sort == option.$1
-                          ? const Icon(Icons.check)
-                          : null,
-                      onTap: () => Navigator.pop(context, option.$1),
-                    ),
-                ],
-              ),
-            ));
+    final selected = await (showAppBottomSheet<String>(
+      context: context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final option in options)
+            ListTile(
+              title: Text(option.$2),
+              selected: _sort == option.$1,
+              selectedColor: Theme.of(context).colorScheme.onSurface,
+              trailing: _sort == option.$1 ? const Icon(Icons.check) : null,
+              onTap: () => Navigator.pop(context, option.$1),
+            ),
+        ],
+      ),
+    ));
     if (!mounted || selected == null || selected == _sort) return;
     if (!_artists && !_overview) {
       ref.read(settingsProvider.notifier).setLibraryAlbumSortMode(selected);
@@ -532,26 +518,24 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
         Icons.help_outline,
       ),
     ];
-    final selected =
-        await (_chooseFromMenu(buttonContext, options, _completeness ?? '') ??
-            showAppBottomSheet<String>(
-              context: context,
-              builder: (context) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (final option in options)
-                    ListTile(
-                      title: Text(option.$2),
-                      selected: (_completeness ?? '') == option.$1,
-                      selectedColor: Theme.of(context).colorScheme.onSurface,
-                      trailing: (_completeness ?? '') == option.$1
-                          ? const Icon(Icons.check)
-                          : null,
-                      onTap: () => Navigator.pop(context, option.$1),
-                    ),
-                ],
-              ),
-            ));
+    final selected = await (showAppBottomSheet<String>(
+      context: context,
+      builder: (context) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final option in options)
+            ListTile(
+              title: Text(option.$2),
+              selected: (_completeness ?? '') == option.$1,
+              selectedColor: Theme.of(context).colorScheme.onSurface,
+              trailing: (_completeness ?? '') == option.$1
+                  ? const Icon(Icons.check)
+                  : null,
+              onTap: () => Navigator.pop(context, option.$1),
+            ),
+        ],
+      ),
+    ));
     if (!mounted || selected == null || selected == (_completeness ?? '')) {
       return;
     }
@@ -654,7 +638,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
     ),
   );
 
-  /// Album covers in a grid. Desktop covers start [top] under the toolbar
+  /// Album covers in a grid. Wide covers start [top] under the toolbar
   /// band or a period's name.
   Widget _buildAlbumGrid(
     List<LibraryBrowseEntry> rows,
@@ -667,7 +651,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
       select: (constraints) => constraints.crossAxisExtent,
       builder: (context, crossAxisExtent) {
         // ~160dp covers: two on phones, more columns rather than giant
-        // covers on tablets. Desktop windows take ~200pt covers 20pt apart
+        // covers on tablets. Wide windows take ~200pt covers 20pt apart
         // (209 at a 1400pt window, as the reference app), with two caption
         // lines for the title.
 
@@ -735,7 +719,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
             : context.l10n.searchAlbums);
     final actions = <Widget>[
       if (_overview) const OpenAudioButton(),
-      // Desktop has the room for the field itself, ready to type in. It
+      // Wide has the room for the field itself, ready to type in. It
       // never takes focus on its own: Space must keep playing and pausing.
       // The artist split hands its field to the detail pane's toolbar.
       IconButton(
@@ -842,11 +826,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                 alignToContent: true,
               )
             else
-              AppSliverHeader.page(
-                title: title,
-                actions: actions,
-                desktopBand: !_artists && !_genres,
-              ),
+              AppSliverHeader.page(title: title, actions: actions),
             AppRefreshIndicator.sliver(enabled: !searchingLibrary && !_editing),
             if (_showSearch)
               SliverToBoxAdapter(
@@ -934,7 +914,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                           ),
                         ),
                       ]) ...[
-                        // The desktop shell paints its background without a
+                        // The app shell paints its background without a
                         // Material, which would hide the row's ink.
                         Material(
                           type: MaterialType.transparency,
@@ -1355,10 +1335,10 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
   }
 
   Widget _buildAlbumTile(LibraryBrowseEntry entry, ColorScheme colors) {
-    // On desktop a click opens the album with no ring; a press held past
+    // On wide a click opens the album with no ring; a press held past
     // the long-press time rings the cover on release instead.
 
-    // Dark desktop grids set the title in full white over a brighter artist
+    // Dark wide grids set the title in full white over a brighter artist
     // than the system labels; #a9a9a9 renders at the reference's #b8b8b8.
 
     return MornyeZoomSource(

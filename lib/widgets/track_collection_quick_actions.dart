@@ -32,7 +32,7 @@ class TrackCollectionQuickActions extends ConsumerWidget {
   final Track track;
   final bool hasLocalPlaybackCandidate;
 
-  /// A 32dp pointer target for desktop table rows.
+  /// A 32dp pointer target for song table rows.
   final bool dense;
 
   const TrackCollectionQuickActions({
@@ -44,7 +44,7 @@ class TrackCollectionQuickActions extends ConsumerWidget {
 
   /// Track options: a bottom sheet (Material) or popover (Mornye) on phones
   /// and tablets, a context menu at [position] or under [context] on
-  /// desktop. [onAction] hears the options that show interest in the song.
+  /// wide. [onAction] hears the options that show interest in the song.
   /// [held] is for a long press: Mornye then shows the song over its menu.
   static void showTrackOptionsSheet(
     BuildContext context,
@@ -139,156 +139,8 @@ void copyTrackText(BuildContext context, String text) {
   showAppSnackBar(context, content: Text(context.l10n.trackCopiedToClipboard));
 }
 
-/// The track options as desktop context menu groups: playback and download,
-/// collections, navigation, then copying. [onAction] hears the options that
-/// show interest in the song.
-List<List<ContextMenuAction>> trackOptionMenuGroups(
-  BuildContext context,
-  WidgetRef ref,
-  Track track, {
-  bool hasLocalPlaybackCandidate = false,
-  ValueChanged<SuggestionAction>? onAction,
-}) {
-  final l10n = context.l10n;
-  final root = Navigator.of(context, rootNavigator: true).context;
-  final collections = ref.read(libraryCollectionsProvider);
-  final isLoved = collections.isLoved(track);
-  final isInWishlist = collections.isInWishlist(track);
-  final qualityVariantAction = resolveQualityVariantMenuAction(
-    allowQualityVariants: ref.read(settingsProvider).allowQualityVariants,
-    hasLocalPlaybackCandidate: hasLocalPlaybackCandidate,
-  );
-  final link = serviceTrackLinkFor(track);
-
-  void notify(String message) {
-    if (!root.mounted) return;
-    showAppSnackBar(root, content: Text(message));
-  }
-
-  Future<void> toggle({required bool wishlist}) async {
-    if (!(wishlist ? isInWishlist : isLoved)) {
-      onAction?.call(
-        wishlist ? SuggestionAction.wishlisted : SuggestionAction.loved,
-      );
-    }
-    final notifier = ref.read(libraryCollectionsProvider.notifier);
-    final added = wishlist
-        ? await notifier.toggleWishlist(track)
-        : await notifier.toggleLoved(track);
-    if (!root.mounted) return;
-    final l10n = root.l10n;
-    notify(
-      wishlist
-          ? (added
-                ? l10n.collectionAddedToWishlist(track.name)
-                : l10n.collectionRemovedFromWishlist(track.name))
-          : (added
-                ? l10n.collectionAddedToLoved(track.name)
-                : l10n.collectionRemovedFromLoved(track.name)),
-    );
-  }
-
-  void copy(String text) => copyTrackText(root, text);
-
-  return [
-    [
-      if (qualityVariantAction == QualityVariantMenuAction.playLocal)
-        ContextMenuAction(
-          icon: Icons.play_arrow_rounded,
-          label: l10n.trackMetadataPlay,
-          onSelected: () async {
-            final played = await playLocalIfAvailable(root, ref, track);
-            if (!played && root.mounted) {
-              notify(root.l10n.snackbarFileNotFound);
-            }
-          },
-        ),
-      ContextMenuAction(
-        icon: Icons.download_outlined,
-        label: l10n.dialogDownload,
-        onSelected: () {
-          onAction?.call(SuggestionAction.downloaded);
-          downloadSingleTrack(root, ref, track);
-        },
-      ),
-      if (qualityVariantAction ==
-          QualityVariantMenuAction.downloadAnotherQuality)
-        ContextMenuAction(
-          icon: Icons.high_quality_outlined,
-          label: l10n.trackOptionDownloadQualityVariant,
-          onSelected: () {
-            onAction?.call(SuggestionAction.downloaded);
-            downloadSingleTrack(root, ref, track, forceQualityPicker: true);
-          },
-        ),
-    ],
-    [
-      ContextMenuAction(
-        icon: isLoved ? Icons.favorite : Icons.favorite_border,
-        label: isLoved
-            ? l10n.trackOptionRemoveFromLoved
-            : l10n.trackOptionAddToLoved,
-        onSelected: () => toggle(wishlist: false),
-      ),
-      ContextMenuAction(
-        icon: isInWishlist
-            ? Icons.playlist_add_check_circle
-            : Icons.add_circle_outline,
-        label: isInWishlist
-            ? l10n.trackOptionRemoveFromWishlist
-            : l10n.trackOptionAddToWishlist,
-        onSelected: () => toggle(wishlist: true),
-      ),
-      ContextMenuAction(
-        icon: Icons.playlist_add,
-        label: l10n.collectionAddToPlaylist,
-        onSelected: () {
-          onAction?.call(SuggestionAction.playlisted);
-          showAddTrackToPlaylistSheet(root, ref, track);
-        },
-      ),
-    ],
-    [
-      ContextMenuAction(
-        icon: Icons.album_outlined,
-        label: l10n.homeGoToAlbum,
-        onSelected: () {
-          onAction?.call(SuggestionAction.opened);
-          navigateToTrackAlbum(root, track);
-        },
-      ),
-    ],
-    [
-      ContextMenuAction(
-        icon: Icons.content_copy_rounded,
-        label: l10n.trackOptionCopyTrackName,
-        onSelected: () => copy(track.name),
-      ),
-      ContextMenuAction(
-        icon: Icons.person_outline_rounded,
-        label: l10n.trackOptionCopyArtist,
-        onSelected: () => copy(track.artistName),
-      ),
-      ContextMenuAction(
-        icon: Icons.copy_all_rounded,
-        label: l10n.trackOptionCopyTrackAndArtist,
-        onSelected: () => copy(trackAndArtistText(track)),
-      ),
-      if (link != null)
-        ContextMenuAction(
-          icon: Icons.link,
-          label: l10n.trackOptionCopyLink(link.serviceName),
-          onSelected: () {
-            Clipboard.setData(ClipboardData(text: link.webUrl));
-            if (root.mounted) {
-              notify(root.l10n.snackbarUrlCopied(link.serviceName));
-            }
-          },
-        ),
-    ],
-  ];
-}
-
+/// The track's options: playback and download, collections, navigation, then
+/// copying.
 class _TrackOptionsSheet extends ConsumerWidget {
   final Track track;
   final bool hasLocalPlaybackCandidate;

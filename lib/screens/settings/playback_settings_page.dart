@@ -39,8 +39,6 @@ import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/beta_badge.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/player_volume_control.dart';
-import 'package:mornye/widgets/settings_form.dart';
-import 'package:mornye/widgets/settings_form_choice.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/settings_percent_slider.dart';
 import 'package:mornye/widgets/dither_type_choice.dart';
@@ -838,7 +836,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                       .setMotionArtworkEnabled(value),
                   showDivider: context.isMornye,
                 ),
-                // The desktop player sits in a side panel, where artwork
+                // The wide player sits in a side panel, where artwork
                 // has no screen to fill.
                 if (context.isMornye) ...[
                   SettingsSwitchItem(
@@ -1107,14 +1105,6 @@ class _LoudVolumeLevelChoice extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final title = context.l10n.confirmLoudVolumeLevel;
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsFormChoiceRow(
-        title: title,
-        labels: [for (final level in loudVolumeLevels) '$level%'],
-        selectedIndex: loudVolumeLevels.indexOf(level),
-        onChanged: (index) => onChanged(loudVolumeLevels[index]),
-      );
-    }
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal: context.tokens.rowPaddingH,

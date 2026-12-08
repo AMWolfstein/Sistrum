@@ -116,18 +116,6 @@
   "@homeRecent": {
     "description": "Section header for recent searches"
   },
-  "searchRecentlySearched": "Son Arananlar",
-  "@searchRecentlySearched": {
-    "description": "Section header for recent searches on the desktop Search page"
-  },
-  "searchLibraryPrompt": "Kitaplığınızda Arayın",
-  "@searchLibraryPrompt": {
-    "description": "Shown on the desktop Search page when the Library scope has no search words yet"
-  },
-  "searchBrowse": "Gözat",
-  "@searchBrowse": {
-    "description": "Section header for home feed tiles on the desktop Search page"
-  },
   "historyFilterAll": "Tümü",
   "@historyFilterAll": {
     "description": "Filter chip - show all items"
@@ -564,10 +552,6 @@
   "@aboutMobileDeveloper": {
     "description": "Role description for mobile dev"
   },
-  "aboutLogoArtist": "Uygulama logomuzu yaratmış yetenekli sanatçımız!",
-  "@aboutLogoArtist": {
-    "description": "Role description for logo artist"
-  },
   "aboutTranslators": "Çevirmenler",
   "@aboutTranslators": {
     "description": "Section for translators"
@@ -782,10 +766,6 @@
   "@setupFolderChoose": {
     "description": "Button to choose folder"
   },
-  "setupFolderDescription": "İndirdiğin şarkıların kaydedileceği klasörü seç.",
-  "@setupFolderDescription": {
-    "description": "Explanation for folder selection"
-  },
   "setupSelectFolder": "Klasör Seç",
   "@setupSelectFolder": {
     "description": "Button to select folder"
@@ -813,14 +793,6 @@
   "permissionNearbyDevices": "Yakındaki cihazlar",
   "@permissionNearbyDevices": {
     "description": "Nearby devices permission type label; use Android's name for this permission"
-  },
-  "whatsNewLinkNearbyAllow": "Yakındaki cihazlara izin ver",
-  "@whatsNewLinkNearbyAllow": {
-    "description": "Main button on the Nearby devices page of the What's New tour that asks for Android's Nearby devices permission"
-  },
-  "whatsNewLinkNearbyGranted": "Yakındaki cihazlara izin verildi",
-  "@whatsNewLinkNearbyGranted": {
-    "description": "Shown on the Nearby devices page of the What's New tour after the Nearby devices permission is granted"
   },
   "setupNext": "Sıradaki",
   "@setupNext": {
@@ -3141,74 +3113,6 @@
   "@tutorialReadyMessage": {
     "description": "Tutorial completion message"
   },
-  "whatsNewIntroTitle": "Mornye {version} geldi",
-  "@whatsNewIntroTitle": {
-    "description": "First page of the tour shown once after updating; version is like 5.3",
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
-  "whatsNewIntroDesc": "Şimdiye kadarki en büyük güncellememiz. Yeniliklerimize hızlıca bir göz atın.",
-  "whatsNewLinkPlayTitle": "Cihazlar arasında çalın",
-  "whatsNewLinkPlayBody": "Bilgisayarınızın kitaplığına telefonunuzdan göz atın, ne çaldığını denetleyin ve kaldığınız yeri kaybetmeden oynatmayı devredin.",
-  "whatsNewLinkTransferTitle": "Şarkıları iki yönde taşıyın",
-  "whatsNewLinkTransferBody": "Şarkı menüsünden doğrudan bilgisayarınıza şarkı gönderin veya telefonunuza kaydedin.",
-  "whatsNewLinkSyncTitle": "Senkron kalın",
-  "whatsNewLinkSyncBody": "Koleksiyonlar ve dinleme geçmişi eşleştirilmiş cihazlarda aynı kalır.",
-  "whatsNewHomeTitle": "Öğrenen bir Ana sayfa",
-  "whatsNewHomeDesc": "Mix'ler ve otomatik oynatma artık gerçekte nasıl dinlediğinizi izliyor.",
-  "whatsNewHomeMixesTitle": "Kitaplığınızdan mix'ler",
-  "whatsNewHomeMixesBody": "Kendi şarkılarınızdan oluşturulan yeni mix'ler; her tür için bir mix dahil.",
-  "whatsNewHomeAutoplayTitle": "Daha akıllı otomatik oynatma",
-  "whatsNewHomeAutoplayBody": "Otomatik oynatma dinleme oturumunuzu izler ve favorilerinizden, çalma listelerinizden ve tekrarlarınızdan öğrenir.",
-  "whatsNewHomeAnalysisTitle": "Şarkı analizi",
-  "whatsNewHomeAnalysisBody": "Mornye daha isabetli seçimler için şarkılarınızın nasıl kulağa geldiğini analiz edebilir. Ayarlar'dan açana kadar kapalı kalır.",
-  "whatsNewPlayerTitle": "Oynatıcı ve şarkı sözleri",
-  "whatsNewPlayerDesc": "Daha akıcı oynatma ve her dilde şarkı sözleri.",
-  "whatsNewPlayerGaplessTitle": "Gapless oynatma",
-  "whatsNewPlayerGaplessBody": "Albümler bir şarkıdan diğerine duraklama olmadan akar.",
-  "whatsNewPlayerTranslateTitle": "Şarkı sözlerini çevir",
-  "whatsNewPlayerTranslateBody": "Ayarladığınız bir AI sağlayıcısıyla şarkı sözlerini çevirin veya romanize edin.",
-  "whatsNewPlayerTimingTitle": "Şarkı sözü zamanlaması",
-  "whatsNewPlayerTimingBody": "Senkronlu şarkı sözleri şarkıdan kaydığında öne veya geriye kaydırın.",
-  "whatsNewPlayerAutoTitle": "Android Auto",
-  "whatsNewPlayerAutoBody": "Arabanızın ekranından Kitaplığınıza göz atın ve müzik çalın.",
-  "whatsNewPlayerExclusiveTitle": "Özel çıkış",
-  "whatsNewPlayerExclusiveBody": "Sesi sistem mikseri olmadan doğrudan çıkış aygıtınıza gönderin.",
-  "whatsNewLibraryTitle": "Kitaplık ve arama",
-  "whatsNewLibraryDesc": "Müziğinizi bulmanın ve düzenlemenin yeni yolları.",
-  "whatsNewLibraryFoldersTitle": "Klasöre göre göz at",
-  "whatsNewLibraryFoldersBody": "Kitaplığınızı diskte depolandığı şekilde keşfedin.",
-  "whatsNewLibrarySuggestionsTitle": "Önerilen şarkılar",
-  "whatsNewLibrarySuggestionsBody": "Albümler, tekliler ve çalma listeleri artık uygun şarkılar öneriyor.",
-  "whatsNewLibraryRecognizeTitle": "Müziği tanı",
-  "whatsNewLibraryRecognizeBody": "Yakında ne çaldığını öğrenmek için Aramada mikrofon simgesine dokunun.",
-  "whatsNewLibraryPlaylistsTitle": "Daha iyi çalma listeleri",
-  "whatsNewLibraryPlaylistsBody": "Şarkıları yeniden sıralayın, bir klasörden çalma listesi oluşturun veya çalma listesi dosyalarını içe aktarın.",
-  "whatsNewFasterTitle": "Her yerde daha hızlı",
-  "whatsNewFasterDesc": "Özellikle büyük kitaplıklarda daha hızlı ve daha hafif.",
-  "whatsNewFasterLibraryTitle": "Daha hızlı Kitaplık",
-  "whatsNewFasterLibraryBody": "Sekmeler ve albümler daha hızlı açılır, kaydırma akıcı kalır.",
-  "whatsNewFasterNetworkTitle": "Daha hızlı ağ müziği",
-  "whatsNewFasterQueueTitle": "Uzun süre dayanan kuyruklar",
-  "whatsNewFasterQueueBody": "Büyük kuyruklar hızlı kaydedilir ve yeniden başlatmadan sonra geri gelir.",
-  "whatsNewFasterBackgroundTitle": "Arka planda daha hafif",
-  "whatsNewFasterBackgroundBody": "Uygulama daha hızlı açılır ve müzik çalarken daha az iş yapar.",
-  "whatsNewDone": "Dinlemeye başla",
-  "@whatsNewDone": {
-    "description": "Button on the last page of the What's New tour"
-  },
-  "whatsNewAboutTitle": "{version} sürümündeki yenilikler",
-  "@whatsNewAboutTitle": {
-    "description": "About page row that reopens the What's New tour; version is like 5.3",
-    "placeholders": {
-      "version": {
-        "type": "String"
-      }
-    }
-  },
   "libraryForceFullScan": "Tam Taramayı Zorla",
   "@libraryForceFullScan": {
     "description": "Button to force a complete rescan of library"
@@ -5081,17 +4985,9 @@
   "@hiResCheckTitle": {
     "description": "Title of the fake Hi-Res check card"
   },
-  "hiResCheckSummary": "Yukarı örnekleme veya doldurma belirtileri için spektrumu ve etkin bit derinliğini inceleyin.",
-  "@hiResCheckSummary": {
-    "description": "Introductory text for the sampled Hi-Res analysis"
-  },
   "hiResCheckLimitedBandwidth": "Sınırlı bant genişliği",
   "@hiResCheckLimitedBandwidth": {
     "description": "Neutral finding: a limited spectrum alone does not prove upsampling"
-  },
-  "hiResCheckNoEvidence": "Yukarı örnekleme veya doldurma algılanmadı",
-  "@hiResCheckNoEvidence": {
-    "description": "No evidence was detected; this does not certify the master"
   },
   "hiResCheckEstimatedCutoff": "Tahmini kesim noktası",
   "@hiResCheckEstimatedCutoff": {
@@ -5104,15 +5000,6 @@
   "hiResCheckBandwidthExplanation": "Daha düşük bir kesim noktası mastering kaynaklı olabilir. Tek başına yukarı örneklemeyi kanıtlamaz.",
   "@hiResCheckBandwidthExplanation": {
     "description": "Explains why the limited-bandwidth finding is neutral"
-  },
-  "hiResCheckSampledExplanation": "{seconds} saniyelik sese dayanır. Bu analiz orijinal master'ı doğrulayamaz.",
-  "@hiResCheckSampledExplanation": {
-    "description": "Limits of the sampled Hi-Res analysis; seconds is a formatted duration",
-    "placeholders": {
-      "seconds": {
-        "type": "String"
-      }
-    }
   },
   "hiResCheckImagingEvidence": "Spektrum, yukarı örneklemeyle tutarlı yansıtılmış bantlar içeriyor.",
   "@hiResCheckImagingEvidence": {
@@ -5140,17 +5027,9 @@
   "@hiResCheckRun": {
     "description": "Button that starts the Hi-Res authenticity check"
   },
-  "hiResCheckChecking": "Hi-Res özgünlüğü kontrol ediliyor...",
-  "@hiResCheckChecking": {
-    "description": "Loading text while the Hi-Res check runs"
-  },
   "hiResCheckVerdictFake": "Muhtemelen sahte Hi-Res",
   "@hiResCheckVerdictFake": {
     "description": "Verdict: the file claims Hi-Res but does not measure as it"
-  },
-  "hiResCheckVerdictStandard": "Standart çözünürlük, işaretlenecek bir şey yok",
-  "@hiResCheckVerdictStandard": {
-    "description": "Verdict: neither sample rate nor bit depth claims Hi-Res"
   },
   "hiResCheckVerdictInconclusive": "Sonuçsuz: analiz edilen kesit çok sessiz veya kısa",
   "@hiResCheckVerdictInconclusive": {
@@ -6601,10 +6480,6 @@
   "nowPlayingNoLyricsOnline": "Çevrimiçi şarkı sözü bulunamadı",
   "@nowPlayingNoLyricsOnline": {
     "description": "Empty state after an online lyrics search for the playing track found nothing"
-  },
-  "nowPlayingTranslateLyrics": "Şarkı sözlerini çevir",
-  "@nowPlayingTranslateLyrics": {
-    "description": "Player lyrics menu action that translates the current lyrics with the user's AI provider"
   },
   "nowPlayingCancelTranslation": "Çeviriyi iptal et",
   "@nowPlayingCancelTranslation": {
@@ -8253,24 +8128,6 @@
   "optionsEmbeddedCoverSizeOriginal": "Orijinal çözünürlük",
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
-  },
-  "desktopTableSortedAscending": "{column}, artan sırada sıralandı",
-  "@desktopTableSortedAscending": {
-    "description": "Screen reader label of a song table column header that sorts the table A to Z",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopTableSortedDescending": "{column}, azalan sırada sıralandı",
-  "@desktopTableSortedDescending": {
-    "description": "Screen reader label of a song table column header that sorts the table Z to A",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
   },
   "desktopMenuOpen": "Aç",
   "@desktopMenuOpen": {

@@ -7,7 +7,6 @@ import 'package:path/path.dart' as p;
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
@@ -479,7 +478,7 @@ class _LibraryTracksFolderScreenState
         : null;
     final ids = _folderData.ids;
     slideSelectIds = ids;
-    // The desktop table builds every row at once, so one lookup answers the
+    // The song table builds every row at once, so one lookup answers the
     // covers the rows cannot load from their own stored path.
 
     final scaffold = CollectionScaffold(
@@ -604,74 +603,8 @@ class _LibraryTracksFolderScreenState
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _editingOrder) _cancelOrder();
       },
-      child: KeyboardListScope(
-        onSelectAll: entries.isEmpty || _editingOrder
-            ? null
-            : () => selectAll(ids),
-        onClearSelection: _editingOrder
-            ? _cancelOrder
-            : isSelectionMode
-            ? exitSelectionMode
-            : null,
-        onDelete: isSelectionMode ? () => _removeSelected(entries) : null,
-        onActivate: () {
-          if (_editingOrder) return;
-          final index = entries.indexWhere(
-            (entry) => entry.key == selectionAnchorId,
-          );
-          if (index >= 0) {
-            _activateEntry(entries, folderTracks, inHistory, index);
-          }
-        },
-        child: scaffold,
-      ),
+      child: scaffold,
     );
-  }
-
-  /// Double click and Enter on a desktop row: plays a track that has a file
-  /// (a download or a Local Library song), downloads a wishlist one, and
-  /// otherwise opens what the mobile row opens.
-  Future<void> _activateEntry(
-    List<CollectionTrackEntry> entries,
-    List<Track> tracks,
-    List<bool> inHistory,
-    int index,
-  ) async {
-    final track = entries[index].track;
-    if (inHistory[index]) {
-      await _playFrom(tracks, index);
-    } else if (widget.mode == LibraryTracksFolderMode.wishlist) {
-      downloadSingleTrack(context, ref, track);
-    } else if (await _hasFile(track)) {
-      if (mounted) await _playFrom(tracks, index);
-    } else if (mounted) {
-      await _openCollectionTrack(context, ref, track);
-    }
-  }
-
-  /// Whether [track] can play from a file: the history flags of a row do
-  /// not know a song that is only in the Local Library.
-  Future<bool> _hasFile(Track track) async {
-    try {
-      final files = await ref.read(
-        collectionTrackFilesProvider(
-          CollectionTrackFilesRequest([track]),
-        ).future,
-      );
-      return files.isNotEmpty;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  Future<void> _playFrom(List<Track> tracks, int index) async {
-    try {
-      await ref
-          .read(playbackProvider.notifier)
-          .playTrackList(tracks, startIndex: index);
-    } catch (error) {
-      if (mounted) showCannotOpenFileSnackBar(context, error);
-    }
   }
 
   CollectionTrackFilesRequest _selectedTrackFiles(
@@ -824,7 +757,7 @@ class _LibraryTracksFolderScreenState
               colorScheme: colorScheme,
             ),
             // Removing entries keeps the files, so it stays a plain action.
-            // Desktop keeps file deletion a toolbar button beside it, as in
+            // Wide keeps file deletion a toolbar button beside it, as in
             // the Library selection bar.
             SelectionActionButton(
               onPressed: selectedCount > 0
@@ -975,7 +908,7 @@ class _LibraryTracksFolderScreenState
         ),
 
       // Phones: Share stays a button; Sort and the rest share More. The
-      // desktop header adds its own More from [moreMenu].
+      // page header adds its own More from [moreMenu].
       if (moreMenu != null)
         Builder(
           builder: (toolbar) => HeaderShareMore(

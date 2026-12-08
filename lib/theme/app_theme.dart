@@ -413,8 +413,8 @@ class AppTheme {
   static DividerThemeData _dividerTheme(ColorScheme scheme) =>
       DividerThemeData(color: scheme.outlineVariant, thickness: 1, space: 1);
 
-  /// Desktop hover waits half a second before a tooltip shows, the initial
-  /// tooltip delay of the Windows and Linux toolkits, so sweeping across the
+  /// Wide hover waits half a second before a tooltip shows, the initial
+  /// tooltip delay of pointer toolkits, so sweeping across the
   /// rail or the player bar does not flash a string of labels.
   static TooltipThemeData? get _tooltipTheme => null;
 }

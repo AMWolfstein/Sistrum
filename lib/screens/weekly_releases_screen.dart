@@ -101,7 +101,7 @@ class _WeeklyReleasesScreenState extends ConsumerState<WeeklyReleasesScreen> {
                         child: Padding(
                           padding: const EdgeInsets.all(16),
                           child: ErrorCard(
-                            // Nothing can be pulled with a mouse; Retry stays.
+                            // Nothing can be pulled with a pointer; Retry stays.
                             error: context.l10n.weeklyReleasesLoadError,
                             colorScheme: Theme.of(context).colorScheme,
                             onRetry: _reload,

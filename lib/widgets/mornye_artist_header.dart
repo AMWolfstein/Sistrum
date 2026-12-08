@@ -324,7 +324,7 @@ class MornyeArtistHeader extends StatelessWidget {
               listenersHeight +
               (actions.isEmpty ? 0 : 94) +
               32;
-          // The desktop portrait fills most of the content pane.
+          // The wide portrait fills most of the content pane.
           final expandedHeight = photoHeight + contentHeight;
           return SliverAppBar(
             pinned: true,
@@ -338,7 +338,7 @@ class MornyeArtistHeader extends StatelessWidget {
                 ? null
                 : [MornyeActionCapsule(children: toolbarActions)],
             actionsPadding: EdgeInsetsDirectional.only(end: 12),
-            // The desktop hero already displays the artist's name.
+            // The wide hero already displays the artist's name.
             title: headerToolbarTitle(
               showTitleListenable,
               showTitle,
@@ -422,7 +422,7 @@ class MornyeArtistHeader extends StatelessWidget {
     ];
   }
 
-  /// The name and logo are larger over the wide desktop portrait.
+  /// The name and logo are larger over the wide wide portrait.
   static double get _nameSize => 30;
   static Size get _logoSize => const Size(320, 96);
 

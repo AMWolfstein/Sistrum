@@ -73,11 +73,6 @@ class _Database implements LibraryDatabase {
   Future<int> getSourceCount(String sourceId) async => 1;
 
   @override
-  Future<Map<String, int>> getFileModTimes({String? sourceId}) async => {
-    '/music/song.flac': 1,
-  };
-
-  @override
   Future<String> writeNativeFileModTimesSnapshot(
     String sourceId, {
     required String requestId,

@@ -83,7 +83,7 @@ abstract final class FFmpegExecution {
   }
 
   /// Starts a cancellable session; [cancel] takes its id. Throws when the
-  /// session cannot start, including [FFmpegUnavailableException] on desktop.
+  /// session cannot start, including [FFmpegUnavailableException] on wide.
   static Future<({int id, Future<FFmpegSessionResult> completed})> start(
     List<String> arguments,
   ) async {
@@ -117,7 +117,7 @@ abstract final class FFmpegExecution {
   static Future<void> cancel(int id) => FFmpegKit.cancel(id);
 
   /// FFprobe media information, or null when the file cannot be probed.
-  /// Throws [FFmpegUnavailableException] when desktop ffprobe is missing.
+  /// Throws [FFmpegUnavailableException] when wide ffprobe is missing.
   static Future<MediaInformation?> mediaInformation(String path) async {
     return (await FFprobeKit.getMediaInformation(path)).getMediaInformation();
   }

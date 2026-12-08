@@ -247,10 +247,6 @@
   "@aboutMobileDeveloper": {
     "description": "Role description for mobile dev"
   },
-  "aboutLogoArtist": "The talented artist who created our beautiful app logo!",
-  "@aboutLogoArtist": {
-    "description": "Role description for logo artist"
-  },
   "aboutSpecialThanks": "Special Thanks",
   "@aboutSpecialThanks": {
     "description": "Section for special thanks"
@@ -406,10 +402,6 @@
   "setupFolderChoose": "Choose Download Folder",
   "@setupFolderChoose": {
     "description": "Button to choose folder"
-  },
-  "setupFolderDescription": "Select a folder where your downloaded music will be saved.",
-  "@setupFolderDescription": {
-    "description": "Explanation for folder selection"
   },
   "setupSelectFolder": "Select Folder",
   "@setupSelectFolder": {

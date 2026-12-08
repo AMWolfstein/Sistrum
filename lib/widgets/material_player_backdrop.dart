@@ -49,7 +49,7 @@ class MaterialPlayerBackdrop extends StatelessWidget {
   final bool wholeCover;
 
   /// Plays [videoUrl] in place of the sharp cover, which shows until the
-  /// video is ready. The phone player sets it; desktop keeps a still cover.
+  /// video is ready. The phone player sets it; wide keeps a still cover.
   final bool playsMotionArtwork;
 
   /// Motion artwork for [playsMotionArtwork].

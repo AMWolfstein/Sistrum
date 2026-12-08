@@ -148,7 +148,7 @@ extension _HomeTabExploreUI on _HomeTabState {
     const itemsPerPage = 5;
     final totalPages = (section.items.length / itemsPerPage).ceil();
 
-    // Same column as the other sections' titles on tablets and desktop.
+    // Same column as the other sections' titles on tablets and wide.
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: homeContentInset(context)),
       child: _QuickPicksPageView(

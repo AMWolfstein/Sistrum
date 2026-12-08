@@ -23,7 +23,7 @@ final podcastEpisodeChaptersProvider = FutureProvider.autoDispose
     );
 
 /// Opens the details of [view]: its facts, chapters and show notes. A
-/// centered dialog on desktop, as every app sheet is.
+/// centered dialog on wide, as every app sheet is.
 Future<void> showPodcastEpisodeDetails(
   BuildContext context,
   PodcastEpisodeView view,

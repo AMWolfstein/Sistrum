@@ -72,12 +72,6 @@ abstract class ScrobbleStore<S extends ScrobbleAccount> {
 
 const scrobbleSecureStorage = FlutterSecureStorage(
   aOptions: secureStorageAndroidOptions,
-  mOptions: secureStorageMacOsOptions,
-  // Playback can start the app in the background while the phone is
-  // locked; the session must still be readable then.
-  iOptions: IOSOptions(
-    accessibility: KeychainAccessibility.first_unlock_this_device,
-  ),
 );
 
 /// Keeps the account in OS secure storage, the switches in preferences and

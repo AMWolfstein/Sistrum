@@ -100,16 +100,6 @@ String? libraryTrackFileFormat(
 String albumTrackCredit(String artist, String? format) =>
     [if (artist.isNotEmpty) artist, ?format].join(' • ');
 
-/// Album rows show the file format in the artist line when requested. Keep
-/// the measured quality in its own desktop column.
-String? albumTrackQuality(String? quality, String? format) {
-  if (quality == null || quality == format) return null;
-  if (format != null && quality.startsWith('$format ')) {
-    return quality.substring(format.length + 1);
-  }
-  return quality;
-}
-
 /// Builds a Library label from metadata already held in memory. Lossy formats
 /// keep their bitrate label in quality modes because bit depth is not a useful
 /// quality signal for encoded MP3/AAC/Opus audio.

@@ -10,7 +10,6 @@ import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/app_slider.dart';
 import 'package:mornye/widgets/lyrics_text_scale.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/slider_value_header.dart';
 
@@ -30,7 +29,7 @@ class LyricsSizeSetting extends ConsumerWidget {
       icon: const Icon(Icons.restart_alt),
     );
     return Padding(
-      padding: settingsRowPadding(context, const EdgeInsets.all(16)),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -163,7 +162,7 @@ class _LyricsOffsetSlider extends StatelessWidget {
         ? title
         : '${l10n.lyricsOffset}, $title';
     return Padding(
-      padding: settingsRowPadding(context, const EdgeInsets.all(16)),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -197,7 +196,7 @@ class _LyricsOffsetSlider extends StatelessWidget {
 /// Opens the lyrics timing of the playing song from the player: "This song"
 /// (the song under [songKey], titled [songTitle]) above "All songs" (the
 /// app-wide offset of this device). Without a [songKey] only the second
-/// shows. A sheet on phones, a compact dialog on desktop.
+/// shows. A sheet on phones, a compact dialog on wide.
 Future<void> showLyricsTimingSheet(
   BuildContext context, {
   required String songKey,
@@ -244,7 +243,7 @@ class LyricsBlurSetting extends ConsumerWidget {
     final style = Theme.of(context).textTheme.headlineSmall;
     final sigma = strength * 2.4;
     return Padding(
-      padding: settingsRowPadding(context, const EdgeInsets.all(16)),
+      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

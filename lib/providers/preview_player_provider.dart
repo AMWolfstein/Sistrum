@@ -164,7 +164,7 @@ class PreviewPlayerState {
   }
 }
 
-/// Plays previews through the runtime's preview deck, so desktop previews
+/// Plays previews through the runtime's preview deck, so wide previews
 /// use the same engine and in-app volume as the main player.
 class PreviewPlayerController extends Notifier<PreviewPlayerState> {
   PlaybackDeck? _player;

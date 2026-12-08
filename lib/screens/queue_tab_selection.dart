@@ -166,7 +166,7 @@ extension _QueueTabSelectionActions on _QueueTabState {
     if (!_isSelectionMode) _hideSelectionOverlay();
   }
 
-  /// A desktop click of [kind] on a library song; [orderedIds] lists the
+  /// A wide click of [kind] on a library song; [orderedIds] lists the
   /// songs in the order shown.
   void _applySelectionClick(
     String itemId,
@@ -191,7 +191,7 @@ extension _QueueTabSelectionActions on _QueueTabState {
     if (shouldHideOverlay) _hideSelectionOverlay();
   }
 
-  /// Opens the desktop menu of a library song. A song outside the selection
+  /// Opens the context menu of a library song. A song outside the selection
   /// becomes the selection for this menu only, so the menu acts on the song
   /// clicked: the selection toolbar does not open under the menu, and the
   /// selection ends if the menu closes without a choice.

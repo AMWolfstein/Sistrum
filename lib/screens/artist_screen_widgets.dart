@@ -57,7 +57,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
       ),
     );
 
-    // Mornye keeps the full-pane hero on desktop.
+    // Mornye keeps the full-pane hero on wide.
 
     if (context.isMornye) {
       final showPlayer = ref.watch(playerUiEnabledProvider);
@@ -69,7 +69,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                 imageUrl: imageUrl,
                 fit: BoxFit.cover,
                 alignment: Alignment.topCenter,
-                // The desktop hero spans the content pane.
+                // The wide hero spans the content pane.
                 memCacheWidth: 800,
                 errorWidget: (_, _, _) =>
                     const Center(child: Icon(CupertinoIcons.person, size: 80)),
@@ -1003,33 +1003,27 @@ extension _ArtistScreenSections on _ArtistScreenState {
           onNotification: _onAlbumsScroll,
           child: SizedBox(
             height: sectionHeight,
-            child: KeyboardListScope(
-              onSelectAll: () => selectAll(
-                (_albums ?? const <ArtistAlbum>[]).map((album) => album.id),
-              ),
-              onClearSelection: showsSelectionBar ? exitSelectionMode : null,
-              child: ScrollArrows(
-                builder: (context, controller) => ListView.builder(
-                  controller: controller,
-                  scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.symmetric(horizontal: listPadding),
-                  itemCount: albums.length,
-                  itemBuilder: (context, index) {
-                    final album = albums[index];
-                    return KeyedSubtree(
-                      key: ValueKey(album.id),
-                      child: _buildAlbumCard(
-                        context,
-                        album,
-                        colorScheme,
-                        sectionAlbums: albums,
-                        tileSize: tileSize,
-                        sectionHeight: sectionHeight,
-                        showTypeBadge: showTypeBadge,
-                      ),
-                    );
-                  },
-                ),
+            child: ScrollArrows(
+              builder: (context, controller) => ListView.builder(
+                controller: controller,
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: listPadding),
+                itemCount: albums.length,
+                itemBuilder: (context, index) {
+                  final album = albums[index];
+                  return KeyedSubtree(
+                    key: ValueKey(album.id),
+                    child: _buildAlbumCard(
+                      context,
+                      album,
+                      colorScheme,
+                      sectionAlbums: albums,
+                      tileSize: tileSize,
+                      sectionHeight: sectionHeight,
+                      showTypeBadge: showTypeBadge,
+                    ),
+                  );
+                },
               ),
             ),
           ),
@@ -1067,7 +1061,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
     );
   }
 
-  /// The desktop menu of an album card: open it, or act on the selection
+  /// The context menu of an album card: open it, or act on the selection
   /// the album joins, as the selection bar does.
   Future<bool> _showAlbumMenu(
     BuildContext context,
