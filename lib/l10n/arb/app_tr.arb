@@ -8701,5 +8701,6 @@
   "playbackShuffleWhenEmptyDescription": "Bir araba, kulaklık veya sistem oynatma istediğinde ve devam ettirilecek bir kuyruk yoksa kitaplığınızı karışık çalın. Kapalıysa hiçbir şey çalınmaz. Sesli istekler yine de çalınır. Yalnızca yerleşik oynatıcı için.",
   "albumFooterLength": "{count, plural, one{1 şarkı} other{{count} şarkı}}, {minutes, plural, one{1 dakika} other{{minutes} dakika}}",
   "playbackStopWhenCleared": "Son kullanılan uygulamalardan kaldırıldığında durdur",
-  "playbackStopWhenClearedDescription": "Mornye'yi son kullanılan uygulamalardan kaldırmak, şarkı çalıyor veya duraklatılmış olsun, oynatmayı durdurur ve oynatıcı bildirimini kaldırır. Kapalıysa müzik çalmaya devam eder. Yalnızca yerleşik oynatıcı için."
+  "playbackStopWhenClearedDescription": "Mornye'yi son kullanılan uygulamalardan kaldırmak, şarkı çalıyor veya duraklatılmış olsun, oynatmayı durdurur ve oynatıcı bildirimini kaldırır. Kapalıysa müzik çalmaya devam eder. Yalnızca yerleşik oynatıcı için.",
+  "backupArtistPicturesTooMany": "{count, plural, one{1 seçili sanatçı resmi tek bir yedeklemeye sığmıyor. Bazı resimleri kaldırıp yeniden deneyin.} other{{count} seçili sanatçı resmi tek bir yedeklemeye sığmıyor. Bazı resimleri kaldırıp yeniden deneyin.}}"
 }

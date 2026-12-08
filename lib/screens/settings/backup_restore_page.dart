@@ -5,7 +5,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus, XFile;
 import 'package:mornye/l10n/l10n.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:mornye/providers/audiobook_provider.dart';
@@ -18,6 +17,7 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/user_profile_provider.dart';
 import 'package:mornye/services/artist_picture_store.dart';
 import 'package:mornye/services/backup_service.dart';
+import 'package:mornye/services/file_export.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/learning_backup.dart';
 import 'package:mornye/theme/mornye_theme.dart';
@@ -157,14 +157,25 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
         artistPictures: artistPictures,
       );
 
-      messenger.showSnackBar(SnackBar(content: Text(l10n.backupCreated)));
-
-      await SharePlus.instance.share(
-        ShareParams(files: [XFile(file.path)], text: l10n.backupTitle),
+      if (!mounted) return;
+      final exported = await exportGeneratedFile(file, l10n.backupTitle);
+      if (mounted && exported) {
+        messenger.showSnackBar(SnackBar(content: Text(l10n.backupCreated)));
+      }
+    } on ArtistPictureBackupLimitException catch (error) {
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(l10n.backupArtistPicturesTooMany(error.pictures)),
+        ),
       );
     } catch (e, stack) {
       _log.e('Failed to create backup: $e', e, stack);
-      messenger.showSnackBar(SnackBar(content: Text(l10n.backupCreateFailed)));
+      if (mounted) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(l10n.backupCreateFailed)),
+        );
+      }
     } finally {
       if (mounted) setState(() => _isExporting = false);
     }

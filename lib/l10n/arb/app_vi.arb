@@ -8701,5 +8701,6 @@
   "playbackShuffleWhenEmptyDescription": "Khi xe hơi, tai nghe hoặc hệ thống yêu cầu phát mà không có hàng đợi để tiếp tục, hãy phát thư viện của bạn theo thứ tự ngẫu nhiên. Khi tắt, không có gì được phát. Yêu cầu bằng giọng nói vẫn hoạt động. Chỉ dành cho trình phát tích hợp.",
   "albumFooterLength": "{count, plural, other{{count} bài hát}}, {minutes, plural, other{{minutes} phút}}",
   "playbackStopWhenCleared": "Dừng khi bị xóa khỏi ứng dụng gần đây",
-  "playbackStopWhenClearedDescription": "Xóa Mornye khỏi ứng dụng gần đây sẽ dừng phát và xóa thông báo trình phát, dù bài hát đang phát hay đang tạm dừng. Khi tắt, nhạc vẫn tiếp tục phát. Chỉ dành cho trình phát tích hợp."
+  "playbackStopWhenClearedDescription": "Xóa Mornye khỏi ứng dụng gần đây sẽ dừng phát và xóa thông báo trình phát, dù bài hát đang phát hay đang tạm dừng. Khi tắt, nhạc vẫn tiếp tục phát. Chỉ dành cho trình phát tích hợp.",
+  "backupArtistPicturesTooMany": "{count, plural, other{{count} ảnh nghệ sĩ đã chọn là quá nhiều hoặc quá lớn cho một bản sao lưu. Hãy xóa bớt ảnh và thử lại.}}"
 }

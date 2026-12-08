@@ -8701,5 +8701,6 @@
   "playbackShuffleWhenEmptyDescription": "當車用、耳機或系統要求播放且沒有可繼續的佇列時，隨機播放你的音樂庫。關閉時不會播放任何內容。語音要求仍會播放。僅限內建播放器。",
   "albumFooterLength": "{count, plural, other{{count} 首歌曲}}, {minutes, plural, other{{minutes} 分鐘}}",
   "playbackStopWhenCleared": "從最近使用的應用程式清除時停止",
-  "playbackStopWhenClearedDescription": "從最近使用的應用程式清除 Mornye 會停止播放並移除播放器通知，無論歌曲正在播放或已暫停。關閉時音樂會繼續播放。僅限內建播放器。"
+  "playbackStopWhenClearedDescription": "從最近使用的應用程式清除 Mornye 會停止播放並移除播放器通知，無論歌曲正在播放或已暫停。關閉時音樂會繼續播放。僅限內建播放器。",
+  "backupArtistPicturesTooMany": "{count, plural, other{所選藝術家圖片共 {count} 張，對單一備份來說過多或過大。請刪除一些圖片後再試。}}"
 }

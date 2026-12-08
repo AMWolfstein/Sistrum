@@ -8701,5 +8701,6 @@
   "playbackShuffleWhenEmptyDescription": "Cuando un coche, unos auriculares o el sistema soliciten reproducir y no haya ninguna cola que reanudar, reproduzca su biblioteca en orden aleatorio. Si está desactivado, no se reproduce nada. Las peticiones de voz siguen funcionando. Solo para el reproductor integrado.",
   "albumFooterLength": "{count, plural, one{1 canción} other{{count} canciones}}, {minutes, plural, one{1 minuto} other{{minutes} minutos}}",
   "playbackStopWhenCleared": "Detener al borrar de las aplicaciones recientes",
-  "playbackStopWhenClearedDescription": "Borrar Mornye de las aplicaciones recientes detiene la reproducción y elimina la notificación del reproductor, tanto si suena una canción como si está en pausa. Si está desactivado, la música sigue sonando. Solo para el reproductor integrado."
+  "playbackStopWhenClearedDescription": "Borrar Mornye de las aplicaciones recientes detiene la reproducción y elimina la notificación del reproductor, tanto si suena una canción como si está en pausa. Si está desactivado, la música sigue sonando. Solo para el reproductor integrado.",
+  "backupArtistPicturesTooMany": "{count, plural, one{1 imagen de artista elegida no cabe en una copia de seguridad. Elimina algunas imágenes e inténtalo de nuevo.} other{{count} imágenes de artista elegidas no caben en una copia de seguridad. Elimina algunas imágenes e inténtalo de nuevo.}}"
 }

@@ -18,6 +18,26 @@ const _customMaxDimension = 1024;
 /// A name without a picture is looked up again after this long.
 const artistPictureLookupInterval = Duration(days: 30);
 
+/// The most files and bytes the native archive reader restores for chosen
+/// artist pictures. A backup is checked against the same limits before it is
+/// written, so it cannot create a file its own restore rejects.
+const artistPictureBackupFileLimit = 4096;
+const artistPictureBackupByteLimit = 256 << 20;
+const artistPictureBackupEachByteLimit = 20 << 20;
+
+/// Thrown instead of writing a backup whose artist pictures are over the
+/// limits the restore accepts. [pictures] excludes `index.json`, which the
+/// limits count like the restore does.
+class ArtistPictureBackupLimitException implements Exception {
+  const ArtistPictureBackupLimitException({
+    required this.pictures,
+    required this.bytes,
+  });
+
+  final int pictures;
+  final int bytes;
+}
+
 /// What is kept for one Library artist's portrait.
 class ArtistPictureRecord {
   const ArtistPictureRecord({this.custom, this.found, this.lookedUp});
@@ -93,15 +113,32 @@ class ArtistPictureStore {
 
   Future<Directory> get _root => directory;
 
-  /// The files (the index and chosen pictures) a backup carries.
+  /// The files (the index and chosen pictures) a backup carries. Throws when
+  /// they exceed what a restore accepts, before anything is written.
   Future<List<({String path, String name})>> backupFiles() async {
     final root = await directory;
     if (!await root.exists()) return const [];
-    return [
-      for (final file in root.listSync(followLinks: false))
-        if (file is File && !file.path.endsWith('.tmp'))
-          (path: file.path, name: 'artist_pictures/${p.basename(file.path)}'),
-    ];
+    final files = <({String path, String name})>[];
+    var bytes = 0;
+    var pictures = 0;
+    var tooLarge = false;
+    for (final entity in root.listSync(followLinks: false)) {
+      if (entity is! File || entity.path.endsWith('.tmp')) continue;
+      final length = entity.lengthSync();
+      bytes += length;
+      if (length > artistPictureBackupEachByteLimit) tooLarge = true;
+      if (p.basename(entity.path) != 'index.json') pictures++;
+      files.add((
+        path: entity.path,
+        name: 'artist_pictures/${p.basename(entity.path)}',
+      ));
+    }
+    if (files.length > artistPictureBackupFileLimit ||
+        bytes > artistPictureBackupByteLimit ||
+        tooLarge) {
+      throw ArtistPictureBackupLimitException(pictures: pictures, bytes: bytes);
+    }
+    return files;
   }
 
   /// Replaces the store with [source], as a backup holds it. The pictures are
@@ -112,6 +149,8 @@ class ArtistPictureStore {
     Directory source, {
     @visibleForTesting
     Future<void> Function(File source, String target)? copyFile,
+    @visibleForTesting
+    Future<void> Function(Directory previous)? deletePrevious,
   }) {
     final pending = _writing;
     final replace = () async {
@@ -150,12 +189,20 @@ class ArtistPictureStore {
             }
             rethrow;
           }
-          if (await previous.exists()) await previous.delete(recursive: true);
+          if (await previous.exists()) {
+            if (deletePrevious != null) {
+              await deletePrevious(previous);
+            } else {
+              await previous.delete(recursive: true);
+            }
+          }
         } finally {
           if (await staging.exists()) await staging.delete(recursive: true);
         }
-        _recordsFuture = null;
       } finally {
+        // The directory may already be the restored one even when removing
+        // its predecessor failed, so never keep the old index in memory.
+        _recordsFuture = null;
         _restoring = false;
       }
     }();
@@ -272,6 +319,10 @@ class ArtistPictureStore {
   Future<String> setCustom(String artist, String sourcePath) async {
     final key = libraryArtistKey(artist);
     if (key.isEmpty) throw ArgumentError.value(artist, 'artist');
+    // Load (and recover) the index before making the folder: a restore cut
+    // short may have left the only good store beside it, and an empty folder
+    // here would make the cleanup delete that store.
+    await _records;
     final root = await _root;
     await root.create(recursive: true);
     // A new name each time: a replaced picture never shows from a cache.

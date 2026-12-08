@@ -8701,5 +8701,6 @@
   "playbackShuffleWhenEmptyDescription": "Wanneer een auto, koptelefoon of het systeem om afspelen vraagt en er geen wachtrij is om te hervatten, speel je bibliotheek dan in willekeurige volgorde af. Als dit uit staat, wordt niets afgespeeld. Spraakopdrachten werken nog steeds. Alleen voor de ingebouwde speler.",
   "albumFooterLength": "{count, plural, one{1 nummer} other{{count} nummers}}, {minutes, plural, one{1 minuut} other{{minutes} minuten}}",
   "playbackStopWhenCleared": "Stoppen wanneer uit recente apps wordt gewist",
-  "playbackStopWhenClearedDescription": "Mornye uit de recente apps wissen stopt het afspelen en verwijdert de speler melding, of een nummer nu speelt of gepauzeerd is. Als dit uit staat, blijft de muziek spelen. Alleen voor de ingebouwde speler."
+  "playbackStopWhenClearedDescription": "Mornye uit de recente apps wissen stopt het afspelen en verwijdert de speler melding, of een nummer nu speelt of gepauzeerd is. Als dit uit staat, blijft de muziek spelen. Alleen voor de ingebouwde speler.",
+  "backupArtistPicturesTooMany": "{count, plural, one{1 gekozen artiestafbeelding past niet in één back-up. Verwijder enkele afbeeldingen en probeer het opnieuw.} other{{count} gekozen artiestafbeeldingen passen niet in één back-up. Verwijder enkele afbeeldingen en probeer het opnieuw.}}"
 }

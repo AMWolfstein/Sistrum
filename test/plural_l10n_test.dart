@@ -32,6 +32,7 @@ void main() {
       fr.podcastSelectionRemoveDownloadMessage(0),
       'Supprimer le fichier téléchargé de 0 épisode ?',
     );
+    expect(fr.backupArtistPicturesTooMany(0), contains('0 image'));
 
     // Portuguese Portugal keeps 0 in other, and must still show its number.
     final pt = lookupAppLocalizations(const Locale('pt', 'PT'));

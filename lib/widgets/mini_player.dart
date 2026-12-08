@@ -40,11 +40,13 @@ import 'package:mornye/widgets/player_track_swipe.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/swipe_commit_haptic.dart';
 import 'package:mornye/widgets/mini_player_hold_menu.dart';
+import 'package:mornye/widgets/motion_header_banner.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart' show mornyeMenuAnchor;
 import 'package:mornye/widgets/mornye_glass_press.dart';
 import 'package:mornye/widgets/mornye_player_background.dart'
     show mornyePlayerGradient;
+import 'package:video_player/video_player.dart' show VideoPlayerController;
 
 class MiniPlayer extends ConsumerStatefulWidget {
   const MiniPlayer({super.key, this.compact = false, this.bottomPadding = 8});
@@ -232,6 +234,20 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     }
   }
 
+  /// Whether the Mornye player opens with its cover across the page, by the
+  /// cover style or around the song's animated cover. No square cover rises
+  /// out of the bar onto such a page.
+  bool _opensFullBleed(MediaItem mediaItem) {
+    final settings = ref.read(settingsProvider);
+    if (settings.playerCoverStyleFor(mornye: true) == 'fullscreen') return true;
+    return mediaKindOf(mediaItem).isSong &&
+        mediaItem.extras?['trackArtwork'] != true &&
+        settings.motionArtworkEnabled &&
+        !MediaQuery.disableAnimationsOf(context) &&
+        ref.read(songMotionArtworkProvider(_motionSong(mediaItem))).value !=
+            null;
+  }
+
   NowPlayingRoute _createNowPlayingRoute({
     double initialOpenProgress = 0,
     double initialOpenVelocity = 0,
@@ -267,7 +283,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     isLoading: isLoading,
                     expressive: expressive,
                   ),
-      openingCover: mornye && mediaItem != null
+      openingCover: mornye && mediaItem != null && !_opensFullBleed(mediaItem)
           ? (routeContext) => PlayerArtwork(
               artUri: mediaItem.artUri?.toString(),
               colorScheme: colorScheme,
@@ -393,7 +409,8 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
       NowPlayingRoute.moving.value = true;
       _dragHeldMoving = true;
     }
-    final restingCover = mornye && miniArtwork != null
+    final restingCover =
+        mornye && miniArtwork != null && !_opensFullBleed(mediaItem)
         ? NowPlayingRoute.restingCoverFor(screenSize)
         : null;
     // The Material bar hides under its preview; Mornye's lends it its cover.
@@ -930,12 +947,9 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                                   : 1,
                               child: cover,
                             ),
-                            child: PlayerArtwork(
-                              artUri: mediaItem.artUri?.toString(),
+                            child: _MiniPlayerCover(
+                              mediaItem: mediaItem,
                               colorScheme: colorScheme,
-                              cacheWidth: PlayerArtwork.miniCacheWidth,
-                              iconSize: 22,
-                              crossfade: playerTrackChangeMotion(context),
                             ),
                           ),
                         ),
@@ -1078,9 +1092,6 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
             child: Stack(
               fit: StackFit.passthrough,
               children: [
-                // Motion covers belong to songs' albums.
-                if (kind.isSong)
-                  _MiniPlayerMotionArtworkPrewarmer(mediaItem: mediaItem),
                 // A player dragged shut lands on the bar, which gives a little.
                 ValueListenableBuilder<double>(
                   valueListenable: NowPlayingRoute.landingDip,
@@ -1128,34 +1139,87 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
   }
 }
 
-/// Pre-warms motion artwork video in its own leaf Consumer so resolving the
-/// motion clip does not rebuild the mini player body.
-class _MiniPlayerMotionArtworkPrewarmer extends ConsumerWidget {
-  const _MiniPlayerMotionArtworkPrewarmer({required this.mediaItem});
+/// The song whose animated cover the player looks up for [mediaItem].
+PlayerArtworkSong _motionSong(MediaItem mediaItem) => (
+  album: mediaItem.album ?? '',
+  artist: mediaItem.artist ?? '',
+  source: mediaItem.extras?['source']?.toString() ?? '',
+);
+
+/// The bar's cover. Mornye plays a song's animated cover in it as the player
+/// does, on the decoder the player then borrows: a closing player lands the
+/// picture the bar goes on showing. A leaf of its own, so looking the clip
+/// up does not rebuild the bar.
+class _MiniPlayerCover extends ConsumerStatefulWidget {
+  const _MiniPlayerCover({required this.mediaItem, required this.colorScheme});
 
   final MediaItem mediaItem;
+  final ColorScheme colorScheme;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (mediaItem.extras?['trackArtwork'] == true ||
-        !ref.watch(mornyeLiquidGlassProvider) ||
-        !ref.watch(settingsProvider.select((s) => s.motionArtworkEnabled)) ||
-        MediaQuery.disableAnimationsOf(context)) {
-      return const SizedBox.shrink();
+  ConsumerState<_MiniPlayerCover> createState() => _MiniPlayerCoverState();
+}
+
+class _MiniPlayerCoverState extends ConsumerState<_MiniPlayerCover> {
+  final _shown = ShownArtworkVideo();
+
+  @override
+  Widget build(BuildContext context) {
+    final mediaItem = widget.mediaItem;
+    final cover = PlayerArtwork(
+      artUri: mediaItem.artUri?.toString(),
+      colorScheme: widget.colorScheme,
+      cacheWidth: PlayerArtwork.miniCacheWidth,
+      iconSize: 22,
+      crossfade: playerTrackChangeMotion(context),
+    );
+    String? source;
+    VideoPlayerController? controller;
+    // Motion covers belong to songs' albums, never over a chosen track
+    // artwork cover.
+    if (context.isMornye &&
+        mediaKindOf(mediaItem).isSong &&
+        mediaItem.extras?['trackArtwork'] != true &&
+        ref.watch(settingsProvider.select((s) => s.motionArtworkEnabled)) &&
+        !MediaQuery.disableAnimationsOf(context)) {
+      // Looked up on every device: the player opens around such a cover.
+      final motion = ref.watch(
+        songMotionArtworkProvider(_motionSong(mediaItem)),
+      );
+      if (ref.watch(miniPlayerMotionCoverProvider)) {
+        // The outgoing clip stays until the next song's answer.
+        _shown.watch(
+          ref,
+          motion.value?.source,
+          resolving: motion.isLoading && !motion.hasValue,
+        );
+        source = _shown.source;
+        controller = _shown.controller;
+      } else {
+        _shown.clear();
+      }
+    } else {
+      _shown.clear();
     }
-    final artwork = ref
-        .watch(
-          songMotionArtworkProvider((
-            album: mediaItem.album ?? '',
-            artist: mediaItem.artist ?? '',
-            source: mediaItem.extras?['source']?.toString() ?? '',
-          )),
-        )
-        .value;
-    if (artwork != null) {
-      ref.watch(playerArtworkVideoProvider(artwork.source));
-    }
-    return const SizedBox.shrink();
+    // One tree for every cover: the first child keeps the same element, so
+    // its crossfade survives a switch between a still and an animated cover.
+    return Stack(
+      key: const ValueKey('mini-player-cover-stack'),
+      fit: StackFit.expand,
+      children: [
+        cover,
+        if (source != null && controller != null)
+          MotionHeaderBanner(
+            key: const ValueKey('mini-player-motion-cover'),
+            videoUrl: source,
+            fallback: const SizedBox.shrink(),
+            controller: controller,
+            fadeDuration: Duration.zero,
+            // Hidden or covered while a player moves over the bar.
+            keepsUnderlayLive: false,
+          ),
+      ],
+    );
   }
 }
 

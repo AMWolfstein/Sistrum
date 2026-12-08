@@ -215,6 +215,95 @@ void main() {
     );
   });
 
+  test('backup files above the restore limits are refused', () async {
+    final rootDir = await Directory(
+      p.join(root.path, 'artist_pictures'),
+    ).create();
+    for (var i = 0; i < artistPictureBackupFileLimit; i++) {
+      await File(p.join(rootDir.path, '$i.jpg')).writeAsBytes(const [1]);
+    }
+    await File(p.join(rootDir.path, 'index.json')).writeAsString('{}');
+    try {
+      await store().backupFiles();
+      fail('expected the backup limit to be enforced');
+    } on ArtistPictureBackupLimitException catch (error) {
+      // The message counts pictures, not the index the limit also counts.
+      expect(error.pictures, artistPictureBackupFileLimit);
+    }
+    for (final file in rootDir.listSync()) {
+      await file.delete();
+    }
+    final big = File(p.join(rootDir.path, 'big.jpg'));
+    await big.create();
+    final writer = await big.open(mode: FileMode.write);
+    await writer.truncate(artistPictureBackupByteLimit + 1);
+    await writer.close();
+    await expectLater(
+      store().backupFiles(),
+      throwsA(isA<ArtistPictureBackupLimitException>()),
+    );
+
+    await big.delete();
+    final large = File(p.join(rootDir.path, 'large.jpg'));
+    await large.create();
+    final largeWriter = await large.open(mode: FileMode.write);
+    await largeWriter.truncate(artistPictureBackupEachByteLimit + 1);
+    await largeWriter.close();
+    await expectLater(
+      store().backupFiles(),
+      throwsA(isA<ArtistPictureBackupLimitException>()),
+    );
+  });
+
+  test('choosing a picture first recovers an interrupted restore', () async {
+    final backupRoot = await Directory(
+      p.join(root.path, 'backup-root'),
+    ).create();
+    final backup = ArtistPictureStore(
+      directory: () async => backupRoot,
+      resize: (input, output) async {
+        await File(input).copy(output);
+        return true;
+      },
+    );
+    await backup.setCustom('Restored', source.path);
+    await Directory(
+      p.join(backupRoot.path, 'artist_pictures'),
+    ).rename(p.join(root.path, 'artist_pictures.previous_1'));
+    final pictures = store();
+    final chosen = await pictures.setCustom('New', source.path);
+    expect(File(chosen).existsSync(), isTrue);
+    expect((await pictures.read('Restored'))?.custom, isNotNull);
+    expect((await pictures.read('New'))?.custom, isNotNull);
+  });
+
+  test('a failed previous-folder cleanup still refreshes the index', () async {
+    final backupRoot = await Directory(
+      p.join(root.path, 'backup-root'),
+    ).create();
+    final backup = ArtistPictureStore(
+      directory: () async => backupRoot,
+      resize: (input, output) async {
+        await File(input).copy(output);
+        return true;
+      },
+    );
+    await backup.setCustom('Restored', source.path);
+    final backupDir = Directory(p.join(backupRoot.path, 'artist_pictures'));
+    final pictures = store();
+    await pictures.setCustom('Old', source.path);
+    await pictures.read('Old');
+    await expectLater(
+      pictures.replaceFromDirectory(
+        backupDir,
+        deletePrevious: (_) async => throw const FileSystemException('busy'),
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect((await pictures.read('Restored'))?.custom, isNotNull);
+    expect(await pictures.read('Old'), isNull);
+  });
+
   test('a chosen picture is kept under the name the Artists page groups '
       'by, survives a restart and is replaced by a new file', () async {
     final pictures = store();

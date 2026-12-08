@@ -8701,5 +8701,6 @@
   "playbackShuffleWhenEmptyDescription": "Wenn ein Auto, Kopfhörer oder das System die Wiedergabe anfordert und keine Warteschlange fortgesetzt werden kann, wird deine Bibliothek gemischt abgespielt. Wenn aus, wird nichts abgespielt. Sprachbefehle werden weiterhin abgespielt. Nur für den integrierten Player.",
   "albumFooterLength": "{count, plural, one{1 Titel} other{{count} Titel}}, {minutes, plural, one{1 Minute} other{{minutes} Minuten}}",
   "playbackStopWhenCleared": "Beim Entfernen aus den letzten Apps stoppen",
-  "playbackStopWhenClearedDescription": "Wenn Mornye aus den zuletzt verwendeten Apps entfernt wird, werden die Wiedergabe beendet und die Player-Benachrichtigung entfernt – ob ein Titel läuft oder pausiert ist. Wenn aus, läuft die Musik weiter. Nur für den integrierten Player."
+  "playbackStopWhenClearedDescription": "Wenn Mornye aus den zuletzt verwendeten Apps entfernt wird, werden die Wiedergabe beendet und die Player-Benachrichtigung entfernt – ob ein Titel läuft oder pausiert ist. Wenn aus, läuft die Musik weiter. Nur für den integrierten Player.",
+  "backupArtistPicturesTooMany": "{count, plural, one{1 ausgewähltes Künstlerbild ist zu groß oder zu zahlreich für eine Sicherung. Entferne einige Bilder und versuche es erneut.} other{{count} ausgewählte Künstlerbilder sind zu groß oder zu zahlreich für eine Sicherung. Entferne einige Bilder und versuche es erneut.}}"
 }

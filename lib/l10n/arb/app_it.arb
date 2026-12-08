@@ -8701,5 +8701,6 @@
   "playbackShuffleWhenEmptyDescription": "Quando un’auto, delle cuffie o il sistema chiedono di riprodurre e non c’è una coda da riprendere, riproduci la tua libreria in ordine casuale. Se disattivato, non viene riprodotto nulla. Le richieste vocali funzionano comunque. Solo per il lettore integrato.",
   "albumFooterLength": "{count, plural, one{1 brano} other{{count} brani}}, {minutes, plural, one{1 minuto} other{{minutes} minuti}}",
   "playbackStopWhenCleared": "Interrompi quando l’app viene rimossa da quelle recenti",
-  "playbackStopWhenClearedDescription": "Rimuovere Mornye dalle app recenti interrompe la riproduzione e rimuove la notifica del lettore, sia che un brano sia in riproduzione sia in pausa. Se disattivato, la musica continua. Solo per il lettore integrato."
+  "playbackStopWhenClearedDescription": "Rimuovere Mornye dalle app recenti interrompe la riproduzione e rimuove la notifica del lettore, sia che un brano sia in riproduzione sia in pausa. Se disattivato, la musica continua. Solo per il lettore integrato.",
+  "backupArtistPicturesTooMany": "{count, plural, one{1 immagine artista scelta non entra in un backup. Rimuovi alcune immagini e riprova.} other{{count} immagini artista scelte non entrano in un backup. Rimuovi alcune immagini e riprova.}}"
 }

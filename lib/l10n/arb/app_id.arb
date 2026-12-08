@@ -11530,5 +11530,6 @@
   "backupSelectLearning": "Riwayat mendengarkan dan rekomendasi",
   "@backupSelectLearning": {"description": "Backup switch, and a line in the restore confirmation, for listening statistics and what personalized autoplay, mixes and recommendations learned"},
   "backupSelectLearningDescription": "Statistik mendengarkan dan apa yang dipelajari autoplay, mix, dan rekomendasi dari lagu yang kamu dengarkan",
-  "@backupSelectLearningDescription": {"description": "Explanation under the Listening history and recommendations backup switch"}
+  "@backupSelectLearningDescription": {"description": "Explanation under the Listening history and recommendations backup switch"},
+  "backupArtistPicturesTooMany": "{count, plural, other{{count} gambar artis terpilih terlalu banyak atau terlalu besar untuk satu cadangan. Hapus beberapa gambar lalu coba lagi.}}"
 }

@@ -13565,5 +13565,14 @@
   "backupSelectLearning": "Listening history and recommendations",
   "@backupSelectLearning": {"description": "Backup switch, and a line in the restore confirmation, for listening statistics and what personalized autoplay, mixes and recommendations learned"},
   "backupSelectLearningDescription": "Listening statistics and what autoplay, mixes and recommendations learned from your listening",
-  "@backupSelectLearningDescription": {"description": "Explanation under the Listening history and recommendations backup switch"}
+  "@backupSelectLearningDescription": {"description": "Explanation under the Listening history and recommendations backup switch"},
+  "backupArtistPicturesTooMany": "{count, plural, =1{1 chosen artist picture is} other{{count} chosen artist pictures are}} too many or too large for one backup. Remove some pictures and try again.",
+  "@backupArtistPicturesTooMany": {
+    "description": "Snackbar when chosen artist pictures exceed what a backup can restore",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

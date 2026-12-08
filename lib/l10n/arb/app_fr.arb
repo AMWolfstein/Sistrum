@@ -8701,5 +8701,6 @@
   "playbackShuffleWhenEmptyDescription": "Quand une voiture, un casque ou le système demande la lecture et qu’aucune file n’est à reprendre, lisez votre bibliothèque en lecture aléatoire. Si désactivé, rien ne se lit. Les demandes vocales fonctionnent toujours. Lecteur intégré uniquement.",
   "albumFooterLength": "{count, plural, one{{count} titre} other{{count} titres}}, {minutes, plural, one{{minutes} minute} other{{minutes} minutes}}",
   "playbackStopWhenCleared": "Arrêter lors du retrait des applications récentes",
-  "playbackStopWhenClearedDescription": "Retirer Mornye des applications récentes arrête la lecture et supprime la notification du lecteur, qu’une chanson soit en cours ou en pause. Si désactivé, la musique continue. Lecteur intégré uniquement."
+  "playbackStopWhenClearedDescription": "Retirer Mornye des applications récentes arrête la lecture et supprime la notification du lecteur, qu’une chanson soit en cours ou en pause. Si désactivé, la musique continue. Lecteur intégré uniquement.",
+  "backupArtistPicturesTooMany": "{count, plural, one{{count} image d’artiste choisie ne tient pas dans une sauvegarde. Supprimez quelques images et réessayez.} other{{count} images d’artiste choisies ne tiennent pas dans une sauvegarde. Supprimez quelques images et réessayez.}}"
 }

@@ -831,12 +831,28 @@ class _HomeTabState extends ConsumerState<HomeTab>
   Widget build(BuildContext context) {
     super.build(context);
 
-    final hasActualResults =
+    final searchText = _showsSearch ? _urlController.text.trim() : '';
+    final hasSearchInput = searchText.isNotEmpty;
+    // Results of a typed query outlive the field when nothing cleared them
+    // with it; under an empty field they are dropped, never shown.
+    final staleResults =
         _showsSearch &&
+        !hasSearchInput &&
+        ref.watch(trackProvider.select((s) => s.hasSearchText));
+    if (staleResults) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _urlController.text.trim().isEmpty) {
+          _resetSearchSurface(clearText: false);
+        }
+      });
+    }
+    final showsResultState = _showsSearch && !staleResults;
+    final hasActualResults =
+        showsResultState &&
         ref.watch(trackProvider.select((s) => s.tracks.isNotEmpty));
     final isLoading =
-        _showsSearch && ref.watch(trackProvider.select((s) => s.isLoading));
-    final searchError = _showsSearch
+        showsResultState && ref.watch(trackProvider.select((s) => s.isLoading));
+    final searchError = showsResultState
         ? ref.watch(trackProvider.select((s) => s.error))
         : null;
     final explicitSearchProvider = _showsSearch
@@ -878,8 +894,6 @@ class _HomeTabState extends ConsumerState<HomeTab>
         );
 
     final colorScheme = Theme.of(context).colorScheme;
-    final searchText = _showsSearch ? _urlController.text.trim() : '';
-    final hasSearchInput = searchText.isNotEmpty;
     final isSearchFocused = _showsSearch && _searchFocusNode.hasFocus;
     // A short query already searched with Enter shows its results.
     final hasShortSearchInput =
@@ -1077,7 +1091,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
               _buildHomeSectionsSliver(sectionMotion),
               if (showExplore) _buildExploreSliver(colorScheme: colorScheme),
               if (showExploreLoading) _buildExploreLoadingSliver(),
-              if (_showsSearch)
+              if (showsResultState)
                 _buildSearchResultsSliver(
                   colorScheme: colorScheme,
                   hasActiveSearchSurface: hasActiveSearchSurface,

@@ -8701,5 +8701,6 @@
   "playbackShuffleWhenEmptyDescription": "차, 헤드폰 또는 시스템이 재생을 요청했는데 이어서 재생할 대기열이 없으면 라이브러리를 셔플하여 재생합니다. 꺼져 있으면 아무것도 재생하지 않습니다. 음성 요청은 계속 재생됩니다. 내장 플레이어 전용입니다.",
   "albumFooterLength": "{count, plural, other{곡 {count}개}}, {minutes, plural, other{{minutes}분}}",
   "playbackStopWhenCleared": "최근 앱에서 지울 때 중지",
-  "playbackStopWhenClearedDescription": "최근 앱에서 Mornye를 지우면 곡이 재생 중이든 일시 중지 중이든 재생을 중지하고 플레이어 알림을 제거합니다. 꺼져 있으면 음악이 계속 재생됩니다. 내장 플레이어 전용입니다."
+  "playbackStopWhenClearedDescription": "최근 앱에서 Mornye를 지우면 곡이 재생 중이든 일시 중지 중이든 재생을 중지하고 플레이어 알림을 제거합니다. 꺼져 있으면 음악이 계속 재생됩니다. 내장 플레이어 전용입니다.",
+  "backupArtistPicturesTooMany": "{count, plural, other{선택한 아티스트 이미지 {count}개는 백업 하나에 너무 많거나 너무 큽니다. 일부 이미지를 삭제한 후 다시 시도하세요.}}"
 }

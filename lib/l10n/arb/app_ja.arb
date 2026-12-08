@@ -8701,5 +8701,6 @@
   "playbackShuffleWhenEmptyDescription": "車、ヘッドホン、システムから再生を求められ、再開するキューがないときに、ライブラリをシャッフルして再生します。オフのときは何も再生しません。音声リクエストは引き続き再生されます。内蔵プレイヤー専用です。",
   "albumFooterLength": "{count, plural, other{{count}曲}}, {minutes, plural, other{{minutes}分}}",
   "playbackStopWhenCleared": "最近使ったアプリから削除したときに停止",
-  "playbackStopWhenClearedDescription": "最近使ったアプリから Mornye を削除すると、曲の再生中でも一時停止中でも再生を停止し、プレイヤーの通知を削除します。オフのときは音楽が再生され続けます。内蔵プレイヤー専用です。"
+  "playbackStopWhenClearedDescription": "最近使ったアプリから Mornye を削除すると、曲の再生中でも一時停止中でも再生を停止し、プレイヤーの通知を削除します。オフのときは音楽が再生され続けます。内蔵プレイヤー専用です。",
+  "backupArtistPicturesTooMany": "{count, plural, other{{count}枚の選択したアーティスト画像は、1つのバックアップには多すぎるか大きすぎます。一部の画像を削除して、もう一度お試しください。}}"
 }
