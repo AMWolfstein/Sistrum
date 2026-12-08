@@ -7,7 +7,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/settings_form.dart';
 
 /// The standard search field used by top-level app surfaces.
 ///
@@ -31,12 +30,8 @@ class AppSearchField extends StatelessWidget {
     this.besideToolbar = false,
   });
 
-  /// The height of a [compact] Mornye desktop toolbar field.
+  /// The height of a [compact] Mornye toolbar field.
   static const compactHeight = 36.0;
-
-  /// The height of a [compact] field in the desktop Settings form, where
-  /// the other controls are 22 pt.
-  static const formHeight = 22.0;
 
   /// The height of a Mornye toolbar's glass buttons.
   static const toolbarHeight = 44.0;
@@ -56,7 +51,7 @@ class AppSearchField extends StatelessWidget {
   /// the plain page background.
   final bool samplesBackdrop;
 
-  /// A pointer-sized field for a desktop toolbar.
+  /// A pointer-sized field for a wide toolbar.
   final bool compact;
 
   /// The field shares its row with a toolbar's glass buttons: in Mornye it
@@ -69,10 +64,9 @@ class AppSearchField extends StatelessWidget {
     final mornye = context.isMornye;
     final level = !compact && mornye && besideToolbar;
     final fixed = compact || level;
-    final form = compact && mornye && MornyeSettingsForm.of(context);
     // A Mornye toolbar field's placeholder and glass, which render as the
     // reference's #afafaf and #b8b8b8 in a dark window.
-    final toolbar = compact && mornye && !form;
+    final toolbar = compact && mornye;
     final darkToolbar = toolbar && colorScheme.brightness == Brightness.dark;
     final hintColor = darkToolbar
         ? const Color(0xff9e9e9e)
@@ -82,7 +76,7 @@ class AppSearchField extends StatelessWidget {
         : colorScheme.onSurfaceVariant;
     final height = MediaQuery.textScalerOf(
       context,
-    ).scale(form ? formHeight : (compact ? compactHeight : toolbarHeight));
+    ).scale(compact ? compactHeight : toolbarHeight);
     final glassRadius = fixed ? height / 2 : 28.0;
     final radius = BorderRadius.circular(
       mornye ? glassRadius : context.tokens.radiusSheet,
@@ -127,14 +121,11 @@ class AppSearchField extends StatelessWidget {
               prefixIcon ??
               (compact && mornye
                   ? Padding(
-                      padding: EdgeInsetsDirectional.only(
-                        start: form ? 7 : 10,
-                        end: 3,
-                      ),
+                      padding: EdgeInsetsDirectional.only(start: 10, end: 3),
                       child: AppIcon(
                         CupertinoIcons.search,
-                        size: form ? 12 : 15.5,
-                        color: form ? null : glassColor,
+                        size: 15.5,
+                        color: glassColor,
                       ),
                     )
                   : AppIcon(mornye ? CupertinoIcons.search : Icons.search)),
@@ -144,15 +135,6 @@ class AppSearchField extends StatelessWidget {
                   ? null
                   : AppIconButton(
                       tooltip: clearTooltip,
-                      style: form
-                          ? IconButton.styleFrom(
-                              fixedSize: Size.square(height),
-                              minimumSize: Size.square(height),
-                              padding: EdgeInsets.zero,
-                              iconSize: 13,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            )
-                          : null,
                       icon: AppIcon(
                         mornye
                             ? CupertinoIcons.clear_circled_solid
@@ -184,7 +166,7 @@ class AppSearchField extends StatelessWidget {
               ? Colors.transparent
               : colorScheme.surfaceContainerHigh,
           contentPadding: compact
-              ? EdgeInsets.symmetric(horizontal: 8, vertical: form ? 3 : 8)
+              ? const EdgeInsets.symmetric(horizontal: 8, vertical: 8)
               : level
               ? const EdgeInsets.symmetric(horizontal: 20, vertical: 11)
               : const EdgeInsets.symmetric(horizontal: 20, vertical: 16),

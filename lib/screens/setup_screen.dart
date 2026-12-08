@@ -648,7 +648,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
           ),
         ),
 
-        // Desktop windows keep the button in the centered column, beside the
+        // Wide windows keep the button in the centered column, beside the
         // content, rather than in the far corner of a wide window.
       ],
     );
@@ -667,6 +667,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       ),
     );
     return scaffold;
-    // Enter moves on, as the default button of a desktop window would.
+    // Enter moves on, as the default button of a wide window would.
   }
 }

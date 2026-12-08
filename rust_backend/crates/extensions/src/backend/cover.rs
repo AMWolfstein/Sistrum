@@ -40,9 +40,6 @@ pub fn library_cover_stem(key: &str) -> String {
     format!("cover_{hex}")
 }
 
-/// Android stores thumbnails by content name; every song keeps its own name.
-const LINK_THUMBNAILS: bool = false;
-
 /// Whether a thumbnail written at `modified` may be reused after the
 /// directory's regenerate marker was touched at `regenerate`.
 pub fn library_cover_is_current(modified: SystemTime, regenerate: Option<SystemTime>) -> bool {
@@ -55,7 +52,6 @@ pub fn library_cover_is_current(modified: SystemTime, regenerate: Option<SystemT
 pub(super) struct LibraryArtwork {
     data: Arc<[u8]>,
     mime: String,
-    stored: Option<Arc<Mutex<Option<String>>>>,
 }
 
 impl LibraryArtwork {
@@ -66,7 +62,6 @@ impl LibraryArtwork {
             return Self {
                 data: cover.data.into(),
                 mime: cover.mime,
-                stored: None,
             };
         };
         let mime = if thumbnail.data.starts_with(b"\x89PNG") {
@@ -79,7 +74,6 @@ impl LibraryArtwork {
         Self {
             data: thumbnail.data,
             mime,
-            stored: Some(thumbnail.stored),
         }
     }
 }
@@ -368,32 +362,7 @@ impl Backend {
         write().map_err(|error| format!("failed to write cover file: {error}"))
     }
 
-    /// Key-addressed thumbnail for the document-provider scan. The Library
-    /// scan uses its content-addressed writer instead.
-    pub fn save_cover_to_cache_with_hint_and_key(
-        &self,
-        audio_path: &str,
-        hint: &str,
-        cache_directory: &str,
-        explicit_key: &str,
-        check: &Check<'_>,
-    ) -> Result<String, String> {
-        self.cache_cover(
-            audio_path,
-            hint,
-            cache_directory,
-            explicit_key,
-            None,
-            |input, format, check| {
-                read_cover(input, format, check).map(|cover| LibraryArtwork::new(cover, check))
-            },
-            None,
-            false,
-            check,
-        )
-    }
-
-    /// [`Self::save_cover_to_cache_with_hint_and_key`]; with `batch`, the scan
+    /// The thumbnail writer; with `batch`, the scan
     /// flushes the thumbnail folder once at its end instead of per file.
     pub(super) fn save_cover_to_cache_batched(
         &self,
@@ -617,9 +586,6 @@ impl Backend {
         } else {
             read(&input, &format, &check)?
         };
-        let stored = cover
-            .stored
-            .filter(|_| LINK_THUMBNAILS && !content_addressed);
         // Library caching may retain unsupported image bytes, but must never
         // swallow cancellation while attempting the optional resize.
         check()?;
@@ -666,33 +632,13 @@ impl Backend {
             .map_err(|error| format!("failed to create cache dir: {error}"))?;
         let permissions = output_permissions(&output)
             .map_err(|error| format!("failed to write cover: {error}"))?;
-        // Songs of one album reach this point together; holding the record
-        // until the first file is published lets the others link it.
-        let mut stored = stored.as_deref().and_then(|stored| stored.lock().ok());
-        let source = stored
-            .as_deref()
-            .and_then(Option::as_deref)
-            .and_then(|path| {
-                stored_cover(
-                    &files,
-                    path,
-                    &output,
-                    &cover.data,
-                    permissions.as_ref(),
-                    regenerate,
-                )
-            });
-        let source = source.as_ref().map(|(path, file)| (path, file));
-        let stage = stage_cover(&output, permissions, &cover.data, source, &check)
+        let stage = stage_cover(&output, permissions, &cover.data, &check)
             .map_err(|error| format!("failed to write cover: {error}"))?;
         match batch {
             Some(batch) => stage.publish_batched(batch, &check),
             None => stage.publish(&check),
         }
         .map_err(|error| format!("failed to write cover: {error}"))?;
-        if let Some(stored) = stored.as_deref_mut() {
-            *stored = Some(output.display());
-        }
         Ok(output.display())
     }
 
@@ -800,53 +746,20 @@ fn output_permissions(
     }
 }
 
-/// `stored`, where an earlier song put this thumbnail, opened for linking. It
-/// qualifies only while it holds exactly `data`, is current for the
-/// regenerate marker and matches an existing output's permissions.
-fn stored_cover(
-    files: &crate::files::ExtensionFiles,
-    stored: &str,
-    output: &crate::files::FilePath,
-    data: &[u8],
-    permissions: Option<&cap_std::fs::Permissions>,
-    regenerate: Option<SystemTime>,
-) -> Option<(crate::files::FilePath, cap_std::fs::File)> {
-    let source = files.resolve_legacy(stored).ok()?;
-    if source.absolute == output.absolute {
-        return None;
-    }
-    let mut file = source.open(OpenOptions::new().read(true)).ok()?;
-    let metadata = file.metadata().ok()?;
-    let modified = metadata.modified().ok()?.into_std();
-    if metadata.len() != data.len() as u64
-        || !library_cover_is_current(modified, regenerate)
-        || permissions.is_some_and(|permissions| *permissions != metadata.permissions())
-    {
-        return None;
-    }
-    let mut bytes = Vec::with_capacity(data.len());
-    (&mut file)
-        .take(data.len() as u64 + 1)
-        .read_to_end(&mut bytes)
-        .ok()?;
-    (bytes == data).then_some((source, file))
-}
-
 fn publish_cover(
     output: &crate::files::FilePath,
     permissions: Option<cap_std::fs::Permissions>,
     data: &[u8],
     check: &Check<'_>,
 ) -> Result<(), String> {
-    stage_cover(output, permissions, data, None, check)?.publish(check)
+    stage_cover(output, permissions, data, check)?.publish(check)
 }
 
-/// Stages `data` for `output`, as a hard link to `source` when it can.
+/// Stages `data` for `output`.
 fn stage_cover(
     output: &crate::files::FilePath,
     permissions: Option<cap_std::fs::Permissions>,
     data: &[u8],
-    source: Option<(&crate::files::FilePath, &cap_std::fs::File)>,
     check: &Check<'_>,
 ) -> Result<StagedFile, String> {
     check()?;
@@ -858,24 +771,6 @@ fn stage_cover(
             .file
             .set_permissions(permissions)
             .map_err(|error| error.to_string())?;
-    }
-    if let Some((path, file)) = source {
-        let permissions = stage
-            .file
-            .metadata()
-            .map_err(|error| error.to_string())?
-            .permissions();
-        if file
-            .metadata()
-            .is_ok_and(|metadata| metadata.permissions() == permissions)
-        {
-            let (linked_stage, linked) = output
-                .stage_from(path, file)
-                .map_err(|error| error.to_string())?;
-            if linked {
-                return Ok(linked_stage);
-            }
-        }
     }
     for chunk in data.chunks(16 * 1024) {
         check()?;

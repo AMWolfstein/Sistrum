@@ -60,7 +60,6 @@ class PlaybackDependencies {
     this.createPreviewDeck = _createPreviewDeck,
     this.audioSession = _getAudioSession,
     this.readMetadata = PlatformBridge.readFileMetadata,
-    this.recoverMissingFile = _recoverMissingFile,
     this.fileAccess = checkFileAccess,
     this.recoverMovedDownload = _recoverMovedDownload,
     this.openPlaybackLease = PlatformBridge.openContentUriPlaybackLease,
@@ -108,11 +107,6 @@ class PlaybackDependencies {
   final Future<Map<String, dynamic>> Function(String, {String? displayName})
   readMetadata;
 
-  /// What plays in place of a local song file that is gone but can be
-  /// fetched again, such as a song a paired phone sent that the received
-  /// folder pruned: a path, or a URL streaming it as it arrives. Null for
-  /// any other path; throws when it cannot be fetched.
-  final Future<String?> Function(String) recoverMissingFile;
   final Future<FileAccessCheck> Function(String) fileAccess;
   final Future<String?> Function(
     String source,
@@ -217,7 +211,6 @@ class PlaybackDependencies {
       (await FFmpegExecution.arguments(arguments)).success;
   static SongAnalysis _createSongAnalysis(LibraryDatabase library) =>
       SongAnalysis(library: library);
-  static Future<String?> _recoverMissingFile(String path) async => null;
 
   static Future<String?> _recoverMovedDownload(
     String source,
@@ -349,7 +342,6 @@ class MusicPlayerRuntime {
   Future<bool> Function(MediaItem)? _toggleFavorite;
   StreamSubscription<MediaItem?>? _backgroundFavorites;
   Future<void> Function()? exclusiveAudioHook;
-  final _arriving = <String, ({String url, Future<void> done})>{};
 
   /// The Library that media browsers such as Android Auto show.
   late final browser = MediaLibraryBrowser(
@@ -589,7 +581,7 @@ class MusicPlayerRuntime {
     try {
       // Defer even a synchronous test initializer until _initFuture is stored.
       await Future<void>.value();
-      // Desktop decks start at the in-app volume the listener left.
+      // Wide decks start at the in-app volume the listener left.
 
       PlaybackDependencies._skipIntervals = (
         forward: Duration(seconds: _settings.skipForwardSeconds),
@@ -636,31 +628,6 @@ class MusicPlayerRuntime {
     await restoreSession();
     await handler?.recoverRestoredArtwork();
   }
-
-  /// Plays the local file [path], still being written (a song a paired
-  /// phone is sending), from [url] until [done] completes, so it starts
-  /// before the file is whole.
-  void streamWhileArriving(
-    String path, {
-    required String url,
-    required Future<void> done,
-  }) {
-    final entry = (url: url, done: done);
-    _arriving[path] = entry;
-    unawaited(
-      done.then<void>((_) {}, onError: (Object _) {}).whenComplete(() {
-        if (identical(_arriving[path], entry)) _arriving.remove(path);
-      }),
-    );
-  }
-
-  /// The stream and completion of [path] while it is still arriving.
-  ({String url, Future<void> done})? arrivingFile(String path) =>
-      _arriving[path];
-
-  /// Whether [url] streams a file that is still arriving.
-  bool streamsArrivingFile(String url) =>
-      _arriving.values.any((entry) => entry.url == url);
 
   /// The default runtime lives for the app lifetime. Scoped runtimes close
   /// subscriptions and reject new initialization when their owner disposes.

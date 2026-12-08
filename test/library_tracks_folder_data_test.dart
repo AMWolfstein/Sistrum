@@ -48,7 +48,6 @@ void main() {
     final coverRequest = data.coverRequest;
     final ids = data.ids;
     expect(data.firstCover, isNull);
-    expect(data.needsDesktopCoverLookup, isTrue);
     final newestFirst = data.newestFirstTracks;
     final existingKeys = {data.historyLookupKeys.first};
     final inHistory = data.inHistory(existingKeys);
@@ -91,37 +90,7 @@ void main() {
     ]);
     expect(data.ids, ['1']);
     expect(data.firstCover, portable.coverUrl);
-    expect(data.needsDesktopCoverLookup, isFalse);
     expect(data.coverRequest.tracks.single.cover, portable.coverUrl);
-  });
-
-  test('desktop covers keep song order while a new batch loads', () {
-    CollectionTrackEntry entry(String id) => CollectionTrackEntry(
-      key: id,
-      addedAt: DateTime.utc(2026),
-      track: Track(
-        id: id,
-        name: id,
-        artistName: 'Artist',
-        albumName: 'Album',
-        duration: 1,
-        coverUrl: 'https://example.com/$id',
-      ),
-    );
-    final first = entry('first');
-    final second = entry('second');
-    final added = entry('added');
-    final data = LibraryTracksFolderData()..update([first, second]);
-    expect(data.desktopCovers(null), isNull);
-    final resolved = ['local-cover', null];
-    expect(identical(data.desktopCovers(resolved), resolved), isTrue);
-    data.update([second, added, first]);
-    final pending = data.desktopCovers(null);
-    expect(pending, [null, added.track.coverUrl, 'local-cover']);
-    expect(identical(data.desktopCovers(null), pending), isTrue);
-    final refreshed = ['second-cover', 'added-cover', null];
-    expect(identical(data.desktopCovers(refreshed), refreshed), isTrue);
-    expect(identical(data.desktopCovers(null), refreshed), isTrue);
   });
 
   test('newest-first seeds track additions, edits, order and empty lists', () {

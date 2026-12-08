@@ -48,7 +48,7 @@ class PodcastShowRow extends StatelessWidget {
 }
 
 /// The corner radius of a show cover in a grid or shelf: 6 on a Mornye
-/// computer, as the reference app's station tiles.
+/// grid, as the reference app's station tiles.
 double podcastCoverRadius(BuildContext context) =>
     !context.isMornye ? context.tokens.radiusCover : 10;
 

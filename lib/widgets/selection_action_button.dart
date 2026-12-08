@@ -64,7 +64,7 @@ class SelectionActionButton extends StatelessWidget {
         fontSize: 15,
       );
     }
-    // Desktop: the M3 Expressive small button (40dp) on one line, since the
+    // Wide layout: the M3 Expressive small button (40dp) on one line, since the
     // pointer needs no 48dp target and the toolbar lays actions in a row.
 
     return Semantics(

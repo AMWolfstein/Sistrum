@@ -106,7 +106,7 @@ class PodcastTileShelf extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final builder = itemBuilder;
-    // A Mornye computer takes the reference app's 204pt tiles, 20 apart.
+    // A Mornye wide layout takes the reference app's 204pt tiles, 20 apart.
 
     final size = (context.isMornye ? 160.0 : 128.0);
     final gap = (context.isMornye ? 16.0 : 12.0);

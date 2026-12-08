@@ -7,12 +7,10 @@ import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/services/playable_media.dart';
 import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/utils/editorial_notes.dart' show editorialNotesLine;
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/shared/row_grid.dart';
 import 'package:mornye/widgets/podcasts/podcast_common.dart';
 import 'package:mornye/widgets/podcasts/podcast_episode_details.dart';
 import 'package:mornye/widgets/queue_swipe.dart';
@@ -239,92 +237,6 @@ class _ProgressLine extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// An episode as a cell of a [SharedRowGrid], for Mornye on a computer, as
-/// the reference app's episode grid: the show over the episode's title and
-/// two lines of its notes, and the progress and time left while started. A
-/// tap plays it with [queue]; More and a right press open its menu.
-class PodcastEpisodeGridCell extends ConsumerWidget {
-  const PodcastEpisodeGridCell({
-    super.key,
-    required this.view,
-    required this.queue,
-    required this.index,
-  });
-
-  final PodcastEpisodeView view;
-  final List<PodcastEpisodeView> queue;
-  final int index;
-
-  static final _notes = <String, String>{};
-
-  /// The notes as one line, kept so a rebuild does not parse them again.
-  static String _notesLine(PodcastEpisode episode) {
-    if (_notes.length > 300) _notes.clear();
-    return _notes[episode.id] ??= editorialNotesLine(episode.description);
-  }
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final isCurrent = ref.watch(
-      currentMediaItemProvider.select((item) => item.value?.id == view.id),
-    );
-    final isPlaying = isCurrent && ref.watch(playbackPlayingProvider);
-    final progress = view.isInProgress ? view.progress : null;
-    final length = view.episode.duration;
-    final notes = _notesLine(view.episode);
-    // Without notes, the date and length say what the episode is.
-    final details = notes.isNotEmpty
-        ? notes
-        : [
-            if (view.episode.published case final date?)
-              podcastDateLabel(context, date),
-            if (length != null && length > Duration.zero)
-              podcastLengthLabel(context, length),
-          ].join(' · ');
-    final family = Theme.of(context).textTheme.bodyMedium?.fontFamily;
-    final colors = Theme.of(context).colorScheme;
-    return SharedRowGridCell(
-      art: PodcastArtwork(
-        url: view.episode.imageUrl ?? view.show.imageUrl,
-        size: SharedRowGrid.art,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      caption: view.show.title,
-      title: view.episode.title,
-      details: details,
-      explicit: view.episode.explicit,
-      below: progress == null || progress.duration <= Duration.zero
-          ? null
-          : Row(
-              children: [
-                Expanded(child: _ProgressLine(fraction: progress.fraction)),
-                const SizedBox(width: 8),
-                Text(
-                  l10n.podcastTimeLeft(
-                    podcastLengthLabel(context, progress.remaining),
-                  ),
-                  style: TextStyle(
-                    fontFamily: family,
-                    fontSize: 11,
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-      current: isCurrent,
-      playing: isPlaying,
-      onTap: () => ignorePodcastFuture(
-        isCurrent
-            ? ref.read(musicPlayerControllerProvider).togglePlayPause(isPlaying)
-            : ref.read(podcastEpisodePlayerProvider).play(queue, index),
-      ),
-      onMenu: (position) =>
-          showPodcastEpisodeMenu(context, ref, view, position: position),
     );
   }
 }

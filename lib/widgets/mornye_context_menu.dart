@@ -7,7 +7,6 @@ import 'package:flutter/rendering.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/shared/compact_menu.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_squircle_border.dart';
 import 'package:mornye/widgets/player_underlay.dart';
@@ -86,9 +85,6 @@ class MornyeMenuReturnState extends State<MornyeMenuReturn>
 /// it. A caller that can hide the item gives [onLift], told true before the
 /// card leaves it and false as the card lands back on it; the card is then
 /// the item itself, moving, and not a copy fading in over it.
-///
-/// On desktop the menu opens as a [CompactMenu] under [anchor] instead, with
-/// no glass, motion or preview.
 Future<T?> showMornyeContextMenu<T>({
   required BuildContext context,
   required WidgetBuilder builder,
@@ -1248,18 +1244,6 @@ class MornyeContextMenu extends StatelessWidget {
         : MornyeTheme.fromContext(context);
     final dark = theme.brightness == Brightness.dark;
     final visibleGroups = groups.where((group) => group.isNotEmpty).toList();
-    if (CompactMenuScope.contains(context)) {
-      // The desktop menu lists the shortcuts as its first group.
-      return Theme(
-        data: theme,
-        child: CompactMenu(
-          groups: [
-            for (final group in [quickActions, ...visibleGroups])
-              [for (final action in group) _compactItem(action)],
-          ],
-        ),
-      );
-    }
     final shortcuts = quickActions.isEmpty
         ? null
         : Padding(
@@ -1331,36 +1315,6 @@ class MornyeContextMenu extends StatelessWidget {
       ),
     );
   }
-
-  /// The rows the reference app's desktop menus give a symbol: playing,
-  /// queueing, stations and sharing. Its other rows are text only.
-  static final _compactSymbols = <IconData>{
-    Icons.play_arrow,
-    Icons.play_arrow_rounded,
-    Icons.shuffle,
-    Icons.playlist_play,
-    Icons.queue_music,
-    Icons.radio,
-    Icons.sensors,
-    Icons.ios_share,
-    Icons.share,
-    CupertinoIcons.play,
-    CupertinoIcons.play_fill,
-    CupertinoIcons.shuffle,
-    CupertinoIcons.share,
-    CupertinoIcons.share_solid,
-  };
-
-  CompactMenuItem _compactItem(MornyeMenuAction action) => CompactMenuItem(
-    icon: action.icon == null || !_compactSymbols.contains(action.icon)
-        ? null
-        : mornyeIconFor(action.icon!),
-    label: action.label,
-    subtitle: action.subtitle,
-    onPressed: action.onPressed,
-    checked: action.selected,
-    disclosure: action.disclosure,
-  );
 
   Widget _action(
     ThemeData theme,

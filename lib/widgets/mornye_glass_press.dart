@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:mornye/theme/app_motion.dart';
 
-/// How far the press value rests while a mouse is over the control.
+/// How far the press value rests while the pointer is over the control.
 const double _hoverLevel = 0.3;
 
 /// The liquid response of a glass control: it swells under the pointer, leans

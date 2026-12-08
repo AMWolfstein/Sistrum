@@ -11,19 +11,8 @@ class _Footnote extends StatelessWidget {
     builder: (context, constraints) {
       final inset = settingsHorizontalInset(context, constraints.maxWidth) + 16;
       final theme = Theme.of(context);
-      // The form's notes sit on its control column.
-      final column = MornyeSettingsForm.of(context)
-          ? settingsFormColumn(constraints.maxWidth)
-          : null;
       return Padding(
-        padding: column == null
-            ? EdgeInsets.fromLTRB(inset, 4, inset, 8)
-            : EdgeInsetsDirectional.fromSTEB(
-                column.controls,
-                0,
-                column.right,
-                8,
-              ),
+        padding: EdgeInsets.fromLTRB(inset, 4, inset, 8),
         child: Text(
           text,
           style: theme.textTheme.bodySmall?.copyWith(
@@ -65,44 +54,6 @@ class _DetailValue extends StatelessWidget {
   }
 }
 
-/// The desktop form's preset pop-up. A tone matching no preset shows as
-/// Custom; saved presets add a button to manage them.
-class _FormPresetRow extends ConsumerWidget {
-  const _FormPresetRow({required this.onManage});
-
-  final VoidCallback onManage;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final saved = ref.watch(equalizerProvider.select((s) => s.presets));
-    final selected = ref.watch(_selectedEqualizerPresetProvider);
-    final presets = [...EqualizerPreset.builtIn, ...saved];
-    final custom = selected == null;
-    final offset = custom ? 1 : 0;
-    return SettingsFormChoiceRow(
-      title: l10n.equalizerPresets,
-      labels: [
-        if (custom) l10n.equalizerCustom,
-        for (final preset in presets) preset.name,
-      ],
-      selectedIndex: custom ? 0 : presets.indexOf(selected),
-      onChanged: (index) {
-        if (index < offset) return;
-        ref
-            .read(equalizerProvider.notifier)
-            .applyPreset(presets[index - offset]);
-      },
-      footer: saved.isEmpty
-          ? null
-          : SettingsFormPushButton(
-              title: l10n.equalizerManagePresets,
-              onPressed: onManage,
-            ),
-    );
-  }
-}
-
 /// iOS action cell: tinted text that runs a command instead of navigating.
 class _ActionRow extends StatelessWidget {
   const _ActionRow({
@@ -126,13 +77,6 @@ class _ActionRow extends StatelessWidget {
         : destructive
         ? colors.error
         : colors.primary;
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsFormButtonRow(
-        title: label,
-        titleColor: destructive ? colors.error : null,
-        onPressed: onTap,
-      );
-    }
     return Semantics(
       button: true,
       child: Column(
@@ -357,7 +301,7 @@ class _PresetBar extends ConsumerWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // A mouse cannot swipe a clipped row, so desktop windows wrap
+            // A pointer cannot swipe a clipped row, so wide windows wrap
             // every preset onto view.
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
@@ -516,10 +460,7 @@ class _BandEditor extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: settingsRowPadding(
-              context,
-              EdgeInsets.symmetric(horizontal: tokens.gapLg),
-            ),
+            padding: EdgeInsets.symmetric(horizontal: tokens.gapLg),
             child: SizedBox(
               width: double.infinity,
               child: _countPicker(context, ref, count),
@@ -682,10 +623,7 @@ class _BandFader extends StatelessWidget {
                   max: 15,
                   origin: 0,
                   step: 0.5,
-                  // The form's knobs are 14.5 pt, as its other sliders'.
-                  knobRadius: MornyeSettingsForm.of(context)
-                      ? 7.25
-                      : ((width - 8) / 2).clamp(9.0, 14.0),
+                  knobRadius: ((width - 8) / 2).clamp(9.0, 14.0),
                   semanticLabel: semanticLabel,
                   semanticFormatterCallback: semantics,
                   onChanged: (v) => onChanged(_snap(v, 0.5)),
@@ -824,8 +762,7 @@ class _SliderTile extends ConsumerWidget {
     final colors = theme.colorScheme;
     final tokens = context.tokens;
     final mornye = context.isMornye;
-    // The desktop form draws its own slider and no hairlines between rows.
-    final levelSlider = mornye && !MornyeSettingsForm.of(context);
+    final levelSlider = mornye;
     final content = Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
         tokens.rowPaddingH + (indented && !mornye ? 24 + tokens.rowIconGap : 0),

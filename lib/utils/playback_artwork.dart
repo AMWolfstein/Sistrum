@@ -14,7 +14,8 @@ Future<String?> resolveEmbeddedArtworkUri(
     return null;
   }
   try {
-    // A Windows path would parse as a URI whose scheme is its drive letter.
+    // A path with a one-letter first segment would parse as a URI whose
+    // scheme is its drive letter.
     if (artwork != null && isAbsoluteLocalPath(artwork)) {
       if (await File(artwork).exists()) return null;
     } else if (artwork != null && artwork.isNotEmpty) {

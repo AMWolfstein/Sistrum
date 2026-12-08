@@ -285,8 +285,6 @@ Future<void> openProfileShare(
         overview: overview,
         traits: profileTraits(overview, rhythm: rhythm, limit: 4),
         style: style,
-        // The Linux share target takes text only, never an image file.
-        canShare: true,
       ),
     ),
   );
@@ -300,7 +298,6 @@ class ProfileShareScreen extends StatefulWidget {
     this.traits = const [],
     this.style = const ProfileCardStyle(),
     this.saveImage = saveShareCardWithSystemDialog,
-    this.canShare = true,
   });
 
   final UserProfile profile;
@@ -310,9 +307,6 @@ class ProfileShareScreen extends StatefulWidget {
   /// The look the card opens with.
   final ProfileCardStyle style;
   final LyricsCardSaver saveImage;
-
-  /// False where the system can't share an image; only Save shows.
-  final bool canShare;
 
   @override
   State<ProfileShareScreen> createState() => _ProfileShareScreenState();
@@ -505,18 +499,16 @@ class _ProfileShareScreenState extends State<ProfileShareScreen> {
                       child: Text(l10n.lyricsShareSave),
                     ),
                   ),
-                  if (widget.canShare) ...[
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: ExpressiveButton(
-                        key: _shareButtonKey,
-                        icon: const AppIcon(Icons.ios_share),
-                        style: buttonStyle,
-                        onPressed: _sharing ? null : _share,
-                        child: Text(l10n.lyricsShareAction),
-                      ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: ExpressiveButton(
+                      key: _shareButtonKey,
+                      icon: const AppIcon(Icons.ios_share),
+                      style: buttonStyle,
+                      onPressed: _sharing ? null : _share,
+                      child: Text(l10n.lyricsShareAction),
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),

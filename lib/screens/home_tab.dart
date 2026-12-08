@@ -236,11 +236,11 @@ class _HomeTabState extends ConsumerState<HomeTab>
       Map<List<Track>, List<Track>>.identity();
 
   double _exploreCardSize(BuildContext context) {
-    // Six phone-sized cards across an iPad made the feed look like a desktop
+    // Six phone-sized cards across a tablet made the feed look like a wide
     // page zoomed out. A higher tablet cap gives roughly five generous cards
-    // in portrait while leaving all phone sizes unchanged. A desktop pane is
+    // in portrait while leaving all phone sizes unchanged. A wide pane is
     // always wider than the 515 that reaches the cap, and one shorter than
-    // that takes the height cap below, so desktop skips the size read and
+    // that takes the height cap below, so wide skips the size read and
     // width-only resizes do not rebuild Home.
     final scale = responsiveScale(context: context, min: 0.82, max: 1.32);
     final textScale = effectiveTextScale(context);
@@ -252,7 +252,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
   }
 
   /// Whether Home takes its tablet type sizes (a shortest side of at least
-  /// 600). A Material desktop pane is always wider than that (an 800 window
+  /// 600). A Material wide pane is always wider than that (an 800 window
   /// less the collapsed rail, or a 1200 window less the expanded rail and
   /// the inspector beside it), so only its height counts there.
   bool _usesTabletSizes(BuildContext context) =>

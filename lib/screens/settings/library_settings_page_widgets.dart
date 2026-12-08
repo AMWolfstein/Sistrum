@@ -346,73 +346,6 @@ class _LibraryHeroCard extends StatelessWidget {
       ? context.l10n.libraryScanPaused
       : context.l10n.libraryScanning;
 
-  /// The desktop form's summary: the count over its scan line on the
-  /// control column, without the decorated card.
-  Widget _buildForm(
-    BuildContext context, {
-    required int displayCount,
-    required bool indeterminate,
-  }) {
-    final theme = Theme.of(context);
-    final note = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    final unit = isScanning
-        ? context.l10n.libraryFilesUnit(scannedFiles)
-        : context.l10n.libraryTracksUnit(displayCount);
-    final file = scanCurrentFile?.trim() ?? '';
-    return SettingsFormGroup(
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '$displayCount $unit',
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              if (!isScanning && excludedDownloadedCount > 0)
-                Text(
-                  context.l10n.libraryDownloadsHistoryExcluded(
-                    excludedDownloadedCount,
-                  ),
-                  style: note,
-                ),
-              if (isScanning) ...[
-                const SizedBox(height: 6),
-                AppProgressIndicator.linear(
-                  value: indeterminate
-                      ? null
-                      : scanTotalFiles > 0
-                      ? scanProgress / 100
-                      : 0,
-                  minHeight: 6,
-                  borderRadius: BorderRadius.circular(3),
-                ),
-                const SizedBox(height: 4),
-                Text(_scanStatus(context), style: note),
-                if (!scanIsFinalizing && file.isNotEmpty)
-                  Text(
-                    file,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: note,
-                  ),
-              ] else
-                Text(
-                  context.l10n.libraryLastScanned(_formatLastScanned(context)),
-                  style: note,
-                ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -426,14 +359,6 @@ class _LibraryHeroCard extends StatelessWidget {
     final displayCount = isScanning
         ? scannedFiles
         : itemCount + excludedDownloadedCount;
-
-    if (MornyeSettingsForm.of(context)) {
-      return _buildForm(
-        context,
-        displayCount: displayCount,
-        indeterminate: showIndeterminateProgress,
-      );
-    }
 
     return Container(
       margin: EdgeInsets.symmetric(

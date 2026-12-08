@@ -28,7 +28,7 @@ Future<void> showPlayerChaptersSheet(BuildContext context) =>
       ),
     );
 
-/// The chapter list of the sheet, also the desktop Now Playing side panel.
+/// The chapter list of the sheet, also the wide Now Playing side panel.
 class PlayerChaptersList extends ConsumerWidget {
   const PlayerChaptersList({
     super.key,

@@ -100,7 +100,7 @@ class LibraryDatabase {
   bool get searchFtsAvailable => _searchFtsAvailable ?? false;
 
   /// Keeps native scan output native through parsing, indexing and the atomic
-  /// source swap. The stream implementation remains the desktop/test adapter.
+  /// source swap. The stream implementation is the test adapter.
   Future<({int inserted, int skipped})> replaceSourceScanFile(
     String sourceId,
     LibraryScanNDJSONFile scan, {
@@ -250,30 +250,6 @@ class LibraryDatabase {
     List<Map<String, dynamic>> items, {
     required String sourceId,
   }) => _ingestion.upsertBatchExcludingHistory(items, sourceId: sourceId);
-
-  /// Retains the original of a NAS download before History moves to its local
-  /// copy. Unlike a scan import this must keep the currently shadowed row.
-  Future<void> retainOfflineOrigin(
-    LocalLibraryItem item,
-    String sourceId,
-  ) async {
-    final db = await database;
-    await db.transaction((txn) async {
-      final batch = txn.batch();
-      batch.insert(
-        'library',
-        LibraryRowMapper.encode(item.toJson(), sourceId: sourceId),
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
-      sqlite.putPathKeysInBatch(
-        batch,
-        'library_path_keys',
-        item.id,
-        item.filePath,
-      );
-      await batch.commit(noResult: true);
-    });
-  }
 
   Future<List<LocalLibrarySource>> getSources() async {
     final db = await database;
@@ -726,8 +702,8 @@ class LibraryDatabase {
   }
 
   /// Resolves a track list with a bounded number of indexed queries instead
-  /// of issuing up to three SQLite calls for every track. Rows left by the
-  /// removed Network Storage feature are never preferred over local files.
+  /// of issuing up to three SQLite calls for every track. Local files are
+  /// preferred over inactive source rows.
   Future<List<Map<String, dynamic>?>> findExistingBatch(
     List<LocalLibraryBatchLookupRequest> requests,
   ) async {
@@ -822,7 +798,7 @@ class LibraryDatabase {
     return index;
   }
 
-  /// Physical copies sharing one ISRC, excluding inactive NAS sources and
+  /// Physical copies sharing one ISRC, excluding inactive sources and
   /// alternate index/URI references to the same file. Best quality comes first.
   Future<List<IsrcDuplicateGroup>> findIsrcDuplicateGroups() async {
     final db = await database;
@@ -1137,30 +1113,6 @@ class LibraryDatabase {
     _lookupIndex = null;
   }
 
-  Future<Map<String, int>> getFileModTimes({String? sourceId}) async {
-    final db = await database;
-    final rows = await db.rawQuery(
-      'SELECT file_path, COALESCE(file_mod_time, 0) AS file_mod_time, '
-      'audio_metadata_scan_version FROM library '
-      '${sourceId == null ? '' : 'WHERE source_id = ?'}',
-      sourceId == null ? const [] : [sourceId],
-    );
-    final result = <String, int>{};
-    for (final row in rows) {
-      final path = row['file_path'] as String;
-      final modTime = (row['file_mod_time'] as num?)?.toInt() ?? 0;
-      final scanVersion =
-          (row['audio_metadata_scan_version'] as num?)?.toInt() ?? 0;
-      // A sentinel timestamp keeps the path in deletion/dedup checks while
-      // making the incremental scanner treat the row as changed once.
-      result[path] = libraryIncrementalSnapshotModTime(
-        storedModTime: modTime,
-        storedScanVersion: scanVersion,
-      );
-    }
-    return result;
-  }
-
   Future<void> updateFileModTimes(Map<String, int> fileModTimes) async {
     if (fileModTimes.isEmpty) return;
     final db = await database;
@@ -1174,37 +1126,6 @@ class LibraryDatabase {
       );
     }
     await batch.commit(noResult: true);
-  }
-
-  Future<int> deleteByPaths(List<String> filePaths) async {
-    if (filePaths.isEmpty) return 0;
-    final db = await database;
-    var totalDeleted = 0;
-    const chunkSize = 500;
-    // One commit for the whole removal; a rescan that dropped a folder can
-    // otherwise pay several WAL commits per chunk.
-    await sqlite.transactionWithBusyRetry(db, (txn) async {
-      for (var i = 0; i < filePaths.length; i += chunkSize) {
-        final end = (i + chunkSize < filePaths.length)
-            ? i + chunkSize
-            : filePaths.length;
-        final chunk = filePaths.sublist(i, end);
-        final placeholders = List.filled(chunk.length, '?').join(',');
-        await txn.rawDelete(
-          'DELETE FROM library_path_keys WHERE item_id IN '
-          '(SELECT id FROM library WHERE file_path IN ($placeholders))',
-          chunk,
-        );
-        totalDeleted += await txn.rawDelete(
-          'DELETE FROM library WHERE file_path IN ($placeholders)',
-          chunk,
-        );
-      }
-    });
-    if (totalDeleted > 0) {
-      _log.i('Deleted $totalDeleted items from library');
-    }
-    return totalDeleted;
   }
 
   String _normalizeConvertedFormat(String targetFormat) {

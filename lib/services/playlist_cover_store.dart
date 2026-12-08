@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
@@ -109,15 +108,14 @@ class PlaylistCoverStore {
     return await file.exists() && await file.length() != 0;
   }
 
-  /// Restores a backup cover for [id] into [coversDir] from either an
-  /// extracted file at [restoredPath] or legacy base64 [data], then
-  /// normalizes it. Returns null when any step fails.
+  /// Restores a backup cover for [id] into [coversDir] from the extracted
+  /// file at [restoredPath], then normalizes it. Returns null when any step
+  /// fails.
   Future<String?> restoreFromBackup({
     required Directory coversDir,
     required String id,
     required String ext,
-    String? restoredPath,
-    String? data,
+    required String restoredPath,
   }) async {
     try {
       final sourcePath = p.join(
@@ -125,10 +123,10 @@ class PlaylistCoverStore {
         '.$id.restore${ext.startsWith('.') ? ext : '.$ext'}',
       );
       final source = File(sourcePath);
-      if (restoredPath != null && restoredPath.isNotEmpty) {
+      if (restoredPath.isNotEmpty) {
         await File(restoredPath).copy(source.path);
       } else {
-        await source.writeAsBytes(base64Decode(data!), flush: true);
+        return null;
       }
       try {
         return await normalize(id, sourcePath);

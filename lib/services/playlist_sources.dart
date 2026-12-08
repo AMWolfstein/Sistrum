@@ -248,20 +248,6 @@ List<LibraryFolder> _groupFolders(
   ({List<LibraryFilePathRow> rows, Map<String, String> sourceNames}) request,
 ) => groupLibraryFolderTree(request.rows, sourceNames: request.sourceNames);
 
-/// Every Library track inside [root] and all of its subfolders, however
-/// deep. Only files already in the Library are found.
-Future<LibraryFolder> libraryFolderTree(
-  String root,
-  LibraryDatabase library,
-) async {
-  final rows = await library.getFilePathRows();
-  return compute(_folderTree, (root: root, rows: rows));
-}
-
-LibraryFolder _folderTree(
-  ({String root, List<LibraryFilePathRow> rows}) request,
-) => folderTreeOfRows(request.root, request.rows);
-
 /// The [rows] inside [root] and all of its subfolders, as one folder.
 LibraryFolder folderTreeOfRows(String root, List<LibraryFilePathRow> rows) {
   final base = p.normalize(_visiblePath(root) ?? root);

@@ -126,7 +126,7 @@ String? spokenTempoSummary(
 bool _spokenTempo(WidgetRef ref) => ref.watch(playerMediaKindProvider).isSpoken;
 
 /// Opens the Speed and pitch controls: a sheet on phones, a compact dialog
-/// on desktop. An episode or book has only a speed, so the title says Speed.
+/// on wide. An episode or book has only a speed, so the title says Speed.
 Future<void> showPlaybackTempoSheet(BuildContext context) =>
     showAppModalBottomSheet<void>(
       context: context,

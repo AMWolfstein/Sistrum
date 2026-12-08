@@ -45,7 +45,6 @@ import 'package:mornye/widgets/playlist_picker_sheet.dart';
 import 'package:mornye/widgets/cross_extension_share_sheet.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
-import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/audio_quality_badges.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
@@ -129,7 +128,6 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
       : super.titleRevealOffset;
 
   late final _selection = CatalogTrackSelection(_trackSelectionId);
-  ValueChanged<int>? _activateDesktopRow;
 
   String get _cacheKey =>
       '${_effectiveMetadataProviderIdFromAlbumId()}:${widget.albumId}';
@@ -468,7 +466,6 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
     final ids = _selection.ids;
     slideSelectIds = ids;
     pruneSelection(_selection.validIds);
-    _activateDesktopRow = null;
 
     final scaffold = CollectionScaffold(
       scrollController: scrollController,
@@ -498,7 +495,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
             ),
           ),
         if (_isLoading || (_error == null && tracks.isNotEmpty))
-          // The desktop table fades in once over its skeleton's place;
+          // The song table fades in once over its skeleton's place;
           // phone rows stagger in on their own.
           LoadedSliverFadeIn(
             key: const ValueKey('album-tracks'),
@@ -549,17 +546,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
         ],
       ],
     );
-    return KeyboardListScope(
-      onSelectAll: ids.isEmpty ? null : () => selectAll(ids),
-      onClearSelection: isSelectionMode ? exitSelectionMode : null,
-      onActivate: () {
-        final anchor = selectionAnchorId;
-        if (anchor == null) return;
-        final index = ids.indexOf(anchor);
-        if (index >= 0) _activateDesktopRow?.call(index);
-      },
-      child: scaffold,
-    );
+    return scaffold;
   }
 
   Widget _buildAppBar(
@@ -669,7 +656,7 @@ class _AlbumScreenState extends ConsumerState<AlbumScreen>
                   )
           : null,
       subtitle: (artistName != null && artistName.isNotEmpty)
-          // Built inside the header, so desktop reads its artwork scheme.
+          // Built inside the header, so wide reads its artwork scheme.
           ? Builder(
               builder: (header) => ClickableArtistName(
                 artistName: artistName,

@@ -11,11 +11,8 @@ int coverCacheWidthForViewport(
   return (logicalWidth * dpr).round().clamp(min, max);
 }
 
-/// The largest side of the artwork in a desktop detail page's header.
-const double desktopDetailArtworkMaxSize = 300;
-
 /// The decode width of a detail page's header cover. Phones show it across
-/// the screen; desktop decodes it once at its largest header size instead of
+/// the screen; wide decodes it once at its largest header size instead of
 /// again for every pane width.
 int detailHeaderCoverCacheWidth(BuildContext context) =>
     coverCacheWidthForViewport(context);

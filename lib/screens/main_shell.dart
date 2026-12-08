@@ -303,7 +303,6 @@ class _MainShellState extends ConsumerState<MainShell>
     );
     ShellNavigationService.registerTabSelectionHandler(
       owner: this,
-      initialTab: startupTab,
       handler: _onShellTabRequested,
     );
     ShellNavigationService.syncState(
@@ -348,7 +347,7 @@ class _MainShellState extends ConsumerState<MainShell>
   }
 
   /// Restores the last session, then its song's cover from the file once
-  /// extensions are ready; the desktop backend reads files only then.
+  /// extensions are ready; the backend reads files only then.
   Future<void> _restorePlayback() async {
     final runtime = ref.read(musicPlayerRuntimeProvider);
     try {
@@ -1161,7 +1160,7 @@ class _MainShellState extends ConsumerState<MainShell>
     // Material follows its expanded window class: landscape tablets get the
     // rail, portrait tablets keep the bottom bar. Mornye keeps a bottom tab
     // bar on tablets, compact and centered once the window is expanded, and
-    // reserves the rail for desktop-width windows.
+    // reserves the rail for wide windows.
     final useNavigationRail = context.isMornye
         ? useNavigationRailForWidth(screenSize.width)
         : useMaterialNavigationRailForWidth(screenSize.width);
@@ -1478,7 +1477,7 @@ class _PreviewStopNavigatorObserver extends NavigatorObserver {
   }
 }
 
-/// Counts the pages in a tab navigator for the desktop shell. Navigators
+/// Counts the pages in a tab navigator for the app shell. Navigators
 /// push their first page while building, so [depth] and [onRoot] follow
 /// after the frame rather than marking the shell dirty mid-build.
 class _PageDepthObserver extends NavigatorObserver {

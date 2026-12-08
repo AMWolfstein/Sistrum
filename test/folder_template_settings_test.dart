@@ -1,3 +1,4 @@
+import 'package:mornye/services/library_reorganizer.dart';
 import 'dart:convert';
 
 import 'package:flutter/rendering.dart';
@@ -9,12 +10,10 @@ import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/settings/files_settings_page.dart';
-import 'package:mornye/services/library_reorganizer.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/settings_search_catalog.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -198,64 +197,6 @@ void main() {
       ).files.any((entry) => entry.title == l10n.removeEmptyFoldersTitle),
       isTrue,
     );
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('the desktop form shows the artist filters without a fold', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1200, 2400);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    const channel = MethodChannel('com.zarz.mornye/backend');
-    final messenger = tester.binding.defaultBinaryMessenger;
-    messenger.setMockMethodCallHandler(
-      channel,
-      (call) async => _result(call.method, call.arguments),
-    );
-    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-    final container = ProviderContainer(
-      overrides: [settingsProvider.overrideWith(FixedSettingsNotifier.new)],
-    );
-    addTearDown(container.dispose);
-    await tester.pumpWidget(
-      UncontrolledProviderScope(
-        container: container,
-        child: MaterialApp(
-          theme: MornyeTheme.build(Brightness.dark),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(
-            body: MornyeSettingsForm(
-              child: Navigator(
-                onGenerateRoute: (_) => MaterialPageRoute<void>(
-                  builder: (_) => const FilesSettingsPage(),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    final l10n = AppLocalizations.of(
-      tester.element(find.byType(FilesSettingsPage)),
-    );
-    expect(find.text(l10n.downloadArtistNameFilters), findsNothing);
-    for (final title in [
-      l10n.downloadUsePrimaryArtistOnly,
-      l10n.downloadFilterContributing,
-    ]) {
-      expect(
-        find.ancestor(
-          of: find.text(title),
-          matching: find.byType(SettingsFormCheckRow),
-        ),
-        findsOneWidget,
-      );
-    }
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });

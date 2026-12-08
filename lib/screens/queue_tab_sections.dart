@@ -219,12 +219,6 @@ extension _QueueTabSections on _QueueTabState {
     });
   }
 
-  /// The sort modes as a checked menu below the sort button, on desktop.
-  /// [anchor] is the button when [context] is not.
-  bool _showSortMenu(BuildContext context, {BuildContext? anchor}) {
-    return false;
-  }
-
   /// Sort, filter and, given a [viewMode], the list/grid switch of a Library
   /// page, led by Shuffle where [onShuffle] is given. Material 3 Expressive
   /// joins them in one connected button group with the labels and tooltips
@@ -344,7 +338,6 @@ extension _QueueTabSections on _QueueTabState {
     BuildContext context, {
     BuildContext? anchor,
   }) async {
-    if (_showSortMenu(context, anchor: anchor)) return;
     final selected = await _showLibraryOptionsSheet<String>(
       context,
       builder: (sheetContext, scrollController) => AppBottomSheet(

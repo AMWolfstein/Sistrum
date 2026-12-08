@@ -143,13 +143,6 @@ bool _contains(Uint8List bytes, List<int> pattern) {
   return false;
 }
 
-/// Whether [path] holds Dolby Digital Plus (E-AC-3, the format of Dolby
-/// Atmos music) or AC-4 audio. MP4 files are recognized by a track's sample
-/// entry (`ec-3`, `ac-4`), wherever the `moov` box sits; Matroska files by
-/// their codec ID near the start. Android SAF descriptor paths have no suffix.
-Future<bool> isDolbyAudioFile(String path, {bool includeAc3 = false}) =>
-    _matchesAudioFile(path, includeAc3: includeAc3);
-
 /// Android's renderer also bundles AC-3 and Apple Lossless.
 Future<bool> isMedia3AudioFile(String path) =>
     _matchesAudioFile(path, includeAc3: true, includeAlac: true);

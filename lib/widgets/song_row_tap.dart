@@ -40,7 +40,7 @@ enum SongRowButtonSize {
   /// A row button with the full touch target.
   list,
 
-  /// The 32dp pointer target of desktop table rows.
+  /// The 32dp pointer target of song table rows.
   dense,
 
   /// The small circle over a grid cell's cover ([TrackGridPlayButton]).

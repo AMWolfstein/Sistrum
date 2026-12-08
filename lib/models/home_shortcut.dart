@@ -10,7 +10,7 @@ enum HomeShortcut {
   newReleases;
 
   /// The most shortcuts Home shows: two rows of two on phones and the four
-  /// rows beside Continue listening on desktop.
+  /// rows beside Continue listening on wide.
   static const slotCount = 4;
 
   /// Stands in the saved names for a slot the person emptied. Older

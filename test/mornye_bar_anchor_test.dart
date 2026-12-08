@@ -45,7 +45,7 @@ Future<void> _pump(WidgetTester tester, ThemeData theme) async {
   await tester.pumpWidget(
     MaterialApp(
       navigatorKey: _navigator,
-      theme: theme.copyWith(platform: TargetPlatform.iOS),
+      theme: theme.copyWith(platform: TargetPlatform.android),
       home: _page(button: _leaving, rest: _leavingRest),
     ),
   );

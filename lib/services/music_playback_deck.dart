@@ -293,25 +293,6 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     }
   }
 
-  /// Whether the output a bit-perfect song would open is connected. True
-  /// when the platform cannot say.
-  static Future<bool> bitPerfectOutputPresent({
-    required bool directUsb,
-    required bool dapExclusive,
-  }) async {
-    try {
-      return await _channel.invokeMethod<bool>('outputPresent', {
-            'direct': directUsb,
-            'dapExclusive': dapExclusive,
-          }) ??
-          true;
-    } on PlatformException catch (_) {
-      return true;
-    } on MissingPluginException catch (_) {
-      return true;
-    }
-  }
-
   static Stream<dynamic>? _nativeEvents;
   static int _nextToken = 0;
   final AudioPlayer _ordinary;
@@ -335,9 +316,6 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     if (_disposed || _equalizerDisposed) return;
     final settings = playbackEqualizer.value;
     if (!_equalizerAvailable) {
-      // Windows and Linux get the equalizer with their own deck. Until then
-      // the editor must not claim it is active.
-
       return;
     }
     final own = settings.copyWith(
@@ -346,7 +324,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
           !_direct &&
           // Android's own equalizer is a bank of fixed bands:
           // the filters need the media3 deck's DSP.
-          !(settings.parametric && true),
+          !settings.parametric,
     );
     final asked = _boostWanted;
     _boostAsked = asked;
@@ -629,7 +607,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
   }
 
   @override
-  Future<void> setNetworkSource(String url, {bool arriving = false}) async {
+  Future<void> setNetworkSource(String url) async {
     await stop();
     _source = null;
     _routeLost = false;

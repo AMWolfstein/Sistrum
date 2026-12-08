@@ -582,7 +582,7 @@ class _ReEnrichReviewContentState extends State<_ReEnrichReviewContent> {
       icon: const AppIcon(Icons.save_outlined),
       label: Text(l10n.trackReEnrichApplyChanges),
     );
-    // A desktop dialog ends with text Cancel and the filled verb; a phone
+    // A wide dialog ends with text Cancel and the filled verb; a phone
     // sheet keeps the verb wide beside Cancel.
     return Row(
       mainAxisAlignment: MainAxisAlignment.end,

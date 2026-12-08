@@ -142,10 +142,10 @@ abstract final class LibrarySchema {
 
   static Future<void> _createVisibleView(DatabaseExecutor db) async {
     // Keep alias records addressable by old playlist IDs. Only suppress a
-    // Windows physical-file alias while another available record represents
+    // legacy physical-file alias while another available record represents
     // it. The dedicated keys keep converted formats and CUE tracks distinct.
     // The uncorrelated NOT EXISTS guards let SQLite short-circuit both checks
-    // once per query on non-Windows libraries and libraries without split CUEs.
+    // once per query on libraries without split CUEs.
     await db.execute('DROP VIEW IF EXISTS $visibleView');
     await db.execute('''
       CREATE VIEW $visibleView AS

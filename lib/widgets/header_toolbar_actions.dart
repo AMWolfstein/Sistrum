@@ -12,7 +12,7 @@ const headerToolbarLimit = 2;
 /// fit [headerToolbarLimit], else [sort] and one More menu with the rest.
 ///
 /// [actions] is built in this widget, so the providers it watches rebuild
-/// only the toolbar. Desktop shows every action as a button.
+/// only the toolbar. Wide shows every action as a button.
 class HeaderToolbarActions extends ConsumerWidget {
   const HeaderToolbarActions({
     super.key,
@@ -101,7 +101,7 @@ Future<bool> showHeaderMenu(
 );
 
 /// Trailing toolbar controls that never touch: 8 dp apart in Material, in
-/// one glass capsule in Mornye. Desktop lays them out as before.
+/// one glass capsule in Mornye. Wide lays them out as before.
 class HeaderToolbarGroup extends StatelessWidget {
   const HeaderToolbarGroup({super.key, required this.children});
 

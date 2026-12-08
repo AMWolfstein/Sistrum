@@ -39,7 +39,7 @@ class LibraryTrackSelectionBar extends StatelessWidget {
   final VoidCallback? onQueueFlac;
   final Widget? playbackActions;
 
-  /// Album pages keep delete the full-width button on desktop too, with the
+  /// Album pages keep delete the full-width button on wide too, with the
   /// downloaded album labels.
   final bool albumDelete;
 
@@ -104,7 +104,7 @@ class LibraryTrackSelectionBar extends StatelessWidget {
               colorScheme: colorScheme,
             ),
             replayGain(remove: false),
-            // Desktop keeps delete a toolbar button. It shares a row with
+            // Wide keeps delete a toolbar button. It shares a row with
             // the other removal, delete first, so neither wraps onto a row
             // of its own.
             replayGain(remove: true),

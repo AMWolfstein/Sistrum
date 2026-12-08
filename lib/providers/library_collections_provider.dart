@@ -877,9 +877,9 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
   /// Replaces all collections (wishlist, loved, playlists, favorite artists)
   /// with the contents of a backup. [collectionsJson] uses the
   /// [LibraryCollectionsState.toJson] shape; [coverImages] is the backup's
-  /// playlist cover map: `ext` plus either a `path` to an extracted file or
-  /// legacy base64 `data`. Cover images are rewritten into this device's
-  /// covers directory and their paths fixed up before persisting.
+  /// playlist cover map: `ext` plus a `path` to an extracted file. Cover
+  /// images are rewritten into this device's covers directory and their
+  /// paths fixed up before persisting.
   Future<void> restoreFromBackup(
     Map<String, dynamic> collectionsJson, {
     Map<String, dynamic>? coverImages,
@@ -898,17 +898,14 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
             ? coverImages[id]
             : null;
         if (id != null && coverEntry is Map) {
-          final data = coverEntry['data'] as String?;
           final restoredPath = coverEntry['path'] as String?;
           final ext = (coverEntry['ext'] as String?) ?? '.jpg';
-          if ((data != null && data.isNotEmpty) ||
-              (restoredPath != null && restoredPath.isNotEmpty)) {
+          if (restoredPath != null && restoredPath.isNotEmpty) {
             newCoverPath = await _coverStore.restoreFromBackup(
               coversDir: coversDir,
               id: id,
               ext: ext,
               restoredPath: restoredPath,
-              data: data,
             );
           }
         }

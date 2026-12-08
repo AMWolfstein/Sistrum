@@ -346,7 +346,7 @@ class SelectionBottomBar extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                // The tap hint describes touch selection; desktop rows select
+                // The tap hint describes touch selection; wide rows select
                 // with the pointer and modifiers, and the toolbar stays short.
                 Text(
                   allSelected
@@ -471,7 +471,7 @@ class SelectionBottomBar extends StatelessWidget {
       surfaceBuilder: surface,
       children: children,
     );
-    // Desktop: a bounded toolbar over the page, clear of Mornye's floating
+    // Wide: a bounded toolbar over the page, clear of Mornye's floating
     // player, rather than a sheet across the whole pane. There is no drag
     // handle, since pointer input has no gesture to tuck the actions away;
     // the close button ends the selection.

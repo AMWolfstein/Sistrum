@@ -499,7 +499,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
               : (screen.width / (screen.height * 0.56)).clamp(0.5, 1.0)
         : motionRatio;
     // A song's animated cover may fill the screen on the portrait player
-    // page. The desktop panel has no screen to fill.
+    // page. The wide panel has no screen to fill.
     final coverMayFill =
         fullBleed &&
         motionArtwork != null &&
@@ -528,9 +528,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     }
     final overCover = materialFullScreen && _currentPage != 1;
     // Portrait keeps the "Playing on" row while empty, so the controls stay
-    // put when a computer takes over playback. On an iPhone the row reaches
-    // into the home indicator's inset rather than stacking a second empty
-    // band on top of it.
+    // put when the wide layout takes over playback. On a phone the row reaches
+    // into the system gesture inset rather than stacking a second empty band
+    // on top of it.
     final reservesPlayingOnRow =
         !_twoPane &&
         screen.height >= (mornye ? _mornyePlayingOnMinScreenHeight : 640);
@@ -1319,7 +1319,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   /// (its landscape player hides its own actions), and Material's portrait
   /// column or its landscape artwork beside lyrics, which shows no transport
   /// either, like Mornye's. Two plain panes keep the transport beside the
-  /// lyrics, and the desktop opens lyrics in the inspector.
+  /// lyrics, and the wide layout opens lyrics in the inspector.
   /// The cover beside the controls, in either style.
   bool get _twoPane => playerLandscape(MediaQuery.sizeOf(context));
 

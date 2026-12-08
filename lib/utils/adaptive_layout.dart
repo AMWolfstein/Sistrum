@@ -1,11 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/scaled_drag_proxy.dart';
-import 'package:mornye/widgets/settings_form.dart';
 
 /// Keeps touch-first tablets on the bottom navigation used by phones. A rail
-/// is reserved for genuinely desktop-width windows; the old 600dp threshold
-/// made an iPad portrait layout look like a shrunken desktop app.
+/// is reserved for genuinely wide windows; the old 600dp threshold
+/// made a tablet in portrait look like a shrunken wide app.
 const double navigationRailBreakpoint = 1440;
 
 /// Material's expanded window class. Landscape tablets switch the Material
@@ -24,7 +23,7 @@ bool useMaterialNavigationRailForWidth(double width) =>
 /// The narrowest window that holds the player's cover beside its controls.
 const double playerTwoPaneMinWidth = 560;
 
-/// Windows shorter than this cannot stack a full cover over the player's
+/// Viewports shorter than this cannot stack a full cover over the player's
 /// controls, and have no height for a page's large title. Every phone's
 /// main screen is taller; cover screens run from about 370 to 460.
 const double shortWindowHeight = 480;
@@ -60,9 +59,9 @@ double playerCoverMaxSize(Size size, {double userScale = 1}) =>
 /// edge.
 double detailHeaderEdgeInset(BuildContext context) => 8;
 
-/// Visual scale for touch-first tablet surfaces. Large iPads have enough
+/// Visual scale for touch-first tablet surfaces. Large tablets have enough
 /// pixels to make an unscaled phone density feel miniature, especially when
-/// Simulator shrinks the whole device to fit a desktop display. Desktop
+/// the device preview shrinks the whole device to fit a display. Wide
 /// windows keep native density at every size.
 double adaptiveUiScaleForSize(Size size) {
   if (size.shortestSide < 600 || size.width >= navigationRailBreakpoint) {
@@ -199,17 +198,12 @@ double wideInsetForWidth(
 /// Horizontal inset that centers full-width list content on a very wide
 /// window; zero on phones and on most tablets, whose pages fill the screen.
 /// Mornye pages run across the whole content pane and center only past
-/// [desktopContentMaxWidth]. Material pages center past
-/// [desktopMaterialContentMaxWidth], so long lists keep a reading width
-/// instead of stretching across a wide window. In the Mornye desktop
-/// Settings form, content starts at the form column's edge.
+/// the Mornye content width. Material pages center past the Material content
+/// width, so long lists keep a reading width instead of stretching across a
+/// wide window.
 double wideListInset(BuildContext context, {double? contentMaxWidth}) {
   // Width only, so a height change does not rebuild the caller.
   final width = MediaQuery.widthOf(context);
-  if (contentMaxWidth == null && MornyeSettingsForm.of(context)) {
-    final inset = settingsFormColumn(width).left + SettingsFormMetrics.edge;
-    return inset > 16 ? inset - 16 : 0;
-  }
   return wideInsetForWidth(
     width,
     contentMaxWidth:
@@ -220,10 +214,10 @@ double wideListInset(BuildContext context, {double? contentMaxWidth}) {
   );
 }
 
-/// The Home tab's extra side inset. Material desktop runs Home across the
+/// The Home tab's extra side inset. Material wide layouts run Home across the
 /// whole pane, as M3 panes do, with the 24dp margin of expanded and larger
 /// windows (the 16dp phone edge plus 8), so its cover shelves reach the
-/// edge; elsewhere Home centers with [wideListInset]. Mornye desktop adds 10
+/// edge; elsewhere Home centers with [wideListInset]. Mornye adds 10
 /// for the reference app's 34pt page margin.
 double homeContentInset(BuildContext context) => wideListInset(context);
 

@@ -78,14 +78,12 @@ class _Player {
     required Directory copies,
     bool gapless = false,
     bool android = false,
-    Future<String?> Function(String)? recoverMissingFile,
     Future<FileAccessCheck> Function(String) fileAccess = checkFileAccess,
   }) : this._(
          convert,
          copies,
          gapless,
          android,
-         recoverMissingFile,
          fileAccess,
          _SessionStore(),
          [],
@@ -96,7 +94,6 @@ class _Player {
     Directory copies,
     bool gapless,
     bool android,
-    Future<String?> Function(String)? recoverMissingFile,
     Future<FileAccessCheck> Function(String) fileAccess,
     this.session,
     this.conversions,
@@ -110,7 +107,6 @@ class _Player {
         ),
         dependencies: PlaybackDependencies(
           synchronizePlaybackState: () async {},
-          recoverMissingFile: recoverMissingFile ?? (_) async => null,
           fileAccess: fileAccess,
           sessionDatabase: session,
           libraryDatabase: _EmptyLibrary(),
@@ -188,7 +184,6 @@ void main() {
     Future<bool> Function(List<String>) convert = _convert,
     bool gapless = false,
     bool android = false,
-    Future<String?> Function(String)? recoverMissingFile,
     Future<FileAccessCheck> Function(String) fileAccess = checkFileAccess,
   }) async {
     if (android) {
@@ -203,7 +198,6 @@ void main() {
       copies: Directory('${folder.path}/copies'),
       gapless: gapless,
       android: android,
-      recoverMissingFile: recoverMissingFile,
       fileAccess: fileAccess,
     );
     addTearDown(() async {
@@ -521,29 +515,6 @@ void main() {
       expect(p.handler.mediaItem.value?.id, next.id);
       expect(p.handler.queue.value, hasLength(2));
       expect(native.resumedSources, [first.source, next.source]);
-    },
-  );
-
-  test(
-    'a recovered local file plays before considering a missing skip',
-    () async {
-      final gone = await song('gone.flac');
-      final recovered = await song('recovered.flac');
-      await File(gone.source).delete();
-      native.sourceFailures.add(gone.source);
-      final p = await player(
-        recoverMissingFile: (path) async =>
-            path == gone.source ? recovered.source : null,
-      );
-      await p.handler.setQueueAndPlay([gone, await song('next.flac')]);
-
-      expect(p.handler.mediaItem.value?.id, gone.id);
-      expect(native.resumedSources, [recovered.source]);
-      expect(p.handler.playbackState.value.errorMessage, isNull);
-      await native.error('music-player');
-      await waitUntil(() => p.handler.playbackState.value.errorMessage != null);
-      expect(p.handler.mediaItem.value?.id, gone.id);
-      expect(p.handler.queue.value, hasLength(2));
     },
   );
 

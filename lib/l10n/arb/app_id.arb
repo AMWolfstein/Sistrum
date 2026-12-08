@@ -1,7 +1,13 @@
 {
   "libraryLyricsSearchDescription": "Cari lirik yang tersimpan di lagu. Pencarian pertama bisa memerlukan waktu; ganti filter untuk menghentikannya.",
   "libraryLyricsIndexing": "Menyiapkan pencarian lirik: {count} lagu diperiksa",
-  "@libraryLyricsIndexing": {"placeholders": {"count": {"type": "int"}}},
+  "@libraryLyricsIndexing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "libraryLyricsSearchIncomplete": "Beberapa lagu tidak dapat dibaca. Hasil mungkin belum lengkap.",
   "libraryLyricsRefresh": "Perbarui pencarian lirik",
   "extensionsStorageRecoveredTitle": "Login extension direset",
@@ -86,7 +92,7 @@
   "usbDitherType": "Jenis dither",
   "usbDitherPlainDescription": "Dipakai saat sample rate lagu dikonversi untuk keluaran 16-bit. TPDF biasa menyebarkan derau tambahan merata di semua frekuensi. Berlaku di lagu selanjutnya.",
   "usbDitherHighPassDescription": "Dipakai saat sample rate lagu dikonversi untuk keluaran 16-bit. TPDF high-pass memindahkan derau tambahan ke frekuensi tinggi sehingga lebih sulit terdengar. Berlaku di lagu selanjutnya.",
-  "usbDsdUnsupported":"Format DSD/DAC terhubung tidak didukung. Pemutaran berhenti.",
+  "usbDsdUnsupported": "Format DSD/DAC terhubung tidak didukung. Pemutaran berhenti.",
   "usbPermissionDenied": "Izin USB tidak diberikan. Menggunakan pemutaran normal.",
   "usbPermissionDeclined": "Akses USB ditolak. Matikan lalu nyalakan lagi Driver Direct USB, atau colok ulang DAC, agar diminta lagi. Menggunakan pemutaran normal.",
   "usbBitPerfectPending": "Menunggu lagu selanjutnya dan output USB yang didukung.",
@@ -209,18 +215,6 @@
   "@homeRecent": {
     "description": "Section header for recent searches"
   },
-  "searchRecentlySearched": "Baru Ditelusuri",
-  "@searchRecentlySearched": {
-    "description": "Section header for recent searches on the desktop Search page"
-  },
-  "searchLibraryPrompt": "Telusuri Koleksimu",
-  "@searchLibraryPrompt": {
-    "description": "Shown on the desktop Search page when the Library scope has no search words yet"
-  },
-  "searchBrowse": "Jelajahi",
-  "@searchBrowse": {
-    "description": "Section header for home feed tiles on the desktop Search page"
-  },
   "historyFilterAll": "Semua",
   "@historyFilterAll": {
     "description": "Filter chip - show all items"
@@ -239,7 +233,6 @@
   "libraryDownloads": "Download",
   "libraryNoActiveDownloads": "Tidak sedang download",
   "librarySearchHint": "Telusuri koleksimu",
-  "libraryFindIn": "Cari di {section}",
   "libraryEditSections": "Atur Koleksi",
   "libraryEmptyCollection": "Musik kamu akan muncul di sini",
   "settingsTitle": "Setelan",
@@ -1012,10 +1005,6 @@
   "setupFolderChoose": "Pilih Folder Download",
   "@setupFolderChoose": {
     "description": "Button to choose folder"
-  },
-  "setupFolderDescription": "Pilih folder untuk menyimpan hasil download Anda.",
-  "@setupFolderDescription": {
-    "description": "Explanation for folder selection"
   },
   "setupSelectFolder": "Pilih Folder",
   "@setupSelectFolder": {
@@ -9664,12 +9653,20 @@
   "homeFromSource": "Dari {source}",
   "@homeFromSource": {
     "description": "Top Picks page: header of the shelf of playlists and albums from the Home feed extension, named by its display name",
-    "placeholders": {"source": {"type": "String"}}
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
   },
   "homeMixRadioTitle": "{artist} & Artis Serupa",
   "@homeMixRadioTitle": {
     "description": "Title of a daily radio station from the user's Library: songs by one artist they play often, taking turns with songs by artists like them",
-    "placeholders": {"artist": {"type": "String"}}
+    "placeholders": {
+      "artist": {
+        "type": "String"
+      }
+    }
   },
   "homeMixRadioSubtitle": "Stasiun Radio",
   "@homeMixRadioSubtitle": {
@@ -9710,7 +9707,11 @@
   "radioPopularIn": "Populer di {country}",
   "@radioPopularIn": {
     "description": "Heading of the most played stations in a country the listener picked",
-    "placeholders": {"country": {"type": "String"}}
+    "placeholders": {
+      "country": {
+        "type": "String"
+      }
+    }
   },
   "radioPopularWorldwide": "Populer di seluruh dunia",
   "@radioPopularWorldwide": {
@@ -9759,12 +9760,20 @@
   "radioStationCount": "{count} stasiun",
   "@radioStationCount": {
     "description": "How many stations a genre or a country has",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "radioBitrate": "{kbps} kbps",
   "@radioBitrate": {
     "description": "The bitrate of a station's stream in kilobits per second",
-    "placeholders": {"kbps": {"type": "int"}}
+    "placeholders": {
+      "kbps": {
+        "type": "int"
+      }
+    }
   },
   "radioAddFavorite": "Simpan ke stasiunmu",
   "@radioAddFavorite": {
@@ -9777,7 +9786,11 @@
   "radioRemoved": "{name} dihapus",
   "@radioRemoved": {
     "description": "Message after a station was taken out of the listener's stations",
-    "placeholders": {"name": {"type": "String"}}
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "radioUndo": "Urungkan",
   "@radioUndo": {
@@ -9850,7 +9863,11 @@
   "radioFoundStreamNamed": "Ditemukan: {name}",
   "@radioFoundStreamNamed": {
     "description": "Result of checking a station link that leads to a stream, with the name the stream gives",
-    "placeholders": {"name": {"type": "String"}}
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "radioFoundPlaylist": "Tautan ini berupa playlist. Pilih siaran yang ingin ditambahkan.",
   "@radioFoundPlaylist": {
@@ -9871,7 +9888,11 @@
   "radioProbeUnavailableCode": "Server tidak mengirim siaran untuk tautan ini (galat {code}).",
   "@radioProbeUnavailableCode": {
     "description": "Error when the server of a station link answered with an error, with the error number",
-    "placeholders": {"code": {"type": "int"}}
+    "placeholders": {
+      "code": {
+        "type": "int"
+      }
+    }
   },
   "radioProbeNotAudio": "Tautan ini tidak mengarah ke audio. Tempel tautan siarannya, bukan halaman web stasiun.",
   "@radioProbeNotAudio": {
@@ -9888,7 +9909,11 @@
   "radioStationAdded": "{name} ditambahkan ke stasiunmu",
   "@radioStationAdded": {
     "description": "Message after a station was saved by its link",
-    "placeholders": {"name": {"type": "String"}}
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "radioImport": "Impor stasiun",
   "@radioImport": {
@@ -9901,7 +9926,11 @@
   "radioImported": "{count, plural, =0{Tidak ada stasiun baru di file ini} other{{count} stasiun ditambahkan}}",
   "@radioImported": {
     "description": "Message after a station list file was imported, with how many stations were added",
-    "placeholders": {"count": {"type": "int"}}
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   },
   "radioImportNoStations": "File ini tidak berisi tautan stasiun.",
   "@radioImportNoStations": {
@@ -10717,24 +10746,6 @@
   "@optionsEmbeddedCoverSizeOriginal": {
     "description": "Option that preserves the provider artwork at its original resolution"
   },
-  "desktopTableSortedAscending": "{column}, urut naik",
-  "@desktopTableSortedAscending": {
-    "description": "Screen reader label of a song table column header that sorts the table A to Z",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
-  },
-  "desktopTableSortedDescending": "{column}, urut turun",
-  "@desktopTableSortedDescending": {
-    "description": "Screen reader label of a song table column header that sorts the table Z to A",
-    "placeholders": {
-      "column": {
-        "type": "String"
-      }
-    }
-  },
   "desktopMenuOpen": "Buka",
   "@desktopMenuOpen": {
     "description": "Context menu item that opens an album, artist, playlist or folder"
@@ -11040,27 +11051,49 @@
   "lyricsAiModeSyncedDescription": "Menyelaraskan terjemahan dan romanisasi dengan kata serta frasa yang dinyanyikan. Lebih lama dan memerlukan lirik dengan timing kata.",
   "offlineSave": "Simpan offline",
   "audiobookTitle": "Buku audio",
-  "@audiobookTitle": {"description": "Title of the audiobooks page and its Library section"},
+  "@audiobookTitle": {
+    "description": "Title of the audiobooks page and its Library section"
+  },
   "audiobookEmptyTitle": "Tambahkan buku audiomu",
-  "@audiobookEmptyTitle": {"description": "Title of the audiobooks page before any audiobook folder was added"},
+  "@audiobookEmptyTitle": {
+    "description": "Title of the audiobooks page before any audiobook folder was added"
+  },
   "audiobookEmptyMessage": "Pilih folder yang tiap subfoldernya, atau tiap file tunggalnya, adalah satu buku. Buku audio disimpan terpisah dari Koleksi musikmu.",
-  "@audiobookEmptyMessage": {"description": "Explains what an audiobook folder is, on the audiobooks page before any folder was added"},
+  "@audiobookEmptyMessage": {
+    "description": "Explains what an audiobook folder is, on the audiobooks page before any folder was added"
+  },
   "audiobookAddFolder": "Tambah folder",
-  "@audiobookAddFolder": {"description": "Button and sheet title: add a folder that holds audiobooks"},
+  "@audiobookAddFolder": {
+    "description": "Button and sheet title: add a folder that holds audiobooks"
+  },
   "audiobookAddFolderOnDevice": "Di perangkat ini",
-  "@audiobookAddFolderOnDevice": {"description": "Choice when adding an audiobook folder: a folder in the device's own storage"},
+  "@audiobookAddFolderOnDevice": {
+    "description": "Choice when adding an audiobook folder: a folder in the device's own storage"
+  },
   "audiobookAddFolderOnDeviceSubtitle": "Folder di penyimpanan perangkat ini",
-  "@audiobookAddFolderOnDeviceSubtitle": {"description": "Explains the On this device choice when adding an audiobook folder"},
+  "@audiobookAddFolderOnDeviceSubtitle": {
+    "description": "Explains the On this device choice when adding an audiobook folder"
+  },
   "audiobookAddFolderFailed": "Folder ini tidak bisa ditambahkan",
-  "@audiobookAddFolderFailed": {"description": "Message when adding an audiobook folder failed"},
+  "@audiobookAddFolderFailed": {
+    "description": "Message when adding an audiobook folder failed"
+  },
   "audiobookNoBooksTitle": "Belum ada buku",
-  "@audiobookNoBooksTitle": {"description": "Title when the audiobook folders hold no books"},
+  "@audiobookNoBooksTitle": {
+    "description": "Title when the audiobook folders hold no books"
+  },
   "audiobookNoBooksMessage": "Tiap subfolder atau file audio tunggal di folder buku audiomu menjadi satu buku. Periksa foldernya, lalu pindai ulang.",
-  "@audiobookNoBooksMessage": {"description": "Explains why no audiobooks were found and what to do"},
+  "@audiobookNoBooksMessage": {
+    "description": "Explains why no audiobooks were found and what to do"
+  },
   "audiobookContinueShelf": "Lanjutkan",
-  "@audiobookContinueShelf": {"description": "Section title: audiobooks started and not finished"},
+  "@audiobookContinueShelf": {
+    "description": "Section title: audiobooks started and not finished"
+  },
   "audiobookAllBooks": "Semua buku",
-  "@audiobookAllBooks": {"description": "Section title: every audiobook"},
+  "@audiobookAllBooks": {
+    "description": "Section title: every audiobook"
+  },
   "audiobookTimeLeft": "Sisa {time}",
   "@audiobookTimeLeft": {
     "description": "Listening time left in an audiobook or one of its files; time is an already formatted length such as 3 h 12 min",
@@ -11071,7 +11104,9 @@
     }
   },
   "audiobookFinished": "Selesai",
-  "@audiobookFinished": {"description": "Marks an audiobook that was heard to the end"},
+  "@audiobookFinished": {
+    "description": "Marks an audiobook that was heard to the end"
+  },
   "audiobookListened": "{percent}% didengar",
   "@audiobookListened": {
     "description": "Screen reader label of an audiobook's progress line",
@@ -11082,19 +11117,33 @@
     }
   },
   "audiobookSearchHint": "Cari buku audio",
-  "@audiobookSearchHint": {"description": "Placeholder of the search field that filters audiobooks by title and author"},
+  "@audiobookSearchHint": {
+    "description": "Placeholder of the search field that filters audiobooks by title and author"
+  },
   "audiobookSearchEmpty": "Tidak ada buku yang cocok",
-  "@audiobookSearchEmpty": {"description": "Shown when no audiobook matches the search text"},
+  "@audiobookSearchEmpty": {
+    "description": "Shown when no audiobook matches the search text"
+  },
   "audiobookSort": "Urutkan",
-  "@audiobookSort": {"description": "Menu row that opens the audiobook sort choices"},
+  "@audiobookSort": {
+    "description": "Menu row that opens the audiobook sort choices"
+  },
   "audiobookSortRecent": "Baru ditambahkan",
-  "@audiobookSortRecent": {"description": "Sort choice: audiobooks added last first"},
+  "@audiobookSortRecent": {
+    "description": "Sort choice: audiobooks added last first"
+  },
   "audiobookSortTitle": "Judul",
-  "@audiobookSortTitle": {"description": "Sort choice: audiobooks by title"},
+  "@audiobookSortTitle": {
+    "description": "Sort choice: audiobooks by title"
+  },
   "audiobookSortAuthor": "Penulis",
-  "@audiobookSortAuthor": {"description": "Sort choice: audiobooks by author"},
+  "@audiobookSortAuthor": {
+    "description": "Sort choice: audiobooks by author"
+  },
   "audiobookScanLooking": "Mencari buku",
-  "@audiobookScanLooking": {"description": "Shown while the audiobook folders are being searched for books"},
+  "@audiobookScanLooking": {
+    "description": "Shown while the audiobook folders are being searched for books"
+  },
   "audiobookScanReading": "Membaca {read} dari {total}",
   "@audiobookScanReading": {
     "description": "Shown while the audiobook files are being read for their length and tags",
@@ -11117,9 +11166,13 @@
     }
   },
   "audiobookRescan": "Pindai ulang",
-  "@audiobookRescan": {"description": "Action: look through the audiobook folders again"},
+  "@audiobookRescan": {
+    "description": "Action: look through the audiobook folders again"
+  },
   "audiobookFolders": "Folder buku audio",
-  "@audiobookFolders": {"description": "Title of the page that lists the audiobook folders, and the menu row that opens it"},
+  "@audiobookFolders": {
+    "description": "Title of the page that lists the audiobook folders, and the menu row that opens it"
+  },
   "audiobookBookCount": "{count, plural, =0{Belum ada buku} =1{1 buku} other{{count} buku}}",
   "@audiobookBookCount": {
     "description": "Number of audiobooks in an audiobook folder",
@@ -11130,23 +11183,41 @@
     }
   },
   "audiobookFolderRemoveTitle": "Hapus folder ini?",
-  "@audiobookFolderRemoveTitle": {"description": "Title of the confirmation before an audiobook folder is removed"},
+  "@audiobookFolderRemoveTitle": {
+    "description": "Title of the confirmation before an audiobook folder is removed"
+  },
   "audiobookFolderRemoveMessage": "Bukunya keluar dari Buku audio, bersama penanda dan progresnya. File-filenya sendiri tidak dihapus.",
-  "@audiobookFolderRemoveMessage": {"description": "Confirmation before an audiobook folder is removed; says the files stay"},
+  "@audiobookFolderRemoveMessage": {
+    "description": "Confirmation before an audiobook folder is removed; says the files stay"
+  },
   "audiobookFolderUnavailable": "Tidak bisa dibaca sekarang. Pastikan penyimpanannya terhubung dan masih dibagikan ke aplikasi.",
-  "@audiobookFolderUnavailable": {"description": "Shown under an audiobook folder that could not be read: unplugged, offline or access lost"},
+  "@audiobookFolderUnavailable": {
+    "description": "Shown under an audiobook folder that could not be read: unplugged, offline or access lost"
+  },
   "audiobookFolderFailed": "Pemindaian terakhir folder ini berhenti karena galat.",
-  "@audiobookFolderFailed": {"description": "Shown under an audiobook folder whose last scan failed for another reason"},
+  "@audiobookFolderFailed": {
+    "description": "Shown under an audiobook folder whose last scan failed for another reason"
+  },
   "audiobookFolderChooseAgain": "Pilih lagi",
-  "@audiobookFolderChooseAgain": {"description": "Action under an unreadable audiobook folder: pick the folder again to give the app access"},
+  "@audiobookFolderChooseAgain": {
+    "description": "Action under an unreadable audiobook folder: pick the folder again to give the app access"
+  },
   "audiobookFolderAddAnother": "Tambah folder lain",
-  "@audiobookFolderAddAnother": {"description": "Row on the audiobook folders page that adds one more folder"},
+  "@audiobookFolderAddAnother": {
+    "description": "Row on the audiobook folders page that adds one more folder"
+  },
   "audiobookStart": "Mulai",
-  "@audiobookStart": {"description": "Button that starts an audiobook not heard yet"},
+  "@audiobookStart": {
+    "description": "Button that starts an audiobook not heard yet"
+  },
   "audiobookResume": "Lanjutkan",
-  "@audiobookResume": {"description": "Button that goes on with an audiobook from where listening stopped"},
+  "@audiobookResume": {
+    "description": "Button that goes on with an audiobook from where listening stopped"
+  },
   "audiobookListenAgain": "Dengarkan lagi",
-  "@audiobookListenAgain": {"description": "Button that plays a finished audiobook again"},
+  "@audiobookListenAgain": {
+    "description": "Button that plays a finished audiobook again"
+  },
   "audiobookReadBy": "Dibacakan oleh {name}",
   "@audiobookReadBy": {
     "description": "The narrator of an audiobook",
@@ -11157,7 +11228,9 @@
     }
   },
   "audiobookChapters": "Bab",
-  "@audiobookChapters": {"description": "Section title: the chapters of an audiobook"},
+  "@audiobookChapters": {
+    "description": "Section title: the chapters of an audiobook"
+  },
   "audiobookChapterNumber": "Bab {number}",
   "@audiobookChapterNumber": {
     "description": "Name of an audiobook chapter that has no title of its own",
@@ -11168,45 +11241,85 @@
     }
   },
   "audiobookPlayed": "Sudah didengar",
-  "@audiobookPlayed": {"description": "Marks an audiobook chapter that was heard to the end"},
+  "@audiobookPlayed": {
+    "description": "Marks an audiobook chapter that was heard to the end"
+  },
   "audiobookStoppedHere": "Terakhir berhenti di sini",
-  "@audiobookStoppedHere": {"description": "Marks the audiobook chapter where listening goes on"},
+  "@audiobookStoppedHere": {
+    "description": "Marks the audiobook chapter where listening goes on"
+  },
   "audiobookFileMissing": "File tidak ada",
-  "@audiobookFileMissing": {"description": "Shown on an audiobook chapter whose file can no longer be found"},
+  "@audiobookFileMissing": {
+    "description": "Shown on an audiobook chapter whose file can no longer be found"
+  },
   "audiobookFilesMissing": "Beberapa file buku ini tidak ditemukan. Pindai ulang agar bukunya diperbarui.",
-  "@audiobookFilesMissing": {"description": "Notice on an audiobook page when some of its files are gone"},
+  "@audiobookFilesMissing": {
+    "description": "Notice on an audiobook page when some of its files are gone"
+  },
   "audiobookBookmarks": "Penanda",
-  "@audiobookBookmarks": {"description": "Section title: the places in an audiobook the listener marked"},
+  "@audiobookBookmarks": {
+    "description": "Section title: the places in an audiobook the listener marked"
+  },
   "audiobookBookmarksEmpty": "Belum ada penanda. Saat buku ini diputar, tambahkan penanda untuk kembali ke suatu bagian.",
-  "@audiobookBookmarksEmpty": {"description": "Shown when an audiobook has no bookmarks"},
+  "@audiobookBookmarksEmpty": {
+    "description": "Shown when an audiobook has no bookmarks"
+  },
   "audiobookAddBookmark": "Tambah penanda",
-  "@audiobookAddBookmark": {"description": "Action: mark the place playing now in the audiobook"},
+  "@audiobookAddBookmark": {
+    "description": "Action: mark the place playing now in the audiobook"
+  },
   "audiobookBookmarkAdded": "Penanda ditambahkan",
-  "@audiobookBookmarkAdded": {"description": "Confirms that a bookmark was added to an audiobook"},
+  "@audiobookBookmarkAdded": {
+    "description": "Confirms that a bookmark was added to an audiobook"
+  },
   "audiobookEditNote": "Ubah catatan",
-  "@audiobookEditNote": {"description": "Action and dialog title: change the note of an audiobook bookmark"},
+  "@audiobookEditNote": {
+    "description": "Action and dialog title: change the note of an audiobook bookmark"
+  },
   "audiobookNote": "Catatan",
-  "@audiobookNote": {"description": "Label of the note field of an audiobook bookmark"},
+  "@audiobookNote": {
+    "description": "Label of the note field of an audiobook bookmark"
+  },
   "audiobookNoteHint": "Apa yang terjadi di sini",
-  "@audiobookNoteHint": {"description": "Hint in the note field of an audiobook bookmark"},
+  "@audiobookNoteHint": {
+    "description": "Hint in the note field of an audiobook bookmark"
+  },
   "audiobookDeleteBookmark": "Hapus penanda",
-  "@audiobookDeleteBookmark": {"description": "Action: delete an audiobook bookmark"},
+  "@audiobookDeleteBookmark": {
+    "description": "Action: delete an audiobook bookmark"
+  },
   "audiobookBookmarkDeleted": "Penanda dihapus",
-  "@audiobookBookmarkDeleted": {"description": "Confirms that an audiobook bookmark was deleted"},
+  "@audiobookBookmarkDeleted": {
+    "description": "Confirms that an audiobook bookmark was deleted"
+  },
   "audiobookMarkFinished": "Tandai selesai",
-  "@audiobookMarkFinished": {"description": "Action: mark a whole audiobook as heard"},
+  "@audiobookMarkFinished": {
+    "description": "Action: mark a whole audiobook as heard"
+  },
   "audiobookMarkNotFinished": "Tandai belum selesai",
-  "@audiobookMarkNotFinished": {"description": "Action: mark a whole audiobook as not heard"},
+  "@audiobookMarkNotFinished": {
+    "description": "Action: mark a whole audiobook as not heard"
+  },
   "audiobookStartOver": "Mulai dari awal",
-  "@audiobookStartOver": {"description": "Action and confirm button: forget where listening stopped and play an audiobook from the beginning"},
+  "@audiobookStartOver": {
+    "description": "Action and confirm button: forget where listening stopped and play an audiobook from the beginning"
+  },
   "audiobookStartOverTitle": "Mulai buku ini dari awal?",
-  "@audiobookStartOverTitle": {"description": "Title of the confirmation before an audiobook starts over"},
+  "@audiobookStartOverTitle": {
+    "description": "Title of the confirmation before an audiobook starts over"
+  },
   "audiobookStartOverMessage": "Posisi terakhir dan tanda sudah didengar akan dihapus. Penanda tetap ada.",
-  "@audiobookStartOverMessage": {"description": "Confirmation before an audiobook starts over"},
+  "@audiobookStartOverMessage": {
+    "description": "Confirmation before an audiobook starts over"
+  },
   "audiobookBookGone": "Buku ini sudah tidak ada di folder buku audiomu",
-  "@audiobookBookGone": {"description": "Shown when an audiobook page opens for a book that was removed"},
+  "@audiobookBookGone": {
+    "description": "Shown when an audiobook page opens for a book that was removed"
+  },
   "audiobookOpenBook": "Buka buku",
-  "@audiobookOpenBook": {"description": "Menu action: open an audiobook's page"},
+  "@audiobookOpenBook": {
+    "description": "Menu action: open an audiobook's page"
+  },
   "audiobookHoursMinutes": "{hours} j {minutes} mnt",
   "@audiobookHoursMinutes": {
     "description": "A length of hours and minutes, such as 3 h 12 min",
@@ -11234,7 +11347,6 @@
   "albumSortCustom": "Urutan Sendiri",
   "playingOn": "Diputar di {name}",
   "fileReading": "Membaca tag...",
-  "trackTableTime": "Durasi",
   "collectionSuggestionsTitle": "Lagu yang disarankan",
   "collectionSuggestionsRelated": "Berdasarkan lagu di atas",
   "collectionSuggestionsByArtists": "Lainnya dari artis-artis ini",
@@ -11357,8 +11469,6 @@
   "lyricsAiTargetLanguage": "Terjemahkan ke",
   "artistSavedCopyNotice": "Kamu sedang offline. Ini halaman artis seperti terakhir kamu lihat.",
   "libraryArtistPage": "Halaman Artis",
-  "libraryAllArtists": "Semua Artis",
-  "libraryArtistAlbumsAndSongs": "{albumCount} album, {count} lagu",
   "lyricsAiSecondLanguage": "Bahasa Kedua",
   "lyricsAiSecondLanguageSubtitle": "Untuk lagu yang sudah dalam bahasa pertamamu",
   "lyricsAiSecondLanguageOff": "Tidak ada",
@@ -11388,7 +11498,6 @@
   "lyricsAiErrorNoLyrics": "Lirik ini tidak punya bagian untuk diterjemahkan",
   "artistShuffleEmpty": "Belum ada lagu artis ini di Koleksimu",
   "extensionVerificationRequestedBy": "Diminta oleh {extension}",
-  "settingsFormLabel": "{label}:",
   "trackOptionCopyLink": "Salin tautan {service}",
   "gaplessPlayback": "Pemutaran tanpa jeda",
   "gaplessPlaybackDescription": "Mulai lagu berikutnya tepat saat lagu selesai, tanpa hening di antaranya. AutoMix menggantikannya selama hidup.",
@@ -11527,9 +11636,5 @@
   "albumFooterLength": "{count, plural, =1{1 lagu} other{{count} lagu}}, {minutes, plural, =1{1 menit} other{{minutes} menit}}",
   "playbackStopWhenCleared": "Berhenti saat dihapus dari aplikasi terbaru",
   "playbackStopWhenClearedDescription": "Menghapus Mornye dari aplikasi terbaru menghentikan pemutaran dan menghilangkan notifikasi pemutar, baik lagu sedang diputar maupun dijeda. Jika mati, musik tetap diputar. Hanya untuk pemutar bawaan.",
-  "backupSelectLearning": "Riwayat mendengarkan dan rekomendasi",
-  "@backupSelectLearning": {"description": "Backup switch, and a line in the restore confirmation, for listening statistics and what personalized autoplay, mixes and recommendations learned"},
-  "backupSelectLearningDescription": "Statistik mendengarkan dan apa yang dipelajari autoplay, mix, dan rekomendasi dari lagu yang kamu dengarkan",
-  "@backupSelectLearningDescription": {"description": "Explanation under the Listening history and recommendations backup switch"},
   "backupArtistPicturesTooMany": "{count, plural, other{{count} gambar artis terpilih terlalu banyak atau terlalu besar untuk satu cadangan. Hapus beberapa gambar lalu coba lagi.}}"
 }

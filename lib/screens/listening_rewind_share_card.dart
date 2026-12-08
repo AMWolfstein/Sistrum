@@ -7,7 +7,7 @@ const _shareCardPixelRatio = 3.0;
 const _shareCardRowHeight = 40.0;
 
 /// A period's listening time, top artists and top songs on one image. Its
-/// layout ignores the device, so every phone and computer makes the same card.
+/// layout ignores the device, so every phone and wide screen makes the same card.
 class RewindShareCard extends StatelessWidget {
   const RewindShareCard({
     super.key,

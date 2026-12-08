@@ -253,7 +253,7 @@ class _FolderListState extends State<_FolderList> {
             ),
           );
         }
-        // Desktop can also pick any folder with the system dialog, even
+        // Wide can also pick any folder with the system dialog, even
         // when no Library folder is listed yet.
 
         if (folders.isEmpty) {

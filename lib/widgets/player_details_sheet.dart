@@ -30,7 +30,7 @@ Future<void> showPlayerDetailsSheet(
       );
   if (!context.isMornye) {
     // The shared sheet supplies the handle, shape and header on phones, and
-    // opens as a desktop dialog.
+    // opens as a wide dialog.
     final item = mediaItem;
     final subtitle = [
       item?.title,
@@ -49,7 +49,7 @@ Future<void> showPlayerDetailsSheet(
     isScrollControlled: true,
     useRootNavigator: true,
     mornyeGlass: false,
-    // As tall as its rows; the desktop dialog brings its own cap.
+    // As tall as its rows; the wide dialog brings its own cap.
     builder: (context) => AppScrollableSheet(
       initialSize: 0.75,
       maxSize: 0.9,

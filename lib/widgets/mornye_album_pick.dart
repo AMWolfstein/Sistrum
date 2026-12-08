@@ -212,7 +212,7 @@ class _MornyeAlbumPickState extends State<MornyeAlbumPick>
   double? _softDpr;
 
   /// Asks for the cover again when the card's width in pixels changed; on
-  /// desktop in 64 px steps, so a window drag does not decode every frame.
+  /// wide in 64 px steps, so a window drag does not decode every frame.
   void _resolveAtWidth() {
     final rawWidth = (widget.width * MediaQuery.devicePixelRatioOf(context))
         .round();
@@ -451,7 +451,7 @@ class _MornyeAlbumPickState extends State<MornyeAlbumPick>
           }
         }
       } else if (_softWidth != width) {
-        // Stretch the existing soft blur while desktop window width moves;
+        // Stretch the existing soft blur while wide window width moves;
         // re-render at exact width once resize settles.
         _resizeSettle?.cancel();
         _resizeSettle = Timer(_resizeSettleDelay, _settleResize);

@@ -293,7 +293,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
       ),
     );
     final tileInset = browseTileInset(context) + radioPageInset(context);
-    // A Mornye computer shows them as a shelf of station tiles, as the
+    // A Mornye wide layout shows them as a shelf of station tiles, as the
     // reference app's Radio page does.
 
     Widget saved(List<RadioStation>? stations) =>
@@ -309,7 +309,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
               horizontal: radioHeadingInset(context),
             ),
             child: Text(
-              // The desktop grid saves a station from its More menu.
+              // The wide grid saves a station from its More menu.
               l10n.radioYourStationsEmptyMessage,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -484,7 +484,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
         : ref.watch(radioSearchProvider(tagged));
     final stations = top.value;
     final mornye = context.isMornye;
-    // A Mornye computer sets them in three sideways rows, as the reference
+    // A Mornye wide layout sets them in three sideways rows, as the reference
     // app's episode lists, with the genre as a pull-down by the country's.
 
     final Widget body;
@@ -646,7 +646,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
     ];
     final tokens = context.tokens;
     final colors = Theme.of(context).colorScheme;
-    // A Mornye computer ends the explore buttons with the two lists.
+    // A Mornye wide layout ends the explore buttons with the two lists.
 
     return [
       SliverToBoxAdapter(child: RadioSectionHeading(title: l10n.radioBrowse)),

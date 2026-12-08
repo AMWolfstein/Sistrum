@@ -200,10 +200,6 @@ class PlatformBridge {
       StreamController<void>.broadcast();
   static final StreamController<void> _extensionAuthCallbackEvents =
       StreamController<void>.broadcast();
-  static final StreamController<String> _libraryFolderChangeEvents =
-      StreamController<String>.broadcast();
-  static final StreamController<Map<Object?, Object?>> _castEvents =
-      StreamController<Map<Object?, Object?>>.broadcast();
   static bool _backendEventHandlerInstalled = false;
 
   static Stream<T> _events<T>(StreamController<T> controller) {
@@ -228,56 +224,8 @@ class PlatformBridge {
   static Future<void> processPendingExtensionCallbacks() =>
       _channel.invokeMethod<void>('processPendingExtensionCallbacks');
 
-  /// Desktop only: hands a `mornye://` URL the OS delivered to the backend.
-  /// Returns false when it is not an extension callback. The backend then
-  /// raises `extensionAuthCallbackReceived`, as the mobile hosts do.
-  static Future<bool> queueExtensionCallbackUrl(String url) async {
-    return false;
-  }
-
-  /// Desktop only: keeps the computer from idle sleeping while downloads
-  /// run. Idempotent; returns whether the OS granted the request.
-  static Future<bool> beginKeepAwake({
-    String reason = 'Downloading music',
-  }) async {
-    return false;
-  }
-
-  /// Desktop only: releases [beginKeepAwake]. Safe without a prior begin.
-  static Future<void> endKeepAwake() async {
-    return;
-  }
-
-  /// Desktop only: replaces the watched library folders. Returns the folders
-  /// that are being watched.
-  static Future<List<String>> watchLibraryFolders(List<String> paths) async {
-    return const [];
-  }
-
-  static Future<void> unwatchLibraryFolders() async {
-    return;
-  }
-
-  /// Desktop watched library roots whose content changed (throttled).
-  static Stream<String> libraryFolderChangeEvents() =>
-      _events(_libraryFolderChangeEvents);
-
   static Future<String?> consumeVerificationNotification() =>
       _channel.invokeMethod<String>('consumeVerificationNotification');
-
-  // Desktop Google Cast (rust_backend/crates/cast): one call per service
-  // method, and the session and device list as events.
-
-  static Future<Object?> castCall(
-    String method, [
-    Map<String, Object?>? arguments,
-  ]) => _channel.invokeMethod<Object?>('castCall', {
-    'method': method,
-    'args': ?arguments,
-  });
-
-  /// Session snapshots, and `{"devices": [...]}` when the list changes.
-  static Stream<Map<Object?, Object?>> castEvents() => _events(_castEvents);
 
   static void _ensureBackendEventHandler() {
     if (_backendEventHandlerInstalled) return;
@@ -315,16 +263,6 @@ class PlatformBridge {
           return null;
         case 'libraryStorageChanged':
           _libraryStorageEvents.add(null);
-          return null;
-        case 'libraryFolderChanged':
-          final args = call.arguments;
-          final root = args is Map ? args['root']?.toString() ?? '' : '';
-          if (root.isNotEmpty) _libraryFolderChangeEvents.add(root);
-          return null;
-        case 'castStatus' || 'castDevices' || 'castLog':
-          if (call.arguments case final Map<Object?, Object?> payload) {
-            _castEvents.add(payload);
-          }
           return null;
         case 'extensionVerificationNotificationTapped':
           _verificationNotificationEvents.add(null);
@@ -2367,8 +2305,8 @@ class PlatformBridge {
     }
   }
 
-  // Android reports process exits natively; desktop uses the session marker
-  // in DesktopDiagnostics.
+  // Android reports process exits natively; wide uses the session marker
+  // in WideDiagnostics.
 
   static Future<Map<String, dynamic>?> getPendingAppCrash() async {
     return _invokeDecoded(_decodeNullableMapResult, 'getPendingAppCrash');

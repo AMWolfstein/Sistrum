@@ -47,14 +47,14 @@ class CoverProviderFilesTest {
         val stored = write("files/covers/0123_abcd.image")
         val thumbnail = write("files/library_covers/cover_0123.jpg")
         val png = write("files/library_covers/cover_4567.png")
-        val subsonic = write("files/library_covers/subsonic_0123_89ab.image")
+        val example = write("files/library_covers/example_0123_89ab.image")
         val embedded = write("cache/embedded_cover_previews/v2_hash_0.jpg")
         val book = write("files/audiobooks/covers/0123abcd.jpg")
 
         assertEquals(stored, resolve("covers", "0123_abcd.image"))
         assertEquals(thumbnail, resolve("library_covers", "cover_0123.jpg"))
         assertEquals(png, resolve("library_covers", "cover_4567.png"))
-        assertEquals(subsonic, resolve("library_covers", "subsonic_0123_89ab.image"))
+        assertEquals(example, resolve("library_covers", "example_0123_89ab.image"))
         assertEquals(embedded, resolve("embedded_cover_previews", "v2_hash_0.jpg"))
         assertEquals(book, resolve("audiobook_covers", "0123abcd.jpg"))
     }
@@ -104,8 +104,8 @@ class CoverProviderFilesTest {
             ),
             "library_covers" to listOf(
                 ".regenerate",
-                "subsonic_0123.image.current",
-                "subsonic_0123.image.0001.tmp",
+                "example_0123.image.current",
+                "example_0123.image.0001.tmp",
                 "cover_0123.jpg.tmp",
                 "notes.txt",
                 "cover_0123.webp",

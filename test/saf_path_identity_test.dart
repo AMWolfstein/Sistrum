@@ -47,6 +47,13 @@ void main() {
     );
   });
 
+  test('a backslash is a filename character, not a separator', () {
+    const path = r'/music/a\b.flac';
+    final keys = buildPathMatchKeys(path);
+    expect(keys, contains(path));
+    expect(keys.any((key) => key.contains('/music/a/b')), isFalse);
+  });
+
   test('different providers, accounts and documents remain distinct', () {
     for (final other in [
       _document('org.other.documents', documentId, tree: 'account:Music'),

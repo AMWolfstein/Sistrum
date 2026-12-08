@@ -286,7 +286,7 @@ class MornyeLibrarySectionRow extends StatelessWidget {
         final row = Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // The desktop shell paints its background without a Material,
+            // The app shell paints its background without a Material,
             // which would hide the row's ink.
             Material(
               type: MaterialType.transparency,

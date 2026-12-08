@@ -15,8 +15,6 @@ import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/donate_icons.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/settings_form.dart';
-import 'package:mornye/widgets/settings_group.dart';
 
 /// Fill of the donate cards. Material puts them on the settings group tier;
 /// Mornye keeps the tone it blends over its surface.
@@ -79,81 +77,10 @@ class _DonatePageState extends State<DonatePage> {
     });
   }
 
-  /// The desktop Settings form: plain sections of link rows and notes on
-  /// the control column, without cards.
-  Widget _buildForm(BuildContext context) {
-    final theme = Theme.of(context);
-    final monthlyGoal = _config.monthlyGoal;
-    final note = theme.textTheme.bodyMedium?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
-    return Scaffold(
-      body: CustomScrollView(
-        slivers: [
-          AppSliverHeader.page(title: 'Donate'),
-          if (monthlyGoal != null && monthlyGoal.isVisible)
-            ...settingsSectionSlivers(
-              title: monthlyGoal.title,
-              children: [_MonthlyDonationGoalCard(goal: monthlyGoal)],
-            ),
-          ...settingsSectionSlivers(
-            title: _config.title,
-            children: [
-              if (!_config.enabled)
-                const SettingsItem(
-                  title: 'Donation links are currently unavailable.',
-                )
-              else
-                for (final method in _config.methods)
-                  _DonateMethodItem(
-                    method: method,
-                    colorScheme: theme.colorScheme,
-                  ),
-            ],
-          ),
-          ...settingsSectionSlivers(
-            title: 'Recent Supporters',
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _config.supporters.isEmpty
-                          ? 'No recent supporters to show.'
-                          : _config.supporters.join(', '),
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                    Text('Thank you for your generosity!', style: note),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          ...settingsSectionSlivers(
-            title: 'Good to Know',
-            children: [
-              for (final (index, notice) in _config.notices.indexed)
-                _NoticeLine(
-                  icon: _noticeIcon(index),
-                  text: notice,
-                  colorScheme: theme.colorScheme,
-                ),
-            ],
-          ),
-          const NavBarSliverSpacer(),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final monthlyGoal = _config.monthlyGoal;
-
-    if (MornyeSettingsForm.of(context)) return _buildForm(context);
 
     return MornyeSettingsTheme(
       child: Scaffold(
@@ -214,20 +141,17 @@ class _MonthlyDonationGoalCard extends StatelessWidget {
       period = DateFormat.yMMMM(locale).format(DateTime.parse('$period-01'));
     }
     final cardColor = _donateCardColor(context);
-    // The form names the goal in its section header, without a card.
-    final form = MornyeSettingsForm.of(context);
 
     final content = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (!form)
-          Text(
-            goal.title,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: colorScheme.onSurface,
-            ),
+        Text(
+          goal.title,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w700,
+            color: colorScheme.onSurface,
           ),
+        ),
         if (period.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(
@@ -250,19 +174,17 @@ class _MonthlyDonationGoalCard extends StatelessWidget {
         if (goal.showPercentage) ...[
           Text(
             '${numberFormat.format(goal.progressPercent)}%',
-            style:
-                (form ? theme.textTheme.bodyLarge : theme.textTheme.titleLarge)
-                    ?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: colorScheme.primary,
-                    ),
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colorScheme.primary,
+            ),
           ),
           const SizedBox(height: 8),
         ],
         AppProgressIndicator.linear(
           wavy: false,
           value: goal.progressRatio,
-          minHeight: form ? 6 : 8,
+          minHeight: 8,
           borderRadius: BorderRadius.circular(4),
           semanticsLabel: goal.title,
           semanticsValue: goal.showPercentage
@@ -326,12 +248,6 @@ class _MonthlyDonationGoalCard extends StatelessWidget {
       ],
     );
 
-    if (form) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 5),
-        child: content,
-      );
-    }
     return AppContentCard(
       elevation: 0,
       mornyeSurface: false,
@@ -564,19 +480,6 @@ class _DonateMethodItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsFormLinkRow(
-        leading: FittedBox(
-          child: _methodIcon(method, colorScheme.onSurfaceVariant),
-        ),
-        title: method.title,
-        subtitle: method.subtitle.isEmpty
-            ? method.walletAddress ?? method.url ?? ''
-            : method.subtitle,
-        trailingIcon: method.isWallet ? Icons.copy_rounded : Icons.open_in_new,
-        onTap: () => _handleTap(context),
-      );
-    }
     // Every method shares the icon container role; the glyph identifies it.
     return InkWell(
       onTap: () => _handleTap(context),
@@ -679,30 +582,6 @@ class _NoticeLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The form lists the notes as plain lines with gray glyphs.
-    if (MornyeSettingsForm.of(context)) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 3),
-        child: Row(
-          children: [
-            SizedBox.square(
-              dimension: 24,
-              child: Center(
-                child: AppIcon.adaptive(
-                  icon,
-                  size: 14,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(text, style: Theme.of(context).textTheme.bodyLarge),
-            ),
-          ],
-        ),
-      );
-    }
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [

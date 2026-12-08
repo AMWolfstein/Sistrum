@@ -367,7 +367,7 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
             ),
       subtitle: book.author.isEmpty
           ? null
-          // Built inside the header, so desktop reads its artwork scheme.
+          // Built inside the header, so wide reads its artwork scheme.
           : Builder(
               builder: (header) => Text(
                 book.author,

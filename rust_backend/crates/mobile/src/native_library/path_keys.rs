@@ -229,9 +229,6 @@ pub(crate) fn build(path: &str, android: bool) -> Result<BTreeSet<String>, Strin
         }
         keys.insert(trimmed.to_string());
         keys.insert(dart_lower(trimmed));
-        if trimmed.contains('\\') {
-            pending.push_back(trimmed.replace('\\', "/"));
-        }
         if trimmed.contains('%')
             && let Some(decoded) = decode(trimmed)
             && decoded != trimmed
@@ -320,6 +317,13 @@ mod tests {
         assert!(tree.contains(&expected));
         assert!(!direct.contains(&expected.replace("Ab%2FC", "ab%2fc")));
     }
+    #[test]
+    fn backslash_is_a_filename_character_not_a_separator() {
+        let keys = build("/music/a\\b.flac", true).unwrap();
+        assert!(keys.contains("/music/a\\b.flac"));
+        assert!(!keys.iter().any(|key| key.contains("/music/a/b")));
+    }
+
     #[test]
     fn android_storage_and_converted_paths_share_keys() {
         let direct = build("/sdcard/Music/Café.flac", true).unwrap();

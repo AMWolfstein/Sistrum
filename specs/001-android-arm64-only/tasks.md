@@ -77,7 +77,7 @@ for the removed identifiers, and `python3 workflow/work.py validate`. No APK unl
   - Acceptance: every item above has a recorded decision; every "delete" is done with analyze 0 issues, affected tests passing and a repository search clean; every "keep" has a one-line reason in the evidence; no data migration code for users that do not exist remains; Android behavior unchanged.
   - Checks: `flutter analyze`, `flutter test` for touched areas, `cargo check --workspace --locked --all-targets`, `python3 workflow/work.py validate`, search for each removed identifier.
   - Depends on: M001-T008.
-  - Evidence: [filled at completion]
+  - Evidence: implemented in one commit (Parts A, B1, B2). Review: round 3 NEEDS_FIXES (Anubis, hash edb7d948b851822d), fixed afterwards; the fixes were re-checked inside the M001-T009 cumulative review, not in a new recorded round. Remaining platform leftovers found by T009 were removed in the T009 commit. Not complete in the registry: the three-round cap is exhausted; the owner will change the workflow and close it. Not verified: device, CI.
 
 ## Final cumulative review
 
@@ -88,12 +88,12 @@ for the removed identifiers, and `python3 workflow/work.py validate`. No APK unl
   - Method: in parts of 8-10 related commits, in upstream order. Ptah reads each original commit and takes it as is, adapts it around code removed by T001-T008/TOR-002, or skips it with a written reason; per part: analyze 0 issues, affected tests; Anubis compares the part against the original commits (complete, not weakened); Horus runs the full suite and makes one LOCAL commit per part (no push, original hashes in the message); the part commits are also pushed to the backup branch `wip/tor-002-003` (never to main; CI does not run on it); at the end they are squashed with `git reset --soft` into one commit `[M001-TOR-003]` and pushed once (owner decision 2026-12-06; no force push is involved because the part commits are never pushed). The same applies to M001-TOR-002: Part A, B1 and B2 are squashed into one commit `[M001-TOR-002]` before the push. Final table of all 240 commits: taken / adapted / skipped + reason.
   - Acceptance: every one of the 240 commits has a recorded decision; every taken change is ported with analyze 0 issues, affected tests and the full suite passing; Android behavior unchanged except for the taken changes.
   - Depends on: M001-TOR-002.
-  - Evidence: [filled at completion]
+  - Evidence: ported in 11 parts (9 upstream parts, review follow-ups, and 5 commits first skipped by mistake). Decisions for all 240 commits: `upstream-5.5.1.md` (52 taken, 29 adapted, 159 skipped). Each part had an independent text review (Anubis; not recorded in the registry) and a full `flutter test` before its commit; the last part ran 7432 passed, 4 skipped, 0 failed. New translations are not native-reviewed. Not verified: device, DAC, Cast, Android Auto, CI.
 - [ ] M001-T009 [FINAL] Cumulative review
   - Acceptance: cumulative review passes against spec.md and plan.md; actionable findings resolved; SC-001 to SC-005 each have evidence or an explicit "not verified" note.
   - Paths / checks: all files changed for this mission / `flutter analyze`, `flutter test`, `cargo test`/`clippy` for remaining crates, Python script tests, repository search for every removed identifier, CI YAML check; APK or device checks only when authorized.
   - Depends on: every implementation and TOR task. At most three review rounds; all fixes and evidence in one commit.
-  - Evidence: [filled at completion]
+  - Evidence: three independent text reviews (Anubis). Rounds 1 and 2 findings were fixed by Ptah; round 3 NEEDS_FIXES (1 red: explicit mark on Home cards; 3 yellow: removed tests and dead code) was fixed by Horus and NOT re-reviewed (owner chose to merge, 2026-12-09). Final tree: `flutter analyze` 0 issues, full `flutter test --concurrency=3` 7340 passed, 4 skipped, 0 failed; arm64 release APK built and `check_backend_apk.py` OK. Rust 726 passed, 8 ignored; Kotlin 246 tests, 2 skipped; Python 30 passed (round 3, Rust and Kotlin unchanged since). SC-001 to SC-004 met per round 3; SC-005 (update over an old install on a device) not verified. Not verified: device, DAC, Cast, Android Auto, instrumentation tests, GitHub CI, production signing.
 
 Mark a task complete only through `task complete` after real checks and an independent PASS.
 After a third non-PASS report the open findings to the owner; do not start a fourth round.

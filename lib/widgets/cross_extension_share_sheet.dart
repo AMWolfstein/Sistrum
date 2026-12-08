@@ -34,7 +34,7 @@ List<CrossExtensionShareResult> sortCrossExtensionResults(
   });
 }
 
-/// Where the system share sheet points on tablets and desktop: [context]'s
+/// Where the system share sheet points on tablets and wide: [context]'s
 /// box, or the middle of the screen when it has none.
 Rect shareOriginOf(BuildContext context) {
   final box = context.findRenderObject();

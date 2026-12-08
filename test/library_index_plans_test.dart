@@ -230,15 +230,12 @@ Future<void> _exercise() async {
   await library.getPhysicalFileIds(['/Users/me/Music/A1/1.flac']);
   await library.getCount();
   await library.getSourceCount('music');
-  await library.getFileModTimes();
-  await library.getFileModTimes(sourceId: 'music');
   await library.updateAudioMetadata('l-3-1', duration: 200, hasLyrics: true);
   await library.updateFileModTimes({'/Users/me/Music/A3/1.flac': 1});
   await library.upsertBatchExcludingHistory([
     _scanned('l-9-1', 9, 1),
   ], sourceId: LocalLibraryItem.legacySourceId);
   await library.deleteByPath('/Users/me/Music/A5/3.flac');
-  await library.deleteByPaths(['/Users/me/Music/A5/2.flac']);
   await library.deleteByIds(['l-5-1']);
   await library.updateSourceState('music', available: false);
   await library.updateSourceState('music', available: true);

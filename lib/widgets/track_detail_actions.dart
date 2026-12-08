@@ -17,7 +17,6 @@ import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/string_utils.dart';
 import 'package:mornye/widgets/download_service_picker.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/shared/track_table.dart';
 import 'package:mornye/widgets/view_queue_snackbar_action.dart';
 
 /// Shared single-track "add to queue" flow for detail screens: shows the
@@ -347,7 +346,7 @@ String formatReleaseDate(String date) {
 /// Shared release-date/track-count/duration footer for album/playlist detail
 /// screens. Set [excludeEpochReleaseDate] to hide a `1970-...` placeholder
 /// release date (playlists can carry one; albums never do). Set
-/// [albumLayout] under a [SliverTrackTable.albumLayout] list.
+/// [albumLayout] under an album list.
 Widget buildTrackListFooter(
   BuildContext context,
   ColorScheme colorScheme,

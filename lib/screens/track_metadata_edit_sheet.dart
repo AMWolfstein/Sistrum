@@ -51,7 +51,7 @@ class EditMetadataSheet extends StatefulWidget {
   final String artistTagMode;
 
   /// Saves the tags somewhere other than [filePath], such as the copy on a
-  /// linked computer: null once saved, else why it failed. The cover editor
+  /// linked device: null once saved, else why it failed. The cover editor
   /// and the online autofill, which work on the local file, are left out.
   final Future<String?> Function(Map<String, String> metadata)? saveTags;
 

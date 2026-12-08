@@ -130,8 +130,7 @@ class _Deck implements PlaybackDeck {
   }
 
   @override
-  Future<void> setNetworkSource(String url, {bool arriving = false}) async =>
-      sources.add('${arriving ? 'arriving' : 'stream'} $url');
+  Future<void> setNetworkSource(String url) async => sources.add('stream $url');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -721,7 +720,6 @@ MusicPlayerRuntime _runtime({
   LibraryDatabase? libraryDatabase,
   HistoryDatabase? historyDatabase,
   LibraryCollectionsDatabase? collectionsDatabase,
-  Future<String?> Function(String)? recoverMissingFile,
   Future<String?> Function(String, String, AppSettings)? recoverMovedDownload,
   Future<ContentUriPlaybackLease?> Function(String)? openPlaybackLease,
   Future<bool> Function()? callActive,
@@ -756,7 +754,6 @@ MusicPlayerRuntime _runtime({
       readMetadata:
           readMetadata ??
           (_, {displayName}) async => {'replaygain_track_gain': '-6 dB'},
-      recoverMissingFile: recoverMissingFile ?? (_) async => null,
       recoverMovedDownload: recoverMovedDownload ?? (_, _, _) async => null,
       openPlaybackLease: openPlaybackLease ?? (_) async => null,
       callActive: callActive ?? () async => false,
@@ -2566,68 +2563,6 @@ void main() {
       expect(handler.mediaItem.value?.id, _track.id);
     },
   );
-
-  test('a file still arriving plays from its stream until whole', () async {
-    final decks = <_Deck>[];
-    final runtime = _runtime(decks: decks);
-    final handler = await runtime.initialize();
-    final arrived = Completer<void>();
-    runtime.streamWhileArriving(
-      '/one.flac',
-      url: 'http://127.0.0.1:1/one.flac',
-      done: arrived.future,
-    );
-    await handler.setQueueAndPlay([_track]);
-    // Marked, so AVPlayer starts it without reading to its unwritten end.
-    expect(decks.single.sources, ['arriving http://127.0.0.1:1/one.flac']);
-
-    arrived.complete();
-    await _settle();
-    expect(runtime.arrivingFile('/one.flac'), isNull);
-    await handler.skipToQueueItem(0);
-    expect(decks.single.sources.last, '/one.flac');
-  });
-
-  test(
-    'a received file that is gone plays as the phone sends it again',
-    () async {
-      final decks = <_Deck>[];
-      final arrived = Completer<void>();
-      late final MusicPlayerRuntime runtime;
-      runtime = _runtime(
-        decks: decks,
-        recoverMissingFile: (path) async {
-          // Fetching it again streams it as a phone song arriving does.
-          runtime.streamWhileArriving(
-            path,
-            url: 'http://127.0.0.1:1/one.flac',
-            done: arrived.future,
-          );
-          return 'http://127.0.0.1:1/one.flac';
-        },
-      );
-      final handler = await runtime.initialize();
-      await handler.setQueueAndPlay([_track]);
-      expect(decks.single.sources, ['arriving http://127.0.0.1:1/one.flac']);
-      expect(handler.playbackState.value.playing, isTrue);
-      arrived.complete();
-    },
-  );
-
-  test('a gone file no phone can send fails as unavailable', () async {
-    final decks = <_Deck>[];
-    final runtime = _runtime(
-      decks: decks,
-      recoverMissingFile: (_) async => throw Exception('No phone is connected'),
-    );
-    final handler = await runtime.initialize();
-    await handler.setQueueAndPlay([_track]);
-    expect(decks.single.sources, isEmpty);
-    expect(
-      handler.playbackState.value.errorMessage,
-      contains('Audio file is unavailable'),
-    );
-  });
 
   test('learning follows the kind of output music plays on', () async {
     // ignore: experimental_member_use

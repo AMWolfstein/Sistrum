@@ -615,9 +615,8 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
     return keys;
   }
 
-  /// Builds the extensions section of a backup: the store repositories
-  /// (`registry_urls`, and the first as `registry_url` for older app
-  /// versions), the installed extensions with their id, version, enabled
+  /// Builds the extensions section of a backup: the store repositories,
+  /// the installed extensions with their id, version, enabled
   /// flag, settings and pinned repository, and the download and metadata
   /// provider priority order.
   /// Secret-flagged settings (tokens, API keys) are only included when
@@ -672,7 +671,6 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
 
     return {
       'registry_urls': registryUrls,
-      'registry_url': registryUrls.firstOrNull ?? '',
       'items': items,
       ...providerPriorityBackup(),
     };
@@ -690,12 +688,9 @@ class ExtensionNotifier extends Notifier<ExtensionState> {
     await ensureInitialized();
 
     final listedUrls = data['registry_urls'];
-    final legacyUrl = (data['registry_url'] as String?)?.trim() ?? '';
-    // Older backups carry one URL, or none when Repo had not been opened;
-    // the device's own repositories stay either way.
     final backupUrls = listedUrls is List
         ? normalizeRegistryUrls(listedUrls.whereType<String>())
-        : [if (legacyUrl.isNotEmpty) legacyUrl];
+        : const <String>[];
     final itemsRaw = data['items'];
     final items = itemsRaw is List
         ? itemsRaw

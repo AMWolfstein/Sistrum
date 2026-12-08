@@ -1,5 +1,8 @@
 part of 'home_tab.dart';
 
+/// A list row stays readable on a wide tablet or foldable pane.
+const _homeUnfinishedRowMaxWidth = 720.0;
+
 /// Loose ends of the collection: songs to fetch, albums with gaps,
 /// recognized songs not kept and downloads that failed. Each row shows only
 /// while it has something.
@@ -80,12 +83,11 @@ class _HomeUnfinishedSection extends ConsumerWidget {
     return _HomeSection(
       title: l10n.homeUnfinishedTitle,
       inset: inset,
-      // A list row stays readable width on a wide desktop pane.
       child: Align(
         alignment: AlignmentDirectional.centerStart,
         child: ConstrainedBox(
           constraints: const BoxConstraints(
-            maxWidth: _homeDesktopColumnsMinWidth,
+            maxWidth: _homeUnfinishedRowMaxWidth,
           ),
           child: SettingsGroup(
             margin: EdgeInsets.zero,

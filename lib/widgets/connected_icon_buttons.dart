@@ -1,60 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/app_motion.dart';
 
-/// Icon buttons joined into one Material 3 Expressive connected button
-/// group: filled segments split by a hairline gap, round outer ends and
-/// small inner corners. Each [AppIconButton] among [children] draws as its
-/// segment, so buttons with their own menus or rings join unchanged.
-class ConnectedIconButtons extends StatelessWidget {
-  const ConnectedIconButtons({
-    super.key,
-    required this.children,
-    required this.colorScheme,
-    this.segmentWidth = 44,
-    this.height = 40,
-  });
-
-  final List<Widget> children;
-
-  /// The group's colors, kept for buttons that sit under another theme.
-  final ColorScheme colorScheme;
-  final double segmentWidth;
-  final double height;
-
-  @override
-  Widget build(BuildContext context) {
-    final gap = M3ETheme.of(context).buttonGroupTheme.connectedGap;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        for (final (index, child) in children.indexed) ...[
-          if (index > 0) SizedBox(width: gap),
-          ConnectedIconSegment(
-            first: index == 0,
-            last: index == children.length - 1,
-            width: segmentWidth,
-            height: height,
-            colorScheme: colorScheme,
-            child: child,
-          ),
-        ],
-      ],
-    );
-  }
-
-  /// The width of [count] segments with their gaps.
-  static double widthOf(
-    BuildContext context,
-    int count, {
-    double segmentWidth = 44,
-  }) => count <= 0
-      ? 0
-      : count * segmentWidth +
-            (count - 1) * M3ETheme.of(context).buttonGroupTheme.connectedGap;
-}
-
-/// The place of one button in a [ConnectedIconButtons] row.
+/// The place of one button in a connected row.
 class ConnectedIconSegment extends InheritedWidget {
   const ConnectedIconSegment({
     super.key,

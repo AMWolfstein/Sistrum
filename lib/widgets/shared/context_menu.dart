@@ -9,8 +9,6 @@ import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_menu_button.dart';
-import 'package:mornye/widgets/shared/compact_menu.dart';
-import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/mornye_context_menu.dart';
 
 /// One row of a context menu. Use `Icons.*`; Mornye swaps in the
@@ -54,9 +52,7 @@ const double _mornyeMenuWidth = 280;
 /// The Mornye menu opens out of [origin], the control that asked for it,
 /// or else out of [position]. It shows [quickActions] as a row of
 /// shortcuts above the groups; Material lists them as its first group.
-/// [roundControl] is as in [showMornyeContextMenu]. With a mouse Mornye opens
-/// the compact [CompactMenu] at [position] instead, with [quickActions] as
-/// its first group.
+/// [roundControl] is as in [showMornyeContextMenu].
 Future<bool> showContextMenu(
   BuildContext context, {
   required Offset position,
@@ -253,10 +249,10 @@ Offset? contextMenuPositionBelow(BuildContext context) {
   return box.localToGlobal(box.size.bottomLeft(Offset.zero));
 }
 
-/// Opens [onContextMenu] on a right-click, a Control-click on
-/// macOS, or Shift+F10 and the Menu key while the item or its
-/// [KeyboardListScope] has focus. Phones and tablets get [child] unchanged;
-/// their long press keeps the same actions, or opens this menu with [touch].
+/// Opens [onContextMenu] on a right-click, a Control-click, or Shift+F10 and
+/// the Menu key while the item has focus. Phones and
+/// tablets get [child] unchanged; their long press keeps the same actions,
+/// or opens this menu with [touch].
 class ContextMenuRegion extends StatefulWidget {
   const ContextMenuRegion({
     super.key,
@@ -277,14 +273,7 @@ class ContextMenuRegion extends StatefulWidget {
   State<ContextMenuRegion> createState() => _ContextMenuRegionState();
 }
 
-class _ContextMenuRegionState extends State<ContextMenuRegion>
-    implements ContextMenuTarget {
-  @override
-  void openContextMenuFromKeyboard() {
-    final origin = contextMenuOriginOf(context);
-    if (origin != null) widget.onContextMenu?.call(origin);
-  }
-
+class _ContextMenuRegionState extends State<ContextMenuRegion> {
   /// The press a region nearer the pointer already opened a menu for.
 
   @override

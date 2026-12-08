@@ -35,7 +35,6 @@ import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/track_artwork_thumbnail.dart';
 import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/shared/library_track_menu.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -55,7 +54,7 @@ import 'package:mornye/widgets/track_card.dart';
 ///
 /// Songs keep the Library's actions: long-press selection with the Library
 /// selection bar on phones, the song table with click selection and the
-/// right-click menu on desktop. Desktop also opens a folder under the album
+/// right-click menu on wide. Wide also opens a folder under the album
 /// pages' header and shows the folders inside it as a grid of covers.
 class LibraryDirectoryView extends ConsumerStatefulWidget {
   const LibraryDirectoryView({
@@ -85,7 +84,7 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
   /// The folder's own songs as last built, for the selection and the bar.
   List<UnifiedLibraryItem> _items = const [];
 
-  /// The ids and the desktop table rows of the last song list, kept while
+  /// The ids and the song table rows of the last song list, kept while
   /// the list (and for the rows the quality label mode) stays the same, so
   /// a click does not walk every song again.
   (List<UnifiedLibraryItem>, Set<String>)? _itemIds;
@@ -430,7 +429,7 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
     // A folder that lost its songs keeps no selectable rows.
     _items = const [];
     if (folder == null || folder.trackCount == 0) pruneSelection(const {});
-    // A folder opened on desktop takes the album pages' header.
+    // A folder opened on wide takes the album pages' header.
 
     final List<Widget> body;
     if (folder != null && folder.trackCount > 0) {
@@ -492,31 +491,17 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
         const NavBarSliverSpacer(),
       ],
     );
-    final items = _items;
     return PopScope(
       canPop: !isSelectionMode,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && isSelectionMode) exitSelectionMode();
       },
-      child: KeyboardListScope(
-        onSelectAll: items.isEmpty
-            ? null
-            : () => selectAll(items.map((item) => item.id)),
-        onClearSelection: isSelectionMode ? exitSelectionMode : null,
-        onDelete: isSelectionMode ? () => _delete(_selectedItems) : null,
-        onActivate: () {
-          final anchor = items
-              .where((item) => item.id == selectionAnchorId)
-              .firstOrNull;
-          if (anchor != null) _play(items, start: anchor);
+      child: AppRefreshIndicator(
+        onRefresh: () async {
+          ref.invalidate(libraryDirectoryIndexProvider);
+          await ref.read(libraryDirectoryIndexProvider.future);
         },
-        child: AppRefreshIndicator(
-          onRefresh: () async {
-            ref.invalidate(libraryDirectoryIndexProvider);
-            await ref.read(libraryDirectoryIndexProvider.future);
-          },
-          child: scrollView,
-        ),
+        child: scrollView,
       ),
     );
   }
@@ -524,7 +509,7 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
   /// Read in build: the header builds its actions in a layout callback.
   bool _showShuffle = true;
 
-  /// Play, Shuffle and, on desktop, Add to Playlist over every song under
+  /// Play, Shuffle and, on wide, Add to Playlist over every song under
   /// [folder].
   Widget _playActions(LibraryDirectory folder) => AlbumPlayActions(
     playLabel: context.l10n.tooltipPlay,
@@ -545,7 +530,7 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
     final mornye = context.isMornye;
 
     final inset = wideListInset(context);
-    // Desktop lines up with the detail header's artwork.
+    // Wide lines up with the detail header's artwork.
     final gutter = (mornye ? 20.0 : tokens.gapLg) + inset;
     final textTheme = Theme.of(context).textTheme;
     final colorScheme = Theme.of(context).colorScheme;
@@ -578,7 +563,7 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
         ),
       ],
     );
-    // Desktop names the folders and the songs when a folder holds both.
+    // Wide names the folders and the songs when a folder holds both.
 
     return [
       if (summary)
@@ -590,7 +575,7 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
               gutter,
               tokens.gapMd,
             ),
-            // Desktop keeps the actions beside the path, as a toolbar.
+            // Wide keeps the actions beside the path, as a toolbar.
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

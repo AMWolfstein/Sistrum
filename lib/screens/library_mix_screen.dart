@@ -33,7 +33,6 @@ import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/collection_scaffold.dart';
 import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/shared/library_track_menu.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -255,54 +254,43 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
     if (isSelectionMode || selectedIds.isNotEmpty) {
       pruneSelection(_validIds ??= ids.toSet());
     }
-    return KeyboardListScope(
-      onSelectAll: ids.isEmpty ? null : () => selectAll(ids),
-      onClearSelection: isSelectionMode ? exitSelectionMode : null,
-      onDelete: isSelectionMode ? _deleteSelected : null,
-      onActivate: () {
-        final index = ids.indexOf(selectionAnchorId ?? '');
-        if (index >= 0) _play(index);
-      },
-      child: CollectionScaffold(
-        scrollController: scrollController,
-        isSelectionMode: showsSelectionBar,
-        onExitSelectionMode: exitSelectionMode,
-        appBar: _buildHeader(context),
-        slivers: [
-          if (widget.toolbar case final toolbar?)
-            SliverToBoxAdapter(child: toolbar),
-          if (_genreSongs case final songs? when !songs.hasValue)
-            songs.hasError
-                ? SliverToBoxAdapter(
-                    child: Center(
-                      child: ExpressiveButton(
-                        text: true,
-                        icon: const Icon(Icons.refresh),
-                        onPressed: () => ref.invalidate(_songsProvider!),
-                        child: Text(context.l10n.dialogRetry),
-                      ),
+    return CollectionScaffold(
+      scrollController: scrollController,
+      isSelectionMode: showsSelectionBar,
+      onExitSelectionMode: exitSelectionMode,
+      appBar: _buildHeader(context),
+      slivers: [
+        if (widget.toolbar case final toolbar?)
+          SliverToBoxAdapter(child: toolbar),
+        if (_genreSongs case final songs? when !songs.hasValue)
+          songs.hasError
+              ? SliverToBoxAdapter(
+                  child: Center(
+                    child: ExpressiveButton(
+                      text: true,
+                      icon: const Icon(Icons.refresh),
+                      onPressed: () => ref.invalidate(_songsProvider!),
+                      child: Text(context.l10n.dialogRetry),
                     ),
-                  )
-                : SliverToBoxAdapter(
-                    child: TrackListSkeleton(
-                      itemCount: min(widget.genre?.trackCount ?? 8, 8),
-                    ),
-                  )
-          else if (_items.isEmpty)
-            SliverFillRemaining(
-              hasScrollBody: false,
-              child: EmptyState(
-                icon: Icons.music_note_outlined,
-                title: context.l10n.libraryMixEmpty,
-              ),
-            )
-          else
-            _buildTrackList(context),
-        ],
-        selectionBar: showsSelectionBar
-            ? _buildSelectionBar(context, ids)
-            : null,
-      ),
+                  ),
+                )
+              : SliverToBoxAdapter(
+                  child: TrackListSkeleton(
+                    itemCount: min(widget.genre?.trackCount ?? 8, 8),
+                  ),
+                )
+        else if (_items.isEmpty)
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: EmptyState(
+              icon: Icons.music_note_outlined,
+              title: context.l10n.libraryMixEmpty,
+            ),
+          )
+        else
+          _buildTrackList(context),
+      ],
+      selectionBar: showsSelectionBar ? _buildSelectionBar(context, ids) : null,
     );
   }
 
@@ -425,7 +413,7 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
       paletteSource: cover,
       blurAndScrimBackground: cover != null,
       coverBuilder: (context, coverSize) => artwork(coverSize),
-      // Built inside the header, so desktop reads its artwork scheme.
+      // Built inside the header, so wide reads its artwork scheme.
       subtitle: mix == null
           ? (widget.album == null ? null : Text(widget.album!.artist))
           : Builder(
@@ -452,7 +440,7 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
           if (mix != null) HeaderMetaItem(l10n.homeMixUpdatedDaily),
         ],
       ),
-      // Phones save from the toolbar; the desktop header has its own "+".
+      // Phones save from the toolbar; the page header has its own "+".
       appBarActions: empty
           ? null
           : [

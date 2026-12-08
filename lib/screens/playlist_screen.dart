@@ -33,7 +33,6 @@ import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
 import 'package:mornye/widgets/track_card.dart';
 import 'package:mornye/widgets/track_list_tile.dart';
-import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/track_detail_actions.dart';
 import 'package:mornye/controllers/collapsing_header_scroll_mixin.dart';
 import 'package:mornye/widgets/error_card.dart';
@@ -73,7 +72,6 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
   final _historySnapshot = TrackHistorySnapshot();
 
   late final _selection = CatalogTrackSelection(_trackSelectionId);
-  ValueChanged<int>? _activateDesktopRow;
   List<Track>? _fetchedTracks;
   bool _isLoading = false;
   String? _error;
@@ -280,46 +278,35 @@ class _PlaylistScreenState extends ConsumerState<PlaylistScreen>
     final ids = _selection.ids;
     slideSelectIds = ids;
     pruneSelection(_selection.validIds);
-    _activateDesktopRow = null;
 
-    return KeyboardListScope(
-      onSelectAll: ids.isEmpty ? null : () => selectAll(ids),
-      onClearSelection: isSelectionMode ? exitSelectionMode : null,
-      onActivate: () {
-        final anchor = selectionAnchorId;
-        if (anchor == null) return;
-        final index = ids.indexOf(anchor);
-        if (index >= 0) _activateDesktopRow?.call(index);
-      },
-      child: CollectionScaffold(
-        scrollController: scrollController,
-        isSelectionMode: isSelectionMode,
-        onExitSelectionMode: exitSelectionMode,
-        selectionBar: _buildSelectionBottomBar(
-          context,
-          colorScheme,
-          ids,
-          bottomPadding,
-        ),
-        appBar: _buildAppBar(context, colorScheme),
-        slivers: [
-          // The desktop table fades in once over its skeleton's place;
-          // phone rows stagger in on their own.
-          LoadedSliverFadeIn(
-            loading: _isLoading,
-            enabled: false,
-            sliver: _buildTrackList(context, colorScheme),
-          ),
-          _buildPlaylistFooter(context, colorScheme),
-          if (!_isLoading && _tracks.isNotEmpty && !isSelectionMode)
-            CollectionSuggestionsSliver(
-              collectionKey:
-                  'playlist:${widget.metadataProviderId}:'
-                  '${widget.playlistId ?? widget.playlistName}',
-              tracks: _tracks,
-            ),
-        ],
+    return CollectionScaffold(
+      scrollController: scrollController,
+      isSelectionMode: isSelectionMode,
+      onExitSelectionMode: exitSelectionMode,
+      selectionBar: _buildSelectionBottomBar(
+        context,
+        colorScheme,
+        ids,
+        bottomPadding,
       ),
+      appBar: _buildAppBar(context, colorScheme),
+      slivers: [
+        // The song table fades in once over its skeleton's place;
+        // phone rows stagger in on their own.
+        LoadedSliverFadeIn(
+          loading: _isLoading,
+          enabled: false,
+          sliver: _buildTrackList(context, colorScheme),
+        ),
+        _buildPlaylistFooter(context, colorScheme),
+        if (!_isLoading && _tracks.isNotEmpty && !isSelectionMode)
+          CollectionSuggestionsSliver(
+            collectionKey:
+                'playlist:${widget.metadataProviderId}:'
+                '${widget.playlistId ?? widget.playlistName}',
+            tracks: _tracks,
+          ),
+      ],
     );
   }
 

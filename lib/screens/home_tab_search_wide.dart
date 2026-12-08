@@ -2,7 +2,7 @@
 part of 'home_tab.dart';
 
 /// Search results once the content is [searchCoverLayoutMinWidth] wide, on
-/// tablets and desktop windows: every filter, Songs included, shows a grid
+/// tablets and wide windows: every filter, Songs included, shows a grid
 /// of covers, and the All view shows one shelf of covers per kind.
 extension _HomeTabSearchWideUI on _HomeTabState {
   List<Widget> _buildWideSearchResults({
@@ -359,7 +359,7 @@ extension _HomeTabSearchWideUI on _HomeTabState {
   }
 
   /// One [kind] in the All view: [count] covers from [cell] in a row that
-  /// scrolls sideways, with arrows for a mouse on desktop.
+  /// scrolls sideways, with arrows for a pointer on wide windows.
   Widget _buildSearchCoverShelf(
     int count,
     String kind,
@@ -855,7 +855,7 @@ class _SearchCoverCell extends StatelessWidget {
       ),
     );
     // No width or height inside SizedBox.square, so the cover decodes once a
-    // desktop resize settles instead of at every size on the way.
+    // wide resize settles instead of at every size on the way.
     final image = SizedBox.square(
       dimension: extent,
       child: hasCover

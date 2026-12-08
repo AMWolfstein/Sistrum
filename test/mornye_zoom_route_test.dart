@@ -39,7 +39,7 @@ Future<void> _pumpApp(
     MaterialApp(
       navigatorKey: _navigatorKey,
       theme: (theme ?? MornyeTheme.build(Brightness.light)).copyWith(
-        platform: TargetPlatform.iOS,
+        platform: TargetPlatform.android,
       ),
       builder: (context, child) => MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: reducedMotion),

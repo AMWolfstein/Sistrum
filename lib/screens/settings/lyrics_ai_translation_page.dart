@@ -20,7 +20,6 @@ import 'package:mornye/widgets/app_text_field.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/lyrics_options_button.dart';
 import 'package:mornye/widgets/settings_choice_item.dart';
-import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
 class LyricsAiTranslationPage extends ConsumerStatefulWidget {
@@ -57,7 +56,6 @@ class _LyricsAiTranslationPageState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final form = MornyeSettingsForm.of(context);
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     final provider = LyricsAiProvider.fromId(settings.lyricsAiProvider);
@@ -256,10 +254,9 @@ class _LyricsAiTranslationPageState
                   enabled: settings.lyricsRomanize,
                   onChanged: notifier.setLyricsAiRomanize,
                 ),
-                // Greyed with nothing to clear; the form's button is also
-                // disabled while the count loads.
+                // Greyed when there is nothing to clear.
                 SettingsDimmed(
-                  enabled: form ? (_cachedCount ?? 0) > 0 : _cachedCount != 0,
+                  enabled: _cachedCount != 0,
                   child: SettingsItem(
                     key: const ValueKey('lyrics-ai-clear'),
                     icon: Icons.delete_outline,

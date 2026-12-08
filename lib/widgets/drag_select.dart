@@ -41,7 +41,7 @@ class DragSelectController {
 
   /// The finger that long pressed row [id] selects the rows it slides over
   /// until it lifts. Does nothing without a finger on a row, as for a long
-  /// press from a screen reader, and on desktop.
+  /// press from a screen reader, and on wide.
   void begin(Object id) {
     if (_pointer == null || _anchor != null) return;
     _anchor = id;

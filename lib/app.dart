@@ -64,9 +64,8 @@ final _routerProvider = Provider<GoRouter>((ref) {
   );
 });
 
-/// iOS-style fluid scroll on mobile and macOS: momentum glide + bounce instead
-/// of the Android clamping stop. With [androidGlide] the bounce stays and the
-/// glide between the ends is Android's. Widgets that set explicit physics
+/// Android's fluid scroll: momentum glide with bounce, or with [androidGlide]
+/// Android's own glide between the ends. Widgets that set explicit physics
 /// (queue filter PageView, bottom sheets) are unaffected.
 class _FluidScrollBehavior extends _VerticalScrollbarBehavior {
   const _FluidScrollBehavior({this.androidGlide = false});
@@ -83,9 +82,9 @@ class _FluidScrollBehavior extends _VerticalScrollbarBehavior {
       androidGlide != oldDelegate.androidGlide;
 }
 
-/// Desktop scrollbars mark long vertical content only. Rows that scroll
-/// sideways (carousels, shelves, recent cards) already show arrows and read
-/// cleaner without a bar.
+/// Vertical scrollbars mark long content only. Rows that scroll sideways
+/// (carousels, shelves, recent cards) already show arrows and read cleaner
+/// without a bar.
 class _VerticalScrollbarBehavior extends MaterialScrollBehavior {
   const _VerticalScrollbarBehavior();
 
@@ -99,10 +98,8 @@ class _VerticalScrollbarBehavior extends MaterialScrollBehavior {
       : super.buildScrollbar(context, child, details);
 }
 
-/// Mobile and macOS use the fluid bounce. Windows and Linux keep Material's
-/// desktop behavior: clamping physics with scrollbars. The Material style on
-/// Android ([materialStyle]) bounces too, but a flick carries a list as far
-/// as it does in Android's own lists.
+/// Android uses the fluid bounce. The Material style ([materialStyle]) carries
+/// a flick as far as it does in Android's own lists.
 @visibleForTesting
 ScrollBehavior appScrollBehavior({
   required bool disableOverscrollEffects,
@@ -118,9 +115,7 @@ ScrollBehavior appScrollBehavior({
 /// Fades the app content in on phones and tablets after an orientation change
 /// or a width change across the shell's rail breakpoint (fold/unfold,
 /// split-screen resize). Flutter reflows the layout in a single frame, so
-/// without this the new layout pops in. Desktop windows skip it: maximize,
-/// Snap and edge drags would blink the whole window from opacity 0, and the
-/// desktop shell does not use this breakpoint.
+/// without this the new layout pops in.
 class _OrientationFade extends StatefulWidget {
   final Widget child;
 
@@ -202,11 +197,8 @@ Widget buildAppContent(
   if (!heroAnimationsEnabled) {
     appContent = HeroControllerScope.none(child: appContent);
   }
-  // Above the root navigator, so shortcuts and the macOS menu bar also reach
-  // Now Playing, dialogs and pushed pages. It stays outside every conditional
-  // wrapper: remounting it would mount a second macOS menu bar before the
-  // first is gone.
-
+  // Above the root navigator, so shortcuts also reach Now Playing, dialogs
+  // and pushed pages. It stays outside every conditional wrapper.
   return AndroidKeyboardLifecycle(child: _AppMediaQuery(child: appContent));
 }
 

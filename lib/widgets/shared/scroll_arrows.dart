@@ -8,8 +8,8 @@ typedef ScrollArrowsBuilder =
 /// Back and forward buttons over a horizontal list, shown while
 /// the pointer is over it and more content lies in that direction.
 ///
-/// A mouse wheel only scrolls vertically and mouse drags do not scroll, so
-/// without them a mouse user cannot reach the rest of a shelf. Phones and
+/// A wheel only scrolls vertically and a pointer drag do not scroll, so
+/// without them a pointer user cannot reach the rest of a shelf. Phones and
 /// tablets get the list unchanged.
 class ScrollArrows extends StatefulWidget {
   const ScrollArrows({super.key, required this.builder});

@@ -630,29 +630,19 @@
     {
       "input": "/Music/a\\b.flac",
       "expected": [
-        "/Music/a/b",
-        "/Music/a/b.flac",
         "/Music/a\\b",
         "/Music/a\\b.flac",
-        "/music/a/b",
-        "/music/a/b.flac",
         "/music/a\\b",
         "/music/a\\b.flac",
         "file:///Music/a%5Cb",
         "file:///Music/a%5Cb.flac",
-        "file:///Music/a/b",
-        "file:///Music/a/b.flac",
         "file:///music/a%5cb",
-        "file:///music/a%5cb.flac",
-        "file:///music/a/b",
-        "file:///music/a/b.flac"
+        "file:///music/a%5cb.flac"
       ]
     },
     {
       "input": "C:\\Music\\Hello.flac",
       "expected": [
-        "C:/Music/Hello",
-        "C:/Music/Hello.flac",
         "C:\\Music\\Hello",
         "C:\\Music\\Hello.flac",
         "c:/Music/Hello",

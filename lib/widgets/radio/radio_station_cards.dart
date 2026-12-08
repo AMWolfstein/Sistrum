@@ -9,7 +9,6 @@ import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/cover_caption.dart';
 import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/shared/row_grid.dart';
 import 'package:mornye/widgets/shared/scroll_arrows.dart';
 import 'package:mornye/widgets/now_playing_indicator.dart';
 import 'package:mornye/widgets/radio/radio_common.dart';
@@ -197,7 +196,7 @@ class _PresetSkeleton extends StatelessWidget {
   }
 }
 
-/// The side of a station card in a shelf. A Mornye computer takes the
+/// The side of a station card in a shelf. A Mornye wide layout takes the
 /// reference app's 204pt station tiles, 20 apart.
 double radioCardSize(BuildContext context) => (context.isMornye ? 160 : 128);
 
@@ -391,96 +390,7 @@ class RadioStationCard extends ConsumerWidget {
   }
 }
 
-/// Stations in three rows that scroll sideways, as the reference app sets
-/// its episode lists on a desktop. A null [stations] draws them loading.
-class RadioStationGrid extends StatelessWidget {
-  const RadioStationGrid({
-    super.key,
-    required this.storageId,
-    required this.stations,
-    required this.inset,
-  });
-
-  /// Names the grid's saved scroll offset, apart from the page's own.
-  final String storageId;
-  final List<RadioStation>? stations;
-  final double inset;
-
-  @override
-  Widget build(BuildContext context) {
-    final stations = this.stations;
-    return SharedRowGrid(
-      storageId: 'radio:$storageId',
-      inset: inset,
-      itemCount: stations?.length,
-      itemBuilder: (context, index) => RadioStationGridCell(
-        key: ValueKey(stations![index].id),
-        station: stations[index],
-        among: stations,
-      ),
-    );
-  }
-}
-
-/// One station of a [RadioStationGrid]: its icon, its genres over its name,
-/// where it is from and how it streams, and a More button for its menu.
-class RadioStationGridCell extends ConsumerWidget {
-  const RadioStationGridCell({
-    super.key,
-    required this.station,
-    required this.among,
-  });
-
-  final RadioStation station;
-  final List<RadioStation> among;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final playback = ref.watch(radioStationPlaybackProvider(station.id));
-    final current = playback.isCurrent;
-    final genres = station.tags.take(2).map(radioTagLabel).join(', ');
-    final country = station.country.isNotEmpty
-        ? station.country
-        : station.countryCode;
-    final caption = genres.isNotEmpty ? genres : country;
-    final quality = [
-      if (station.codec.isNotEmpty) station.codec,
-      if (station.bitrate > 0) context.l10n.radioBitrate(station.bitrate),
-    ].join(' ');
-    final rest = [
-      if (genres.isNotEmpty && country.isNotEmpty) country,
-      if (quality.isNotEmpty) quality,
-    ];
-    final details = rest.isNotEmpty
-        ? rest.join(' · ')
-        : caption.isEmpty
-        ? RadioStation.streamUri(station.streamUrl)?.host ?? ''
-        : '';
-    return SharedRowGridCell(
-      art: RadioStationArtwork(
-        station: station,
-        size: SharedRowGrid.art,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      caption: caption,
-      title: station.name,
-      details: details,
-      current: current,
-      playing: playback.isPlaying,
-      onTap: () => playOrToggleRadioStation(
-        context,
-        ref,
-        station,
-        among: among,
-        current: current,
-      ),
-      onMenu: (position) =>
-          showRadioStationMenu(context, ref, station, position: position),
-    );
-  }
-}
-
-/// Opens a station's menu on a right-click: on a computer through the shared
+/// Opens a station's menu on a right-click: on a wide screen through the shared
 /// region, so Mornye opens it on the press and the menu key works, elsewhere
 /// on the click's release.
 class _StationMenuRegion extends StatelessWidget {

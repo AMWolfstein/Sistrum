@@ -343,8 +343,8 @@ class ClipPlaybackDeck implements QueuedPlaybackDeck {
   }
 
   @override
-  Future<void> setNetworkSource(String url, {bool arriving = false}) =>
-      _load(() => inner.setNetworkSource(url, arriving: arriving));
+  Future<void> setNetworkSource(String url) =>
+      _load(() => inner.setNetworkSource(url));
 
   @override
   Future<void> setFileSource(

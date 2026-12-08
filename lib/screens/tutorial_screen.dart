@@ -303,7 +303,7 @@ class _TutorialScreenState extends ConsumerState<TutorialScreen> {
       child: tutorial,
     );
     return scaffold;
-    // Enter moves on, as the default button of a desktop window would.
+    // Enter moves on, as the default button of a wide window would.
   }
 
   Widget _buildFeatureList(

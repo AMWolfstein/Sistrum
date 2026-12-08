@@ -32,7 +32,7 @@ class PlayerVolumeControl extends ConsumerStatefulWidget {
   /// Mornye only: the tint of the slider and glyphs over the player artwork.
   final Color foreground;
 
-  /// Mornye only: the desktop player's small capsule, with the slider and
+  /// Mornye only: the wide player's small capsule, with the slider and
   /// one loud speaker glyph after it.
   final bool compact;
 
@@ -41,7 +41,7 @@ class PlayerVolumeControl extends ConsumerStatefulWidget {
   final bool trackOnly;
 
   /// Material only: the level shown while dragging opens under the slider,
-  /// as in desktop Now Playing, where the slider sits at the window's top.
+  /// as in wide Now Playing, where the slider sits at the window's top.
   final bool levelBelow;
 
   @override

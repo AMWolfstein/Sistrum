@@ -114,13 +114,11 @@ import 'package:mornye/widgets/smoothed_progress.dart';
 import 'package:mornye/widgets/song_row_tap.dart';
 import 'package:mornye/widgets/track_collection_quick_actions.dart';
 import 'package:mornye/widgets/two_finger_pinch_listener.dart';
-import 'package:mornye/widgets/shared/compact_menu.dart' show CompactMenuPress;
 import 'package:mornye/widgets/shared/context_menu.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
 import 'package:mornye/widgets/shared/keyboard_selection.dart';
 import 'package:mornye/widgets/shared/hover_play_button.dart';
 import 'package:mornye/widgets/shared/library_track_menu.dart';
-import 'package:mornye/widgets/shared/track_table.dart';
 
 part 'queue_tab_helpers.dart';
 part 'queue_tab_widgets.dart';
@@ -156,7 +154,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
   final LibraryFileAvailabilityCache _fileExistsCache =
       LibraryFileAvailabilityCache();
   late final CompletionBridgePlayableProbeCache _completionBridgePlayableProbe;
-  // Desktop windows are much wider than a phone, so covers start larger
+  // A wide window is much wider than a phone, so covers start larger
   // there; pinching (or a trackpad pinch) resizes within the range.
   static double get _libraryGridMinExtent => 92;
   static double get _libraryGridDefaultExtent => 126;
@@ -322,7 +320,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
 
   /// Per mode, what the page derives from its loaded songs: their ids, the
   /// songs without the pinned download rows, their navigation lists and the
-  /// desktop table rows. Each is kept while its inputs stay the same, so a
+  /// song table rows. Each is kept while its inputs stay the same, so a
   /// click or a resize does not walk every loaded song.
   final Map<String, _LoadedSongs> _loadedSongsByMode = {};
   final Map<
@@ -342,7 +340,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
   );
 
   double _queueCoverSize() {
-    // A desktop pane's shortest side is always past 390, so desktop skips
+    // A wide pane's shortest side is always past 390, so wide skips
     // the size read and resizes do not rebuild Library through it.
     final scale = (MediaQuery.sizeOf(context).shortestSide / 390).clamp(
       0.82,
@@ -579,89 +577,6 @@ class _QueueTabState extends ConsumerState<QueueTab> {
       );
     },
   );
-
-  /// Mornye on a computer lists Songs in a desktop music library app's
-  /// striped table, with the page's tools in the toolbar.
-  bool _songsTableLayout(BuildContext context, String filterMode) => false;
-
-  /// The Songs table's toolbar: More with Shuffle and Create playlist, then
-  /// Filters and the library search field.
-  List<Widget> _buildSongsTableToolbar(
-    BuildContext context, {
-    required List<UnifiedLibraryItem> songs,
-    required int totalTrackCount,
-    required bool showSearchField,
-  }) {
-    final l10n = context.l10n;
-    final filterCount = _activeFilterCount;
-    // As on the other Songs layouts: another app takes one song at a time.
-    final shuffle =
-        widget.librarySection == 'all' && ref.watch(playerUiEnabledProvider);
-    return [
-      Builder(
-        builder: (buttonContext) => CompactMenuPress(
-          builder: (_, onPressed) => IconButton(
-            tooltip: MaterialLocalizations.of(context).moreButtonTooltip,
-            icon: const AppIcon.adaptive(Icons.more_horiz),
-            onPressed: onPressed,
-          ),
-          onOpen: () => showContextMenu(
-            buttonContext,
-            position: contextMenuPositionBelow(buttonContext) ?? Offset.zero,
-            groups: [
-              [
-                if (shuffle)
-                  ContextMenuAction(
-                    icon: Icons.shuffle,
-                    label: l10n.actionShuffle,
-                    onSelected: songs.isEmpty || _isSelectionMode
-                        ? null
-                        : () => _shuffleLibrarySongs(
-                            songs,
-                            complete: songs.length >= totalTrackCount,
-                          ),
-                  ),
-                ContextMenuAction(
-                  icon: Icons.add,
-                  label: l10n.collectionCreatePlaylist,
-                  onSelected: () => _showCreatePlaylistDialog(context),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-      IconButton(
-        tooltip: l10n.libraryFilterTitle,
-        icon: Badge(
-          isLabelVisible: filterCount > 0,
-          label: Text('$filterCount'),
-          child: const AppIcon.adaptive(Icons.filter_list),
-        ),
-        onPressed: () => _showFilterSheet(context),
-      ),
-      // Ready to type in, as on Albums, but it never takes focus by itself.
-      if (showSearchField)
-        SizedBox(
-          width: 220,
-          child: AppSearchField(
-            key: const ValueKey('songs-toolbar-search'),
-            controller: _searchController,
-            focusNode: _searchFocusNode,
-            compact: true,
-            // Named after the page, as the reference's toolbar fields.
-            hintText: l10n.libraryFindIn(l10n.searchSongs),
-            clearTooltip: l10n.dialogClear,
-            samplesBackdrop: false,
-            onChanged: _onSearchChanged,
-            onClear: () {
-              _clearSearch();
-              FocusScope.of(context).unfocus();
-            },
-          ),
-        ),
-    ];
-  }
 
   void _resetLibraryPaging() {
     _pageRefresh++;
@@ -1209,7 +1124,6 @@ class _QueueTabState extends ConsumerState<QueueTab> {
         hasCollections ||
         hasActiveSearch;
     final showSearchField = shouldShowLibraryControls || hasQueueItems;
-    final songsTable = _songsTableLayout(context, historyFilterMode);
     final listInset = wideListInset(context);
     if (!searchingLibrary) {
       _scheduleBlankLibraryRepair(
@@ -1276,18 +1190,6 @@ class _QueueTabState extends ConsumerState<QueueTab> {
                       const OpenAudioButton(),
                     ],
                   )
-                else if (songsTable)
-                  AppSliverHeader.page(
-                    title: context.l10n.searchSongs,
-                    actions: _buildSongsTableToolbar(
-                      context,
-                      songs: selectionItems,
-                      totalTrackCount: getFilterData(
-                        historyFilterMode,
-                      ).totalTrackCount,
-                      showSearchField: showSearchField,
-                    ),
-                  )
                 else
                   AppSliverHeader.page(
                     title: widget.librarySection == 'playlists'
@@ -1296,7 +1198,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
                     actions: [if (showSearchField) _buildSearchAction()],
                   ),
 
-                if (showSearchField && !songsTable)
+                if (showSearchField)
                   SliverToBoxAdapter(
                     key: _searchFieldKey,
                     child: Padding(
@@ -1462,26 +1364,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
         ],
       ),
     );
-    return KeyboardListScope(
-      onSelectAll: selectionItems.isEmpty
-          ? null
-          : () => _selectAll(selectionItems),
-      onClearSelection: _isPlaylistSelectionMode
-          ? _exitPlaylistSelectionMode
-          : _isSelectionMode || _pendingSelectAll != null
-          ? _exitSelectionMode
-          : null,
-      onDelete: _isSelectionMode && _pendingSelectAll == null
-          ? () => _deleteSelected(selectionItems)
-          : null,
-      onActivate: () {
-        final anchor = selectionItems
-            .where((item) => item.id == _selectionAnchorId)
-            .firstOrNull;
-        if (anchor != null) _playLibraryItem(anchor, selectionItems);
-      },
-      child: page,
-    );
+    return page;
   }
 
   Widget _buildQueueHeaderSliver(

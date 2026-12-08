@@ -38,7 +38,7 @@ enum AutoplayOutput {
   wired('wired'),
   bluetooth('bluetooth'),
 
-  /// A USB DAC, or a computer's output held in exclusive mode.
+  /// A USB DAC, or a device's output held in exclusive mode.
   dac('dac'),
   car('car'),
 

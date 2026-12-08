@@ -253,10 +253,7 @@ class _MornyeGlassClaritySlider extends ConsumerWidget {
     );
     final adjustable = !contrastBlocked && ref.watch(mornyeBlurEnabledProvider);
     return Padding(
-      padding: settingsRowPadding(
-        context,
-        const EdgeInsets.fromLTRB(16, 8, 16, 16),
-      ),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -387,22 +384,8 @@ class _MornyeAccentPicker extends StatelessWidget {
       MornyeAccent.purple: l10n.appearanceAccentPurple,
       MornyeAccent.pink: l10n.appearanceAccentPink,
     };
-    // A desktop form's accent row: small swatches, a dot on the chosen one.
-    if (MornyeSettingsForm.of(context)) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final accent in MornyeAccent.values)
-              _formSwatch(context, accent, labels[accent]!),
-          ],
-        ),
-      );
-    }
     return Padding(
-      padding: settingsRowPadding(context, const EdgeInsets.all(16)),
+      padding: const EdgeInsets.all(16),
       child: LayoutBuilder(
         builder: (context, constraints) {
           const count = 7;
@@ -432,48 +415,6 @@ class _MornyeAccentPicker extends StatelessWidget {
 
   static const double _full = 48;
   static const double _smallest = 36;
-
-  Widget _formSwatch(BuildContext context, MornyeAccent accent, String label) {
-    final color = MornyeTheme.accentColor(accent, Theme.of(context).brightness);
-    final chosen = selected == accent;
-    return Semantics(
-      button: true,
-      selected: chosen,
-      label: label,
-      excludeSemantics: true,
-      child: Tooltip(
-        message: label,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: GestureDetector(
-            onTap: () => onChanged(accent),
-            child: Container(
-              width: 16,
-              height: 16,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: color,
-                shape: BoxShape.circle,
-                border: Border.all(
-                  color: Colors.black.withValues(alpha: 0.2),
-                  width: 0.5,
-                ),
-              ),
-              child: chosen
-                  ? const DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: SizedBox.square(dimension: 6),
-                    )
-                  : null,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _swatch(
     BuildContext context,
@@ -635,7 +576,7 @@ class _ThemeModeSelector extends StatelessWidget {
         ThemeMode.dark: context.l10n.appearanceThemeDark,
       };
       return Padding(
-        padding: settingsRowPadding(context, const EdgeInsets.all(12)),
+        padding: const EdgeInsets.all(12),
         child: MornyeSegmentedControl(
           labels: labels.values.toList(),
           selectedIndex: labels.keys.toList().indexOf(currentMode),
@@ -738,17 +679,6 @@ class _HistoryViewSelector extends StatelessWidget {
         'list': context.l10n.appearanceHistoryViewList,
         'grid': context.l10n.appearanceHistoryViewGrid,
       };
-      if (MornyeSettingsForm.of(context)) {
-        return SettingsSearchTarget(
-          label: context.l10n.appearanceHistoryView,
-          child: SettingsFormChoiceRow(
-            title: context.l10n.appearanceHistoryView,
-            labels: labels.values.toList(),
-            selectedIndex: currentMode == 'list' ? 0 : 1,
-            onChanged: (index) => onChanged(labels.keys.elementAt(index)),
-          ),
-        );
-      }
       return SettingsSearchTarget(
         label: context.l10n.appearanceHistoryView,
         child: Padding(
@@ -833,19 +763,6 @@ class _LanguageSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The desktop Settings form lists the languages in a pop-up.
-    if (MornyeSettingsForm.of(context)) {
-      return SettingsChoiceItem<String>(
-        icon: Icons.language,
-        title: context.l10n.appearanceLanguage,
-        selected: currentLocale,
-        choices: [
-          for (final lang in supportedLanguageChoices)
-            AppChoice(lang.$1, lang.$3, lang.$2),
-        ],
-        onSelected: onChanged,
-      );
-    }
     // The shared row, so it lines up with the other Settings rows.
     return SettingsItem(
       icon: Icons.language,

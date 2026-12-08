@@ -13,7 +13,7 @@ class PreviewButton extends ConsumerWidget {
   final Track track;
   final double size;
 
-  /// A 32dp pointer target for desktop table rows.
+  /// A 32dp pointer target for song table rows.
   final bool dense;
 
   /// On a cover, where a bare outline gets lost in the artwork: Material

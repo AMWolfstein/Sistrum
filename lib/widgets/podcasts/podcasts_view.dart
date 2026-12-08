@@ -329,7 +329,7 @@ class _PodcastsViewState extends ConsumerState<PodcastsView> {
     final latest = hasShows
         ? ref.watch(podcastLatestProvider).value ?? const []
         : const <PodcastEpisodeView>[];
-    // A Mornye computer sets episodes in the station grid's three rows.
+    // A Mornye wide layout sets episodes in the station grid's three rows.
 
     final continuing = started.take(_continueLimit).toList(growable: false);
     final newest = latest.take(_latestLimit).toList(growable: false);

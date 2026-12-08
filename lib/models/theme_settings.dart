@@ -48,8 +48,7 @@ MornyeAccent mornyeAccentFromString(String? value) =>
       orElse: () => MornyeAccent.blue,
     );
 
-/// Style used until the person picks one: Mornye on macOS, Material on
-/// Windows, Linux and mobile.
+/// Style used until the person picks one: Material.
 AppThemeStyle defaultAppThemeStyle() => AppThemeStyle.material;
 
 AppThemeStyle themeStyleFromString(String? value) => AppThemeStyle.values

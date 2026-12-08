@@ -1782,20 +1782,7 @@ class MusicPlayerHandler extends BaseAudioHandler
         _dependencies.sourceDeletionEvents.isDeleting(media.source)) {
       return null;
     }
-    if (!media.isContentUri) {
-      if (_runtime.arrivingFile(media.source) case final arriving?) {
-        return arriving.url;
-      }
-      // A song a paired phone sent whose received copy is gone: the phone
-      // sends it again, else it is unavailable.
-      try {
-        return await _dependencies.recoverMissingFile(media.source) ??
-            media.source;
-      } catch (error) {
-        _log.w('Song file is gone and could not be fetched again: $error');
-        return null;
-      }
-    }
+    if (!media.isContentUri) return media.source;
     return _sourceCache.resolve(media.source);
   }
 
@@ -2481,8 +2468,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     // AudioPlayer.play combines prepare/seek/resume without a cancellation
     // boundary. A late prepare from an old request could resume the wrong
     // source. Serialize preparation and recheck before making it audible.
-    // A network song may resolve to its completed local copy.
-    // A file still arriving resolves to its HTTP stream instead.
     final streams = const {
       'http',
       'https',
@@ -2499,10 +2484,7 @@ class MusicPlayerHandler extends BaseAudioHandler
       );
     }
     if (streams) {
-      await _player.setNetworkSource(
-        path,
-        arriving: _runtime.streamsArrivingFile(path),
-      );
+      await _player.setNetworkSource(path);
     } else {
       await _player.setFileSource(
         path,
@@ -2848,14 +2830,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     PlayableMedia media,
     int generation,
   ) async {
-    if (_runtime.arrivingFile(media.source) case final arriving?) {
-      try {
-        await arriving.done;
-      } on Object {
-        return;
-      }
-      if (!_isCurrentPlayRequest(generation, media)) return;
-    }
     final artwork = await resolveEmbeddedArtworkUri(
       media.source,
       media.artUri,

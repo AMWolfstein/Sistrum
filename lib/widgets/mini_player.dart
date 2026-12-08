@@ -1054,7 +1054,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     // Swiping up opens the full player. Sideways swipes dismiss a paused
     // local player; otherwise they change tracks. The title lines
     // follow the finger and return to rest on release.
-    // Desktop has no touch gestures: a click opens the player instead.
+    // Wide has no touch gestures: a click opens the player instead.
     final swipeable = PlayerTrackSwipe.follow(
       onRelease: _onHorizontalRelease,
       child: GestureDetector(

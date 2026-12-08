@@ -62,8 +62,7 @@ class _FileDeck implements PlaybackDeck {
   @override
   Future<void> setPlaybackRate(double rate) async {}
   @override
-  Future<void> setNetworkSource(String url, {bool arriving = false}) async =>
-      sources.add(url);
+  Future<void> setNetworkSource(String url) async => sources.add(url);
   @override
   Future<void> setFileSource(
     String path, {
@@ -277,7 +276,6 @@ void main() {
         initializeHandler: (builder) async => builder(),
         synchronizePlaybackState: () async {},
         readMetadata: (_, {displayName}) async => {},
-        recoverMissingFile: (_) async => null,
         recoverMovedDownload: (_, _, _) async => null,
         openPlaybackLease: (_) async => null,
         parseCueSheet: (path) async {

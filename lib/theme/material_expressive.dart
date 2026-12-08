@@ -21,7 +21,7 @@ class MaterialExpressiveScope extends StatelessWidget {
 
   /// Keeps [child] from taking keyboard focus as it mounts. `M3EButtonGroup`
   /// autofocuses its first segment, which would take Space from playback on
-  /// desktop.
+  /// wide.
   final bool skipAutofocus;
   static final _themes = Expando<ThemeData>();
   static final _expressiveThemes = Expando<M3EThemeData>();

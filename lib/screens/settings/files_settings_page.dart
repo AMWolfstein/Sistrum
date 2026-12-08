@@ -29,8 +29,6 @@ import 'package:mornye/utils/adaptive_layout.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
 import 'package:mornye/utils/saf_download_tree.dart';
 import 'package:mornye/widgets/settings_choice_item.dart';
-import 'package:mornye/widgets/settings_form.dart';
-import 'package:mornye/widgets/settings_form_choice.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
@@ -283,9 +281,7 @@ class _FilesSettingsPageState extends ConsumerState<FilesSettingsPage> {
                         .read(settingsProvider.notifier)
                         .setAlbumFolderStructure,
                   ),
-                if (!settings.separateSingles && MornyeSettingsForm.of(context))
-                  _folderOrganizationFormRow(context, settings)
-                else if (!settings.separateSingles)
+                if (!settings.separateSingles)
                   SettingsItem(
                     icon: Icons.create_new_folder_outlined,
                     title: context.l10n.downloadFolderOrganization,
@@ -323,31 +319,27 @@ class _FilesSettingsPageState extends ConsumerState<FilesSettingsPage> {
                       .read(settingsProvider.notifier)
                       .setUseAlbumArtistForFolders(value),
                 ),
-                // The desktop form shows both filters as checkboxes, with no
-                // row to fold them away.
-                if (!MornyeSettingsForm.of(context))
-                  SettingsItem(
-                    icon: Icons.filter_alt_outlined,
-                    title: context.l10n.downloadArtistNameFilters,
-                    subtitle: _getArtistFolderFilterSubtitle(
-                      context,
-                      usePrimaryArtistOnly: settings.usePrimaryArtistOnly,
-                      filterAlbumArtistContributors:
-                          settings.filterContributingArtistsInAlbumArtist,
-                    ),
-                    trailing: AppIcon(
-                      _artistFolderFiltersExpanded
-                          ? Icons.expand_less
-                          : Icons.expand_more,
-                    ),
-                    onTap: () => setState(() {
-                      _artistFolderFiltersExpanded =
-                          !_artistFolderFiltersExpanded;
-                    }),
-                    showDivider: !_artistFolderFiltersExpanded,
+                SettingsItem(
+                  icon: Icons.filter_alt_outlined,
+                  title: context.l10n.downloadArtistNameFilters,
+                  subtitle: _getArtistFolderFilterSubtitle(
+                    context,
+                    usePrimaryArtistOnly: settings.usePrimaryArtistOnly,
+                    filterAlbumArtistContributors:
+                        settings.filterContributingArtistsInAlbumArtist,
                   ),
-                if (_artistFolderFiltersExpanded ||
-                    MornyeSettingsForm.of(context)) ...[
+                  trailing: AppIcon(
+                    _artistFolderFiltersExpanded
+                        ? Icons.expand_less
+                        : Icons.expand_more,
+                  ),
+                  onTap: () => setState(() {
+                    _artistFolderFiltersExpanded =
+                        !_artistFolderFiltersExpanded;
+                  }),
+                  showDivider: !_artistFolderFiltersExpanded,
+                ),
+                if (_artistFolderFiltersExpanded) ...[
                   SettingsSwitchItem(
                     icon: Icons.person_outline,
                     title: context.l10n.downloadUsePrimaryArtistOnly,
@@ -698,41 +690,6 @@ class _FilesSettingsPageState extends ConsumerState<FilesSettingsPage> {
           subtitle: context.l10n.albumFolderArtistAlbumFlatSubtitle,
         ),
       ];
-
-  /// Folder Organization as a pop-up in the desktop Settings form; its last
-  /// item opens the custom folder template editor.
-  Widget _folderOrganizationFormRow(
-    BuildContext context,
-    AppSettings settings,
-  ) {
-    final l10n = context.l10n;
-    const values = ['none', 'playlist', 'artist', 'album', 'artist_album'];
-    final labels = [
-      l10n.folderOrganizationNone,
-      l10n.folderOrganizationByPlaylist,
-      l10n.folderOrganizationByArtist,
-      l10n.folderOrganizationByAlbum,
-      l10n.folderOrganizationByArtistAlbum,
-      l10n.folderOrganizationCustom,
-    ];
-    final custom = settings.folderOrganization == 'custom';
-    return SettingsSearchTarget(
-      label: l10n.downloadFolderOrganization,
-      child: SettingsFormChoiceRow(
-        title: l10n.downloadFolderOrganization,
-        labels: labels,
-        selectedIndex: custom
-            ? values.length
-            : values.indexOf(settings.folderOrganization),
-        onChanged: (index) => index == values.length
-            ? _showFolderTemplateEditor(context, ref)
-            : ref
-                  .read(settingsProvider.notifier)
-                  .setFolderOrganization(values[index]),
-        note: l10n.folderOrganizationDescription,
-      ),
-    );
-  }
 
   void _showFolderOrganizationPicker(
     BuildContext context,

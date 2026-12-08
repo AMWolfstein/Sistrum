@@ -17,7 +17,7 @@ final initialDynamicColorsProvider = Provider<DynamicColors?>((ref) => null);
 
 typedef DynamicColorSchemes = ({ColorScheme light, ColorScheme dark});
 
-/// The system's colors: the Android 12+ wallpaper palette, else the desktop
+/// The system's colors: the Android 12+ wallpaper palette, else the wide
 /// accent color. Asked once, in the same order as `DynamicColorBuilder`.
 class DynamicColors {
   DynamicColors.request() : future = _read() {

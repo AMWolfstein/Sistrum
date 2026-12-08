@@ -396,7 +396,7 @@ double _lineHeight(BuildContext context, TextStyle? style) =>
     MediaQuery.textScalerOf(context).scale(style?.fontSize ?? 14) *
     (style?.height ?? 1.35);
 
-/// A Mornye computer sets the caption's lines on their own 15pt pitch.
+/// A Mornye wide layout sets the caption's lines on their own 15pt pitch.
 double _subtitleGap(BuildContext context) => 2;
 
 class _AlbumShelf extends StatelessWidget {
@@ -523,7 +523,7 @@ class _ShelfHeading extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final l10n = context.l10n;
-    // A computer sets the heading as Home's, as the reference app does.
+    // A wide screen sets the heading as Home's, as the reference app does.
 
     final heading = Text(
       title,

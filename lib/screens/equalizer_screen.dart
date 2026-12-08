@@ -32,8 +32,6 @@ import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_icon_button.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_level_slider.dart';
-import 'package:mornye/widgets/settings_form.dart';
-import 'package:mornye/widgets/settings_form_choice.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/slider_value_header.dart';
 
@@ -290,8 +288,7 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
     final notifier = ref.read(equalizerProvider.notifier);
     final l10n = context.l10n;
     final mornye = context.isMornye;
-    // The desktop form's group lines already part the groups.
-    final groupGap = MornyeSettingsForm.of(context) ? 0.0 : 28.0;
+    const groupGap = 28.0;
     void update(EqualizerSettings next) => notifier.update(next);
     void setEnabled(bool v) =>
         update(ref.read(equalizerProvider).settings.copyWith(enabled: v));
@@ -339,19 +336,16 @@ class _EqualizerScreenState extends ConsumerState<EqualizerScreen> {
             section(
               SettingsGroup(
                 children: [
-                  if (MornyeSettingsForm.of(context))
-                    _FormPresetRow(onManage: _presets)
-                  else
-                    SettingsItem(
-                      title: l10n.equalizerPresets,
-                      trailing: Consumer(
-                        builder: (context, ref, _) => _DetailValue(
-                          ref.watch(_selectedEqualizerPresetProvider)?.name ??
-                              context.l10n.equalizerCustom,
-                        ),
+                  SettingsItem(
+                    title: l10n.equalizerPresets,
+                    trailing: Consumer(
+                      builder: (context, ref, _) => _DetailValue(
+                        ref.watch(_selectedEqualizerPresetProvider)?.name ??
+                            context.l10n.equalizerCustom,
                       ),
-                      onTap: _presets,
                     ),
+                    onTap: _presets,
+                  ),
                   _ActionRow(
                     label: l10n.equalizerSavePreset,
                     onTap: _savePreset,

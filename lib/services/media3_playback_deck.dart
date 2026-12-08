@@ -450,8 +450,7 @@ class Media3PlaybackDeck implements PlaybackDeck, QueuedPlaybackDeck {
   }
 
   @override
-  Future<void> setNetworkSource(String url, {bool arriving = false}) =>
-      _load(url, isLocal: false);
+  Future<void> setNetworkSource(String url) => _load(url, isLocal: false);
 
   @override
   Future<void> setFileSource(

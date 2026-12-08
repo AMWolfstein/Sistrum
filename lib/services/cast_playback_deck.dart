@@ -232,8 +232,7 @@ class CastPlaybackDeck implements PlaybackDeck {
     bool usbDitherHighPass = false,
   }) => _load(path);
   @override
-  Future<void> setNetworkSource(String url, {bool arriving = false}) =>
-      _load(url);
+  Future<void> setNetworkSource(String url) => _load(url);
   @override
   Future<void> configureOutput() async {}
   @override

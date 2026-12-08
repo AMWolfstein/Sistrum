@@ -130,7 +130,7 @@ Future<String?> audiobookProbeInput(String source) async {
 bool _isUrl(String input) =>
     const {'http', 'https'}.contains(Uri.tryParse(input)?.scheme);
 
-/// Probes [source] with ffprobe on desktop and FFmpegKit on phones.
+/// Probes [source] with ffprobe on wide and FFmpegKit on phones.
 Future<AudiobookFileInfo?> probeAudiobookFile(String source) async {
   try {
     final input = await audiobookProbeInput(source);

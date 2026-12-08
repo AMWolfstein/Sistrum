@@ -135,7 +135,7 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
             AppSliverHeader.tabRoot(
               title: l10n.navRadio,
               alignToContent: true,
-              // A Mornye computer lines the title up with Home's.
+              // A Mornye wide layout lines the title up with Home's.
               contentInset: null,
               titleTrailing: mornye ? const HomeProfileButton() : null,
             ),
@@ -158,8 +158,8 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
                             onChanged: (index) =>
                                 radioTabPage.value = RadioTabPage.values[index],
                           );
-                          // A computer takes a pointer-sized control as wide
-                          // as its labels, centered as a macOS tab view's.
+                          // A wide screen takes a pointer-sized control as wide
+                          // as its labels, centered as a tab view's.
                           return control;
                         },
                       )
@@ -174,7 +174,7 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
           ],
           body: TabBarView(
             controller: controller,
-            // On a desktop only the segmented control changes Mornye's page.
+            // On a wide only the segmented control changes Mornye's page.
             physics: null,
             // A page swapped in at once would show its loading rows for a
             // frame on every return, so Mornye keeps the pages it has shown.

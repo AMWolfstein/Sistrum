@@ -13,7 +13,8 @@ double browseTileInset(BuildContext context) =>
     context.isMornye ? 20 : context.tokens.gapLg;
 
 /// Single-choice filter chips in one row that scrolls, with [leading] before
-/// them. Desktop wraps the chips, since a mouse cannot swipe a clipped row.
+/// them. Wide windows wrap the chips, since a pointer cannot swipe a clipped
+/// row.
 class ChoiceChipRow extends StatelessWidget {
   const ChoiceChipRow({
     super.key,

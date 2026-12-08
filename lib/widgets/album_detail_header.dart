@@ -25,7 +25,6 @@ import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/expressive_button_group.dart';
 import 'package:mornye/widgets/expressive_icon_button.dart';
 import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/widgets/shared/compact_menu.dart' show CompactMenuPress;
 import 'package:mornye/widgets/shared/context_menu.dart';
 import 'package:mornye/widgets/separated_wrap.dart';
 import 'package:mornye/widgets/settled_blur.dart';
@@ -51,8 +50,8 @@ double mornyeCenteredTitleOffset(BuildContext context) =>
 /// Colours come from a scheme derived from [paletteSource] (see [CoverPalette])
 /// and are published to descendants through [HeaderPalette], so the header
 /// follows both the artwork and the app's light/dark mode instead of assuming a
-/// black backdrop with white text. The Material desktop header scopes the same
-/// scheme to its artwork and details (see [desktopDetailHeaderSlivers]).
+/// black backdrop with white text. The Material page header scopes the same
+/// scheme to its artwork and details (see [wideDetailHeaderSlivers]).
 class AlbumDetailHeader extends StatelessWidget {
   const AlbumDetailHeader({
     super.key,
@@ -77,7 +76,7 @@ class AlbumDetailHeader extends StatelessWidget {
     this.moreMenu,
   });
 
-  /// Desktop only: page actions behind a "More" button in the toolbar.
+  /// Wide only: page actions behind a "More" button in the toolbar.
   final List<List<ContextMenuAction>> Function()? moreMenu;
 
   final String title;
@@ -931,7 +930,7 @@ class AlbumPlayActions extends StatelessWidget {
   final bool showShuffle;
   final bool isPlaying;
 
-  /// Mornye and desktop: a round "+" after Play that adds the songs to a
+  /// Mornye and wide: a round "+" after Play that adds the songs to a
   /// playlist.
   final VoidCallback? onAddToPlaylist;
   final VoidCallback? onDownload;
@@ -1141,7 +1140,7 @@ class HeaderCircleButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tokens = context.tokens;
     final scheme = HeaderPalette.of(context);
-    // Desktop headers use pointer-sized controls.
+    // Wide headers use pointer-sized controls.
 
     // Tonal circles stay level with the action pills beside them.
     final buttonSize = this.buttonSize;
@@ -1173,7 +1172,7 @@ class HeaderCircleButton extends ConsumerWidget {
     if (context.isMornye) {
       if (tonal) {
         final dark = scheme.brightness == Brightness.dark;
-        // On a dark desktop page a press lights the fill (42 to 60 on a 30
+        // On a dark wide page a press lights the fill (42 to 60 on a 30
         // page, as measured) instead of dimming the button.
 
         Widget circle(bool pressed) => CupertinoButton(
@@ -1181,7 +1180,7 @@ class HeaderCircleButton extends ConsumerWidget {
           minimumSize: Size.square(buttonSize ?? mornyeToolbarButtonSize),
           borderRadius: BorderRadius.circular((buttonSize ?? 48) / 2),
           pressedOpacity: 0.4,
-          // Desktop circles take a monochrome glyph; in the dark theme their
+          // Wide circles take a monochrome glyph; in the dark theme their
           // fill lands on the reference app's (50 on a 34 page).
           color: scheme.onSurface.withValues(alpha: dark ? (0.10) : 0.06),
           onPressed: onPressed,
@@ -1282,8 +1281,10 @@ class HeaderMoreButton extends StatelessWidget {
   final List<List<ContextMenuAction>> Function() groups;
 
   @override
-  Widget build(BuildContext context) => CompactMenuPress(
-    onOpen: () => showContextMenu(
+  Widget build(BuildContext context) => HeaderCircleButton(
+    icon: context.isMornye ? CupertinoIcons.ellipsis : Icons.more_horiz,
+    tooltip: MaterialLocalizations.of(context).showMenuTooltip,
+    onPressed: () => showContextMenu(
       context,
       position:
           contextMenuPositionBelow(context) ??
@@ -1293,11 +1294,6 @@ class HeaderMoreButton extends StatelessWidget {
       // Round while it stands alone; a capsule's buttons are marked plain.
       roundControl: true,
       groups: groups(),
-    ),
-    builder: (context, onPressed) => HeaderCircleButton(
-      icon: context.isMornye ? CupertinoIcons.ellipsis : Icons.more_horiz,
-      tooltip: MaterialLocalizations.of(context).showMenuTooltip,
-      onPressed: onPressed,
     ),
   );
 }
@@ -1318,7 +1314,7 @@ class _MornyeHeaderButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = HeaderPalette.of(context);
-    // Desktop action pills are compact: the prominent one inverts the page
+    // Wide action pills are compact: the prominent one inverts the page
     // (white with black content on a dark page), the rest a neutral fill.
 
     final filled = prominent;
@@ -1328,7 +1324,7 @@ class _MornyeHeaderButton extends StatelessWidget {
         : (filled ? scheme.onPrimary : scheme.primary);
     return ConstrainedBox(
       constraints: const BoxConstraints(minHeight: 50),
-      // The reference app's desktop pill neither dims nor swells under a
+      // The reference app's wide pill neither dims nor swells under a
       // press.
       child: MornyeGlassPress(
         radius: 28,
@@ -1384,7 +1380,7 @@ class HeaderMetaRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = HeaderPalette.of(context);
-    // Mornye desktop joins its details with a middle dot.
+    // Mornye wide layout joins its details with a middle dot.
 
     // No dot is left hanging where the details break onto a second line.
     return SeparatedWrap(
@@ -1406,25 +1402,6 @@ class HeaderMetaRow extends StatelessWidget {
   }
 }
 
-/// The details of a Library album on a Mornye desktop header: genre, release
-/// year and quality, whichever are known.
-HeaderMetaRow libraryAlbumDetailsMeta({
-  String? genre,
-  String? releaseDate,
-  String? quality,
-}) {
-  final year = RegExp(r'\d{4}').firstMatch(releaseDate ?? '')?.group(0);
-  return HeaderMetaRow(
-    items: [
-      if (genre != null && genre.trim().isNotEmpty)
-        HeaderMetaItem(genre.trim()),
-      if (year != null) HeaderMetaItem(year),
-      if (quality != null && quality.isNotEmpty)
-        HeaderMetaItem(quality, icon: Icons.graphic_eq),
-    ],
-  );
-}
-
 /// Single meta label (optional leading icon) for [HeaderMetaRow].
 class HeaderMetaItem extends StatelessWidget {
   const HeaderMetaItem(this.label, {super.key, this.icon});
@@ -1436,7 +1413,7 @@ class HeaderMetaItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = HeaderPalette.of(context);
 
-    // A Mornye computer sets the details in 12pt, as the reference.
+    // A Mornye wide layout sets the details in 12pt, as the reference.
     final textStyle = TextStyle(
       color: context.isMornye ? scheme.onSurfaceVariant : scheme.onSurface,
       fontSize: 13,

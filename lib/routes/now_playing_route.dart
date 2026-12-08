@@ -193,7 +193,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
       ?.route;
 
   /// [maybeOf], or else the [ModalRoute] of [context], such as the embedded
-  /// desktop player's.
+  /// wide player's.
   static ModalRoute<Object?>? routeOf(BuildContext context) =>
       maybeOf(context) ?? ModalRoute.of(context);
 
