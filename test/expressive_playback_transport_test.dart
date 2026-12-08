@@ -212,8 +212,8 @@ void main() {
     expect(findByTooltip('Previous'), findsNothing);
     final play = tester.getRect(findByTooltip('Play'));
     final next = tester.getRect(findByTooltip('Next'));
-    expect(play.size, const Size(60, 44));
-    expect(next.size, const Size(44, 44));
+    expect(play.size, const Size(60, 48));
+    expect(next.size, const Size(48, 48));
     expect(next.left - play.right, moreOrLessEquals(8));
 
     final gesture = await tester.startGesture(play.center);

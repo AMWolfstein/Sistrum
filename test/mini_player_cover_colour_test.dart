@@ -117,11 +117,6 @@ void main() {
         title: 'Track',
         artUri: Uri.file(cover.path),
       );
-      final fullProvider = coverImageProvider(
-        item.artUri.toString(),
-        cacheWidth: 720,
-      )!;
-      final key = await fullProvider.obtainKey(ImageConfiguration.empty);
       final miniKey = await coverImageProvider(
         item.artUri.toString(),
         cacheWidth: PlayerArtwork.miniCacheWidth,
@@ -130,6 +125,13 @@ void main() {
       await tester.pumpWidget(
         _player(Stream.value(item), mornye: false, coverStyle: coverStyle),
       );
+      final fullProvider = coverImageProvider(
+        item.artUri.toString(),
+        cacheWidth: PlayerArtwork.transitionCacheWidth(
+          tester.element(find.byType(MiniPlayer)),
+        ),
+      )!;
+      final key = await fullProvider.obtainKey(ImageConfiguration.empty);
       for (
         var i = 0;
         i < 100 &&
@@ -183,12 +185,14 @@ void main() {
       title: 'Track',
       artUri: Uri.file(cover.path),
     );
-    final key = await coverImageProvider(
-      item.artUri.toString(),
-      cacheWidth: 720,
-    )!.obtainKey(ImageConfiguration.empty);
     final cache = PaintingBinding.instance.imageCache;
     await tester.pumpWidget(_player(Stream.value(item)));
+    final key = await coverImageProvider(
+      item.artUri.toString(),
+      cacheWidth: PlayerArtwork.transitionCacheWidth(
+        tester.element(find.byType(MiniPlayer)),
+      ),
+    )!.obtainKey(ImageConfiguration.empty);
     for (var i = 0; i < 100 && !cache.statusForKey(key).keepAlive; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 5)),

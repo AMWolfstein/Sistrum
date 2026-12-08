@@ -14,9 +14,18 @@ const headerToolbarLimit = 2;
 /// [actions] is built in this widget, so the providers it watches rebuild
 /// only the toolbar. Desktop shows every action as a button.
 class HeaderToolbarActions extends ConsumerWidget {
-  const HeaderToolbarActions({super.key, this.sort, required this.actions});
+  const HeaderToolbarActions({
+    super.key,
+    this.sort,
+    required this.actions,
+    this.reservedButtons = headerToolbarLimit,
+  });
 
   final Widget? sort;
+
+  /// How many buttons the header reserves beside the title. One action
+  /// that never folds should not reserve a second button's width.
+  final int reservedButtons;
   final List<ContextMenuAction> Function(BuildContext context, WidgetRef ref)
   actions;
 

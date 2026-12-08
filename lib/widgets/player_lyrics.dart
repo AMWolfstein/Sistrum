@@ -94,6 +94,13 @@ class _LyricsMaskEdgeClipper extends CustomClipper<Rect> {
   bool shouldReclip(_LyricsMaskEdgeClipper oldClipper) => false;
 }
 
+/// Mornye's lyric ink: white over the player, the surface's own ink in a
+/// light side panel.
+Color _mornyeLyricInk(ColorScheme colorScheme) =>
+    colorScheme.brightness == Brightness.light
+    ? colorScheme.onSurface
+    : Colors.white;
+
 class SyncedLyricsView extends ConsumerStatefulWidget {
   final ParsedLyrics lyrics;
   final ValueListenable<Duration?> seekPreview;
@@ -603,7 +610,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
 
   /// [active] at [position], keeping the line already shown while playback
   /// advances. The boundary timer moves to a line at its start, and a
-  /// position report that arrives late (common over Link) would otherwise
+  /// position report that arrives late would otherwise
   /// step back to the line before for a moment.
   int _steadyActiveIndex(int active, Duration position) {
     final shown = _active;
@@ -1304,7 +1311,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
               final isPast = index < active;
 
               final color = mornye
-                  ? Colors.white
+                  ? _mornyeLyricInk(widget.colorScheme)
                   : isActive
                   ? widget.colorScheme.onSurface
                   : isPast

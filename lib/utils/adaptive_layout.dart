@@ -32,10 +32,18 @@ const double shortWindowHeight = 480;
 /// A flip phone's cover screen, or a phone's half of a split screen.
 bool isShortWindow(Size size) => size.height < shortWindowHeight;
 
+/// The most a large window's long side may exceed its short side and still
+/// count as square: a foldable's inner screen is 1.04 to 1.25, while a
+/// tablet held upright is 1.33 or more and keeps one column.
+const double playerSquareMaxAspect = 1.3;
+
 /// Whether the full player puts the cover beside the controls: a window
-/// wider than tall with room for two panes.
+/// wider than tall with room for two panes, or a large, nearly square one,
+/// as a foldable's inner screen held either way.
 bool playerLandscape(Size size) =>
-    size.width > size.height && size.width >= playerTwoPaneMinWidth;
+    (size.width > size.height && size.width >= playerTwoPaneMinWidth) ||
+    (size.shortestSide >= 600 &&
+        size.longestSide <= size.shortestSide * playerSquareMaxAspect);
 
 /// Whether the full player is one short column, a small cover beside the
 /// title over the controls: a flip phone's cover screen, a split screen half.
@@ -218,6 +226,10 @@ double wideListInset(BuildContext context, {double? contentMaxWidth}) {
 /// edge; elsewhere Home centers with [wideListInset]. Mornye desktop adds 10
 /// for the reference app's 34pt page margin.
 double homeContentInset(BuildContext context) => wideListInset(context);
+
+/// A Mornye page's side margin: the reference phone's 20 pt on a phone or
+/// tablet.
+double mornyePageMargin() => 20;
 
 const double desktopContentMaxWidth = 1600;
 

@@ -66,7 +66,7 @@ class ExpressivePlaybackTransport extends StatefulWidget {
   /// full width and [leading] and [trailing] line up with its ends.
   final bool fill;
 
-  /// The mini player's pair: play-pause and next at its cover's 44dp height,
+  /// The mini player's pair: play-pause and next at a 48dp touch target,
   /// without previous, at a fixed size.
   final bool mini;
 
@@ -87,9 +87,9 @@ class _ExpressivePlaybackTransportState
     final compact = widget.compact;
     final dense = widget.dense;
     final mini = widget.mini;
-    final height = mini ? 44.0 : (dense ? 40.0 : (compact ? 56.0 : 72.0));
+    final height = mini ? 48.0 : (dense ? 40.0 : (compact ? 56.0 : 72.0));
     final restingWidths = mini
-        ? [0.0, 60.0, 44.0]
+        ? [0.0, 60.0, 48.0]
         : dense
         ? [48.0, 64.0, 48.0]
         : (compact ? [56.0, 80.0, 56.0] : [68.0, 104.0, 68.0]);

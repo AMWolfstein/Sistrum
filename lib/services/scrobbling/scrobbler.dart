@@ -38,8 +38,7 @@ enum ScrobbleFailure {
 
 /// One scrobbling service bound to the local audio handler: it counts
 /// listening with the shared rules, keeps its own durable queue and retries
-/// it independently of other services. Remote Link sessions and short
-/// catalog previews never feed it.
+/// it independently of other services. Short catalog previews never feed it.
 ///
 /// Subclasses sign in and talk to their service; this class owns the
 /// listening, the queue and its persistence.

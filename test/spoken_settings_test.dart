@@ -8,6 +8,7 @@ import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
+import 'package:mornye/services/library_database.dart';
 import 'package:mornye/screens/audiobooks/audiobooks_screen.dart';
 import 'package:mornye/screens/podcasts/podcasts_screen.dart';
 import 'package:mornye/screens/settings/playback_settings_page.dart';
@@ -21,8 +22,28 @@ import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 
 class _Library extends LocalLibraryNotifier {
+  _Library({this.sources = const [], this.late = false});
+
+  final List<LocalLibrarySource> sources;
+  final bool late;
+
   @override
-  LocalLibraryState build() => LocalLibraryState();
+  LocalLibraryState build() =>
+      LocalLibraryState(sources: late ? const [] : sources);
+
+  @override
+  Future<bool> ensureSourcesLoaded() async {
+    if (!late) return true;
+    await Future<void>.delayed(Duration.zero);
+    state = state.copyWith(sources: sources, isLoading: false);
+    return true;
+  }
+}
+
+class _FailingSourcesDatabase extends Fake implements LibraryDatabase {
+  @override
+  Future<List<LocalLibrarySource>> getSources() async =>
+      throw StateError('sources unavailable');
 }
 
 class _Extensions extends ExtensionNotifier {
@@ -38,6 +59,10 @@ Future<ProviderContainer> _pump(
   bool permission = true,
   int downloadsSize = 0,
   List<String>? asked,
+  List<({String folder, String label})?>? folders,
+  List<LocalLibrarySource> librarySources = const [],
+  bool lateLibrarySources = false,
+  LibraryDatabase? libraryDatabase,
 }) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(400, 900);
@@ -46,13 +71,23 @@ Future<ProviderContainer> _pump(
   final container = ProviderContainer(
     overrides: [
       initialSettingsProvider.overrideWithValue(settings),
-      localLibraryProvider.overrideWith(_Library.new),
+      if (libraryDatabase == null)
+        localLibraryProvider.overrideWith(
+          () => _Library(sources: librarySources, late: lateLibrarySources),
+        )
+      else
+        localLibraryProvider.overrideWith(
+          () => LocalLibraryNotifier(database: libraryDatabase),
+        ),
       extensionProvider.overrideWith(_Extensions.new),
       podcastDownloadsSizeProvider.overrideWith((ref) async => downloadsSize),
       notificationPermissionRequestProvider.overrideWithValue(() async {
         asked?.add('notification');
         return permission;
       }),
+      podcastFolderPickerProvider.overrideWithValue(
+        (title, current) async => folders?.removeAt(0),
+      ),
     ],
   );
   addTearDown(container.dispose);
@@ -118,6 +153,107 @@ void main() {
       expect(settings().podcastAutoDownload, isTrue);
       expect(settings().podcastRemovePlayedDownloads, isFalse);
       expect(find.text('No episodes downloaded'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('the episode folder keeps out of the library ($style)', (
+      tester,
+    ) async {
+      final container = await _pump(
+        tester,
+        const PodcastsSettingsPage(),
+        mornye: mornye,
+        librarySources: const [
+          LocalLibrarySource(
+            id: 'music',
+            path: '/music',
+            displayName: 'Music',
+            trackCount: 1,
+            available: true,
+          ),
+        ],
+        folders: [
+          (folder: '/music/shows', label: '/music/shows'),
+          (folder: '/files/podcasts', label: 'Podcasts'),
+        ],
+      );
+      AppSettings settings() => container.read(settingsProvider);
+      expect(
+        find.text('Inside the app, where only Mornye plays them'),
+        findsOne,
+      );
+
+      await _tap(tester, 'Episode folder');
+      expect(find.textContaining('part of your library'), findsOneWidget);
+      expect(settings().podcastFolder, isEmpty);
+
+      await _tap(tester, 'Episode folder');
+      expect(settings().podcastFolder, '/files/podcasts');
+      expect(settings().podcastFolderLabel, 'Podcasts');
+      expect(find.text('Podcasts'), findsOneWidget);
+
+      await _tap(tester, 'Keep new episodes in the app');
+      expect(settings().podcastFolder, isEmpty);
+      expect(settings().podcastFolderLabel, isEmpty);
+      expect(find.text('Keep new episodes in the app'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a late-loading library source still rejects the folder '
+        '($style)', (tester) async {
+      final container = await _pump(
+        tester,
+        const PodcastsSettingsPage(),
+        mornye: mornye,
+        lateLibrarySources: true,
+        librarySources: const [
+          LocalLibrarySource(
+            id: 'music',
+            path: '/music',
+            displayName: 'Music',
+            trackCount: 1,
+            available: true,
+          ),
+        ],
+        folders: [
+          (folder: '/music/shows', label: '/music/shows'),
+          (folder: '/files/podcasts', label: 'Podcasts'),
+        ],
+      );
+      AppSettings settings() => container.read(settingsProvider);
+
+      await _tap(tester, 'Episode folder');
+      expect(find.textContaining('part of your library'), findsOneWidget);
+      expect(settings().podcastFolder, isEmpty);
+
+      await _tap(tester, 'Episode folder');
+      expect(settings().podcastFolder, '/files/podcasts');
+      expect(settings().podcastFolderLabel, 'Podcasts');
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a failed library read keeps the current folder ($style)', (
+      tester,
+    ) async {
+      const current = 'content://storage/tree/primary%3AOld';
+      final container = await _pump(
+        tester,
+        const PodcastsSettingsPage(),
+        mornye: mornye,
+        settings: const AppSettings(
+          podcastFolder: current,
+          podcastFolderLabel: 'Old',
+        ),
+        libraryDatabase: _FailingSourcesDatabase(),
+        folders: [(folder: '/files/podcasts', label: 'Podcasts')],
+      );
+      AppSettings settings() => container.read(settingsProvider);
+      expect(settings().podcastFolder, current);
+
+      await _tap(tester, 'Episode folder');
+      expect(find.textContaining('part of your library'), findsOneWidget);
+      expect(settings().podcastFolder, current);
+      expect(settings().podcastFolderLabel, 'Old');
       expect(tester.takeException(), isNull);
     });
 
@@ -271,6 +407,7 @@ void main() {
       'Notify about new episodes',
       'Download new episodes',
       'Remove downloads after listening',
+      'Episode folder',
       'Episode downloads',
       'Audiobook folders',
     ]) {

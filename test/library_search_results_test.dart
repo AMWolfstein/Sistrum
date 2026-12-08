@@ -105,6 +105,47 @@ void main() {
     expect(find.text('Dracula songs 0'), findsOneWidget);
   });
 
+  testWidgets('an album without an artist has no leading separator', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(390, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          librarySearchProvider.overrideWith(
+            (ref, request) async => request.kind == LibrarySearchKind.albums
+                ? const [
+                    LibrarySearchHit(
+                      kind: LibrarySearchKind.albums,
+                      id: 'album-0',
+                      title: 'Untitled album',
+                      trackCount: 5,
+                    ),
+                  ]
+                : const [],
+          ),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: CustomScrollView(
+              slivers: [
+                LibrarySearchResults(query: 'Found', onOpenArtist: (_) {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('5 tracks'), findsOneWidget);
+    expect(find.text(' · 5 tracks'), findsNothing);
+    expect(find.text('Untitled album'), findsOneWidget);
+  });
+
   testWidgets('results arriving kind by kind and a new query keep the filter '
       'chips', (tester) async {
     tester.view.physicalSize = const Size(390, 900);

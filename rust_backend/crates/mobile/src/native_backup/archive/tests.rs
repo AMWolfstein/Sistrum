@@ -291,3 +291,87 @@ fn unsafe_or_missing_write_entry_cannot_publish_partial_archive() {
         CompressionMethod::Deflated
     );
 }
+
+#[test]
+fn learning_entry_is_staged_only_when_the_backup_has_it() {
+    let meta = metadata(3, json!({}));
+    let learning = b"{\"version\":1}\n{\"model\":\"m\"}\n";
+    let (_with, request) = fixture(&[("metadata.json", &meta), (LEARNING_ENTRY, learning)]);
+    let result = read(&request, &|| Ok(())).unwrap();
+    assert_eq!(
+        fs::read(result["learning_path"].as_str().unwrap()).unwrap(),
+        learning
+    );
+    fs::remove_dir_all(result["temporary_directory_path"].as_str().unwrap()).unwrap();
+
+    let (_without, request) = fixture(&[("metadata.json", &meta)]);
+    let result = read(&request, &|| Ok(())).unwrap();
+    assert!(result["learning_path"].is_null());
+    fs::remove_dir_all(result["temporary_directory_path"].as_str().unwrap()).unwrap();
+}
+
+#[test]
+fn artist_pictures_are_staged_only_when_the_backup_has_them() {
+    let meta = metadata(3, json!({"artist_pictures": true}));
+    let (_with, request) = fixture(&[
+        ("metadata.json", &meta),
+        ("artist_pictures/index.json", b"{}"),
+        ("artist_pictures/portrait.jpg", b"picture bytes"),
+        ("artist_pictures/ignored/next.jpg", b"not flat"),
+    ]);
+    let result = read(&request, &|| Ok(())).unwrap();
+    let directory = Path::new(result["artist_pictures_path"].as_str().unwrap());
+    assert_eq!(
+        fs::read(directory.join("portrait.jpg")).unwrap(),
+        b"picture bytes"
+    );
+    assert_eq!(fs::read(directory.join("index.json")).unwrap(), b"{}");
+    assert!(!directory.join("ignored").exists());
+    fs::remove_dir_all(result["temporary_directory_path"].as_str().unwrap()).unwrap();
+
+    let meta = metadata(3, json!({}));
+    let (_without, request) = fixture(&[("metadata.json", &meta)]);
+    let result = read(&request, &|| Ok(())).unwrap();
+    assert!(result["artist_pictures_path"].is_null());
+    fs::remove_dir_all(result["temporary_directory_path"].as_str().unwrap()).unwrap();
+}
+
+#[test]
+fn artist_picture_index_survives_more_pictures_than_the_limit() {
+    let meta = metadata(3, json!({"artist_pictures": true}));
+    let pictures: Vec<(String, Vec<u8>)> = (0..300)
+        .map(|number| (format!("artist_pictures/{number}.jpg"), vec![number as u8]))
+        .collect();
+    let mut entries: Vec<(&str, &[u8])> = vec![("metadata.json", &meta)];
+    entries.extend(
+        pictures
+            .iter()
+            .map(|(name, bytes)| (name.as_str(), bytes.as_slice())),
+    );
+    // Last in the archive: the file limit must still leave it through.
+    entries.push(("artist_pictures/index.json", b"{}"));
+    let (_dir, request) = fixture(&entries);
+    let result = read(&request, &|| Ok(())).unwrap();
+    let directory = Path::new(result["artist_pictures_path"].as_str().unwrap());
+    assert_eq!(fs::read(directory.join("index.json")).unwrap(), b"{}");
+    // The index and every chosen picture, far past the old 255 limit.
+    assert_eq!(fs::read_dir(directory).unwrap().count(), 301);
+    fs::remove_dir_all(result["temporary_directory_path"].as_str().unwrap()).unwrap();
+}
+
+#[test]
+fn artist_picture_limit_reports_a_backup_it_cannot_restore() {
+    let meta = metadata(3, json!({"artist_pictures": true}));
+    let pictures: Vec<(String, Vec<u8>)> = (0..=MAX_ARTIST_PICTURE_FILES)
+        .map(|number| (format!("artist_pictures/{number}.jpg"), vec![0]))
+        .collect();
+    let mut entries: Vec<(&str, &[u8])> = vec![("metadata.json", &meta)];
+    entries.extend(
+        pictures
+            .iter()
+            .map(|(name, bytes)| (name.as_str(), bytes.as_slice())),
+    );
+    let (_dir, request) = fixture(&entries);
+    let error = read(&request, &|| Ok(())).unwrap_err();
+    assert!(error.contains("Too many artist pictures"), "{error}");
+}

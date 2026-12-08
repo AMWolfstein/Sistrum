@@ -21,10 +21,10 @@ const String kSongLyricsOffsetsKey = 'lyrics_song_offsets_v1';
 const int kMaxSongLyricsOffsets = 500;
 
 /// The key a song's own lyric timing offset is kept under: its title and
-/// artist, trimmed and lowercased, as Library, History and Link already
-/// match a song across devices ([HistoryDatabase.matchKeyFor]). A file path
-/// would change with a move and differs on every device; the title and
-/// artist do not. Empty for a song without a title, which keeps none.
+/// artist, trimmed and lowercased, as Library and History already match a
+/// song ([HistoryDatabase.matchKeyFor]). A file path would change with a move;
+/// the title and artist do not. Empty for a song without a title, which keeps
+/// none.
 String songLyricsOffsetKey(String? title, String? artist) =>
     HistoryDatabase.matchKeyFor(title, artist);
 
@@ -94,8 +94,7 @@ int storedSongLyricsOffsetMs(SharedPreferences prefs, String key) {
 
 /// Each song's own lyric timing offset, added to the app-wide one for that
 /// song's synced lyrics. Unlike the app-wide offset, which makes up for
-/// this device's output delay, it belongs to the song's lyrics, so it is
-/// the same on every device and may sync over Link.
+/// this device's output delay, it belongs to the song's lyrics.
 class SongLyricsOffsetsNotifier
     extends Notifier<Map<String, SongLyricsOffset>> {
   SongLyricsOffsetsNotifier({
@@ -184,8 +183,8 @@ class SongLyricsOffsetsNotifier
     if (persist) await _save();
   }
 
-  /// Applies offsets synced from another device, each dated by its author's
-  /// edit. An offset of 0 removes the song's.
+  /// Applies offsets saved elsewhere, each dated by its edit. An offset of 0
+  /// removes the song's.
   Future<void> applySynced(Map<String, SongLyricsOffset> values) async {
     if (values.isEmpty) return;
     for (final MapEntry(:key, :value) in values.entries) {

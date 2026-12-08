@@ -122,7 +122,7 @@ class LibraryArtworkAlbum {
 /// written to the music files.
 ///
 /// Covers are saved beside the scan's covers and set on the album's songs
-/// that have no cover, so every screen, the player and Link show them as
+/// that have no cover, so every screen and the player show them as
 /// they show embedded art. A scan clears a song's cover when the file has
 /// none, so [apply] runs after each scan to set them again.
 class LibraryAlbumArtworkStore {

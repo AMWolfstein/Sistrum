@@ -85,6 +85,75 @@ void main() {
     }
   }
 
+  testWidgets('an empty field drops results left from a typed query', (
+    tester,
+  ) async {
+    final extensions = _StartupExtensions();
+    final track = _SettableSearch();
+    await _pumpStartupHome(
+      tester,
+      extensions,
+      _StartupExplore(),
+      mode: HomeTabMode.search,
+      feedDisabled: true,
+      track: () => track,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    extensions.update(
+      const ExtensionState(isInitialized: true, extensions: [_feedExtension]),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Recently visited artist'), findsOneWidget);
+
+    track.hold(
+      TrackState(
+        hasSearchText: true,
+        tracks: [
+          const Track(
+            id: 'stale',
+            name: 'Found stale artist',
+            artistName: '',
+            albumName: '',
+            duration: 0,
+            itemType: 'artist',
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Found stale artist'), findsNothing);
+    expect(find.text('Recently visited artist'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(HomeTab)),
+    );
+    expect(container.read(trackProvider).tracks, isEmpty);
+    expect(container.read(trackProvider).hasSearchText, isFalse);
+
+    // A link opened from elsewhere fills Search without typing.
+    track.hold(
+      const TrackState(
+        tracks: [
+          Track(
+            id: 'linked',
+            name: 'Found stale artist',
+            artistName: '',
+            albumName: '',
+            duration: 0,
+            itemType: 'artist',
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Found stale artist'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   for (final result in ['nothing played', 'load error']) {
     testWidgets('Mornye Home holds the card until Recently Played settles '
         '($result)', (tester) async {
@@ -175,7 +244,6 @@ void main() {
   for (final (desktop, mornye) in [
     (false, false),
     (false, true),
-    // The Mornye desktop Search shows the feed as Browse tiles instead.
     (true, false),
   ]) {
     testWidgets('Search keeps its feed layout through slow startup '
@@ -1227,6 +1295,7 @@ Future<void> _pumpStartupHome(
   MusicPlayerController? controller,
   ValueNotifier<bool>? showPlayer,
   Future<List<HomeRepeatTrack>>? recentlyPlayed,
+  TrackNotifier Function()? track,
 }) => tester.pumpWidget(
   ProviderScope(
     overrides: [
@@ -1237,7 +1306,7 @@ Future<void> _pumpStartupHome(
       exploreProvider.overrideWith(() => explore),
       downloadHistoryProvider.overrideWith(_History.new),
       recentAccessProvider.overrideWith(_Recent.new),
-      trackProvider.overrideWith(_Search.new),
+      trackProvider.overrideWith(track ?? _Search.new),
       if (resume != null) ...[
         currentMediaItemProvider.overrideWithBuild(
           (ref, notifier) => Stream.value(null),
@@ -1367,7 +1436,7 @@ class _History extends DownloadHistoryNotifier {
   DownloadHistoryState build() => DownloadHistoryState();
 }
 
-/// One song with no source id, as songs sent over Link arrive.
+/// One song with no source id.
 class _FileHistory extends DownloadHistoryNotifier {
   final pathLookups = <String>[];
 
@@ -1463,6 +1532,13 @@ class _EmptySearch extends TrackNotifier {
   }) async {
     state = const TrackState(hasSearchText: true);
   }
+}
+
+class _SettableSearch extends TrackNotifier {
+  @override
+  TrackState build() => const TrackState();
+
+  void hold(TrackState next) => state = next;
 }
 
 class _Search extends TrackNotifier {

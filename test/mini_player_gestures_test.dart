@@ -7,8 +7,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/music_player_provider.dart';
+import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/routes/now_playing_route.dart';
+import 'package:mornye/services/motion_artwork_store.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/mini_player.dart';
@@ -69,11 +71,16 @@ void main() {
       bool loading = false,
       VoidCallback? onDismiss,
       NavigatorObserver? observer,
+      MotionArtwork? motion,
     }) async {
       final controller = _Controller(onDismiss: onDismiss);
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
+            if (motion != null)
+              playerMotionArtworkProvider.overrideWith(
+                (ref, album) async => motion,
+              ),
             currentMediaItemProvider.overrideWithBuild(
               (ref, notifier) =>
                   mediaItems ??
@@ -358,14 +365,11 @@ void main() {
         final mini = tester.getRect(find.byType(MiniPlayer));
         expect(geometry.surface.topLeft, mini.topLeft);
         expect(geometry.surface.width, mini.width);
-        if (configuration.mornye) {
-          expect(route.morph, isNull);
-        } else {
-          expect(
-            route.morph!.duration,
-            reducedMotion ? Duration.zero : greaterThan(Duration.zero),
-          );
-        }
+        // Both styles grow the player out of the bar on a phone.
+        expect(
+          route.morph!.duration,
+          reducedMotion ? Duration.zero : greaterThan(Duration.zero),
+        );
         // The test leaves the full player itself unbuilt.
         route.navigator!.removeRoute(route);
         await tester.pumpWidget(const SizedBox.shrink());
@@ -677,5 +681,145 @@ void main() {
       expect(NowPlayingRoute.moving.value, isFalse);
       expect(tester.takeException(), isNull);
     });
+
+    if (configuration.mornye) {
+      testWidgets('${configuration.name}: a drag up lifts the cover off toward '
+          'where the player draws it', (tester) async {
+        addTearDown(() => NowPlayingRoute.debugRestingCover = null);
+        await pumpPlayer(tester);
+        final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+        final resting = Rect.fromLTWH(40, 100, size.width - 80, 240);
+        NowPlayingRoute.debugRestingCover = (size: size, bounds: resting);
+        final cover = find.byType(PlayerArtwork).first;
+        final thumb = tester.getRect(cover);
+        double thumbOpacity() => tester
+            .widget<Opacity>(
+              find.ancestor(of: cover, matching: find.byType(Opacity)).first,
+            )
+            .opacity;
+
+        final drag = await tester.startGesture(
+          tester.getCenter(find.text('Song')),
+        );
+        await drag.moveBy(const Offset(0, -150));
+        await tester.pump();
+        final lifted = tester.getRect(
+          find.byKey(const ValueKey('mini-player-drag-cover')),
+        );
+        expect(lifted.top, inExclusiveRange(resting.top, thumb.top));
+        expect(lifted.width, inExclusiveRange(thumb.width, resting.width));
+        // The bar's own cover is the one lifted, not a second.
+        expect(thumbOpacity(), 0);
+        await drag.moveBy(const Offset(0, 140));
+        await drag.up();
+        await tester.pumpAndSettle();
+        expect(thumbOpacity(), 1);
+        expect(tester.takeException(), isNull);
+      });
+
+      testWidgets(
+        '${configuration.name}: a track artwork cover still rises and opens '
+        'as a square player',
+        (tester) async {
+          addTearDown(() => NowPlayingRoute.debugRestingCover = null);
+          final observer = _PushObserver();
+          await pumpPlayer(
+            tester,
+            observer: observer,
+            motion: const MotionArtwork('file:///cover.mp4', aspectRatio: 1),
+            mediaItems: Stream<MediaItem?>.value(
+              const MediaItem(
+                id: 'own',
+                title: 'Song',
+                artist: 'Artist',
+                album: 'Album',
+                extras: {'trackArtwork': true},
+              ),
+            ),
+          );
+          // An open album page holds the same lookup, so the animated cover
+          // is already known when the drag starts.
+          final lookup = songMotionArtworkProvider((
+            album: 'Album',
+            artist: 'Artist',
+            source: '',
+          ));
+          final container = ProviderScope.containerOf(
+            tester.element(find.byType(MiniPlayer)),
+          );
+          addTearDown(container.listen(lookup, (_, _) {}).close);
+          await container.read(lookup.future);
+          final size = tester.view.physicalSize / tester.view.devicePixelRatio;
+          NowPlayingRoute.debugRestingCover = (
+            size: size,
+            bounds: Rect.fromLTWH(40, 100, size.width - 80, 240),
+          );
+          final drag = await tester.startGesture(
+            tester.getCenter(find.text('Song')),
+          );
+          await drag.moveBy(const Offset(0, -150));
+          await tester.pump();
+          expect(
+            find.byKey(const ValueKey('mini-player-drag-cover')),
+            findsOneWidget,
+          );
+          await drag.moveBy(const Offset(0, 140));
+          await drag.up();
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Song'));
+          final route = observer.pushed.whereType<NowPlayingRoute>().single;
+          expect(route.openingCover, isNotNull);
+          route.navigator!.removeRoute(route);
+          await tester.pumpWidget(const SizedBox.shrink());
+        },
+      );
+
+      for (final motion in [false, true]) {
+        testWidgets(
+          '${configuration.name}: a still cover rises out of the bar only '
+          'onto a square cover (animated cover: $motion)',
+          (tester) async {
+            addTearDown(() => NowPlayingRoute.debugRestingCover = null);
+            final observer = _PushObserver();
+            await pumpPlayer(
+              tester,
+              observer: observer,
+              motion: motion
+                  ? const MotionArtwork('file:///cover.mp4', aspectRatio: 1)
+                  : null,
+            );
+            final size =
+                tester.view.physicalSize / tester.view.devicePixelRatio;
+            NowPlayingRoute.debugRestingCover = (
+              size: size,
+              bounds: Rect.fromLTWH(40, 100, size.width - 80, 240),
+            );
+            // The player opens with an animated cover across its page.
+            final drag = await tester.startGesture(
+              tester.getCenter(find.text('Song')),
+            );
+            await drag.moveBy(const Offset(0, -150));
+            await tester.pump();
+            expect(
+              find.byKey(const ValueKey('mini-player-drag-preview')),
+              findsOneWidget,
+            );
+            expect(
+              find.byKey(const ValueKey('mini-player-drag-cover')),
+              motion ? findsNothing : findsOneWidget,
+            );
+            await drag.moveBy(const Offset(0, 140));
+            await drag.up();
+            await tester.pumpAndSettle();
+            await tester.tap(find.text('Song'));
+            final route = observer.pushed.whereType<NowPlayingRoute>().single;
+            expect(route.openingCover, motion ? isNull : isNotNull);
+            // The test leaves the full player itself unbuilt.
+            route.navigator!.removeRoute(route);
+            await tester.pumpWidget(const SizedBox.shrink());
+          },
+        );
+      }
+    }
   }
 }

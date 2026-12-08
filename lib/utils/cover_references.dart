@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:path/path.dart' as p;
 import 'package:mornye/utils/cover_art_utils.dart';
 
@@ -29,10 +30,17 @@ String? durableCoverReference(String? reference) {
   if (path == null) return value;
   final normalized = p.normalize(path);
   // Download previews are read to a temporary folder.
+  final parts = p.split(normalized);
   final temporary =
-      p
-          .split(normalized)
-          .any((part) => part.startsWith('download_cover_preview_')) ||
+      parts.any((part) => part.startsWith('download_cover_preview_')) ||
+      parts.contains('track_artwork') ||
       p.isWithin(p.normalize(Directory.systemTemp.path), normalized);
   return temporary ? null : value;
 }
+
+/// [item]'s durable cover: its own cover when it outlasts this run, else the
+/// song's cover kept in `originalArtUri` while a track artwork folder
+/// replaces the displayed one.
+String? durableMediaCover(MediaItem item) =>
+    durableCoverReference(item.artUri?.toString()) ??
+    durableCoverReference(item.extras?['originalArtUri']?.toString());

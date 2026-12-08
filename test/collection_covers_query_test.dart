@@ -4,8 +4,11 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mornye/models/download_history.dart';
 import 'package:mornye/models/track.dart';
+import 'package:mornye/providers/collection_track_files_provider.dart';
 import 'package:mornye/providers/local_library_provider.dart';
+import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/library_collections_database.dart';
 import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/library_row_mapper.dart';
@@ -173,6 +176,38 @@ void main() {
     );
     _reads.clear();
   });
+
+  test(
+    'track artwork uses downloaded and scanned filenames in collection order',
+    () async {
+      await _addLibrarySong(7, _loadable);
+      final history = HistoryDatabase.instance;
+      addTearDown(history.close);
+      await history.upsert(
+        DownloadHistoryItem(
+          id: 'offline-2',
+          spotifyId: 'track-2',
+          trackName: 'Song 2',
+          artistName: 'Artist',
+          albumName: 'Album',
+          filePath: '${_root.path}/cached.flac',
+          service: 'local',
+          downloadedAt: DateTime.utc(2026, 10, 1),
+        ).toJson(),
+      );
+      final (:container, library: _) = _container();
+      final tracks = [_track(2), _track(99), _track(7)];
+      final sources = await _readOnce(
+        container,
+        collectionArtworkSourcesProvider(tracks),
+      );
+      expect(sources, [
+        '${_root.path}/cached.flac',
+        null,
+        '${_root.path}/music/7.flac',
+      ]);
+    },
+  );
 
   test('a long playlist whose first song has no cover reads one small page '
       'and looks up only that page', () async {

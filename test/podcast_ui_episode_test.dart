@@ -330,6 +330,7 @@ void main() {
         await _pump(tester, world, mornye: mornye);
 
         await _menuOf(tester, 'Episode 1');
+        expect(find.text('Show in File Manager'), findsNothing);
         await tester.tap(find.text('Remove download'));
         await _settle(tester);
         expect(world.actions!.removed, [_episode(1).id]);

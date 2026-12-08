@@ -5,6 +5,24 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/services/library_media_identity.dart';
 
 void main() {
+  test('a loved song with track artwork keeps its own cover', () {
+    final track = collectionTrackForMedia(
+      MediaItem(
+        id: '/music/Album/song.flac',
+        title: 'Song',
+        artUri: Uri.file(
+          '${Directory.systemTemp.path}/track_artwork/poster.png',
+        ),
+        extras: const {
+          'trackArtwork': true,
+          'originalArtUri': 'https://example.com/song.jpg',
+        },
+      ),
+      null,
+    );
+    expect(track.coverUrl, 'https://example.com/song.jpg');
+  });
+
   test('a loved song keeps only a cover that outlasts this run', () {
     String? cover(String artUri) => collectionTrackForMedia(
       MediaItem(

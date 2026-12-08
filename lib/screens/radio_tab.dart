@@ -137,7 +137,6 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
               alignToContent: true,
               // A Mornye computer lines the title up with Home's.
               contentInset: null,
-              // The desktop sidebar's account row already opens the profile.
               titleTrailing: mornye ? const HomeProfileButton() : null,
             ),
             SliverToBoxAdapter(

@@ -7,7 +7,6 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/cover_palette.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_switch.dart';
 import 'package:mornye/widgets/app_checkbox.dart';
@@ -33,8 +32,8 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/decorative_phase.dart';
 import 'package:mornye/widgets/on_screen_listener.dart';
 import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/library_search_results.dart';
 import 'package:mornye/screens/library_artist_screen.dart';
+import 'package:mornye/routes/mornye_zoom_route.dart';
 import 'package:mornye/widgets/app_bottom_sheet.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
@@ -83,6 +82,8 @@ import 'package:mornye/models/home_shortcut.dart';
 import 'package:mornye/screens/equalizer_screen.dart';
 import 'package:mornye/screens/favorite_artists_screen.dart';
 import 'package:mornye/screens/library_mix_screen.dart';
+import 'package:mornye/widgets/album_related_shelves.dart'
+    show openLibraryAlbum;
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/screens/listening_statistics_screen.dart';
 import 'package:mornye/screens/settings/extensions_page.dart';
@@ -204,17 +205,6 @@ class _HomeTabState extends ConsumerState<HomeTab>
   // Enter and the filter chips search from two letters.
   static const int _minSubmitSearchChars = 2;
   static const Duration _liveSearchDelay = Duration(milliseconds: 800);
-
-  /// The Mornye desktop Search page can switch between the library and the
-  /// selected online provider.
-  bool get _offersLibraryScope => false;
-  bool _searchesLibrary = false;
-  String _libraryQuery = '';
-  Timer? _libraryQueryDebounce;
-  bool get _searchingLibrary => _searchesLibrary && _offersLibraryScope;
-
-  /// Mornye's desktop field uses the compact toolbar size.
-  bool get _compactSearchField => false;
 
   bool _embeddedCoverRefreshScheduled = false;
   List<Extension>? _thumbnailSizesExtensionsCache;
@@ -364,7 +354,6 @@ class _HomeTabState extends ConsumerState<HomeTab>
     ShellNavigationService.searchRequests.removeListener(_focusSearchFromShell);
     _homeScrollController.dispose();
     _liveSearchDebounce?.cancel();
-    _libraryQueryDebounce?.cancel();
     _trackStateSub.close();
     _extensionInitSub.close();
     _homeFeedExtSub.close();
@@ -466,10 +455,8 @@ class _HomeTabState extends ConsumerState<HomeTab>
   }
 
   void _onSearchFocusChanged() {
-    // The Mornye desktop Search page shows recent items independently of
-    // focus. Let TextField handle its cursor/keyboard without rebuilding the
+    // Let TextField handle its cursor/keyboard without rebuilding the
     // entire results page each time navigation focuses or unfocuses it.
-    if (_offersLibraryScope) return;
     if (mounted) {
       setState(() {});
     }
@@ -494,11 +481,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
       }
       _urlController.text = query;
       // As from the field's own recognition button: the search goes online.
-      if (_searchesLibrary) {
-        _setSearchScope(library: false);
-      } else {
-        _onSearchSubmitted();
-      }
+      _onSearchSubmitted();
     });
   }
 
@@ -554,8 +537,6 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
     if (text.isEmpty) {
       _liveSearchDebounce?.cancel();
-      _libraryQueryDebounce?.cancel();
-      _libraryQuery = '';
       _activeSearchInput = null;
       _lastSearchQuery = null;
       if (!_isResettingSearchSurface) {
@@ -566,16 +547,6 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
     // The first character replaces the empty field's actions with Clear.
     if (wasEmpty) setState(() {});
-
-    if (_searchingLibrary) {
-      _libraryQueryDebounce?.cancel();
-      _libraryQueryDebounce = Timer(const Duration(milliseconds: 300), () {
-        if (mounted && _urlController.text.trim() == text) {
-          setState(() => _libraryQuery = text);
-        }
-      });
-      return;
-    }
 
     if (_activeSearchInput != null && _activeSearchInput != text) {
       _activeSearchInput = null;
@@ -860,12 +831,28 @@ class _HomeTabState extends ConsumerState<HomeTab>
   Widget build(BuildContext context) {
     super.build(context);
 
-    final hasActualResults =
+    final searchText = _showsSearch ? _urlController.text.trim() : '';
+    final hasSearchInput = searchText.isNotEmpty;
+    // Results of a typed query outlive the field when nothing cleared them
+    // with it; under an empty field they are dropped, never shown.
+    final staleResults =
         _showsSearch &&
+        !hasSearchInput &&
+        ref.watch(trackProvider.select((s) => s.hasSearchText));
+    if (staleResults) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _urlController.text.trim().isEmpty) {
+          _resetSearchSurface(clearText: false);
+        }
+      });
+    }
+    final showsResultState = _showsSearch && !staleResults;
+    final hasActualResults =
+        showsResultState &&
         ref.watch(trackProvider.select((s) => s.tracks.isNotEmpty));
     final isLoading =
-        _showsSearch && ref.watch(trackProvider.select((s) => s.isLoading));
-    final searchError = _showsSearch
+        showsResultState && ref.watch(trackProvider.select((s) => s.isLoading));
+    final searchError = showsResultState
         ? ref.watch(trackProvider.select((s) => s.error))
         : null;
     final explicitSearchProvider = _showsSearch
@@ -907,8 +894,6 @@ class _HomeTabState extends ConsumerState<HomeTab>
         );
 
     final colorScheme = Theme.of(context).colorScheme;
-    final searchText = _showsSearch ? _urlController.text.trim() : '';
-    final hasSearchInput = searchText.isNotEmpty;
     final isSearchFocused = _showsSearch && _searchFocusNode.hasFocus;
     // A short query already searched with Enter shows its results.
     final hasShortSearchInput =
@@ -938,12 +923,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
       explicitSearchProvider,
       extensions,
     );
-    final searchToolbar = _offersLibraryScope;
-    // Search opens on the feed when one shows or may still arrive. The
-    // Mornye desktop page turns it into Browse tiles instead.
+    // Search opens on the feed when one shows or may still arrive.
     final feedExpected =
         _showsSearch &&
-        !searchToolbar &&
         !homeFeedDisabled &&
         (hasExploreContent ||
             isSearchProviderLoading ||
@@ -951,15 +933,13 @@ class _HomeTabState extends ConsumerState<HomeTab>
     // Nothing to search with and nothing to browse: the page says so.
     final nothingToSearch =
         _showsSearch &&
-        !searchToolbar &&
         !isSearchProviderLoading &&
         !hasSearchProvider &&
         !hasHomeFeedExtension &&
         !hasExploreContent;
     // Recent searches wait for the field while a feed fills the page; without
-    // one, and on the Mornye desktop page, they are what Search opens on.
+    // one, they are what Search opens on.
     final recentModeRequested =
-        searchToolbar ||
         isShowingRecentAccess ||
         isSearchFocused ||
         (_showsSearch && !feedExpected && !nothingToSearch);
@@ -997,15 +977,11 @@ class _HomeTabState extends ConsumerState<HomeTab>
     final showFeedError =
         hasHomeFeedExtension &&
         !homeFeedDisabled &&
-        !searchToolbar &&
         !hasExploreContent &&
         !hasSearchInput &&
         ref.watch(
           exploreProvider.select((s) => s.error != null && !s.isLoading),
         );
-    final showLibraryResults = _searchingLibrary && hasSearchInput;
-    // The library scope waits for input before showing local matches.
-    final showLibraryPrompt = _searchingLibrary && !hasSearchInput;
     // A section opening or closing moves everything below it, as much as a
     // screen at a time, so it stops at its size: Material's standard spatial
     // spring, whose overshoot is a thousandth of the travel, and Mornye's
@@ -1027,7 +1003,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
       previous,
       next,
     ) {
-      if (!_showsSearch || _searchingLibrary || previous == next) return;
+      if (!_showsSearch || previous == next) return;
       final selectedSearchFilter = ref.read(
         trackProvider.select((s) => s.selectedSearchFilter),
       );
@@ -1076,24 +1052,19 @@ class _HomeTabState extends ConsumerState<HomeTab>
             controller: _homeScrollController,
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             slivers: [
-              if (searchToolbar)
-                _buildDesktopSearchToolbarSliver()
-              else
-                _buildHeaderSliver(greeting: greeting),
+              _buildHeaderSliver(greeting: greeting),
               if (_showsHome)
                 const SliverToBoxAdapter(child: _HomeStatusLine()),
               AppRefreshIndicator.sliver(enabled: showExplore || showFeedError),
               if (_showsHome) const SliverToBoxAdapter(child: AppCrashBanner()),
-              if (_showsSearch && !searchToolbar) _buildSearchBarSliver(),
+              if (_showsSearch) _buildSearchBarSliver(),
               _buildHomeIntroSliver(
                 sectionMotion: sectionMotion,
                 colorScheme: colorScheme,
                 screenHeight: screenHeight,
                 showEmptyHomeState: showEmptyHomeState,
               ),
-              if (hasActiveSearchSurface &&
-                  !showRecentAccess &&
-                  !showLibraryResults)
+              if (hasActiveSearchSurface && !showRecentAccess)
                 _buildSearchFilterSliver(
                   colorScheme: colorScheme,
                   defaultSearchTab: defaultSearchTab,
@@ -1115,19 +1086,12 @@ class _HomeTabState extends ConsumerState<HomeTab>
                     ),
                   ),
                 ),
-              if (showRecentAccess && !showLibraryResults && !showLibraryPrompt)
+              if (showRecentAccess)
                 _buildRecentAccessSliver(colorScheme: colorScheme),
-              if (showLibraryResults) _buildLibrarySearchSliver(),
-              if (showLibraryPrompt) _buildLibraryPromptSliver(),
-              if (searchToolbar &&
-                  !hasSearchInput &&
-                  !_searchingLibrary &&
-                  !homeFeedDisabled)
-                _buildBrowseSliver(),
               _buildHomeSectionsSliver(sectionMotion),
               if (showExplore) _buildExploreSliver(colorScheme: colorScheme),
               if (showExploreLoading) _buildExploreLoadingSliver(),
-              if (_showsSearch && !showLibraryResults)
+              if (showsResultState)
                 _buildSearchResultsSliver(
                   colorScheme: colorScheme,
                   hasActiveSearchSurface: hasActiveSearchSurface,
@@ -1141,161 +1105,6 @@ class _HomeTabState extends ConsumerState<HomeTab>
     );
   }
 
-  void _setSearchScope({required bool library}) {
-    if (_searchesLibrary == library) return;
-    final text = _urlController.text.trim();
-    _liveSearchDebounce?.cancel();
-    _libraryQueryDebounce?.cancel();
-    setState(() {
-      _searchesLibrary = library;
-      _libraryQuery = library ? text : '';
-    });
-    if (library) {
-      // Online results for the same words would only flash back later.
-      _searchGeneration++;
-      _lastSearchQuery = null;
-      _activeSearchInput = null;
-      ref.read(trackProvider.notifier).clear();
-      ref.read(trackProvider.notifier).setSearchText(text.isNotEmpty);
-    } else if (text.length >= _minLiveSearchChars &&
-        !looksLikeUrlOrSpotifyUri(text)) {
-      _performSearch(text);
-    }
-  }
-
-  /// Centers the search field with the scope control at the trailing edge.
-  Widget _buildDesktopSearchToolbarSliver() {
-    final extensions = ref.watch(extensionProvider.select((s) => s.extensions));
-    final providerId = HomeSearchProviderPolicy.resolveProvider(
-      ref.watch(settingsProvider.select((s) => s.searchProvider)),
-      extensions,
-    );
-    final online =
-        extensions
-            .where((e) => e.id == providerId && e.enabled)
-            .firstOrNull
-            ?.displayName ??
-        context.l10n.librarySourceOnline;
-    // Equal segments, each hugging the longer label.
-    final labelStyle = Theme.of(
-      context,
-    ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600);
-    double labelWidth(String label) {
-      final painter = TextPainter(
-        text: TextSpan(text: label, style: labelStyle),
-        textDirection: Directionality.of(context),
-        textScaler: MediaQuery.textScalerOf(context),
-      )..layout();
-      final width = painter.width;
-      painter.dispose();
-      return width;
-    }
-
-    final scopeWidth =
-        (2 *
-                    (math.max(
-                          labelWidth(online),
-                          labelWidth(context.l10n.navLibrary),
-                        ) +
-                        24) +
-                6)
-            .clamp(150.0, 260.0);
-    const gap = 16.0;
-    final scope = SizedBox(
-      width: scopeWidth,
-      child: MornyeSegmentedControl(
-        key: const ValueKey('search-scope'),
-        compact: true,
-        labels: [online, context.l10n.navLibrary],
-        selectedIndex: _searchesLibrary ? 1 : 0,
-        onChanged: (index) => _setSearchScope(library: index == 1),
-      ),
-    );
-    // Mornye sets the controls in the 52pt toolbar row, as the reference app
-    // does. Material keeps them below the app bar.
-    final mornye = context.isMornye;
-    final side = mornye ? 8.0 : 24.0;
-    return SliverAppBar(
-      pinned: true,
-      automaticallyImplyLeading: false,
-      toolbarHeight: mornye ? 52 : 60,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      surfaceTintColor: Colors.transparent,
-      titleSpacing: 0,
-      title: LayoutBuilder(
-        builder: (context, constraints) {
-          final width = constraints.maxWidth - 2 * side;
-          final centeredField = math.min(
-            mornye ? 462.0 : 480.0,
-            width - 2 * (scopeWidth + gap),
-          );
-          return Padding(
-            padding: EdgeInsets.fromLTRB(side, 0, side, 0),
-            child: centeredField >= 280
-                ? Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      SizedBox(width: centeredField, child: _buildSearchBar()),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: scope,
-                      ),
-                    ],
-                  )
-                // A narrow window has no room to center the field.
-                : Row(
-                    children: [
-                      Expanded(child: _buildSearchBar()),
-                      const SizedBox(width: gap),
-                      scope,
-                    ],
-                  ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildLibraryPromptSliver() {
-    final colorScheme = Theme.of(context).colorScheme;
-    return SliverFillRemaining(
-      hasScrollBody: false,
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppIcon(
-                Icons.search,
-                size: 64,
-                color: colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                context.l10n.searchLibraryPrompt,
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildLibrarySearchSliver() {
-    return LibrarySearchResults(
-      query: _libraryQuery,
-      shelves: true,
-      onOpenArtist: (artist) =>
-          pushPage<void>(context, (_) => LibraryArtistScreen(artist: artist)),
-    );
-  }
-
   Widget _buildHeaderSliver({required String? greeting}) {
     return AppSliverHeader.tabRoot(
       alignToContent: true,
@@ -1304,8 +1113,7 @@ class _HomeTabState extends ConsumerState<HomeTab>
           ? context.l10n.mornyeSearch
           : greeting ?? context.l10n.homeTitle,
       // Mornye on Home and on Search, so the profile keeps its place from tab
-      // to tab; Material on Home while Settings has no tab. The desktop
-      // sidebar's account row already opens the profile.
+      // to tab; Material on Home while Settings has no tab.
       titleTrailing:
           (context.isMornye ||
               (_showsHome &&
@@ -1345,15 +1153,13 @@ class _HomeTabState extends ConsumerState<HomeTab>
   }
 
   Widget _buildSearchBarSliver() {
+    final mornyePhone = context.isMornye;
+    final side =
+        (mornyePhone ? mornyePageMargin() : 16) + homeContentInset(context);
     return SliverToBoxAdapter(
       child: Padding(
         // Centered with the search results on tablets.
-        padding: EdgeInsets.fromLTRB(
-          16 + homeContentInset(context),
-          8,
-          16 + homeContentInset(context),
-          8,
-        ),
+        padding: EdgeInsets.fromLTRB(side, 8, side, 8),
         child: _buildSearchBar(),
       ),
     );
@@ -1433,14 +1239,19 @@ class _HomeTabState extends ConsumerState<HomeTab>
   }
 
   Widget _buildHomeSectionsSliver(AppMotionSpec sectionMotion) {
-    return SliverToBoxAdapter(
-      child: _resizeSection(
-        sectionMotion,
-        !_showsHome
-            ? const SizedBox.shrink()
-            : _HomeSections(inset: 16 + homeContentInset(context)),
-      ),
-    );
+    final phoneShelves =
+        _showsHome && context.isMornye && !_usesTabletSizes(context);
+    final sections = !_showsHome
+        ? const SizedBox.shrink()
+        : _HomeSections(
+            // Mornye's sections add 8 to reach its page margin.
+            inset:
+                (context.isMornye ? mornyePageMargin() - 8 : 16) +
+                homeContentInset(context),
+            sliverMotion: phoneShelves ? sectionMotion : null,
+          );
+    if (phoneShelves) return sections;
+    return SliverToBoxAdapter(child: _resizeSection(sectionMotion, sections));
   }
 
   /// Opens or closes the space a Home section takes. Sections stay where

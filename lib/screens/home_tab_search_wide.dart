@@ -445,61 +445,64 @@ class _SearchTopResultCard extends StatelessWidget {
     final subtitle = artistName.isEmpty
         ? kindLabel
         : '$kindLabel · $artistName';
-    return ContextMenuRegion(
-      onContextMenu: onContextMenu,
-      child: Material(
-        color: colorScheme.onSurface.withValues(alpha: 0.08),
-        borderRadius: radius,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onTap,
-          onLongPress: onLongPress,
-          hoverColor: colorScheme.onSurface.withValues(alpha: 0.05),
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
-                  child: coverUrl?.isNotEmpty == true
-                      ? CachedCoverImage(
-                          imageUrl: coverUrl!,
-                          width: _artwork,
-                          height: _artwork,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, _, _) => placeholder,
-                        )
-                      : placeholder,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ExplicitTrackTitle(
-                        title: title,
-                        explicit: explicit,
-                        maxLines: 1,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 13,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+    return MornyeZoomSource(
+      radius: 10,
+      child: ContextMenuRegion(
+        onContextMenu: onContextMenu,
+        child: Material(
+          color: colorScheme.onSurface.withValues(alpha: 0.08),
+          borderRadius: radius,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            onLongPress: onLongPress,
+            hoverColor: colorScheme.onSurface.withValues(alpha: 0.05),
+            child: Padding(
+              padding: const EdgeInsetsDirectional.only(start: 14, end: 4),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(5),
+                    child: coverUrl?.isNotEmpty == true
+                        ? CachedCoverImage(
+                            imageUrl: coverUrl!,
+                            width: _artwork,
+                            height: _artwork,
+                            fit: BoxFit.cover,
+                            errorWidget: (_, _, _) => placeholder,
+                          )
+                        : placeholder,
                   ),
-                ),
-                trailing,
-              ],
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ExplicitTrackTitle(
+                          title: title,
+                          explicit: explicit,
+                          maxLines: 1,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontSize: 15,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 13,
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  trailing,
+                ],
+              ),
             ),
           ),
         ),

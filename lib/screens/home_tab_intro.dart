@@ -432,10 +432,13 @@ final _homeShelfMemoProvider = Provider<_HomeShelfMemo>(
 /// Everything under the Home header. Sections without content leave no gap
 /// behind.
 class _HomeSections extends ConsumerWidget {
-  const _HomeSections({required this.inset});
+  const _HomeSections({required this.inset, this.sliverMotion});
 
   /// Horizontal page margin, wider on tablets.
   final double inset;
+
+  /// On a Mornye phone each section resizes inside the page's lazy list.
+  final AppMotionSpec? sliverMotion;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -778,10 +781,10 @@ class _HomeSections extends ConsumerWidget {
           loads.difference(shownLoads).every(answered) &&
           !(mornye && showPlayer && !answered(homeRecentlyPlayedProvider));
     }
-    final sections = [
+    final sections = {
       for (final section in order)
-        if (layout.shows(section)) ?built[section],
-    ];
+        if (layout.shows(section)) section: ?built[section],
+    };
 
     Widget? nothingYet;
     if (settled) {
@@ -803,7 +806,6 @@ class _HomeSections extends ConsumerWidget {
           ),
         ),
       );
-      if (mornye && sections.isEmpty) return nothingYet;
     }
 
     // Everything with something to show is turned off: say so rather than
@@ -826,31 +828,70 @@ class _HomeSections extends ConsumerWidget {
           ),
         ),
       );
-      if (mornye) return allHidden;
     }
 
-    // Mornye desktop spaces its sections as the reference app does.
-
-    return Padding(
-      padding: EdgeInsets.only(top: 8, bottom: 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+    final notice = mornye && sections.isEmpty ? nothingYet ?? allHidden : null;
+    final footer = [
+      ?nothingYet,
+      if (allHidden != null)
+        allHidden
+      else if (!bare) ...[
+        const SizedBox(height: 28),
+        const _HomeEditButton(),
+      ],
+    ];
+    final motion = sliverMotion;
+    if (motion != null) {
+      final first = sections.keys.firstOrNull;
+      // Keep each section's slot while its height animates and its horizontal
+      // scroll offset in PageStorage when it leaves the phone's viewport.
+      return SliverList.list(
+        addSemanticIndexes: false,
         children: [
-          for (final (index, section) in sections.indexed) ...[
-            if (index > 0) SizedBox(height: 28),
-            section,
-          ],
-          ?nothingYet,
-          // Nothing to arrange while Home has nothing: Find music leads.
-          if (allHidden != null)
-            allHidden
-          else if (!bare) ...[
-            const SizedBox(height: 28),
-            const _HomeEditButton(),
-          ],
+          for (final section in order)
+            _HomeTabState._resizeSection(
+              motion,
+              key: PageStorageKey(section),
+              sections[section] == null
+                  ? const SizedBox.shrink()
+                  : Padding(
+                      padding: EdgeInsets.only(top: section == first ? 8 : 28),
+                      child: sections[section],
+                    ),
+            ),
+          _HomeTabState._resizeSection(
+            motion,
+            key: const ValueKey('home-sections-footer'),
+            notice ??
+                Padding(
+                  padding: EdgeInsets.only(
+                    top: first == null ? 8 : 0,
+                    bottom: 24,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: footer,
+                  ),
+                ),
+          ),
         ],
-      ),
-    );
+      );
+    }
+
+    return notice ??
+        Padding(
+          padding: const EdgeInsets.only(top: 8, bottom: 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, section) in sections.values.indexed) ...[
+                if (index > 0) const SizedBox(height: 28),
+                section,
+              ],
+              ...footer,
+            ],
+          ),
+        );
   }
 }
 
@@ -1028,7 +1069,10 @@ class _HomeSection extends StatelessWidget {
           child
         else
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: inset),
+            padding: EdgeInsets.symmetric(
+              // A Mornye phone's cards start under the heading.
+              horizontal: context.isMornye ? inset + 8 : inset,
+            ),
             child: child,
           ),
       ],
@@ -1435,51 +1479,54 @@ class _HomeShelfTile extends StatelessWidget {
     // its desktop also sets the shelf's heading smaller.
     final compactText = context.isMornye;
     final marked = explicit && _homeCompactText(context);
-    final tile = Semantics(
-      button: true,
-      label: marked
-          ? '$semanticLabel, ${context.l10n.metadataExplicitValue}'
-          : semanticLabel,
-      excludeSemantics: true,
-      child: ShelfTileInk(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        borderRadius: BorderRadius.circular(radius),
-        child: SizedBox(
-          width: size,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(radius),
-                child: SizedBox.square(dimension: size, child: cover),
-              ),
-              SizedBox(height: coverCaptionGap(context)),
-              ExplicitMarkedTitle(
-                title: title,
-                explicit: marked,
-                style: coverCaptionStyle(
-                  context,
-                  textTheme.labelLarge?.copyWith(
-                    color: colorScheme.onSurface,
-                    fontSize: compactText ? 13 : null,
-                    fontWeight: compactText ? FontWeight.w400 : null,
+    final tile = MornyeZoomSource(
+      radius: radius,
+      child: Semantics(
+        button: true,
+        label: marked
+            ? '$semanticLabel, ${context.l10n.metadataExplicitValue}'
+            : semanticLabel,
+        excludeSemantics: true,
+        child: ShelfTileInk(
+          onTap: onTap,
+          onLongPress: onLongPress,
+          borderRadius: BorderRadius.circular(radius),
+          child: SizedBox(
+            width: size,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(radius),
+                  child: SizedBox.square(dimension: size, child: cover),
+                ),
+                SizedBox(height: coverCaptionGap(context)),
+                ExplicitMarkedTitle(
+                  title: title,
+                  explicit: marked,
+                  style: coverCaptionStyle(
+                    context,
+                    textTheme.labelLarge?.copyWith(
+                      color: colorScheme.onSurface,
+                      fontSize: compactText ? 13 : null,
+                      fontWeight: compactText ? FontWeight.w400 : null,
+                    ),
                   ),
                 ),
-              ),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: coverCaptionStyle(
-                  context,
-                  textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    fontSize: compactText ? 13 : null,
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: coverCaptionStyle(
+                    context,
+                    textTheme.bodySmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                      fontSize: compactText ? 13 : null,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -2031,26 +2078,7 @@ class _HomeLibraryAlbumsShelf extends StatelessWidget {
 }
 
 void _openHomeLibraryAlbum(BuildContext context, LibraryBrowseEntry album) {
-  pushPage<void>(
-    context,
-    (_) => album.source == 'local'
-        ? LocalAlbumScreen(
-            albumName: album.name,
-            artistName: album.artist,
-            coverPath: album.cover,
-            loadTracks: () async => [
-              for (final row
-                  in await LibraryDatabase.instance
-                      .getQueueLocalAlbumTracksByKey(album.key))
-                LocalLibraryItem.fromJson(row),
-            ],
-          )
-        : DownloadedAlbumScreen(
-            albumName: album.name,
-            artistName: album.artist,
-            coverUrl: album.cover,
-          ),
-  );
+  openLibraryAlbum(context, album);
 }
 
 /// A Library album's cover for a card that draws it itself: a scanned
@@ -2129,7 +2157,7 @@ class _HomeMixesShelf extends StatelessWidget {
                 )
               : LibraryMixCover(items: view.items, size: coverSize),
           onTap: () =>
-              pushPage<void>(context, (_) => LibraryMixScreen(view: view)),
+              pushCardPage<void>(context, (_) => LibraryMixScreen(view: view)),
         );
       },
     );
@@ -2310,22 +2338,25 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
     required Widget child,
     required VoidCallback onTap,
   }) {
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Stack(
-          children: [
-            child,
-            Positioned.fill(
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(onTap: onTap),
+    return MornyeZoomSource(
+      radius: 12,
+      child: Semantics(
+        button: true,
+        label: label,
+        excludeSemantics: true,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Stack(
+            children: [
+              child,
+              Positioned.fill(
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(onTap: onTap),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -2364,7 +2395,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
         return _card(
           label: '$title, $subtitle',
           onTap: () =>
-              pushPage<void>(context, (_) => LibraryMixScreen(view: view)),
+              pushCardPage<void>(context, (_) => LibraryMixScreen(view: view)),
           child: MornyeRadioPick(
             seed: seed!,
             title: title,
@@ -2383,7 +2414,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
           subtitle: libraryMixSubtitle(l10n, view.mix),
           width: width,
           onTap: () =>
-              pushPage<void>(context, (_) => LibraryMixScreen(view: view)),
+              pushCardPage<void>(context, (_) => LibraryMixScreen(view: view)),
         );
       case _PlaylistPick(:final item):
         return _banner(
@@ -2394,7 +2425,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
               ? item.artists
               : item.description ?? '',
           width: width,
-          onTap: () => pushPage<void>(
+          onTap: () => pushCardPage<void>(
             context,
             (_) => ExtensionPlaylistScreen(
               extensionId: item.providerId ?? '',
@@ -2441,7 +2472,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
       case _FeedAlbumPick(:final item):
         return _card(
           label: l10n.a11yOpenAlbum(item.name),
-          onTap: () => pushPage<void>(
+          onTap: () => pushCardPage<void>(
             context,
             (_) => ExtensionAlbumScreen(
               extensionId: item.providerId ?? '',

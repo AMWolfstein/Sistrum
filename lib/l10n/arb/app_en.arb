@@ -508,6 +508,22 @@
   "@settingsPodcastRemovePlayedSubtitle": {
     "description": "Explanation under the Remove downloads after listening switch"
   },
+  "settingsPodcastFolder": "Episode folder",
+  "@settingsPodcastFolder": {
+    "description": "Settings row that picks the folder downloaded podcast episodes are saved to"
+  },
+  "settingsPodcastFolderApp": "Inside the app, where only Mornye plays them",
+  "@settingsPodcastFolderApp": {
+    "description": "Episode folder row when no folder is chosen and downloads stay in the app's private storage"
+  },
+  "settingsPodcastFolderUseApp": "Keep new episodes in the app",
+  "@settingsPodcastFolderUseApp": {
+    "description": "Settings row that stops saving new episode downloads to the chosen folder; files already saved stay there"
+  },
+  "settingsPodcastFolderInLibrary": "This folder is part of your library, so its episodes would show up as songs. Pick a folder outside it.",
+  "@settingsPodcastFolderInLibrary": {
+    "description": "Message when the chosen episode folder is inside a music library folder"
+  },
   "settingsPodcastDownloads": "Episode downloads",
   "@settingsPodcastDownloads": {
     "description": "Settings row showing the space downloaded podcast episodes take; it opens the Podcasts page"
@@ -541,6 +557,14 @@
   "backupSelectListeningDescription": "Followed shows, audiobook folders and favorite stations",
   "@backupSelectListeningDescription": {
     "description": "Explanation under the Podcasts, audiobooks and live radio backup switch"
+  },
+  "backupSelectLearning": "Listening history and recommendations",
+  "@backupSelectLearning": {
+    "description": "Backup switch, and a line in the restore confirmation, for listening statistics and what personalized autoplay, mixes and recommendations learned"
+  },
+  "backupSelectLearningDescription": "Listening statistics and what autoplay, mixes and recommendations learned from your listening",
+  "@backupSelectLearningDescription": {
+    "description": "Explanation under the Listening history and recommendations backup switch"
   },
   "backupContentsShows": "{count, plural, =1{1 followed show} other{{count} followed shows}}",
   "@backupContentsShows": {
@@ -3238,6 +3262,14 @@
   "@appearanceForceBlurSubtitle": {
     "description": "Subtitle for the force-blur toggle"
   },
+  "appearanceHideStatusBar": "Hide status bar",
+  "@appearanceHideStatusBar": {
+    "description": "Toggle on phones and tablets that hides the system status bar (clock, battery, signal) in every screen of the app"
+  },
+  "appearanceHideStatusBarSubtitle": "Swipe down from the top of the screen to see it for a moment",
+  "@appearanceHideStatusBarSubtitle": {
+    "description": "Subtitle for the hide status bar toggle; 'it' is the status bar"
+  },
   "appearanceContinueListeningSubtitle": "Show the last song on Home",
   "@appearanceContinueListeningSubtitle": {
     "description": "Subtitle of the switch that shows or hides Home's Continue listening card"
@@ -3708,6 +3740,26 @@
   "libraryShowDuplicateIndicatorSubtitle": "Show when searching for existing tracks",
   "@libraryShowDuplicateIndicatorSubtitle": {
     "description": "Subtitle for duplicate indicator toggle"
+  },
+  "libraryArtistPictures": "Find artist pictures",
+  "@libraryArtistPictures": {
+    "description": "Switch in Settings > Library: artists in the Library get a picture looked up by name through the installed extensions"
+  },
+  "libraryArtistPicturesDescription": "Look up a picture for each artist in your Library by name, through your extensions, as you browse. Only an artist with exactly the same name counts, so another artist with that name can show up. A picture you choose yourself always shows.",
+  "@libraryArtistPicturesDescription": {
+    "description": "Description of the Find artist pictures switch"
+  },
+  "libraryArtistChoosePicture": "Choose Picture",
+  "@libraryArtistChoosePicture": {
+    "description": "Menu item of a Library artist: pick an image file from the device as the artist's picture"
+  },
+  "libraryArtistRemovePicture": "Remove Picture",
+  "@libraryArtistRemovePicture": {
+    "description": "Menu item of a Library artist with a chosen picture: go back to the artist's own picture"
+  },
+  "libraryArtistPictureFailed": "Could not use this picture.",
+  "@libraryArtistPictureFailed": {
+    "description": "Message when the image chosen as an artist's picture cannot be read"
   },
   "libraryAutoScan": "Auto Scan",
   "@libraryAutoScan": {
@@ -4946,7 +4998,7 @@
       }
     }
   },
-  "trackConvertConfirmMessageLossless": "Convert from {sourceFormat} to {targetFormat}? (Lossless — no quality loss)\n\nThe original file will be deleted after conversion.",
+  "trackConvertConfirmMessageLossless": "Convert from {sourceFormat} to {targetFormat}? (Lossless, no quality loss)\n\nThe original file will be deleted after conversion.",
   "@trackConvertConfirmMessageLossless": {
     "description": "Confirmation dialog message for lossless-to-lossless conversion",
     "placeholders": {
@@ -4970,7 +5022,7 @@
       }
     }
   },
-  "trackConvertLosslessHint": "Lossless conversion — no quality loss",
+  "trackConvertLosslessHint": "Lossless conversion, no quality loss",
   "@trackConvertLosslessHint": {
     "description": "Hint shown when converting between lossless formats"
   },
@@ -5383,7 +5435,7 @@
       }
     }
   },
-  "selectionBatchConvertConfirmMessageLossless": "Convert {count} {count, plural, =1{track} other{tracks}} to {format}? (Lossless — no quality loss)\n\nOriginal files will be deleted after conversion.",
+  "selectionBatchConvertConfirmMessageLossless": "Convert {count} {count, plural, =1{track} other{tracks}} to {format}? (Lossless, no quality loss)\n\nOriginal files will be deleted after conversion.",
   "@selectionBatchConvertConfirmMessageLossless": {
     "description": "Confirmation dialog message for lossless batch conversion",
     "placeholders": {
@@ -7679,6 +7731,58 @@
       }
     }
   },
+  "podcastSelectEpisode": "Select",
+  "@podcastSelectEpisode": {
+    "description": "Episode menu on a show page: start selecting episodes with this one"
+  },
+  "podcastSelectEpisodes": "Select episodes",
+  "@podcastSelectEpisodes": {
+    "description": "Show page menu: start selecting episodes"
+  },
+  "podcastSelectionTapToSelect": "Tap episodes to select",
+  "@podcastSelectionTapToSelect": {
+    "description": "Selection toolbar of a show page while not every episode is selected"
+  },
+  "podcastSelectionAllSelected": "All episodes selected",
+  "@podcastSelectionAllSelected": {
+    "description": "Selection toolbar of a show page with every episode selected"
+  },
+  "podcastSelectionDownloadCount": "Download ({count})",
+  "@podcastSelectionDownloadCount": {
+    "description": "Selection toolbar of a show page: download the selected episodes not downloaded yet",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "podcastSelectionRemoveDownloadCount": "Remove download ({count})",
+  "@podcastSelectionRemoveDownloadCount": {
+    "description": "Selection toolbar of a show page: delete the files of the selected downloaded episodes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "podcastSelectionDownloadStarted": "{count, plural, =1{Downloading 1 episode} other{Downloading {count} episodes}}",
+  "@podcastSelectionDownloadStarted": {
+    "description": "Message after queueing the selected episodes to download",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "podcastSelectionRemoveDownloadMessage": "{count, plural, =1{Remove the downloaded file of 1 episode?} other{Remove the downloaded files of {count} episodes?}}",
+  "@podcastSelectionRemoveDownloadMessage": {
+    "description": "Dialog confirming to delete the files of the selected downloaded episodes",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "podcastDownloadFailed": "Download failed",
   "@podcastDownloadFailed": {
     "description": "Episode row: the download stopped with an error"
@@ -9844,6 +9948,10 @@
   "@trackConvertResamplerQualityVeryHigh": {
     "description": "Resampler quality level"
   },
+  "trackConvertResamplerQualityUltra": "Ultra",
+  "@trackConvertResamplerQualityUltra": {
+    "description": "SoXR resampler quality level between Very high and Best (32-bit precision)"
+  },
   "trackConvertResamplerQualityBest": "Best",
   "@trackConvertResamplerQualityBest": {
     "description": "Highest resampler quality level"
@@ -9861,20 +9969,26 @@
       }
     }
   },
-  "trackConvertResamplerSoxrDetail": "{bits}-bit precision",
+  "trackConvertResamplerSoxrDetail": "{bits}-bit precision ({decibels} dB)",
   "@trackConvertResamplerSoxrDetail": {
-    "description": "What the chosen SoXR quality level uses: its calculation precision",
+    "description": "What the chosen SoXR quality level uses: its calculation precision and the stopband rejection that precision reaches",
     "placeholders": {
       "bits": {
+        "type": "int"
+      },
+      "decibels": {
         "type": "int"
       }
     }
   },
-  "trackConvertResamplerSoxrPresetDetail": "{bits}-bit precision, SoX {preset}",
+  "trackConvertResamplerSoxrPresetDetail": "{bits}-bit precision ({decibels} dB), SoX {preset}",
   "@trackConvertResamplerSoxrPresetDetail": {
-    "description": "What the chosen SoXR quality level uses, with the SoX name of that preset (HQ or VHQ)",
+    "description": "What the chosen SoXR quality level uses, with its stopband rejection and the SoX name of that preset (HQ or VHQ)",
     "placeholders": {
       "bits": {
+        "type": "int"
+      },
+      "decibels": {
         "type": "int"
       },
       "preset": {
@@ -11952,7 +12066,11 @@
   "weeklyReleasesEmpty": "No dated releases found in this period. Add favorite artists or try a longer period.",
   "weeklyReleasesUnavailable": "Some artists could not be checked. Their saved results are kept. Providers may not supply artist catalogs or exact release dates.",
   "weeklyReleasesLoadError": "Could not check new releases. Pull to refresh.",
-  "motionArtworkDescription": "Loop video covers supplied by metadata providers. Turn off to use still artwork and reduce battery use.",
+  "motionArtworkDescription": "Play animated covers in the player. Turn off to show still artwork.",
+  "trackArtworkFolder": "Track artwork folder",
+  "trackArtworkFolderHint": "Match the song filename to a JPG, PNG, GIF or WebP. Use Artist/Album subfolders for songs with the same name.",
+  "trackArtworkRefresh": "Refresh track artwork",
+  "trackArtworkDisconnect": "Stop using this artwork folder",
   "motionArtworkFullScreen": "Full screen animated artwork",
   "motionArtworkFullScreenDescription": "Animated artwork fills the screen and the controls hide after 5 seconds. Tap the artwork to bring them back.",
   "motionArtworkHideStatusBar": "Hide status bar",
@@ -12042,6 +12160,14 @@
   "playbackHeadphonesChoices": "Off, after a disconnect, or every time headphones or a car connect.",
   "@playbackHeadphonesChoices": {
     "description": "Settings search summary of the Play when headphones or a car connect choices"
+  },
+  "playbackShuffleWhenEmpty": "Shuffle Library when nothing is queued",
+  "@playbackShuffleWhenEmpty": {
+    "description": "Switch in Settings > Playback > Automatic playback: a play request with no queue to resume plays the whole Library shuffled"
+  },
+  "playbackShuffleWhenEmptyDescription": "When a car, headphones or the system asks to play and there is no queue to resume, play your Library shuffled. When off, nothing plays. Voice requests still play. Built-in player only.",
+  "@playbackShuffleWhenEmptyDescription": {
+    "description": "Description of the Shuffle Library when nothing is queued switch; 'the system' means the phone's media controls"
   },
   "appearanceCustomFont": "Custom font",
   "appearanceCustomFontSubtitle": "Import a TTF or OTF file (up to 10 MB). Overrides the theme and system font.",
@@ -13419,5 +13545,34 @@
   "fileReading": "Reading tags...",
   "@fileReading": {
     "description": "Shown while a file's tags are being read"
+  },
+  "albumFooterLength": "{count, plural, =1{1 song} other{{count} songs}}, {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
+  "@albumFooterLength": {
+    "description": "Song count and total length under an album's song list on a phone",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "playbackStopWhenCleared": "Stop when cleared from recent apps",
+  "@playbackStopWhenCleared": {"description": "Android switch in Settings > Playback > Automatic playback: swiping the app away in the recent apps screen stops playback"},
+  "playbackStopWhenClearedDescription": "Clearing Mornye from recent apps stops playback and removes the player notification, whether a song is playing or paused. When off, music keeps playing. Built-in player only.",
+  "@playbackStopWhenClearedDescription": {"description": "Description of the Stop when cleared from recent apps switch; 'recent apps' is Android's app switcher"},
+  "backupSelectLearning": "Listening history and recommendations",
+  "@backupSelectLearning": {"description": "Backup switch, and a line in the restore confirmation, for listening statistics and what personalized autoplay, mixes and recommendations learned"},
+  "backupSelectLearningDescription": "Listening statistics and what autoplay, mixes and recommendations learned from your listening",
+  "@backupSelectLearningDescription": {"description": "Explanation under the Listening history and recommendations backup switch"},
+  "backupArtistPicturesTooMany": "{count, plural, =1{1 chosen artist picture is} other{{count} chosen artist pictures are}} too many or too large for one backup. Remove some pictures and try again.",
+  "@backupArtistPicturesTooMany": {
+    "description": "Snackbar when chosen artist pictures exceed what a backup can restore",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

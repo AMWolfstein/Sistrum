@@ -42,7 +42,7 @@ enum AutoplayOutput {
   dac('dac'),
   car('car'),
 
-  /// Another device plays: a Cast receiver, AirPlay or a Link device.
+  /// Another device plays: a Cast receiver or an AirPlay device.
   remote('remote');
 
   const AutoplayOutput(this.token);
@@ -751,6 +751,27 @@ class AutoplayPersonalization {
     _pending.clear();
     await ensureLoaded();
     _model = AutoplayPreferenceModel();
+    _dirty = true;
+    await flush();
+  }
+
+  /// The saved model, for a backup; null when nothing was learned.
+  Future<String?> backupModel() async {
+    await ensureLoaded();
+    await flush();
+    return _model.observations > 0 ? _model.encode() : null;
+  }
+
+  /// Replaces the model with [encoded] from a backup, or with an empty one.
+  Future<void> restoreModel(String? encoded) async {
+    final model = encoded == null
+        ? AutoplayPreferenceModel()
+        : AutoplayPreferenceModel.decode(encoded);
+    _session = null;
+    _previous = null;
+    _pending.clear();
+    await ensureLoaded();
+    _model = model;
     _dirty = true;
     await flush();
   }

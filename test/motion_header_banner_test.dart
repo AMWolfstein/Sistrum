@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mornye/l10n/l10n.dart';
 import 'package:mornye/providers/download_history_provider.dart';
+import 'package:mornye/providers/music_player_provider.dart';
+import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/providers/player_artwork_video_provider.dart';
 import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
@@ -18,6 +20,7 @@ import 'package:mornye/services/library_database.dart';
 import 'package:mornye/services/motion_artwork_folder.dart';
 import 'package:mornye/services/motion_artwork_store.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/widgets/mini_player.dart';
 import 'package:mornye/widgets/mornye_player_artwork.dart';
 import 'package:mornye/widgets/motion_header_banner.dart';
 import 'package:mornye/widgets/player_underlay.dart';
@@ -615,4 +618,227 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump();
   });
+
+  testWidgets('the mini player keeps one cover stack when the cover kind '
+      'changes', (tester) async {
+    final previous = VideoPlayerPlatform.instance;
+    final platform = _VideoPlatform();
+    VideoPlayerPlatform.instance = platform;
+    addTearDown(() => VideoPlayerPlatform.instance = previous);
+    final media = StreamController<MediaItem?>();
+    addTearDown(media.close);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentMediaItemProvider.overrideWithBuild(
+            (ref, notifier) => media.stream,
+          ),
+          playbackStateProvider.overrideWith((ref) => const Stream.empty()),
+          deviceSupportsLiquidGlassProvider.overrideWithValue(true),
+          backdropBlurEnabledProvider.overrideWithValue(false),
+          playerMotionArtworkProvider.overrideWith(
+            (ref, album) async =>
+                const MotionArtwork('file:///cover.mp4', aspectRatio: 1),
+          ),
+        ],
+        child: MaterialApp(
+          theme: MornyeTheme.build(Brightness.dark),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: PlayerUnderlay(
+              child: SizedBox(width: 320, child: MiniPlayer()),
+            ),
+          ),
+        ),
+      ),
+    );
+    final stack = find.byKey(const ValueKey('mini-player-cover-stack'));
+    media.add(
+      const MediaItem(
+        id: 'motion',
+        title: 'Song',
+        album: 'Album',
+        artist: 'Artist',
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(stack, findsOneWidget);
+
+    // Its own cover turns the motion off; the cover keeps its element.
+    media.add(
+      const MediaItem(
+        id: 'own',
+        title: 'Own cover',
+        album: 'Album',
+        artist: 'Artist',
+        extras: {'trackArtwork': true},
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(stack, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('mini-player-motion-cover')),
+      findsNothing,
+    );
+
+    // A non-song has no animated cover but the same cover tree.
+    media.add(
+      const MediaItem(
+        id: 'episode',
+        title: 'Episode',
+        extras: {'kind': 'episode'},
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(stack, findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
+  testWidgets('a track artwork cover never starts the mini player video', (
+    tester,
+  ) async {
+    final previous = VideoPlayerPlatform.instance;
+    final platform = _VideoPlatform();
+    VideoPlayerPlatform.instance = platform;
+    addTearDown(() => VideoPlayerPlatform.instance = previous);
+    const item = MediaItem(
+      id: 'own',
+      title: 'Own cover',
+      album: 'Album',
+      artist: 'Artist',
+      extras: {'trackArtwork': true},
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentMediaItemProvider.overrideWithBuild(
+            (ref, notifier) => Stream.value(item),
+          ),
+          playbackStateProvider.overrideWith((ref) => const Stream.empty()),
+          deviceSupportsLiquidGlassProvider.overrideWithValue(true),
+          backdropBlurEnabledProvider.overrideWithValue(false),
+          playerMotionArtworkProvider.overrideWith(
+            (ref, album) async =>
+                const MotionArtwork('file:///cover.mp4', aspectRatio: 1),
+          ),
+        ],
+        child: MaterialApp(
+          theme: MornyeTheme.build(Brightness.dark),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: const Scaffold(
+            body: PlayerUnderlay(
+              child: SizedBox(width: 320, child: MiniPlayer()),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 6; i++) {
+      await tester.pump();
+    }
+    expect(platform.creations, 0);
+    expect(
+      find.byKey(const ValueKey('mini-player-motion-cover')),
+      findsNothing,
+    );
+    expect(
+      find.byKey(const ValueKey('mini-player-cover-stack')),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
+  for (final liquid in [false, true]) {
+    testWidgets('the Mornye mini player plays a song\'s animated cover on the '
+        'decoder the player borrows (liquid: $liquid)', (tester) async {
+      final previous = VideoPlayerPlatform.instance;
+      final platform = _VideoPlatform();
+      VideoPlayerPlatform.instance = platform;
+      addTearDown(() => VideoPlayerPlatform.instance = previous);
+      MotionHeaderBanner.activeVideoCount.value = 0;
+      final playerOpen = ValueNotifier(false);
+      addTearDown(playerOpen.dispose);
+      const song = MediaItem(
+        id: 'track',
+        title: 'Song',
+        album: 'Album',
+        artist: 'Artist',
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            currentMediaItemProvider.overrideWithBuild(
+              (ref, notifier) => Stream.value(song),
+            ),
+            playbackStateProvider.overrideWith((ref) => const Stream.empty()),
+            deviceSupportsLiquidGlassProvider.overrideWithValue(liquid),
+            backdropBlurEnabledProvider.overrideWithValue(false),
+            playerMotionArtworkProvider.overrideWith(
+              (ref, album) async =>
+                  const MotionArtwork('file:///cover.mp4', aspectRatio: 1),
+            ),
+          ],
+          child: MaterialApp(
+            theme: MornyeTheme.build(Brightness.dark),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: Scaffold(
+              body: Column(
+                children: [
+                  // The player's cover, opened over the bar.
+                  ValueListenableBuilder(
+                    valueListenable: playerOpen,
+                    builder: (_, open, _) => open
+                        ? const SizedBox(
+                            height: 200,
+                            child: MornyePlayerArtwork(
+                              mediaItem: song,
+                              videoUrl: 'file:///cover.mp4',
+                            ),
+                          )
+                        : const SizedBox(),
+                  ),
+                  const PlayerUnderlay(
+                    child: SizedBox(width: 320, child: MiniPlayer()),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      for (var i = 0; i < 6; i++) {
+        await tester.pump();
+      }
+      final barVideo = find.byKey(const ValueKey('mini-player-motion-cover'));
+      if (!liquid) {
+        expect(barVideo, findsNothing);
+        expect(platform.creations, 0);
+      } else {
+        expect(barVideo, findsOneWidget);
+        expect(platform.creations, 1);
+        expect(platform.playing, isTrue);
+        // A thumbnail leaves the page under a moving player one picture.
+        expect(MotionHeaderBanner.activeVideoCount.value, 0);
+        playerOpen.value = true;
+        await tester.pump();
+        await tester.pump();
+        expect(find.byType(MotionHeaderBanner), findsNWidgets(2));
+        expect(platform.creations, 1);
+        expect(platform.playing, isTrue);
+      }
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(Duration.zero));
+    });
+  }
 }

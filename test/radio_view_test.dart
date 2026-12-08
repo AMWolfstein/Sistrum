@@ -10,6 +10,7 @@ import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/radio/radio_screen.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/browse_widgets.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
@@ -722,4 +723,30 @@ void main() {
       });
     });
   }
+
+  testWidgets('radio header controls meet Android tap targets', (tester) async {
+    await _pump(
+      tester,
+      mornye: true,
+      radio: _Radio(favorites: [_a, _b]),
+      directory: _Directory(),
+    );
+    final header = find.byType(AppSliverHeader);
+    final add = find.descendant(
+      of: header,
+      matching: find.byTooltip('Add a station'),
+    );
+    final more = find.descendant(
+      of: header,
+      matching: find.byTooltip('Show menu'),
+    );
+    expect(add, findsOneWidget);
+    expect(more, findsOneWidget);
+    for (final control in [add, more]) {
+      final size = tester.getSize(control);
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    }
+    expect(tester.takeException(), isNull);
+  });
 }

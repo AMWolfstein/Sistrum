@@ -73,6 +73,10 @@ void main() {
     final temporary = await Directory(p.join(root.path, 'temporary')).create();
     final cover = File(p.join(root.path, 'cover.jpg'));
     await cover.writeAsBytes([0xff, 0xd8, 0xff, 0xd9]);
+    final portrait = File(p.join(root.path, 'portrait.jpg'));
+    await portrait.writeAsBytes([0xff, 0xd8, 0x01]);
+    final pictureIndex = File(p.join(root.path, 'index.json'));
+    await pictureIndex.writeAsString('{"nova":{}}');
     final history = List.generate(
       1203,
       (index) => <String, dynamic>{'id': 'item-$index', 'value': index},
@@ -93,6 +97,10 @@ void main() {
       extensions: const {'items': <dynamic>[]},
       outputDirectory: output,
       temporaryDirectory: temporary,
+      artistPictures: [
+        (path: portrait.path, name: 'artist_pictures/portrait.jpg'),
+        (path: pictureIndex.path, name: 'artist_pictures/index.json'),
+      ],
     );
 
     expect(file.path, endsWith('.${BackupService.fileExtension}'));
@@ -116,6 +124,15 @@ void main() {
       0xff,
       0xd9,
     ]);
+    final artistPictures = Directory(bundle.artistPicturesPath!);
+    expect(
+      await File(p.join(artistPictures.path, 'portrait.jpg')).readAsBytes(),
+      [0xff, 0xd8, 0x01],
+    );
+    expect(
+      await File(p.join(artistPictures.path, 'index.json')).readAsString(),
+      '{"nova":{}}',
+    );
 
     await bundle.cleanup();
     expect(await File(restoredCoverPath).exists(), isFalse);
@@ -237,5 +254,39 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('listening learning travels in its own entry when chosen', () async {
+    installBackup(const []);
+    final root = await Directory.systemTemp.createTemp('mornye-learning-');
+    addTearDown(() => root.delete(recursive: true));
+    const learning = '{"version":1}\n{"model":"m"}\n';
+    for (final included in [true, false]) {
+      final file = await BackupService.writeBackupArchive(
+        settings: const {'theme': 'dark'},
+        includeHistory: false,
+        loadHistoryPage: (_, _) async => const [],
+        collections: const {},
+        playlistCoverFiles: const {},
+        extensions: const {},
+        writeLearning: included
+            ? (path) => File(path).writeAsString(learning)
+            : null,
+        outputDirectory: root,
+        temporaryDirectory: root,
+      );
+      final archive = ZipDecoder().decodeBytes(await file.readAsBytes());
+      expect(archive.find(BackupService.learningEntry) != null, included);
+      final bundle = (await BackupService.parseFile(
+        file.path,
+        temporaryDirectory: root,
+      ))!;
+      expect(bundle.hasLearning, included);
+      if (included) {
+        expect(await File(bundle.learningPath!).readAsString(), learning);
+      }
+      await bundle.cleanup();
+      await file.delete();
+    }
   });
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' show Random;
 import 'package:mornye/widgets/open_audio_button.dart';
+import 'package:mornye/utils/logger.dart';
 import 'package:flutter/foundation.dart'
     show ValueListenable, listEquals, setEquals;
 import 'package:material_ui/material_ui.dart';
@@ -32,6 +33,7 @@ import 'package:mornye/widgets/album_detail_header.dart'
     show HeaderFilledButton;
 import 'package:mornye/widgets/app_search_field.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
+import 'package:mornye/widgets/library_artist_picture.dart';
 import 'package:mornye/widgets/library_directory_view.dart';
 import 'package:mornye/widgets/library_search_results.dart';
 import 'package:mornye/widgets/library_track_selection_bar.dart';
@@ -88,6 +90,7 @@ import 'package:mornye/screens/listening_rewind_screen.dart';
 import 'package:mornye/screens/favorite_artists_screen.dart';
 import 'package:mornye/screens/downloaded_album_screen.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
+import 'package:mornye/widgets/track_artwork_thumbnail.dart';
 import 'package:mornye/screens/library_artist_screen.dart';
 import 'package:mornye/screens/library_tracks_folder_screen.dart';
 import 'package:mornye/screens/library_mix_screen.dart';
@@ -166,6 +169,8 @@ class _QueueTabState extends ConsumerState<QueueTab> {
   bool _embeddedCoverBroadcastAll = false;
 
   bool _isSelectionMode = false;
+  bool _hasMoreSelectableTracks = false;
+  Object? _pendingSelectAll;
   bool _isDraggingLibraryTrack = false;
   final Set<String> _selectedIds = {};
   String? _selectionAnchorId;
@@ -890,8 +895,7 @@ class _QueueTabState extends ConsumerState<QueueTab> {
       // Like search results, Mornye's root replaces the Material pager.
       if (_isPageControllerInitialized) _pagerReplacedBySearch = true;
       return MornyeLibraryScreen(
-        // The desktop sidebar lists the sections, so its root is Recently
-        // Added, as in the reference app.
+        // The root lists the sections, as in the reference app.
         page: MornyeLibraryPage.overview,
         onOpenSection: (section) => pushPage<void>(
           context,
@@ -1181,6 +1185,9 @@ class _QueueTabState extends ConsumerState<QueueTab> {
       _ => queueCounts.allTrackCount,
     };
     final hasMoreLibrary = currentLoadedCount < currentTotalCount;
+    _hasMoreSelectableTracks =
+        hasMoreLibrary ||
+        (countsValue.isLoading && currentLoadedCount >= _libraryPageSize);
     final isLibraryPageLoading =
         countsValue.isLoading || activePageValue.isLoading;
     final hasAnyLibraryItems =
@@ -1235,12 +1242,15 @@ class _QueueTabState extends ConsumerState<QueueTab> {
     }
 
     final page = PopScope(
-      canPop: !_isSelectionMode && !_isPlaylistSelectionMode,
+      canPop:
+          !_isSelectionMode &&
+          !_isPlaylistSelectionMode &&
+          _pendingSelectAll == null,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
           if (_isPlaylistSelectionMode) {
             _exitPlaylistSelectionMode();
-          } else if (_isSelectionMode) {
+          } else if (_isSelectionMode || _pendingSelectAll != null) {
             _exitSelectionMode();
           }
         }
@@ -1441,26 +1451,29 @@ class _QueueTabState extends ConsumerState<QueueTab> {
                     ),
             ),
           ),
+          if (_pendingSelectAll != null)
+            const Align(
+              alignment: Alignment.topCenter,
+              child: Padding(
+                padding: EdgeInsets.all(12),
+                child: AppLoadingIndicator(size: 20),
+              ),
+            ),
         ],
       ),
     );
     return KeyboardListScope(
       onSelectAll: selectionItems.isEmpty
           ? null
-          : () {
-              _applySelectionClick(
-                selectionItems.first.id,
-                SelectionClick.replace,
-                const [],
-              );
-              _selectAll(selectionItems);
-            },
+          : () => _selectAll(selectionItems),
       onClearSelection: _isPlaylistSelectionMode
           ? _exitPlaylistSelectionMode
-          : _isSelectionMode
+          : _isSelectionMode || _pendingSelectAll != null
           ? _exitSelectionMode
           : null,
-      onDelete: _isSelectionMode ? () => _deleteSelected(selectionItems) : null,
+      onDelete: _isSelectionMode && _pendingSelectAll == null
+          ? () => _deleteSelected(selectionItems)
+          : null,
       onActivate: () {
         final anchor = selectionItems
             .where((item) => item.id == _selectionAnchorId)

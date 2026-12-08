@@ -81,7 +81,7 @@ extension _HomeTabCsvImport on _HomeTabState {
             }
             setDialogState?.call(() {});
           },
-          // Link rows need the extensions' URL handlers.
+          // Rows that are links need the extensions' URL handlers.
           beforeEnrich: () =>
               ref.read(extensionProvider.notifier).waitForInitialization(),
         );

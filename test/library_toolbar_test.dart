@@ -412,13 +412,13 @@ void main() {
       expect(group.actions[3].label, isNull);
       expect(group.selectedIndex, isNull);
 
-      // A compact visual that keeps the 48dp touch target.
-      expect(tester.getSize(groups).height, desktop ? 40 : 44);
+      // A 48dp phone target; desktop pointer input keeps 40.
+      expect(tester.getSize(groups).height, desktop ? 40 : 48);
       final sort = toolButton(null, label: l10n.libraryFilterSortLatest);
       expect(sort, findsOneWidget);
-      final above = tester.getRect(sort).topCenter - const Offset(0, 1);
+      final edge = tester.getRect(sort).topCenter + const Offset(0, 1);
       expect(
-        tester.hitTestOnBinding(above).path.map((entry) => entry.target),
+        tester.hitTestOnBinding(edge).path.map((entry) => entry.target),
         contains(tester.renderObject(sort)),
       );
     });

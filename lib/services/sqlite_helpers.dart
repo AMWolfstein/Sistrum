@@ -111,6 +111,11 @@ String normalizeLookupText(String? value) {
   return (value ?? '').trim().toLowerCase();
 }
 
+String libraryAlbumKey(String? album, String? albumArtist, String? artist) {
+  final owner = (albumArtist ?? '').trim().isEmpty ? artist : albumArtist;
+  return '${normalizeLookupText(album)}|${normalizeLookupText(owner)}';
+}
+
 String albumLookupKey(String key, String? albumName) {
   if (albumName == null || key.isEmpty) return key;
   final album = normalizeLookupText(albumName);
@@ -118,11 +123,15 @@ String albumLookupKey(String key, String? albumName) {
 }
 
 /// An empty or whitespace-only album artist uses the track credit. SQLite's
-/// one-argument TRIM only handles the ASCII space.
-String libraryArtistLabelSql(String alias) =>
-    "COALESCE(NULLIF(TRIM($alias.album_artist, char(9,10,11,12,13,32,133,160,"
-    "5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,"
-    "8232,8233,8239,8287,12288,65279)), ''), $alias.artist_name)";
+/// one-argument TRIM only handles the ASCII space. Without [alias] the bare
+/// columns of a view are used.
+String libraryArtistLabelSql([String? alias]) {
+  final prefix = alias == null || alias.isEmpty ? '' : '$alias.';
+  return "COALESCE(NULLIF(TRIM(${prefix}album_artist, "
+      "char(9,10,11,12,13,32,133,160,"
+      "5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,"
+      "8232,8233,8239,8287,12288,65279)), ''), ${prefix}artist_name)";
+}
 
 /// The writer queue shared by every connection that write-locks history.db.
 const historyWriterQueue = 'history.db';
@@ -779,4 +788,35 @@ class LibraryShadowSnapshot {
     FROM library_path_keys lpk
     CROSS JOIN history_db.history_path_keys hpk
       ON hpk.path_key = lpk.path_key''';
+}
+
+/// Replaces every row of [table] with [rows] read from a backup, in pages.
+/// Only the table's own columns are written, and only text, numbers and null.
+Future<void> replaceRowsFromBackup(
+  DatabaseExecutor db,
+  String table,
+  Iterable<Map<String, Object?>> rows,
+) async {
+  final columns = {
+    for (final column in await db.rawQuery('PRAGMA table_info($table)'))
+      column['name']! as String,
+  };
+  await db.delete(table);
+  var batch = db.batch();
+  var queued = 0;
+  for (final row in rows) {
+    final values = {
+      for (final MapEntry(:key, :value) in row.entries)
+        if (columns.contains(key) &&
+            (value == null || value is num || value is String))
+          key: value,
+    };
+    if (values.isEmpty) continue;
+    batch.insert(table, values);
+    if (++queued % 1000 == 0) {
+      await batch.commit(noResult: true);
+      batch = db.batch();
+    }
+  }
+  await batch.commit(noResult: true);
 }

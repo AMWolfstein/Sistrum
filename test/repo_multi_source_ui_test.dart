@@ -41,10 +41,15 @@ final _sources = [
 ];
 
 class _Repo extends RepoNotifier {
-  _Repo({this.urls = const [_first, _second], this.missing = false});
+  _Repo({
+    this.urls = const [_first, _second],
+    this.missing = false,
+    this.entries,
+  });
 
   final List<String> urls;
   final bool missing;
+  final List<RepoExtension>? entries;
   final removed = <String>[];
   final added = <String>[];
   final moved = <(String, String)>[];
@@ -67,16 +72,18 @@ class _Repo extends RepoNotifier {
           error: 'Registry could not be reached',
         ),
     ],
-    extensions: [
-      missing
-          ? _sources.first.copyWith(
-              registryUrl: _third,
-              registryName: 'Example Three',
-              sourceMissing: true,
-              sources: _sources,
-            )
-          : _sources.first.copyWith(sources: _sources),
-    ],
+    extensions:
+        entries ??
+        [
+          missing
+              ? _sources.first.copyWith(
+                  registryUrl: _third,
+                  registryName: 'Example Three',
+                  sourceMissing: true,
+                  sources: _sources,
+                )
+              : _sources.first.copyWith(sources: _sources),
+        ],
   );
 
   @override
@@ -485,5 +492,46 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
       });
     }
+
+    testWidgets('$style store builds phone rows as they enter the viewport', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(393, 852);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final entries = [
+        for (var i = 0; i < 100; i++)
+          RepoExtension(
+            id: 'ext-$i',
+            name: 'ext-$i',
+            displayName: 'Example $i',
+            version: '1.0.0',
+            description: 'An example',
+            category: RepoCategory.utility,
+            updatedAt: '',
+            registryUrl: _first,
+            registryName: 'Example One',
+          ),
+      ];
+      await tester.pumpWidget(app(_Repo(entries: entries), const RepoTab()));
+      await _settle(tester);
+      final rows = find.byType(ExtensionRow);
+      expect(rows.evaluate().length, inExclusiveRange(0, 20));
+      expect(find.text('Example 25'), findsNothing);
+      final list = find
+          .descendant(
+            of: find.byType(CustomScrollView).first,
+            matching: find.byType(Scrollable),
+          )
+          .first;
+      await tester.scrollUntilVisible(
+        find.text('Example 25'),
+        500,
+        scrollable: list,
+      );
+      expect(find.text('Example 25'), findsOneWidget);
+      expect(rows.evaluate().length, lessThan(20));
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
   }
 }

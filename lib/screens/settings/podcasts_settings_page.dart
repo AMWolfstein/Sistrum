@@ -3,11 +3,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:mornye/controllers/clickable_metadata.dart' show pushPage;
 import 'package:mornye/l10n/l10n.dart';
+import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/screens/audiobooks/audiobooks_screen.dart';
 import 'package:mornye/screens/podcasts/podcasts_screen.dart';
 import 'package:mornye/screens/radio_tab.dart';
+import 'package:mornye/services/platform_bridge.dart';
+import 'package:mornye/services/podcasts/podcast_folder.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/utils/nav_bar_inset.dart';
@@ -26,10 +29,75 @@ final notificationPermissionRequestProvider = Provider<Future<bool> Function()>(
   },
 );
 
+/// Asks for the episode folder: an Android storage tree. Null when the
+/// listener cancels.
+final podcastFolderPickerProvider =
+    Provider<
+      Future<({String folder, String label})?> Function(
+        String title,
+        String current,
+      )
+    >(
+      (ref) => (title, current) async {
+        final result = await PlatformBridge.pickSafTree();
+        final tree = result?['tree_uri'] as String? ?? '';
+        if (tree.isEmpty) return null;
+        final name = result?['display_name'] as String? ?? '';
+        return (folder: tree, label: name.isEmpty ? tree : name);
+      },
+    );
+
 /// Settings for podcasts and audiobooks: new episodes, their downloads and
 /// the audiobook folders.
 class PodcastsSettingsPage extends ConsumerWidget {
   const PodcastsSettingsPage({super.key});
+
+  Future<void> _pickFolder(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final settings = ref.read(settingsProvider);
+    ({String folder, String label})? picked;
+    try {
+      picked = await ref.read(podcastFolderPickerProvider)(
+        l10n.settingsPodcastFolder,
+        settings.podcastFolder,
+      );
+    } catch (error) {
+      if (context.mounted) {
+        showAppSnackBar(
+          context,
+          content: Text(
+            l10n.snackbarFolderPickerFailed(context.friendlyError(error)),
+          ),
+        );
+      }
+      return;
+    }
+    if (picked == null || !context.mounted) return;
+    final sourcesLoaded = await ref
+        .read(localLibraryProvider.notifier)
+        .ensureSourcesLoaded();
+    if (!context.mounted) return;
+    if (!sourcesLoaded) {
+      showAppSnackBar(
+        context,
+        content: Text(l10n.settingsPodcastFolderInLibrary),
+      );
+      return;
+    }
+    final library = [
+      for (final source in ref.read(localLibraryProvider).sources) source.path,
+    ];
+    if (podcastFolderInLibrary(picked.folder, library)) {
+      showAppSnackBar(
+        context,
+        content: Text(l10n.settingsPodcastFolderInLibrary),
+      );
+      return;
+    }
+    ref
+        .read(settingsProvider.notifier)
+        .setPodcastFolder(picked.folder, label: picked.label);
+  }
 
   Future<void> _setNotice(
     BuildContext context,
@@ -138,6 +206,23 @@ class PodcastsSettingsPage extends ConsumerWidget {
                 value: settings.podcastRemovePlayedDownloads,
                 onChanged: notifier.setPodcastRemovePlayedDownloads,
               ),
+              SettingsItem(
+                icon: Icons.folder_outlined,
+                title: l10n.settingsPodcastFolder,
+                subtitle: settings.podcastFolder.isEmpty
+                    ? l10n.settingsPodcastFolderApp
+                    : settings.podcastFolderLabel.isNotEmpty
+                    ? settings.podcastFolderLabel
+                    : settings.podcastFolder,
+                onTap: () => _pickFolder(context, ref),
+              ),
+              if (settings.podcastFolder.isNotEmpty)
+                SettingsItem(
+                  icon: Icons.phone_android_outlined,
+                  title: l10n.settingsPodcastFolderUseApp,
+                  trailing: const SizedBox.shrink(),
+                  onTap: () => notifier.setPodcastFolder(''),
+                ),
               SettingsItem(
                 icon: Icons.sd_storage_outlined,
                 title: l10n.settingsPodcastDownloads,

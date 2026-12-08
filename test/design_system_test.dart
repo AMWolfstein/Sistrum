@@ -656,6 +656,15 @@ void main() {
       );
       expect(find.text('Home').hitTestable(), findsNothing);
       expect(tester.getSize(find.byType(AppBar)).height, inset);
+      // The page shows through that band under a fade, with icons that
+      // read on the light page.
+      final bar = tester.widget<AppBar>(find.byType(AppBar));
+      expect(bar.backgroundColor, Colors.transparent);
+      expect(bar.systemOverlayStyle?.statusBarIconBrightness, Brightness.dark);
+      expect(
+        tester.getRect(find.byKey(statusBarFadeKey)),
+        const Rect.fromLTWH(0, 0, 430, inset),
+      );
       controller.jumpTo(0);
 
       // Buttons in the toolbar row keep that row above the title.
@@ -664,10 +673,12 @@ void main() {
         actions: [IconButton(onPressed: () {}, icon: const Icon(Icons.link))],
       );
       expect(belowButtons.top, greaterThan(inset + kToolbarHeight));
+      expect(find.byKey(statusBarFadeKey), findsNothing);
 
       // Material keeps its tall expressive header.
       final material = await titleRect(mornye: false);
       expect(material.top, greaterThan(inset + kToolbarHeight));
+      expect(find.byKey(statusBarFadeKey), findsNothing);
     });
 
     testWidgets('title trailing button stays on the title line', (
@@ -1392,4 +1403,45 @@ void main() {
       expect(find.text('Fix'), findsOneWidget);
     });
   });
+
+  testWidgets(
+    'a Mornye tab title clears a tall status bar at 320 and 2x text',
+    (tester) async {
+      const inset = 48.0;
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.binding.setSurfaceSize(const Size(320, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: MornyeTheme.build(Brightness.light),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 800),
+              padding: EdgeInsets.only(top: inset),
+              textScaler: TextScaler.linear(2),
+            ),
+            child: Scaffold(
+              body: CustomScrollView(
+                controller: controller,
+                slivers: [
+                  AppSliverHeader.tabRoot(title: 'Library'),
+                  const SliverToBoxAdapter(child: SizedBox(height: 1200)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final title = tester.getRect(find.text('Library'));
+      expect(title.top, greaterThanOrEqualTo(inset));
+      expect(title.left, greaterThanOrEqualTo(0));
+      expect(title.right, lessThanOrEqualTo(320));
+      expect(tester.takeException(), isNull);
+      controller.jumpTo(120);
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

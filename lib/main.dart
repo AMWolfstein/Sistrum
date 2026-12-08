@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:mornye/services/audio_file_open_service.dart';
+import 'package:audio_service/audio_service.dart' show AudioService;
 import 'package:crypto/crypto.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -28,6 +29,7 @@ import 'package:mornye/services/notification_service.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/share_intent_service.dart';
 import 'package:mornye/services/cover_cache_manager.dart';
+import 'package:mornye/services/track_artwork_folder.dart';
 import 'package:mornye/services/app_state_database.dart';
 import 'package:mornye/services/app_navigation_service.dart';
 import 'package:mornye/services/app_orientation.dart';
@@ -167,6 +169,7 @@ void main() {
       }
       musicPlayerRuntime.configure(bootstrapSettings);
       installMediaKindPlayback();
+      AudioService.setAndroidBrowserStartHandler(_startBrowserPlayback);
 
       final bootstrapTheme = loadBootstrapThemeSettings(prefs);
       final initialSafValidation = safValidation == null
@@ -343,11 +346,16 @@ Future<void> _startBackgroundPlayback() async {
       ),
     );
     installMediaKindPlayback();
-    await runtime.restoreSession();
-    await runtime.initialize();
+    AudioService.setAndroidBrowserStartHandler(_startBrowserPlayback);
+    await _startBrowserPlayback();
   } catch (error, stack) {
     _log.e('Failed to start playback without the app open', error, stack);
   }
+}
+
+Future<void> _startBrowserPlayback() async {
+  await musicPlayerRuntime.restoreSession();
+  await musicPlayerRuntime.initialize();
 }
 
 const _runtimeProfileTierKey = 'runtime_profile_tier_v1';
@@ -527,6 +535,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
   StreamSubscription<void>? _verificationNotificationSubscription;
   StreamSubscription<void>? _extensionAuthCallbackSubscription;
   ProviderSubscription<Object?>? _stationMovesSub;
+  void Function()? _browserStartsUndo;
 
   @override
   void initState() {
@@ -535,6 +544,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _logRefreshRate();
+      unawaited(TrackArtworkFolder.instance.initialize());
       _verificationNotificationSubscription =
           PlatformBridge.verificationNotificationEvents().listen(
             (_) => unawaited(_consumeVerificationNotification()),
@@ -550,6 +560,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
       _initializeDeferredProviders();
       installAppPodcastChapters(ref);
       _stationMovesSub = watchStationMoves(ref);
+      _browserStartsUndo = noteBrowserStarts(ref);
     });
   }
 
@@ -563,6 +574,7 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
     _verificationNotificationSubscription?.cancel();
     _extensionAuthCallbackSubscription?.cancel();
     _stationMovesSub?.close();
+    _browserStartsUndo?.call();
     NotificationService().verificationNotifications.setHandler(null);
     super.dispose();
   }
@@ -590,6 +602,9 @@ class _EagerInitializationState extends ConsumerState<EagerInitialization>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _logRefreshRate();
+      if (TrackArtworkFolder.instance.enabled) {
+        unawaited(TrackArtworkFolder.instance.refresh());
+      }
       unawaited(_consumeVerificationNotification());
       CoverCacheManager.scheduleMaintenance();
       // Native downloads can finish while Flutter is suspended. Refresh the

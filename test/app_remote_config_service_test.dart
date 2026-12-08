@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -119,12 +120,15 @@ void main() {
         }),
       );
       await tester.pumpWidget(
-        MaterialApp(
-          theme: MornyeTheme.build(brightness),
-          localizationsDelegates: appLocalizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          locale: const Locale('id'),
-          home: DonatePage(remoteConfigService: service),
+        // The Mornye page's back button sits on glass, which reads Riverpod.
+        ProviderScope(
+          child: MaterialApp(
+            theme: MornyeTheme.build(brightness),
+            localizationsDelegates: appLocalizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('id'),
+            home: DonatePage(remoteConfigService: service),
+          ),
         ),
       );
       await tester.pumpAndSettle();

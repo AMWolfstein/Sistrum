@@ -474,7 +474,8 @@ class _LibrarySearchResultsState extends ConsumerState<LibrarySearchResults> {
     final subtitle = hit.kind == LibrarySearchKind.songs
         ? hit.artist
         : [
-            if (hit.kind == LibrarySearchKind.albums) hit.artist,
+            if (hit.kind == LibrarySearchKind.albums && hit.artist.isNotEmpty)
+              hit.artist,
             context.l10n.queueTrackCount(hit.trackCount),
           ].join(' · ');
     Widget fallback(BuildContext context) => ColoredBox(

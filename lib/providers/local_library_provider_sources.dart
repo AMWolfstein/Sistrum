@@ -218,7 +218,7 @@ extension _LocalLibrarySources on LocalLibraryNotifier {
             lastSeenAt: available ? DateTime.now() : null,
           );
           changed = true;
-          // A Link device refreshes its own songs when it connects.
+          // A source refreshes its own songs when it reconnects.
           if (available && source.enabled && source.isIndexed) {
             reconnected.add(source.id);
           }

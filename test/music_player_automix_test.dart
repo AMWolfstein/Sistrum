@@ -9,6 +9,7 @@ import 'package:mornye/services/playback_notification.dart';
 import 'package:mornye/models/automix_options.dart';
 import 'package:mornye/services/automix_status.dart';
 import 'package:mornye/services/playback_deck.dart';
+import 'package:mornye/utils/logger.dart';
 
 import 'support/music_player_automix_harness.dart';
 
@@ -101,6 +102,9 @@ void main() {
       );
       await native.event('music-player', 'audio.onComplete');
       await _until(() => handler.mediaItem.value?.id == planned[1].id);
+      await _until(
+        () => native.sources['music-player'] == planned[1].extras?['source'],
+      );
       expect(native.sources['music-player'], planned[1].extras?['source']);
       setAutoplayEnabled(false);
       expect(handler.queue.value.map((item) => item.id), [
@@ -223,6 +227,32 @@ void main() {
       expect(native.sources['music-player'], '/three.flac');
     },
   );
+
+  test('Autoplay looks up songs for the last manually queued track', () async {
+    PlayableMedia song(String id, String genre) => PlayableMedia(
+      id: id,
+      source: '/$id.flac',
+      title: id,
+      artist: id,
+      genre: genre,
+    );
+    final rock = song('rock', 'Rock'), jazz = song('jazz', 'Jazz');
+    final seeds = <String>[];
+    autoplayLoader = (seed) async {
+      seeds.add(seed.id);
+      return [song('more rock', 'Rock'), song('more jazz', 'Jazz')];
+    };
+    await handler.setQueueAndPlay([rock, jazz]);
+    setAutoplayEnabled(true);
+    await _until(() => handler.queue.value.length == 4);
+    expect(seeds, ['jazz']);
+    expect(handler.queue.value.map((item) => item.id), [
+      'rock',
+      'jazz',
+      'more jazz',
+      'more rock',
+    ]);
+  });
 
   test('Autoplay remembers a manual play from a replaced queue', () async {
     final played = _tracks.first;
@@ -1217,6 +1247,9 @@ void main() {
   fakeTimeTest(
     'unverified beat alignment uses an unstretched crossfade',
     () async {
+      final logging = LogBuffer.loggingEnabled;
+      LogBuffer.loggingEnabled = true;
+      addTearDown(() => LogBuffer.loggingEnabled = logging);
       analyzer.matchBeats = true;
       await prepare();
       final incoming = native.prepared;
@@ -1236,6 +1269,19 @@ void main() {
       expect(autoMixStatus.value, AutoMixStatus.crossfading);
       expect(handler.playbackState.value.speed, 1);
       expect(native.rates[incoming], 1);
+      // The warning lists every try, so a report shows how the seeks went.
+      final warning = LogBuffer().entries.lastWhere(
+        (entry) => entry.message.contains('AutoMix alignment exceeded'),
+      );
+      expect(
+        warning.message,
+        matches(
+          RegExp(
+            r'tries=(-?\d+/){3}-?\d+ms, reads=(\d+/){3}\d+ms, '
+            r'seeks=(\d+/){2}\d+ms, engines=\w+->\w+',
+          ),
+        ),
+      );
     },
   );
 

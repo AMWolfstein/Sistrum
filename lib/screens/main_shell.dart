@@ -305,7 +305,6 @@ class _MainShellState extends ConsumerState<MainShell>
       owner: this,
       initialTab: startupTab,
       handler: _onShellTabRequested,
-      libraryLinkHandler: _requestDesktopLibraryLink,
     );
     ShellNavigationService.syncState(
       currentTabIndex: _currentIndex,
@@ -814,12 +813,6 @@ class _MainShellState extends ConsumerState<MainShell>
     }
   }
 
-  /// Only the Mornye desktop sidebar has Library links; Material keeps a
-  /// plain Library tab request.
-  bool _requestDesktopLibraryLink(String id) {
-    return false;
-  }
-
   NavigatorState? _navigatorForTab(int index) => switch (_tabAt(index)) {
     ShellTab.home => _homeTabNavigatorKey.currentState,
     ShellTab.library => _libraryTabNavigatorKey.currentState,
@@ -954,6 +947,15 @@ class _MainShellState extends ConsumerState<MainShell>
           ? LazyTabView(
               index: selectedDestination,
               preloadKeys: {const ValueKey('tab-search')},
+              // A phone cross-fades its tabs as the platform's music app
+              // does, briefly, so the glass bar's backdrop settles soon.
+              fade: context.isMornye
+                  ? AppMotion.effectsFast(
+                      context,
+                      const AppMotionSpec(Duration.zero, Curves.linear),
+                      mornye: MornyeMotion.effectsFast,
+                    )
+                  : null,
               children: [
                 for (var index = 0; index < tabs.length; index++)
                   KeyedSubtree(

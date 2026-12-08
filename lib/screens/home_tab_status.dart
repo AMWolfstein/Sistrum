@@ -1,9 +1,7 @@
 part of 'home_tab.dart';
 
-/// Opens the download queue: Mornye's desktop sidebar page, otherwise the
-/// Library's Downloads page.
+/// Opens the download queue on the Library's Downloads page.
 void _openHomeDownloads(BuildContext context) {
-  if (ShellNavigationService.requestLibraryLink('downloads')) return;
   pushPage<void>(
     context,
     (_) => const Scaffold(body: QueueTab(librarySection: 'downloads')),
@@ -37,7 +35,9 @@ class _HomeStatusLine extends ConsumerWidget {
           () => _openHomeDownloads(context),
         ),
     ];
-    final inset = 24 + homeContentInset(context);
+    final inset =
+        (context.isMornye ? mornyePageMargin() : 24) +
+        homeContentInset(context);
     return _HomeTabState._resizeSection(
       AppMotion.surface(context),
       parts.isEmpty

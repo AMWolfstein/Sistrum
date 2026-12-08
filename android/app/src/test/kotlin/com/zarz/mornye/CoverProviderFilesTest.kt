@@ -40,6 +40,7 @@ class CoverProviderFilesTest {
                 "covers" to File(app, "files/covers"),
                 "library_covers" to File(app, "files/library_covers"),
                 "embedded_cover_previews" to File(app, "cache/embedded_cover_previews"),
+                "audiobook_covers" to File(app, "files/audiobooks/covers"),
             ),
             folders.mapValues { it.value.directory },
         )
@@ -48,12 +49,14 @@ class CoverProviderFilesTest {
         val png = write("files/library_covers/cover_4567.png")
         val subsonic = write("files/library_covers/subsonic_0123_89ab.image")
         val embedded = write("cache/embedded_cover_previews/v2_hash_0.jpg")
+        val book = write("files/audiobooks/covers/0123abcd.jpg")
 
         assertEquals(stored, resolve("covers", "0123_abcd.image"))
         assertEquals(thumbnail, resolve("library_covers", "cover_0123.jpg"))
         assertEquals(png, resolve("library_covers", "cover_4567.png"))
         assertEquals(subsonic, resolve("library_covers", "subsonic_0123_89ab.image"))
         assertEquals(embedded, resolve("embedded_cover_previews", "v2_hash_0.jpg"))
+        assertEquals(book, resolve("audiobook_covers", "0123abcd.jpg"))
     }
 
     @Test

@@ -15,6 +15,7 @@ import 'package:mornye/screens/artist_screen.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
+import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -129,6 +130,48 @@ Future<void> _disposeArtist(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('fetching a discography shows the album counter, progress icon '
+      'and cancel on the phone', (tester) async {
+    final key = GlobalKey();
+    var cancelled = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => showAppDialog<void>(
+                context: context,
+                builder: (_) => DiscographyFetchingDialog(
+                  key: key,
+                  totalAlbums: 12,
+                  onCancel: () => cancelled++,
+                ),
+              ),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    (key.currentState! as dynamic).updateProgress(4, 12);
+    await tester.pump();
+
+    expect(find.text('Fetching 4 of 12...'), findsOneWidget);
+    expect(find.byIcon(Icons.library_music), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
+
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(cancelled, 1);
+  });
+
   testWidgets('a discography download with every song already there '
       'says so instead of "0 added"', (tester) async {
     await _pumpArtist(

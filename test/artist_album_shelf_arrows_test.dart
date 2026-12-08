@@ -107,6 +107,30 @@ void main() {
     });
   }
 
+  testWidgets('album covers line up with the shelf heading', (tester) async {
+    await open(
+      tester,
+      mornye: false,
+      albums: [for (var i = 0; i < 4; i++) album(i, 'album')],
+    );
+    final heading = find.textContaining('Albums (');
+    await tester.scrollUntilVisible(
+      heading,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final cover = find
+        .descendant(
+          of: find.byKey(const ValueKey('album-0')),
+          matching: find.byType(SizedBox),
+        )
+        .first;
+    expect(tester.getTopLeft(cover).dx, tester.getTopLeft(heading).dx);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('a shelf that fits its pane offers no grid', (tester) async {
     await open(
       tester,
