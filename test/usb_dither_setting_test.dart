@@ -20,7 +20,6 @@ Future<ProviderContainer> _pumpPage(
   required AppSettings settings,
 }) async {
   SharedPreferences.setMockInitialValues({});
-  debugAndroidAudioSettingsOverride = true;
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   messenger.setMockStreamHandler(
@@ -52,8 +51,6 @@ Future<ProviderContainer> _pumpPage(
 }
 
 void main() {
-  tearDown(() => debugAndroidAudioSettingsOverride = null);
-
   for (final mornye in [false, true]) {
     final style = mornye ? 'Mornye' : 'Material';
 

@@ -280,7 +280,6 @@ void main() {
         recoverMissingFile: (_) async => null,
         recoverMovedDownload: (_, _, _) async => null,
         openPlaybackLease: (_) async => null,
-        offlineCopy: (_) async => null,
         parseCueSheet: (path) async {
           sheetsRead.add(path);
           return parse();
@@ -294,7 +293,6 @@ void main() {
         ),
         sourceDeletionEvents: SourceDeletionEvents(),
         sourceMetadataEvents: SourceMetadataEvents(),
-        isAndroid: false,
       ),
     );
     addTearDown(runtime.dispose);

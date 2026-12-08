@@ -33,9 +33,9 @@ import 'package:mornye/widgets/app_refresh_indicator.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_selection.dart';
-import 'package:mornye/widgets/desktop/library_track_menu.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:mornye/widgets/shared/keyboard_selection.dart';
+import 'package:mornye/widgets/shared/library_track_menu.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/home_pin_action.dart';
@@ -497,7 +497,7 @@ class _LibraryDirectoryViewState extends ConsumerState<LibraryDirectoryView>
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && isSelectionMode) exitSelectionMode();
       },
-      child: DesktopListScope(
+      child: KeyboardListScope(
         onSelectAll: items.isEmpty
             ? null
             : () => selectAll(items.map((item) => item.id)),

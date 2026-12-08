@@ -136,5 +136,5 @@ void main() {
       await runtime.dispose();
       await directory.delete(recursive: true);
     }
-  }, skip: !Platform.isAndroid);
+  });
 }

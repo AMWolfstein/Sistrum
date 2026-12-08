@@ -25,9 +25,9 @@ import 'package:mornye/widgets/app_choice_chip.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/hover_play_button.dart';
-import 'package:mornye/widgets/desktop/library_track_menu.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:mornye/widgets/shared/hover_play_button.dart';
+import 'package:mornye/widgets/shared/library_track_menu.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/library_track_selection_bar.dart';
 import 'package:mornye/widgets/library_selection_playback_actions.dart';
@@ -670,7 +670,7 @@ class _LibrarySearchResultsState extends ConsumerState<LibrarySearchResults> {
       width: size,
       // On a computer the shared region opens the menu (on the press in
       // Mornye) and takes the menu key.
-      child: DesktopContextMenuRegion(
+      child: ContextMenuRegion(
         onContextMenu: (position) => _showHitMenu(hit, position),
         child: GestureDetector(
           onSecondaryTapUp: (details) =>
@@ -729,7 +729,7 @@ class _LibrarySearchResultsState extends ConsumerState<LibrarySearchResults> {
                         ),
                       ],
                       if (song && !_selecting)
-                        DesktopHoverPlayButton(
+                        HoverPlayButton(
                           tooltip: context.l10n.tooltipPlay,
                           onPlay: () => _open(hit, play: true),
                         ),

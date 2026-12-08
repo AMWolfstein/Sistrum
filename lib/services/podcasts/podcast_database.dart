@@ -59,7 +59,6 @@ class PodcastDatabase {
           'podcasts.db',
           version: _version,
           onCreate: _create,
-          onUpgrade: _upgrade,
           onOpen: _onOpen,
         ),
       );
@@ -109,9 +108,6 @@ class PodcastDatabase {
     await _onOpen(db);
   }
 
-  static Future<void> _upgrade(Database db, int oldVersion, int _) =>
-      _create(db, _version);
-
   /// Opens [path] with this schema through [factory], for host tests.
   @visibleForTesting
   static Future<Database> openWithFactory(
@@ -122,7 +118,6 @@ class PodcastDatabase {
     options: OpenDatabaseOptions(
       version: _version,
       onCreate: _create,
-      onUpgrade: _upgrade,
       // Keeps an in-memory test database apart from others in the run.
       singleInstance: false,
     ),

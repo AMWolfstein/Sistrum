@@ -129,13 +129,11 @@ final audiobookStoredProgressProvider = FutureProvider.autoDispose
 /// Whether the file at [source] is still there.
 typedef AudiobookSourceCheck = Future<bool> Function(String source);
 
-/// Checks plain paths only: a document or network file is found by the
-/// next scan instead of a call per file here.
+/// Checks plain paths only: a document file is found by the next scan
+/// instead of a call per file here.
 final audiobookSourceExistsProvider = Provider<AudiobookSourceCheck>(
   (ref) => (source) async {
-    if (source.startsWith('content://') || source.startsWith('network://')) {
-      return true;
-    }
+    if (source.startsWith('content://')) return true;
     try {
       return await File(source).exists();
     } on FileSystemException {

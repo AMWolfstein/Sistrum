@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
@@ -55,7 +53,7 @@ class _DownloadSettingsPageState extends ConsumerState<DownloadSettingsPage> {
     final qualityOptions =
         selectedDownloadExtension?.qualityOptions ?? const <QualityOption>[];
     final canSelectQuality = qualityOptions.isNotEmpty;
-    final nativeWorkerAvailable = Platform.isAndroid && hasDownloadExtensions;
+    final nativeWorkerAvailable = hasDownloadExtensions;
 
     return PopScope(
       canPop: true,
@@ -315,21 +313,20 @@ class _DownloadSettingsPageState extends ConsumerState<DownloadSettingsPage> {
                       .read(settingsProvider.notifier)
                       .setConcurrentDownloads,
                 ),
-                if (Platform.isAndroid)
-                  SettingsSwitchItem(
-                    icon: Icons.downloading_outlined,
-                    title: context.l10n.downloadNativeWorker,
-                    subtitle: hasDownloadExtensions
-                        ? context.l10n.downloadNativeWorkerSubtitle
-                        : context.l10n.extensionsNoDownloadProvider,
-                    value:
-                        settings.nativeDownloadWorkerEnabled &&
-                        nativeWorkerAvailable,
-                    enabled: nativeWorkerAvailable,
-                    onChanged: (value) => ref
-                        .read(settingsProvider.notifier)
-                        .setNativeDownloadWorkerEnabled(value),
-                  ),
+                SettingsSwitchItem(
+                  icon: Icons.downloading_outlined,
+                  title: context.l10n.downloadNativeWorker,
+                  subtitle: hasDownloadExtensions
+                      ? context.l10n.downloadNativeWorkerSubtitle
+                      : context.l10n.extensionsNoDownloadProvider,
+                  value:
+                      settings.nativeDownloadWorkerEnabled &&
+                      nativeWorkerAvailable,
+                  enabled: nativeWorkerAvailable,
+                  onChanged: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setNativeDownloadWorkerEnabled(value),
+                ),
                 SettingsSwitchItem(
                   icon: Icons.security_outlined,
                   title: context.l10n.downloadNetworkCompatibilityMode,

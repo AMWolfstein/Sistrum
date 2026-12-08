@@ -53,17 +53,27 @@ void main() {
     expect(state.scannedFiles, 100);
 
     await notifier.pauseScan();
-    expect(calls, ['pauseLibraryScan']);
+    expect(calls, ['pauseLibraryScan', 'stopBackgroundWork']);
 
     await notifier.resumeScan();
     state = container.read(localLibraryProvider);
     expect(state.isScanning, isTrue);
     expect(state.scanIsPaused, isFalse);
     expect(state.scannedFiles, 100);
-    expect(calls, ['pauseLibraryScan', 'resumeLibraryScan']);
+    expect(calls, [
+      'pauseLibraryScan',
+      'stopBackgroundWork',
+      'startBackgroundWork',
+      'resumeLibraryScan',
+    ]);
 
     await notifier.resumeScan();
-    expect(calls, ['pauseLibraryScan', 'resumeLibraryScan']);
+    expect(calls, [
+      'pauseLibraryScan',
+      'stopBackgroundWork',
+      'startBackgroundWork',
+      'resumeLibraryScan',
+    ]);
   });
 
   test('cancel releases a paused scan without resuming it first', () async {
@@ -76,10 +86,18 @@ void main() {
     final state = container.read(localLibraryProvider);
     expect(state.scanIsPaused, isFalse);
     expect(state.scanWasCancelled, isTrue);
-    expect(calls, ['pauseLibraryScan', 'cancelLibraryScan']);
+    expect(calls, [
+      'pauseLibraryScan',
+      'stopBackgroundWork',
+      'cancelLibraryScan',
+    ]);
 
     await notifier.resumeScan();
-    expect(calls, ['pauseLibraryScan', 'cancelLibraryScan']);
+    expect(calls, [
+      'pauseLibraryScan',
+      'stopBackgroundWork',
+      'cancelLibraryScan',
+    ]);
   });
 
   test('finalizing scans cannot be paused', () async {

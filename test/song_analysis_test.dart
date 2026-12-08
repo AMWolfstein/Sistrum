@@ -129,7 +129,6 @@ void main() {
   /// [busy] null keeps the analysis's own check of AutoMix and song starts.
   (SongAnalysis, SongAnalysisStore) create({
     SongAnalysisSweep sweep = SongAnalysisSweep.whileCharging,
-    bool isAndroid = true,
     AppSettings settings = const AppSettings(songAnalysis: true),
     bool Function()? busy = _idle,
     Future<void> Function(Duration)? wait,
@@ -147,7 +146,6 @@ void main() {
       busy: busy,
       wait: wait ?? waits.call,
       sweep: sweep,
-      isAndroid: isAndroid,
     )..configure(settings);
     addTearDown(analysis.dispose);
     return (analysis, store);

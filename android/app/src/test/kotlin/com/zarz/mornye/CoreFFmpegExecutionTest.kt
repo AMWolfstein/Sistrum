@@ -436,7 +436,7 @@ class CoreFFmpegExecutionTest {
         try {
             val prefix = ".mornye-ffmpeg-${BuildConfig.APPLICATION_ID}-"
             // Earlier versions' dotted stage and the current undotted one.
-            val ownOrphan = File(directory, "$prefix${UUID.randomUUID()}.flac")
+            val legacyOrphan = File(directory, "$prefix${UUID.randomUUID()}.flac")
                 .also { it.writeText("orphan") }
             val currentOrphan = File(directory, "${prefix.drop(1)}${UUID.randomUUID()}.partial.flac")
                 .also { it.writeText("orphan") }
@@ -457,7 +457,8 @@ class CoreFFmpegExecutionTest {
             val command = CoreFFmpegCommand("sweep", arrayOf("convert", target.absolutePath), target.absolutePath)
             var staged: File? = null
             val result = executeCoreFFmpegCommand(command, cancelled = { false }) { arguments, _ ->
-                assertFalse(ownOrphan.exists())
+                // The dotted legacy stage is left to the library scan.
+                assertTrue(legacyOrphan.exists())
                 assertFalse(currentOrphan.exists())
                 // A dot name can become a hidden attribute that the rename keeps.
                 val name = File(arguments.last()).name
@@ -476,7 +477,7 @@ class CoreFFmpegExecutionTest {
             assertTrue(result.first)
             assertEquals("published", target.readText())
             assertFalse(staged!!.exists())
-            assertFalse(ownOrphan.exists())
+            assertTrue(legacyOrphan.exists())
             assertEquals("foreign", foreignFile.readText())
             assertEquals("malformed", malformedFile.readText())
             assertEquals("directory content", directoryContent.readText())

@@ -3,8 +3,7 @@ import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/services/library_schema.dart';
 import 'package:mornye/utils/path_match_keys.dart';
 
-/// Review physical copies, not index rows. Rows left by the removed Network
-/// Storage feature are skipped.
+/// Review physical copies, not index rows.
 Future<List<IsrcDuplicateGroup>> readIsrcDuplicateGroups(
   DatabaseExecutor db,
 ) async {
@@ -15,14 +14,12 @@ Future<List<IsrcDuplicateGroup>> readIsrcDuplicateGroups(
              h.bit_depth, h.sample_rate, h.bitrate, h.format
       FROM history_db.history h
       WHERE h.isrc IS NOT NULL AND TRIM(h.isrc) != ''
-        AND h.file_path NOT LIKE 'network://%'
       UNION ALL
       SELECT l.id, 'local' AS source, l.track_name, l.artist_name,
              l.file_path, UPPER(TRIM(l.isrc)) AS isrc_key,
              l.bit_depth, l.sample_rate, l.bitrate, l.format
       FROM ${LibrarySchema.visibleView} l
       WHERE l.isrc IS NOT NULL AND TRIM(l.isrc) != ''
-        AND l.file_path NOT LIKE 'network://%'
     )
     SELECT * FROM merged
     WHERE isrc_key IN (

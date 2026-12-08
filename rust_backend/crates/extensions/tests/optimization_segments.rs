@@ -1,5 +1,3 @@
-#![cfg(unix)]
-
 use mornye_core::cancellation::{CancellationDomain, CancellationError, CancellationRegistry};
 use mornye_extensions::environment::ExtensionEnvironment;
 use mornye_extensions::{ExtensionError, RuntimeLimits};

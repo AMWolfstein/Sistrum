@@ -132,7 +132,6 @@ impl StoreKind {
 struct Identity {
     length: u64,
     modified: Option<SystemTime>,
-    #[cfg(unix)]
     inode: u64,
 }
 
@@ -171,7 +170,6 @@ pub struct ExtensionStore {
     storage: SharedFile,
     credentials: SharedFile,
     settings: SharedFile,
-    salt: SharedFile,
     closed: RwLock<bool>,
 }
 
@@ -186,7 +184,6 @@ impl ExtensionStore {
         }
         let mut builder = fs::DirBuilder::new();
         builder.recursive(true);
-        #[cfg(unix)]
         {
             use std::os::unix::fs::DirBuilderExt;
             builder.mode(0o700);
@@ -197,7 +194,6 @@ impl ExtensionStore {
             storage: shared_file(&directory.join(StoreKind::Storage.filename())),
             credentials: shared_file(&directory.join(StoreKind::Credentials.filename())),
             settings: shared_file(&directory.join(StoreKind::Settings.filename())),
-            salt: shared_file(&directory.join(".cred_salt")),
             directory,
             extension_id: extension_id.to_owned(),
             master_key,
@@ -253,21 +249,9 @@ impl ExtensionStore {
                 Some(data) if kind == StoreKind::Storage => parse_object(&data)?,
                 Some(data) => {
                     let key = self.key(kind)?;
-                    let plaintext = match decrypt(&data, &key) {
-                        Ok(plaintext) => plaintext,
-                        Err(error) if kind == StoreKind::Credentials => {
-                            let legacy = self.legacy_credentials_key()?;
-                            let plaintext = decrypt(&data, &legacy).map_err(|_| error)?;
-                            // Validate before replacing a legacy file. Corrupt data is preserved.
-                            parse_object(&plaintext)?;
-                            atomic_write(&path, &encrypt(&plaintext, &key)?)?;
-                            plaintext
-                        }
-                        Err(error) => return Err(error),
-                    };
+                    let plaintext = decrypt(&data, &key)?;
                     parse_object(&plaintext)?
                 }
-                None if kind == StoreKind::Settings => self.migrate_settings(&path)?,
                 None => Map::new(),
             };
             cache.identity = file_identity(&path)?;
@@ -275,37 +259,6 @@ impl ExtensionStore {
             cache.snapshot = Some(snapshot);
         }
         Ok(cache.snapshot.as_ref().expect("loaded storage snapshot"))
-    }
-
-    fn legacy_credentials_key(&self) -> Result<Zeroizing<[u8; 32]>, StorageError> {
-        let _guard = self.salt.lock().expect("extension salt lock");
-        let path = self.directory.join(".cred_salt");
-        let salt = match read_optional(&path)? {
-            Some(salt) if salt.len() == 32 => salt,
-            _ => {
-                let mut salt = vec![0u8; 32];
-                getrandom::fill(&mut salt)
-                    .map_err(|error| StorageError::Random(error.to_string()))?;
-                atomic_write(&path, &salt)?;
-                salt
-            }
-        };
-        let mut hash = Sha256::new();
-        hash.update(self.extension_id.as_bytes());
-        hash.update(&salt);
-        Ok(Zeroizing::new(hash.finalize().into()))
-    }
-
-    fn migrate_settings(&self, path: &Path) -> Result<Map<String, Value>, StorageError> {
-        let legacy = self.directory.join("settings.json");
-        let Some(data) = read_optional(&legacy)? else {
-            return Ok(Map::new());
-        };
-        let snapshot = parse_object(&data)?;
-        let key = self.key(StoreKind::Settings)?;
-        atomic_write(path, &encrypt(&data, &key)?)?;
-        fs::remove_file(legacy)?;
-        Ok(snapshot)
     }
 
     pub fn get(&self, kind: StoreKind, key: &str) -> Result<Option<Value>, StorageError> {
@@ -409,12 +362,10 @@ fn file_identity(path: &Path) -> Result<Option<Identity>, StorageError> {
     if !metadata.is_file() {
         return Err(StorageError::InvalidPath);
     }
-    #[cfg(unix)]
     use std::os::unix::fs::MetadataExt;
     Ok(Some(Identity {
         length: metadata.len(),
         modified: metadata.modified().ok(),
-        #[cfg(unix)]
         inode: metadata.ino(),
     }))
 }
@@ -513,7 +464,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
     #[test]
     fn setting_an_unchanged_value_does_not_rewrite_the_store() {
         use serde_json::json;

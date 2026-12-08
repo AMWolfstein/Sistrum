@@ -229,7 +229,8 @@ void main() {
   test(
     'cached Home from another country is not restored after relaunch',
     () async {
-      SharedPreferences.setMockInitialValues({
+      SharedPreferences.setMockInitialValues({});
+      await blobs.seed('explore_feed', {
         'explore_home_feed_cache': jsonEncode(_feed('us')),
         'explore_home_feed_ts': DateTime.now().millisecondsSinceEpoch,
       });
@@ -246,7 +247,8 @@ void main() {
   test(
     'cached Home from the selected country is restored without fetching',
     () async {
-      SharedPreferences.setMockInitialValues({
+      SharedPreferences.setMockInitialValues({});
+      await blobs.seed('explore_feed', {
         'explore_home_feed_cache': jsonEncode(_feed('jp')),
         'explore_home_feed_ts': DateTime.now().millisecondsSinceEpoch,
       });
@@ -259,7 +261,8 @@ void main() {
   );
 
   test('regional cache waits for manifests on a cold launch', () async {
-    SharedPreferences.setMockInitialValues({
+    SharedPreferences.setMockInitialValues({});
+    await blobs.seed('explore_feed', {
       'explore_home_feed_cache': jsonEncode(_feed('jp')),
       'explore_home_feed_ts': DateTime.now().millisecondsSinceEpoch,
     });

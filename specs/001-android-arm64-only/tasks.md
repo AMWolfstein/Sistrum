@@ -81,6 +81,14 @@ for the removed identifiers, and `python3 workflow/work.py validate`. No APK unl
 
 ## Final cumulative review
 
+- [ ] M001-TOR-003 Upstream Android-only changes from Mornye 5.5.1
+  - Owner request (2026-12-06): bring over the Android-only changes of the owner's Mornye 5.5.1 (upstream every piece of Android-specific code). Runs after M001-TOR-002 and before M001-T009. Owner approved the default classification and asked for execution in parts.
+  - Source: upstream tag `v5.5.1` (299321d) of https://github.com/mornyeapp/Mornye, fetched into `~/Documents/GitHub/Mornye-5.5.0` (read-only reference). Base: tag `v5.5.0` (80b0232), the version Sistrum was cut from. Range: 242 commits (240 non-merge), 617 files.
+  - Classification: `/home/amwolfstein/OpenBot/Shared/tor003_classification.md`. Take about 94 commits (36 Android + 58 shared, minus Link/NAS/Windows/desktop false positives such as 979b1e2, 67789ff, cadb33b, b189b3a, e4eba18, 2ab1b39, 36f372a, 25abd09, 77529d3); skip about 146 (desktop, Windows/Linux/macOS/iOS, Network, Link).
+  - Method: in parts of 8-10 related commits, in upstream order. Ptah reads each original commit and takes it as is, adapts it around code removed by T001-T008/TOR-002, or skips it with a written reason; per part: analyze 0 issues, affected tests; Anubis compares the part against the original commits (complete, not weakened); Horus runs the full suite and makes one LOCAL commit per part (no push, original hashes in the message); the part commits are also pushed to the backup branch `wip/tor-002-003` (never to main; CI does not run on it); at the end they are squashed with `git reset --soft` into one commit `[M001-TOR-003]` and pushed once (owner decision 2026-12-06; no force push is involved because the part commits are never pushed). The same applies to M001-TOR-002: Part A, B1 and B2 are squashed into one commit `[M001-TOR-002]` before the push. Final table of all 240 commits: taken / adapted / skipped + reason.
+  - Acceptance: every one of the 240 commits has a recorded decision; every taken change is ported with analyze 0 issues, affected tests and the full suite passing; Android behavior unchanged except for the taken changes.
+  - Depends on: M001-TOR-002.
+  - Evidence: [filled at completion]
 - [ ] M001-T009 [FINAL] Cumulative review
   - Acceptance: cumulative review passes against spec.md and plan.md; actionable findings resolved; SC-001 to SC-005 each have evidence or an explicit "not verified" note.
   - Paths / checks: all files changed for this mission / `flutter analyze`, `flutter test`, `cargo test`/`clippy` for remaining crates, Python script tests, repository search for every removed identifier, CI YAML check; APK or device checks only when authorized.

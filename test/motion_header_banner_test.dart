@@ -15,6 +15,7 @@ import 'package:mornye/models/settings.dart';
 import 'package:mornye/screens/downloaded_album_screen.dart';
 import 'package:mornye/screens/local_album_screen.dart';
 import 'package:mornye/services/library_database.dart';
+import 'package:mornye/services/motion_artwork_folder.dart';
 import 'package:mornye/services/motion_artwork_store.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/mornye_player_artwork.dart';
@@ -95,6 +96,10 @@ class _VideoPlatform extends VideoPlayerPlatform {
 class _MotionSettings extends SettingsNotifier {
   @override
   AppSettings build() => const AppSettings();
+}
+
+class _NoFolder extends MotionArtworkFolder {
+  _NoFolder() : super(sibling: (_, _) async => null, documents: false);
 }
 
 void main() {
@@ -253,6 +258,7 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               overrides: [
+                motionArtworkFolderProvider.overrideWithValue(_NoFolder()),
                 playerMotionArtworkProvider.overrideWith((ref, album) async {
                   lookups++;
                   expect(album, (album: 'Album', artist: 'Track Artist'));

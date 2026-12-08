@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,7 +19,6 @@ void main() {
   final uri = Uri.parse('https://example.invalid/verify?state=sample');
 
   tearDown(() {
-    debugDefaultTargetPlatformOverride = null;
     messenger.setMockMethodCallHandler(channel, null);
     messenger.setMockMethodCallHandler(backend, null);
   });

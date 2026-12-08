@@ -67,7 +67,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: _navigatorKey,
-          theme: AppTheme.light().copyWith(platform: TargetPlatform.android),
+          theme: AppTheme.light(),
           home: const Scaffold(body: Text('home')),
         ),
       );

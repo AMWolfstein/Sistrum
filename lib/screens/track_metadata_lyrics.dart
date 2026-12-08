@@ -200,10 +200,6 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
   /// Fall back to the same local tag reader used by Now Playing before
   /// reporting that a file has no lyrics. Neither call fetches online lyrics.
   Future<Map<String, dynamic>> _readLocalLyrics(String sourcePath) async {
-    if (sourcePath.startsWith('network://')) {
-      final metadata = await readPlaybackFileMetadataWithRetry(sourcePath);
-      return {'lyrics': metadata['lyrics']?.toString() ?? '', 'source': ''};
-    }
     try {
       final result = await PlatformBridge.getLyricsLRCWithSource(
         '',
@@ -408,7 +404,6 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
 
   Future<void> _embedLyrics() async {
     if (_isEmbedding || _rawLyrics == null || !_fileExists) return;
-    if (_isNetworkItem) return;
 
     _setState(() => _isEmbedding = true);
     // A swipe may show another song before the file work ends.
@@ -1088,13 +1083,12 @@ extension _TrackMetadataLyricsAndSaving on _TrackMetadataScreenState {
       if (!mounted || sourcePath != cleanFilePath) return;
       if (refreshed['error'] == null) {
         _setState(() => _editedMetadata = refreshed);
-        if (_isNetworkItem) await _syncNetworkLibraryMetadata(refreshed);
       }
     } catch (error) {
       _log.w('Could not read the song after re-enrich: $error');
     }
     if (!mounted || sourcePath != cleanFilePath) return;
-    if (!_isNetworkItem) await _refreshEmbeddedCoverPreview(force: true);
+    await _refreshEmbeddedCoverPreview(force: true);
     if (!mounted || sourcePath != cleanFilePath) return;
     _markMetadataChanged();
     await _checkEmbeddedLyrics();

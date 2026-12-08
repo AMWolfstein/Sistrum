@@ -156,9 +156,6 @@ class AudioAnalysisRunner {
     String? sourcePath,
   }) async {
     _checkCancelled(isCancelled);
-    if (filePath.startsWith('network://')) {
-      throw StateError('Network audio is no longer supported');
-    }
     String workingPath = filePath;
     String? tempCopy;
     if (filePath.startsWith('content://')) {
@@ -256,9 +253,6 @@ class AudioAnalysisRunner {
     int? channels,
   }) async {
     _checkCancelled(isCancelled);
-    if (filePath.startsWith('network://')) {
-      throw StateError('Network audio is no longer supported');
-    }
     String workingPath = filePath;
     String? tempCopy;
     if (filePath.startsWith('content://')) {

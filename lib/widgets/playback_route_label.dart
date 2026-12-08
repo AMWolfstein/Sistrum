@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -9,13 +8,12 @@ import 'package:mornye/widgets/audio_output_button.dart';
 
 /// The Bluetooth device music plays on, null on this phone's own
 /// speaker, on a wire and where the platform lists no devices.
-final wirelessOutputNameProvider = StreamProvider.autoDispose<String?>((ref) {
-  final mobile = !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
-  return mobile ? wirelessOutputNames() : const Stream.empty();
-});
+final wirelessOutputNameProvider = StreamProvider.autoDispose<String?>(
+  (ref) => wirelessOutputNames(),
+);
 
 /// "Playing on (device)" for a Cast receiver or a wireless speaker, in the
-/// row under the player's actions that names the playback route. [idle]
+/// row under the player's actions that names the playback route.
 /// shows while this phone's own output plays.
 class PlaybackRouteLabel extends ConsumerWidget {
   const PlaybackRouteLabel({
@@ -23,7 +21,6 @@ class PlaybackRouteLabel extends ConsumerWidget {
     required this.color,
     this.style,
     this.glyphSize = 16,
-    this.idle,
     this.output,
   });
 
@@ -32,7 +29,6 @@ class PlaybackRouteLabel extends ConsumerWidget {
   /// The text style, drawn in [color].
   final TextStyle? style;
   final double glyphSize;
-  final Widget? idle;
 
   /// The Cast session; [CastOutput.instance] when null.
   final CastOutput? output;
@@ -48,7 +44,7 @@ class PlaybackRouteLabel extends ConsumerWidget {
         final receiver = output.connected ? output.deviceName?.trim() : null;
         final casting = receiver != null && receiver.isNotEmpty;
         final name = casting ? receiver : wireless;
-        if (name == null) return idle ?? const SizedBox.shrink();
+        if (name == null) return const SizedBox.shrink();
         return Row(
           key: const ValueKey('playback-route'),
           mainAxisSize: MainAxisSize.min,

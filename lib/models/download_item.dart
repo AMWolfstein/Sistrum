@@ -5,10 +5,6 @@ part 'download_item.g.dart';
 
 const Object _downloadItemUnset = Object();
 
-/// Marks an old queue request that targeted Network Storage. It must never be
-/// run again or rewritten by a local retry.
-const legacyNetworkDestinationError = 'legacy-network-destination';
-
 /// Tracks that share playlist naming and album-artist normalization rules.
 class DownloadQueueBatch {
   final List<Track> tracks;

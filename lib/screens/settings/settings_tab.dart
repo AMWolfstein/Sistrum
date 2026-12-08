@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
@@ -45,7 +44,7 @@ import 'package:mornye/widgets/app_progress_indicator.dart';
 import 'package:mornye/widgets/app_search_field.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/mornye_page_sheet.dart';
-import 'package:mornye/widgets/desktop/compact_menu.dart';
+import 'package:mornye/widgets/shared/compact_menu.dart';
 import 'package:mornye/widgets/settings_form.dart';
 import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/profile_avatar.dart';
@@ -236,7 +235,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
     final searchCatalog = SettingsSearchCatalog(
       l10n,
-      androidAudio: Platform.isAndroid,
       builtInPlayer: builtInPlayer,
       showsRadioTab: settings.showsRadioTab,
     );

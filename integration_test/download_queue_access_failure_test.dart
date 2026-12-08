@@ -34,7 +34,6 @@ class _Settings extends SettingsNotifier {
     downloadDirectory: _directory,
     storageMode: 'saf',
     downloadTreeUri: 'content://example.test/tree/missing',
-    downloadDirectoryBookmark: 'invalid-bookmark',
     nativeDownloadWorkerEnabled: false,
   );
 }

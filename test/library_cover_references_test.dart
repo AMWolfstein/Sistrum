@@ -31,7 +31,6 @@ void main() {
       addTearDown(() => databaseFactory = previousFactory);
       messenger.setMockMethodCallHandler(paths, (_) async => root.path);
       addTearDown(() => messenger.setMockMethodCallHandler(paths, null));
-
       final covers = await Directory('${root.path}/library_covers').create();
       Future<File> cover(String name) async {
         final file = await File('${covers.path}/$name').writeAsBytes([1]);
@@ -39,20 +38,15 @@ void main() {
         return file;
       }
 
-      final subsonic = 'subsonic_${'a' * 64}';
       final retained = [
         await cover('cover_playlist.jpg'),
         await cover('cover_loved.jpg'),
         await cover('cover_session.jpg'),
-        await cover('${subsonic}_${'b' * 48}.image'),
-        await cover('$subsonic.image.current'),
-        await cover('network_cover_history.image'),
-        await cover('${subsonic}_${'b' * 48}.image.etag'),
+        await cover('cover_statistics.image'),
+        await cover('cover_history.image'),
       ];
       final orphans = [
         await cover('cover_orphan.jpg'),
-        await cover('$subsonic.image'),
-        await cover('$subsonic.image.etag'),
         await cover('cover_playlist.jpg.etag'),
       ];
 
@@ -102,11 +96,36 @@ void main() {
         'track_name': 'Saved',
         'artist_name': 'Artist',
         'album_name': 'Album',
-        'cover_url': retained[5].path,
+        'cover_url': retained[4].path,
         'file_path': '/music/saved.flac',
         'service': 'link',
         'downloaded_at': '2026-10-30',
       });
+
+      const backend = MethodChannel('com.zarz.mornye/backend');
+      messenger.setMockMethodCallHandler(backend, (call) async {
+        expect(call.method, 'runNativeDataJob');
+        final arguments = call.arguments as Map;
+        final request = jsonDecode(arguments['request_json'] as String) as Map;
+        expect(request['operation'], 'cache_prune_library');
+        final references = {
+          for (final path in request['referenced_paths'] as List)
+            path as String,
+        };
+        var deleted = 0;
+        await for (final entry in covers.list(followLinks: false)) {
+          if (entry is! File || references.contains(entry.path)) continue;
+          await entry.delete();
+          deleted++;
+        }
+        return {
+          'deleted': deleted,
+          'errors': <String>[],
+          'error_count': 0,
+          'committed': true,
+        };
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(backend, null));
 
       final deleted = await pruneUnreferencedLibraryCovers(
         covers,

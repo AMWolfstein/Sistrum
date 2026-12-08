@@ -134,18 +134,12 @@ class PlatformBridge {
     }
   }
 
-  static Future<void> setScreenAwake(bool enabled) async {
-    if (defaultTargetPlatform != TargetPlatform.android) {
-      return;
-    }
-    await _channel.invokeMethod<void>('setScreenAwake', {'enabled': enabled});
-  }
+  static Future<void> setScreenAwake(bool enabled) =>
+      _channel.invokeMethod<void>('setScreenAwake', {'enabled': enabled});
 
-  /// Whether this Android device is on external power; false elsewhere.
-  static Future<bool> isCharging() async {
-    if (!Platform.isAndroid) return false;
-    return await _channel.invokeMethod<bool>('isCharging') ?? false;
-  }
+  /// Whether this Android device is on external power.
+  static Future<bool> isCharging() async =>
+      await _channel.invokeMethod<bool>('isCharging') ?? false;
 
   /// Android API level without collecting unrelated device information.
   static Future<int?> getAndroidSdkVersion() async {
@@ -211,17 +205,6 @@ class PlatformBridge {
   static final StreamController<Map<Object?, Object?>> _castEvents =
       StreamController<Map<Object?, Object?>>.broadcast();
   static bool _backendEventHandlerInstalled = false;
-
-  /// The Rust backend answers on Android through the MethodChannel and on
-  /// the host through dart:ffi, with plain filesystem paths.
-  /// Lets host-side tests stand in for a phone that has the backend.
-  @visibleForTesting
-  static bool? debugSupportsCoreBackend;
-
-  static bool get supportsCoreBackend =>
-      debugSupportsCoreBackend ?? Platform.isAndroid;
-
-  static bool get supportsExtensionSystem => supportsCoreBackend;
 
   static Stream<T> _events<T>(StreamController<T> controller) {
     _ensureBackendEventHandler();
@@ -374,13 +357,11 @@ class PlatformBridge {
   ]) async => decode(await _channel.invokeMethod(method, args), method);
 
   static Future<InstallationState> ensureInstallMarker() async {
-    if (!Platform.isAndroid) return const InstallationState.unsupported();
     final result = await _invokeMap('ensureInstallMarker');
     return InstallationState.fromMap(result);
   }
 
   static Future<void> prepareRuntimeState(String dataDir) async {
-    if (!Platform.isAndroid) return;
     await _invokeMap('prepareRuntimeState', {'data_dir': dataDir});
   }
 
@@ -708,8 +689,6 @@ class PlatformBridge {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_metadataPersistentCacheKey);
-      // Legacy key from the removed availability-check feature.
-      await prefs.remove('bridge_availability_lookup_cache_v1');
     } catch (e) {
       _log.w('Failed to clear bridge lookup cache: $e');
     }
@@ -880,7 +859,6 @@ class PlatformBridge {
 
   /// Holds backend access through download and finalization, including folder changes.
   static Future<String> acquireDownloadDirectory(String path) async {
-    if (!supportsCoreBackend) return '';
     return await _channel.invokeMethod<String>('acquireDownloadDirectory', {
           'path': path,
         }) ??
@@ -888,7 +866,7 @@ class PlatformBridge {
   }
 
   static Future<void> releaseDownloadDirectory(String token) async {
-    if (!supportsCoreBackend || token.isEmpty) return;
+    if (token.isEmpty) return;
     await _invokeVoid('releaseDownloadDirectory', {'token': token});
   }
 
@@ -1050,7 +1028,7 @@ class PlatformBridge {
   static Future<ContentUriPlaybackLease?> openContentUriPlaybackLease(
     String uri,
   ) async {
-    if (!Platform.isAndroid || !isContentUri(uri)) return null;
+    if (!isContentUri(uri)) return null;
     final result = await _channel.invokeMethod('safOpenPlaybackLease', {
       'uri': uri,
     });
@@ -1067,7 +1045,7 @@ class PlatformBridge {
   }
 
   static Future<void> closeContentUriPlaybackLease(String token) async {
-    if (!Platform.isAndroid || token.isEmpty) return;
+    if (token.isEmpty) return;
     try {
       await _channel.invokeMethod('safClosePlaybackLease', {'token': token});
     } catch (e) {
@@ -2381,22 +2359,18 @@ class PlatformBridge {
   // in DesktopDiagnostics.
 
   static Future<Map<String, dynamic>?> getPendingAppCrash() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
     return _invokeDecoded(_decodeNullableMapResult, 'getPendingAppCrash');
   }
 
   static Future<void> dismissAppCrash(String id) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     await _channel.invokeMethod<void>('dismissAppCrash', {'id': id});
   }
 
   static Future<Map<String, dynamic>?> getLatestAppCrash() async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
     return _invokeDecoded(_decodeNullableMapResult, 'getLatestAppCrash');
   }
 
   static Future<void> markAppCrashShown(String id) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     await _channel.invokeMethod<void>('markAppCrashShown', {'id': id});
   }
 
@@ -2405,7 +2379,6 @@ class PlatformBridge {
     required String stack,
     required String logs,
   }) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
     await _channel.invokeMethod<void>('recordAppRuntimeError', {
       'error': error,
       'stack': stack,
@@ -2416,7 +2389,6 @@ class PlatformBridge {
   static Future<Map<String, dynamic>?> getLibraryScanExitInfo({
     required int startedAfter,
   }) async {
-    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
     return _invokeDecoded(_decodeNullableMapResult, 'getLibraryScanExitInfo', {
       'started_after': startedAfter,
     });
@@ -2772,12 +2744,12 @@ class PlatformBridge {
     // SAF publishes back to its document URI after processing a temporary file.
     final uri = result['new_file_uri'];
     final path = result['new_file_path'];
-    final legacyPath = result['file_path'];
+    final fallbackPath = result['file_path'];
     if (isContentUri(filePath) && uri is String && uri.isNotEmpty) {
       result['file_path'] = uri;
     } else if (path is String && path.isNotEmpty) {
       result['file_path'] = path;
-    } else if (legacyPath is! String || legacyPath.isEmpty) {
+    } else if (fallbackPath is! String || fallbackPath.isEmpty) {
       result['file_path'] = filePath;
     }
     return result;

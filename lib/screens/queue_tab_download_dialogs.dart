@@ -115,10 +115,5 @@ extension _QueueTabDownloadDialogs on _QueueTabState {
 
   /// Reopen the platform folder picker to restore download folder access,
   /// then persist the new location. Returns true when a folder was saved.
-  Future<bool> _reselectDownloadFolder() async {
-    if (Platform.isAndroid) {
-      return pickAndStoreSafDownloadTree(ref);
-    }
-    return false;
-  }
+  Future<bool> _reselectDownloadFolder() => pickAndStoreSafDownloadTree(ref);
 }

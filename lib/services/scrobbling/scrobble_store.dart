@@ -5,11 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mornye/services/scrobbling/scrobble_listening.dart';
 import 'package:mornye/services/secure_storage_options.dart';
-import 'package:mornye/utils/logger.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-final _log = AppLogger('ScrobbleStore');
 
 /// A listen waiting to reach one service. Each service keeps its own queue,
 /// scoped to the account that played it.
@@ -146,28 +143,13 @@ class LocalScrobbleStore<S extends ScrobbleAccount>
         ? const <String, dynamic>{}
         : jsonDecode(raw) as Map<String, dynamic>;
     final saved = await _readQueue();
-    final legacy = json['queue'] as List<dynamic>?;
-    final ids = {for (final entry in saved) entry.id};
-    final queue = List.of(saved);
-    for (final entry in legacy ?? const <dynamic>[]) {
-      final listen = QueuedScrobble.fromJson(entry as Map<String, dynamic>);
-      if (ids.add(listen.id)) queue.add(listen);
-    }
     final enabled = json['enabled'] == true;
     final nowPlaying = json['nowPlaying'] != false;
     _savedIds = [for (final entry in saved) entry.id];
-    _savedSwitches = raw == null || legacy != null
+    _savedSwitches = raw == null
         ? null
         : (enabled: enabled, nowPlaying: nowPlaying);
-    if (legacy != null) {
-      try {
-        await write(enabled: enabled, nowPlaying: nowPlaying, queue: queue);
-      } catch (error) {
-        // The preference still holds the queue; the next write moves it.
-        _log.w('Could not move the $stateKey queue to its file: $error');
-      }
-    }
-    return (enabled: enabled, nowPlaying: nowPlaying, queue: queue);
+    return (enabled: enabled, nowPlaying: nowPlaying, queue: saved);
   }
 
   @override

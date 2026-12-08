@@ -699,10 +699,6 @@
   "@trackMetadataShare": {
     "description": "Action button - share track"
   },
-  "trackMetadataDelete": "删除",
-  "@trackMetadataDelete": {
-    "description": "Action button - delete track"
-  },
   "setupGrantPermission": "授予权限",
   "@setupGrantPermission": {
     "description": "Button to request permission"
@@ -810,10 +806,6 @@
   "@setupNearbyEnable": {
     "description": "Setup step title and button for the Android Nearby devices permission; Nearby devices is the Android permission name"
   },
-  "setupNearbyDescription": "Cast uses it to find your computer on the same network, and network storage needs it to reach a server at home.",
-  "@setupNearbyDescription": {
-    "description": "Setup step explaining why Android's Nearby devices permission is needed"
-  },
   "setupNearbyGranted": "Nearby Devices Allowed!",
   "@setupNearbyGranted": {
     "description": "Setup message after the Nearby devices permission is granted"
@@ -829,34 +821,6 @@
   "whatsNewLinkNearbyGranted": "Nearby devices allowed",
   "@whatsNewLinkNearbyGranted": {
     "description": "Shown on the Nearby devices page of the What's New tour after the Nearby devices permission is granted"
-  },
-  "whatsNewNearbyTitle": "Nearby devices",
-  "@whatsNewNearbyTitle": {
-    "description": "Title of the What's New page that asks for Android's Nearby devices permission; use Android's name for this permission"
-  },
-  "whatsNewNearbyDesc": "Android now asks before an app can reach other devices on your network. Mornye needs this for:",
-  "@whatsNewNearbyDesc": {
-    "description": "Description on the Nearby devices page of the What's New tour, followed by a list of uses"
-  },
-  "whatsNewNearbyLinkTitle": "Finding your computer",
-  "@whatsNewNearbyLinkTitle": {
-    "description": "Use of the Nearby devices permission: Cast finds the computer"
-  },
-  "whatsNewNearbyStorageTitle": "Network storage",
-  "@whatsNewNearbyStorageTitle": {
-    "description": "Use of the Nearby devices permission: SMB and WebDAV servers at home"
-  },
-  "whatsNewNearbyStorageBody": "Play music from a NAS or a server at home over SMB or WebDAV.",
-  "@whatsNewNearbyStorageBody": {
-    "description": "Explains how network storage uses the Nearby devices permission"
-  },
-  "whatsNewNearbyPrivateTitle": "Only your own devices",
-  "@whatsNewNearbyPrivateTitle": {
-    "description": "Reassurance on the Nearby devices page of the What's New tour"
-  },
-  "whatsNewNearbyPrivateBody": "Mornye uses it only to reach devices on your network, never to find where you are.",
-  "@whatsNewNearbyPrivateBody": {
-    "description": "Explains that the Nearby devices permission is not used for location"
   },
   "setupNext": "下一步",
   "@setupNext": {
@@ -2228,10 +2192,6 @@
   "@qualityHiResFlacMaxSubtitle": {
     "description": "Technical spec for hi-res max"
   },
-  "downloadLossyFormat": "有损格式",
-  "@downloadLossyFormat": {
-    "description": "Setting title to pick output format for lossy downloads"
-  },
   "downloadAutoConvert": "下载后自动转换",
   "@downloadAutoConvert": {
     "description": "Toggle for automatic post-download audio conversion"
@@ -2685,10 +2645,6 @@
   "libraryEnableLocalLibrarySubtitle": "扫描和跟踪你现有的音乐",
   "@libraryEnableLocalLibrarySubtitle": {
     "description": "Subtitle for enable toggle"
-  },
-  "libraryFolder": "乐库文件夹",
-  "@libraryFolder": {
-    "description": "Folder selection setting"
   },
   "libraryFolderHint": "点击选择文件夹",
   "@libraryFolderHint": {
@@ -3236,7 +3192,6 @@
   "whatsNewFasterLibraryTitle": "A quicker Library",
   "whatsNewFasterLibraryBody": "Tabs and albums open faster, and scrolling stays smooth.",
   "whatsNewFasterNetworkTitle": "Faster network music",
-  "whatsNewFasterNetworkBody": "Network shares scan many times faster, and Subsonic servers sync with far fewer requests.",
   "whatsNewFasterQueueTitle": "Long queues that last",
   "whatsNewFasterQueueBody": "Large queues save quickly and come back after a restart.",
   "whatsNewFasterBackgroundTitle": "Lighter in the background",
@@ -4249,22 +4204,6 @@
   "lyricsProviderExtensionDesc": "扩展提供商",
   "@lyricsProviderExtensionDesc": {
     "description": "Generic description for extension-based lyrics providers"
-  },
-  "safMigrationTitle": "需要存储更新",
-  "@safMigrationTitle": {
-    "description": "Title of SAF migration dialog"
-  },
-  "safMigrationMessage1": "Mornye now uses Android Storage Access Framework (SAF) for downloads. This fixes \"permission denied\" errors on Android 10+.",
-  "@safMigrationMessage1": {
-    "description": "First paragraph of SAF migration dialog"
-  },
-  "safMigrationMessage2": "请再次选择你的下载文件夹以切换到新存储系统。",
-  "@safMigrationMessage2": {
-    "description": "Second paragraph of SAF migration dialog"
-  },
-  "safMigrationSuccess": "下载文件夹已更新为SAF模式",
-  "@safMigrationSuccess": {
-    "description": "Snackbar after successfully migrating to SAF"
   },
   "settingsDonate": "支持开发",
   "@settingsDonate": {
@@ -8171,7 +8110,6 @@
   "audioInfoLocation": "位置",
   "audioInfoLocationLocal": "设备存储",
   "audioInfoLocationShared": "共享文件夹",
-  "audioInfoLocationNetwork": "网络存储",
   "audioInfoPcmRate": "未压缩数据率",
   "audioInfoFrequencyRange": "频率范围",
   "audioInfoFrequencyRangeValue": "最高 {frequency}（奈奎斯特）",

@@ -23,8 +23,8 @@ import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_add_folder.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_view_data.dart';
 import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/hover_play_button.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:mornye/widgets/shared/hover_play_button.dart';
 import 'package:mornye/widgets/error_card.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/radio/radio_common.dart' show radioPageInset;
@@ -610,7 +610,7 @@ class _BookTile extends ConsumerWidget {
     final started = progress?.inProgress ?? false;
     return Semantics(
       button: true,
-      child: DesktopContextMenuRegion(
+      child: ContextMenuRegion(
         touch: true,
         onContextMenu: (position) =>
             unawaited(_showBookMenu(context, ref, book, position)),
@@ -630,7 +630,7 @@ class _BookTile extends ConsumerWidget {
                       size: size,
                       radius: mornye ? 8 : context.tokens.radiusCover,
                     ),
-                    DesktopHoverPlayButton(
+                    HoverPlayButton(
                       tooltip: started
                           ? context.l10n.audiobookResume
                           : context.l10n.tooltipPlay,

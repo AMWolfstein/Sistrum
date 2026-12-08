@@ -29,8 +29,8 @@ import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
 import 'package:mornye/widgets/cover_caption.dart';
-import 'package:mornye/widgets/desktop/desktop_scroll_arrows.dart';
-import 'package:mornye/widgets/desktop/hover_play_button.dart';
+import 'package:mornye/widgets/shared/scroll_arrows.dart';
+import 'package:mornye/widgets/shared/hover_play_button.dart';
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/track_card.dart' show connectedRunTitleInset;
 
@@ -445,7 +445,7 @@ class _AlbumShelf extends StatelessWidget {
         ),
         SizedBox(
           height: height,
-          child: DesktopScrollArrows(
+          child: ScrollArrows(
             builder: (context, controller) => ListView.separated(
               controller: controller,
               scrollDirection: Axis.horizontal,
@@ -615,7 +615,7 @@ class _ShelfCard extends StatelessWidget {
                   borderRadius: radius,
                   child: item.cover(context, size),
                 ),
-                DesktopCoverHover(borderRadius: radius),
+                CoverHover(borderRadius: radius),
               ],
             ),
           ),

@@ -8,9 +8,9 @@ import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/animation_utils.dart';
 import 'package:mornye/widgets/cover_caption.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_row_grid.dart';
-import 'package:mornye/widgets/desktop/desktop_scroll_arrows.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:mornye/widgets/shared/row_grid.dart';
+import 'package:mornye/widgets/shared/scroll_arrows.dart';
 import 'package:mornye/widgets/now_playing_indicator.dart';
 import 'package:mornye/widgets/radio/radio_common.dart';
 import 'package:mornye/widgets/radio/radio_services.dart';
@@ -247,7 +247,7 @@ class RadioStationShelf extends StatelessWidget {
     }
     return SizedBox(
       height: height,
-      child: DesktopScrollArrows(
+      child: ScrollArrows(
         builder: (context, controller) => ListView.separated(
           key: PageStorageKey('radio-shelf:$storageId'),
           controller: controller,
@@ -409,7 +409,7 @@ class RadioStationGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stations = this.stations;
-    return DesktopRowGrid(
+    return SharedRowGrid(
       storageId: 'radio:$storageId',
       inset: inset,
       itemCount: stations?.length,
@@ -456,10 +456,10 @@ class RadioStationGridCell extends ConsumerWidget {
         : caption.isEmpty
         ? RadioStation.streamUri(station.streamUrl)?.host ?? ''
         : '';
-    return DesktopRowGridCell(
+    return SharedRowGridCell(
       art: RadioStationArtwork(
         station: station,
-        size: DesktopRowGrid.art,
+        size: SharedRowGrid.art,
         borderRadius: BorderRadius.circular(6),
       ),
       caption: caption,

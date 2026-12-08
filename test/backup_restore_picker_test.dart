@@ -72,7 +72,11 @@ class _BackupBytesPicker extends FilePickerPlatform {
     WebOptions webOptions = const WebOptions(),
   }) async {
     final bytes = utf8.encode(
-      jsonEncode({'magic': BackupService.magic, 'data': data}),
+      jsonEncode({
+        'magic': BackupService.magic,
+        'format_version': BackupService.formatVersion,
+        'data': data,
+      }),
     );
     opened++;
     return _MemoryFile(Uint8List.fromList(bytes), readGate: readGate);

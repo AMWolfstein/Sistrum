@@ -50,7 +50,6 @@ impl IndexFiles for NativeFiles {
         check()?;
         let mut options = OpenOptions::new();
         options.read(true);
-        #[cfg(unix)]
         {
             use std::os::unix::fs::OpenOptionsExt;
             options.custom_flags(rustix::fs::OFlags::NONBLOCK.bits() as i32);

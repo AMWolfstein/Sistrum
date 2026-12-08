@@ -248,10 +248,7 @@ class LyricsSidecarStore {
   final String extension;
 
   String? _localPath(String source) {
-    if (source.isEmpty ||
-        source.startsWith('network://') ||
-        isContentUri(source) ||
-        isCueVirtualPath(source)) {
+    if (source.isEmpty || isContentUri(source) || isCueVirtualPath(source)) {
       return null;
     }
     final uri = Uri.tryParse(source);

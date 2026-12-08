@@ -1260,10 +1260,6 @@
   "@trackMetadataShare": {
     "description": "Action button - share track"
   },
-  "trackMetadataDelete": "Delete",
-  "@trackMetadataDelete": {
-    "description": "Action button - delete track"
-  },
   "setupGrantPermission": "Grant Permission",
   "@setupGrantPermission": {
     "description": "Button to request permission"
@@ -1435,7 +1431,7 @@
   "@setupNearbyEnable": {
     "description": "Setup step title and button for the Android Nearby devices permission; Nearby devices is the Android permission name"
   },
-  "setupNearbyDescription": "Network storage and Cast use it to reach servers and speakers on the same network.",
+  "setupNearbyDescription": "Cast uses it to find speakers on the same network.",
   "@setupNearbyDescription": {
     "description": "Setup step explaining why Android's Nearby devices permission is needed"
   },
@@ -3132,10 +3128,6 @@
   "@qualityHiResFlacMaxSubtitle": {
     "description": "Technical spec for hi-res max"
   },
-  "downloadLossyFormat": "Lossy Format",
-  "@downloadLossyFormat": {
-    "description": "Setting title to pick output format for lossy downloads"
-  },
   "downloadAutoConvert": "Auto-convert after download",
   "@downloadAutoConvert": {
     "description": "Toggle for automatic post-download audio conversion"
@@ -3633,10 +3625,6 @@
   "libraryEnableLocalLibrarySubtitle": "Scan and track your existing music",
   "@libraryEnableLocalLibrarySubtitle": {
     "description": "Subtitle for enable toggle"
-  },
-  "libraryFolder": "Library Folder",
-  "@libraryFolder": {
-    "description": "Folder selection setting"
   },
   "libraryFolderHint": "Tap to select folder",
   "@libraryFolderHint": {
@@ -5572,22 +5560,6 @@
   "lyricsProviderExtensionDesc": "Extension provider",
   "@lyricsProviderExtensionDesc": {
     "description": "Generic description for extension-based lyrics providers"
-  },
-  "safMigrationTitle": "Storage Update Required",
-  "@safMigrationTitle": {
-    "description": "Title of SAF migration dialog"
-  },
-  "safMigrationMessage1": "Mornye now uses Android Storage Access Framework (SAF) for downloads. This fixes \"permission denied\" errors on Android 10+.",
-  "@safMigrationMessage1": {
-    "description": "First paragraph of SAF migration dialog"
-  },
-  "safMigrationMessage2": "Please select your download folder again to switch to the new storage system.",
-  "@safMigrationMessage2": {
-    "description": "Second paragraph of SAF migration dialog"
-  },
-  "safMigrationSuccess": "Download folder updated to SAF mode",
-  "@safMigrationSuccess": {
-    "description": "Snackbar after successfully migrating to SAF"
   },
   "settingsDonate": "Support Development",
   "@settingsDonate": {
@@ -10252,10 +10224,6 @@
     "description": "Metadata menu action that copies the selected key and value"
   },
   "mornyeSearch": "Search",
-  "searchMovedHint": "Search is here now",
-  "@searchMovedHint": {
-    "description": "Hint above the Search tab, shown once after an update to people who had the search field on Home"
-  },
   "librarySearchShowMore": "Show more",
   "@librarySearchShowMore": {
     "description": "Tooltip of the button under a filtered Library search list that loads the next page of results"
@@ -12319,7 +12287,6 @@
   "audioInfoLocation": "Location",
   "audioInfoLocationLocal": "Device storage",
   "audioInfoLocationShared": "Shared folder",
-  "audioInfoLocationNetwork": "Network storage",
   "audioInfoPcmRate": "Uncompressed data rate",
   "audioInfoFrequencyRange": "Frequency range",
   "audioInfoFrequencyRangeValue": "Up to {frequency} (Nyquist)",
@@ -12370,8 +12337,6 @@
   "audioInfoBitPerfect": "Bit-perfect",
   "audioInfoBitPerfectActive": "Yes, unaltered samples",
   "audioInfoBitPerfectNo": "No, mixed by the system",
-  "audioInfoBitPerfectUnverified": "Not verified",
-  "audioInfoBitPerfectProcessed": "No, audio processing is active",
   "audioInfoBitPerfectLossy": "No, decoded from a lossy source",
   "audioInfoBitPerfectResampled": "No, resampled to a rate the DAC accepts",
   "@audioInfoBitPerfectResampled": {
@@ -13214,11 +13179,6 @@
     }
   },
   "offlineSave": "Save offline",
-  "offlineRemove": "Remove offline copy",
-  "offlineRemoveMessage": "Remove the offline copy from this device? The server file will be kept.",
-  "offlinePlayingLocal": "Playing from this device",
-  "offlineStreaming": "Streaming from {server}",
-  "@offlineStreaming": {"placeholders": {"server": {"type": "String"}}},
   "openAudio": "Open audio",
   "openAudioFiles": "Open audio files",
   "openAudioFolder": "Play folder",

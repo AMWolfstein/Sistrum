@@ -316,83 +316,77 @@ void main() {
 
   for (final desktop in [false]) {
     for (final trackCount in <int?>[null, 0, 143]) {
-      testWidgets(
-        'Material opens Playlists without downloaded or local songs '
-        '(desktop: $desktop, playlist tracks: $trackCount)',
-        (tester) async {
-          final now = DateTime(2026);
-          await pumpLibrary(
-            tester,
-            desktop: desktop,
-            dates: const [],
-            withQueueItem: false,
-            playlists: [
-              if (trackCount != null)
-                UserPlaylistCollection(
-                  id: 'remote-playlist',
-                  name: 'Example saved playlist',
-                  createdAt: now,
-                  updatedAt: now,
-                  tracks: [
-                    for (var i = 0; i < trackCount; i++)
-                      CollectionTrackEntry(
-                        key: 'example:$i',
-                        addedAt: now,
-                        track: Track(
-                          id: 'example:$i',
-                          name: 'Remote song $i',
-                          artistName: 'Example Artist',
-                          albumName: 'Example Album',
-                          duration: 180,
-                          source: 'example',
-                        ),
+      testWidgets('Material opens Playlists without downloaded or local songs '
+          '(desktop: $desktop, playlist tracks: $trackCount)', (tester) async {
+        final now = DateTime(2026);
+        await pumpLibrary(
+          tester,
+          desktop: desktop,
+          dates: const [],
+          withQueueItem: false,
+          playlists: [
+            if (trackCount != null)
+              UserPlaylistCollection(
+                id: 'remote-playlist',
+                name: 'Example saved playlist',
+                createdAt: now,
+                updatedAt: now,
+                tracks: [
+                  for (var i = 0; i < trackCount; i++)
+                    CollectionTrackEntry(
+                      key: 'example:$i',
+                      addedAt: now,
+                      track: Track(
+                        id: 'example:$i',
+                        name: 'Remote song $i',
+                        artistName: 'Example Artist',
+                        albumName: 'Example Album',
+                        duration: 180,
+                        source: 'example',
                       ),
-                  ],
-                ),
-            ],
+                    ),
+                ],
+              ),
+          ],
+        );
+        final l10n = l10nOf(tester);
+        final playlistsTab = find.descendant(
+          of: find.byType(TabBar),
+          matching: find.text(l10n.searchPlaylists),
+        );
+        expect(playlistsTab.hitTestable(), findsOneWidget);
+        await tester.tap(playlistsTab);
+        // Let the spatial spring finish before clicking inside the page.
+        for (var i = 0; i < 40; i++) {
+          await tester.pump(const Duration(milliseconds: 50));
+        }
+        expect(find.text(l10n.collectionCreatePlaylist), findsOneWidget);
+        if (trackCount != null) {
+          expect(find.byType(AppSearchField), findsOneWidget);
+          expect(find.text('Example saved playlist'), findsOneWidget);
+          // Songs by name, as the list row of the same playlist says.
+          expect(
+            find.text(l10n.collectionPlaylistTracks(trackCount)),
+            findsOneWidget,
           );
-          final l10n = l10nOf(tester);
-          final playlistsTab = find.descendant(
-            of: find.byType(TabBar),
-            matching: find.text(l10n.searchPlaylists),
-          );
-          expect(playlistsTab.hitTestable(), findsOneWidget);
-          await tester.tap(playlistsTab);
-          // Let the spatial spring finish before clicking inside the page.
-          for (var i = 0; i < 40; i++) {
+          await tester.tap(find.text('Example saved playlist'));
+          for (var i = 0; i < 10; i++) {
             await tester.pump(const Duration(milliseconds: 50));
           }
-          expect(find.text(l10n.collectionCreatePlaylist), findsOneWidget);
-          if (trackCount != null) {
-            expect(find.byType(AppSearchField), findsOneWidget);
-            expect(find.text('Example saved playlist'), findsOneWidget);
-            // Songs by name, as the list row of the same playlist says.
-            expect(
-              find.text(l10n.collectionPlaylistTracks(trackCount)),
-              findsOneWidget,
-            );
-            await tester.tap(find.text('Example saved playlist'));
-            for (var i = 0; i < 10; i++) {
-              await tester.pump(const Duration(milliseconds: 50));
-            }
-            expect(
-              tester
-                  .widget<LibraryTracksFolderScreen>(
-                    find.byType(LibraryTracksFolderScreen),
-                  )
-                  .playlistId,
-              'remote-playlist',
-            );
-            if (trackCount > 0) {
-              expect(find.text('Remote song 0'), findsOneWidget);
-            }
+          expect(
+            tester
+                .widget<LibraryTracksFolderScreen>(
+                  find.byType(LibraryTracksFolderScreen),
+                )
+                .playlistId,
+            'remote-playlist',
+          );
+          if (trackCount > 0) {
+            expect(find.text('Remote song 0'), findsOneWidget);
           }
-          expect(tester.takeException(), isNull);
-        },
-        variant: TargetPlatformVariant({
-          desktop ? TargetPlatform.windows : TargetPlatform.android,
-        }),
-      );
+        }
+        expect(tester.takeException(), isNull);
+      });
     }
 
     testWidgets('Material joins sort, filter and view in one connected group '

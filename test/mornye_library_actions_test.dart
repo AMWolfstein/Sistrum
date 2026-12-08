@@ -26,18 +26,15 @@ import 'package:mornye/widgets/selection_action_button.dart';
 import 'package:mornye/widgets/selection_bottom_bar.dart';
 import 'package:mornye/widgets/destructive_selection_button.dart';
 
-Widget _app(
-  Widget child, {
-  Brightness brightness = Brightness.dark,
-  TargetPlatform? platform,
-}) => ProviderScope(
-  child: MaterialApp(
-    theme: MornyeTheme.build(brightness).copyWith(platform: platform),
-    localizationsDelegates: AppLocalizations.localizationsDelegates,
-    supportedLocales: AppLocalizations.supportedLocales,
-    home: Scaffold(body: child),
-  ),
-);
+Widget _app(Widget child, {Brightness brightness = Brightness.dark}) =>
+    ProviderScope(
+      child: MaterialApp(
+        theme: MornyeTheme.build(brightness),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(body: child),
+      ),
+    );
 
 Future<void> _tapVisible(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder);
@@ -239,64 +236,59 @@ void main() {
     },
   );
 
-  for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('Metadata menu scroll reaches the last action ($platform)', (
-      tester,
-    ) async {
-      await tester.binding.setSurfaceSize(const Size(390, 540));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
-      _mockMetadataFile(tester);
-      await tester.pumpWidget(
-        _app(
-          TrackMetadataScreen(
-            item: DownloadHistoryItem(
-              id: 'menu-track',
-              trackName: 'Track',
-              artistName: 'Artist',
-              albumName: 'Album',
-              filePath: 'content://library/document/menu-track.flac',
-              service: 'provider-a',
-              downloadedAt: DateTime(2026),
-            ),
+  testWidgets('Metadata menu scroll reaches the last action', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(390, 540));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    _mockMetadataFile(tester);
+    await tester.pumpWidget(
+      _app(
+        TrackMetadataScreen(
+          item: DownloadHistoryItem(
+            id: 'menu-track',
+            trackName: 'Track',
+            artistName: 'Artist',
+            albumName: 'Album',
+            filePath: 'content://library/document/menu-track.flac',
+            service: 'provider-a',
+            downloadedAt: DateTime(2026),
           ),
-          platform: platform,
         ),
-      );
+      ),
+    );
+    await tester.pumpAndSettle();
+    await _tapVisible(tester, find.byIcon(CupertinoIcons.ellipsis));
+    expect(find.text('Edit audio file'), findsNothing);
+    expect(find.text('Similar songs in Library'), findsNothing);
+    expect(find.text('Edit Metadata'), findsOneWidget);
+    final lastAction = find.text('Remove from device');
+    expect(lastAction.hitTestable(), findsNothing);
+    expect(find.byType(MornyeContextMenu), findsOneWidget);
+    expect(find.byType(BottomSheet), findsNothing);
+    for (var drag = 0; drag < 4; drag++) {
+      await tester.dragFrom(const Offset(195, 400), const Offset(0, -320));
       await tester.pumpAndSettle();
-      await _tapVisible(tester, find.byIcon(CupertinoIcons.ellipsis));
-      expect(find.text('Edit audio file'), findsNothing);
-      expect(find.text('Similar songs in Library'), findsNothing);
-      expect(find.text('Edit Metadata'), findsOneWidget);
-      final lastAction = find.text('Remove from device');
-      expect(lastAction.hitTestable(), findsNothing);
-      expect(find.byType(MornyeContextMenu), findsOneWidget);
-      expect(find.byType(BottomSheet), findsNothing);
-      for (var drag = 0; drag < 4; drag++) {
-        await tester.dragFrom(const Offset(195, 400), const Offset(0, -320));
-        await tester.pumpAndSettle();
-      }
-      expect(find.text('Share').hitTestable(), findsOneWidget);
-      expect(lastAction.hitTestable(), findsOneWidget);
-      // Device Hub / Simulator users can also scroll with a trackpad or wheel.
-      await tester.sendEventToBinding(
-        const PointerScrollEvent(
-          position: Offset(195, 400),
-          scrollDelta: Offset(0, -2000),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Play next').hitTestable(), findsOneWidget);
-      await tester.sendEventToBinding(
-        const PointerScrollEvent(
-          position: Offset(195, 400),
-          scrollDelta: Offset(0, 2000),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(lastAction.hitTestable(), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  }
+    }
+    expect(find.text('Share').hitTestable(), findsOneWidget);
+    expect(lastAction.hitTestable(), findsOneWidget);
+    // Device Hub / Simulator users can also scroll with a trackpad or wheel.
+    await tester.sendEventToBinding(
+      const PointerScrollEvent(
+        position: Offset(195, 400),
+        scrollDelta: Offset(0, -2000),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Play next').hitTestable(), findsOneWidget);
+    await tester.sendEventToBinding(
+      const PointerScrollEvent(
+        position: Offset(195, 400),
+        scrollDelta: Offset(0, 2000),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(lastAction.hitTestable(), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('Mornye metadata editor keeps edited text and Save available', (
     tester,

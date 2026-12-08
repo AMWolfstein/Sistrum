@@ -133,7 +133,7 @@ class ReEnrichUndoResult {
 /// Saves what a re-enrich replaces and writes it back on request, through
 /// the metadata editor's write path: unlike the re-enrich write it can
 /// clear a tag and embed a cover file, and it serves the same storage
-/// (device paths, Android documents and network storage).
+/// (device paths and Android documents).
 class ReEnrichUndo {
   ReEnrichUndo({
     ReEnrichUndoStore? store,
@@ -176,7 +176,7 @@ class ReEnrichUndo {
 
   /// Reads what writing [preview] to the file at [path] would replace. The
   /// song's own source is [BatchReEnrichPreview.item]; [path] differs from
-  /// it for a network song, which is written through a local copy.
+  /// it for a shared song, which is written through a local copy.
   Future<ReEnrichUndoDraft?> capture(
     BatchReEnrichPreview preview,
     String path,
@@ -234,8 +234,7 @@ class ReEnrichUndo {
       lrc:
           lyricsChange &&
               settings.embedLyrics &&
-              (mode == 'external' || mode == 'both') &&
-              !source.startsWith('network://')
+              (mode == 'external' || mode == 'both')
           ? await _previousLrc(source)
           : null,
     );

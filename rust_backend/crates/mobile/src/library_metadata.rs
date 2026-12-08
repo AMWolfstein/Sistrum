@@ -53,12 +53,7 @@ fn descriptor_path(descriptor: i32) -> Result<String, AudioTagsError> {
     if descriptor < 0 {
         return Err("invalid audio descriptor".to_owned().into());
     }
-    let directory = if cfg!(any(target_os = "android", target_os = "linux")) {
-        "/proc/self/fd"
-    } else {
-        "/dev/fd"
-    };
-    Ok(format!("{directory}/{descriptor}"))
+    Ok(format!("/proc/self/fd/{descriptor}"))
 }
 
 /// Read original embedded artwork for metadata, export and editing. Unlike the
@@ -166,7 +161,7 @@ pub fn read_library_metadata_from_descriptor(
     })
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod tests {
     use super::*;
     use std::fs::{File, OpenOptions};

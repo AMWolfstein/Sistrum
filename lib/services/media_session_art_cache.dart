@@ -1,14 +1,12 @@
-import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
+
 import 'package:flutter_cache_manager/file.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:mornye/services/cover_cache_manager.dart';
 
 /// The cache audio_service loads web covers through, or null for its default.
 /// Android reads the file as each song arrives.
-BaseCacheManager? mediaSessionArtCache() =>
-    defaultTargetPlatform == TargetPlatform.android
-    ? const MediaSessionArtCache()
-    : null;
+BaseCacheManager? mediaSessionArtCache() => const MediaSessionArtCache();
 
 /// Where the system media session finds a song's web cover: the app's cover
 /// cache, so a cover the app already fetched is neither downloaded nor stored

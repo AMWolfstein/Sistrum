@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
@@ -188,11 +187,11 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
     bool? spatialAudioAvailable,
     bool? pitchAvailable,
   }) : _ordinary = AudioPlayer(playerId: playerId),
-       _equalizerAvailable = equalizerAvailable ?? Platform.isAndroid,
-       _platformChainsPlayers = Platform.isAndroid,
-       _spatialAudioAvailable = spatialAudioAvailable ?? Platform.isAndroid,
-       _pitchAvailable = pitchAvailable ?? Platform.isAndroid,
-       _nativeAvailable = nativeAvailable ?? Platform.isAndroid {
+       _equalizerAvailable = equalizerAvailable ?? true,
+       _platformChainsPlayers = true,
+       _spatialAudioAvailable = spatialAudioAvailable ?? true,
+       _pitchAvailable = pitchAvailable ?? true,
+       _nativeAvailable = nativeAvailable ?? true {
     playbackEqualizer.addListener(_equalizerChanged);
     playbackOutputVolume.addListener(_outputVolumeChanged);
     playbackSpatialAudio.addListener(_spatialAudioChanged);
@@ -233,7 +232,6 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
   /// Lets the next Direct USB song ask for USB access again after the user
   /// declined it this session.
   static Future<void> forgetUsbPermissionDenial() async {
-    if (!Platform.isAndroid) return;
     try {
       await _channel.invokeMethod<void>('forgetPermissionDenial');
     } on PlatformException catch (_) {
@@ -317,8 +315,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
           !_direct &&
           // Android's own equalizer is a bank of fixed bands:
           // the filters need the media3 deck's DSP.
-          !(settings.parametric &&
-              defaultTargetPlatform == TargetPlatform.android),
+          !(settings.parametric && true),
     );
     final asked = _boostWanted;
     _boostAsked = asked;
@@ -571,9 +568,7 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
   @override
   Future<void> configureOutput() async {
     await _ordinary.setReleaseMode(ReleaseMode.stop);
-    if (Platform.isAndroid) {
-      await _ordinary.setAudioContext(_musicAudioContext);
-    }
+    await _ordinary.setAudioContext(_musicAudioContext);
   }
 
   @override

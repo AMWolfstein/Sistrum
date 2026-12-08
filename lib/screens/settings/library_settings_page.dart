@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_switch.dart';
@@ -75,30 +74,25 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
   }
 
   Future<void> _initDeviceInfo() async {
-    if (Platform.isAndroid) {
-      final deviceInfo = DeviceInfoPlugin();
-      final androidInfo = await deviceInfo.androidInfo;
-      final sdkVersion = androidInfo.version.sdkInt;
+    final deviceInfo = DeviceInfoPlugin();
+    final androidInfo = await deviceInfo.androidInfo;
+    final sdkVersion = androidInfo.version.sdkInt;
 
-      if (mounted) {
-        setState(() {
-          _androidSdkVersion = sdkVersion;
-          _hasStoragePermission = sdkVersion >= 29 ? true : false;
-        });
-        if (sdkVersion < 29) {
-          final hasPermission = await Permission.storage.isGranted;
-          if (mounted) {
-            setState(() => _hasStoragePermission = hasPermission);
-          }
+    if (mounted) {
+      setState(() {
+        _androidSdkVersion = sdkVersion;
+        _hasStoragePermission = sdkVersion >= 29 ? true : false;
+      });
+      if (sdkVersion < 29) {
+        final hasPermission = await Permission.storage.isGranted;
+        if (mounted) {
+          setState(() => _hasStoragePermission = hasPermission);
         }
       }
-    } else {
-      setState(() => _hasStoragePermission = true);
     }
   }
 
   Future<bool> _requestStoragePermission() async {
-    if (!Platform.isAndroid) return true;
     if (_androidSdkVersion >= 29) return true;
 
     final status = await Permission.storage.request();
@@ -120,7 +114,7 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
   }
 
   Future<void> _pickLibraryFolder() async {
-    if (Platform.isAndroid && _androidSdkVersion >= 29) {
+    if (_androidSdkVersion >= 29) {
       // Use SAF tree picker - no MANAGE_EXTERNAL_STORAGE needed
       final result = await PlatformBridge.pickSafTree();
       if (result != null) {
@@ -370,12 +364,6 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
     );
     if (!confirmed) return;
     await ref.read(localLibraryProvider.notifier).removeSource(source.id);
-    final settings = ref.read(settingsProvider);
-    if (settings.localLibraryPath == source.path) {
-      ref
-          .read(settingsProvider.notifier)
-          .setLocalLibraryPathAndBookmark('', '');
-    }
   }
 
   String _getAutoScanLabel(BuildContext context, String mode) {

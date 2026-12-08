@@ -71,7 +71,7 @@ void main() {
 
   setUp(() {
     sender = _FakeSender();
-    output = CastOutput(transport: sender, nativePicker: false);
+    output = CastOutput(transport: sender);
   });
   tearDown(() async {
     output.dispose();
@@ -247,10 +247,7 @@ void main() {
     testWidgets('a failed connect stays open and says so in the sheet '
         '(${mornye ? 'Mornye' : 'Material'})', (tester) async {
       output.dispose();
-      final failing = output = CastOutput(
-        transport: _FailingConnect(sender),
-        nativePicker: false,
-      );
+      final failing = output = CastOutput(transport: _FailingConnect(sender));
       await open(tester, mornye: mornye);
       sender.devices(_receivers);
       await tester.pump();

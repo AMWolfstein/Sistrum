@@ -7,7 +7,7 @@ import 'package:mornye/theme/material_expressive.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/desktop/compact_menu.dart' show CompactMenuPress;
+import 'package:mornye/widgets/shared/compact_menu.dart' show CompactMenuPress;
 import 'package:mornye/widgets/mornye_context_menu.dart';
 
 /// One row of an [AppMenuButton].

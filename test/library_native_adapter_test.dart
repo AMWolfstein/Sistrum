@@ -342,7 +342,7 @@ void main() {
   );
 
   test('partial NAS publication retains only unreadable scopes', () async {
-    const prefix = 'network://nas/music/';
+    const prefix = '/nas/music/';
     await addNativeLibraryTrack(
       live,
       nativeLibraryTrack('unreadable', path: '${prefix}unreadable.flac'),

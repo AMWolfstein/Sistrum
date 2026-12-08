@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -219,13 +218,10 @@ void main() {
     });
   }
 
-  for (final scenario in const [
-    (platform: TargetPlatform.android, picks: true),
-  ]) {
+  for (final scenario in const [(picks: true)]) {
     testWidgets('a moved library song exports to a chosen folder: $scenario', (
       tester,
     ) async {
-      final platform = scenario.platform;
       final (directory, chosen) = (await tester.runAsync(() async {
         final directory = await Directory.systemTemp.createTemp(
           'moved-sidecars-',
@@ -264,7 +260,6 @@ void main() {
 
       SharedPreferences.setMockInitialValues({});
       FlutterSecureStorage.setMockInitialValues({});
-      debugDefaultTargetPlatformOverride = platform;
       final picker = FilePickerPlatform.instance;
       FilePickerPlatform.instance = _FolderPicker(
         scenario.picks ? chosen.path : null,
@@ -333,7 +328,6 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await _settleIo(tester);
-      debugDefaultTargetPlatformOverride = null;
     });
   }
 

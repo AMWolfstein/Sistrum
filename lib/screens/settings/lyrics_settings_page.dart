@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/controllers/clickable_metadata.dart';
@@ -93,25 +91,23 @@ class LyricsSettingsPage extends ConsumerWidget {
                         .read(settingsProvider.notifier)
                         .setLockScreenLyricsKeepTitle(value),
                   ),
-                  // iOS shows the line wherever Mornye is in the background.
-                  if (Platform.isAndroid)
-                    SettingsSwitchItem(
-                      key: const ValueKey('lock-screen-lyrics-notification'),
-                      icon: Icons.notifications_outlined,
-                      title: context.l10n.lyricsLockScreenNotification,
-                      subtitle: [
-                        context.l10n.lyricsLockScreenNotificationSubtitle,
-                        if (!settings.lockScreenLyrics)
-                          context.l10n.lyricsSettingNeedsSwitch(
-                            context.l10n.lyricsLockScreen,
-                          ),
-                      ].join('\n\n'),
-                      value: settings.lockScreenLyricsInNotification,
-                      enabled: settings.lockScreenLyrics,
-                      onChanged: (value) => ref
-                          .read(settingsProvider.notifier)
-                          .setLockScreenLyricsInNotification(value),
-                    ),
+                  SettingsSwitchItem(
+                    key: const ValueKey('lock-screen-lyrics-notification'),
+                    icon: Icons.notifications_outlined,
+                    title: context.l10n.lyricsLockScreenNotification,
+                    subtitle: [
+                      context.l10n.lyricsLockScreenNotificationSubtitle,
+                      if (!settings.lockScreenLyrics)
+                        context.l10n.lyricsSettingNeedsSwitch(
+                          context.l10n.lyricsLockScreen,
+                        ),
+                    ].join('\n\n'),
+                    value: settings.lockScreenLyricsInNotification,
+                    enabled: settings.lockScreenLyrics,
+                    onChanged: (value) => ref
+                        .read(settingsProvider.notifier)
+                        .setLockScreenLyricsInNotification(value),
+                  ),
                   SettingsSwitchItem(
                     key: const ValueKey('lock-screen-lyrics-widget'),
                     icon: Icons.widgets_outlined,

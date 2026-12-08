@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
-import 'package:flutter/foundation.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:mornye/l10n/supported_locales.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/services/app_state_database.dart';
@@ -13,7 +13,6 @@ import 'package:mornye/services/autoplay_personalization.dart';
 import 'package:mornye/services/autoplay_ranker.dart';
 import 'package:mornye/services/autoplay_taste.dart';
 import 'package:mornye/services/background_favorites.dart';
-import 'package:mornye/services/cover_store.dart';
 import 'package:mornye/services/cast_output.dart';
 import 'package:mornye/services/cast_playback_deck.dart';
 import 'package:mornye/services/history_database.dart';
@@ -45,7 +44,6 @@ import 'package:mornye/services/stream_gateway.dart';
 import 'package:mornye/services/suggestion_outcomes.dart';
 import 'package:mornye/services/system_volume_service.dart';
 import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/file_access.dart' show fileExists;
 
 final _log = AppLogger('MusicPlayerRuntime');
 
@@ -62,7 +60,6 @@ class PlaybackDependencies {
     this.createPreviewDeck = _createPreviewDeck,
     this.audioSession = _getAudioSession,
     this.readMetadata = PlatformBridge.readFileMetadata,
-    this.offlineCopy = _offlineCopy,
     this.recoverMissingFile = _recoverMissingFile,
     this.fileAccess = checkFileAccess,
     this.recoverMovedDownload = _recoverMovedDownload,
@@ -86,11 +83,9 @@ class PlaybackDependencies {
     HistoryDatabase? historyDatabase,
     LibraryCollectionsDatabase? collectionsDatabase,
     ListeningRecorder? recorder,
-    CoverStore? coverStore,
     SourceDeletionEvents? sourceDeletionEvents,
     SourceMetadataEvents? sourceMetadataEvents,
     Stream<double>? volumeChanges,
-    bool? isAndroid,
   }) : _streamGateway = streamGateway,
        _progressStore = progressStore,
        _chapters = chapters,
@@ -99,11 +94,9 @@ class PlaybackDependencies {
        _historyDatabase = historyDatabase,
        _collectionsDatabase = collectionsDatabase,
        _recorder = recorder,
-       _coverStore = coverStore,
        _sourceDeletionEvents = sourceDeletionEvents,
        _sourceMetadataEvents = sourceMetadataEvents,
-       _volumeChanges = volumeChanges,
-       _isAndroid = isAndroid;
+       _volumeChanges = volumeChanges;
 
   final PlaybackDeck Function(String playerId) createDeck;
   final PlaybackDeck Function(CastOutput output, MediaItem? Function() metadata)
@@ -114,7 +107,6 @@ class PlaybackDependencies {
   final Future<AudioSession> Function() audioSession;
   final Future<Map<String, dynamic>> Function(String, {String? displayName})
   readMetadata;
-  final Future<String?> Function(String) offlineCopy;
 
   /// What plays in place of a local song file that is gone but can be
   /// fetched again, such as a song a paired phone sent that the received
@@ -176,11 +168,9 @@ class PlaybackDependencies {
   final HistoryDatabase? _historyDatabase;
   final LibraryCollectionsDatabase? _collectionsDatabase;
   final ListeningRecorder? _recorder;
-  final CoverStore? _coverStore;
   final SourceDeletionEvents? _sourceDeletionEvents;
   final SourceMetadataEvents? _sourceMetadataEvents;
   final Stream<double>? _volumeChanges;
-  final bool? _isAndroid;
 
   AppStateDatabase get sessionDatabase =>
       _sessionDatabase ?? AppStateDatabase.instance;
@@ -191,30 +181,24 @@ class PlaybackDependencies {
   LibraryCollectionsDatabase get collectionsDatabase =>
       _collectionsDatabase ?? LibraryCollectionsDatabase.instance;
   ListeningRecorder get recorder => _recorder ?? listeningRecorder;
-  CoverStore get coverStore => _coverStore ?? CoverStore.instance;
   SourceDeletionEvents get sourceDeletionEvents =>
       _sourceDeletionEvents ?? SourceDeletionEvents.instance;
   SourceMetadataEvents get sourceMetadataEvents =>
       _sourceMetadataEvents ?? SourceMetadataEvents.instance;
   Stream<double> get volumeChanges =>
       _volumeChanges ?? SystemVolumeService.instance.changes;
-  bool get isAndroid => _isAndroid ?? Platform.isAndroid;
-
   static int _media3Decks = 0;
 
   // Android moves ordinary sources to media3 while its beta engine is on.
   static PlaybackDeck _createDeck(String playerId) {
     final shared = AudioplayersPlaybackDeck(playerId: playerId);
-    if (defaultTargetPlatform == TargetPlatform.android) {
-      return Media3EngineDeck(
-        audioplayers: shared,
-        // A fresh native id each time, so a player still being released
-        // never shares one with its successor.
-        createMedia3: () =>
-            Media3PlaybackDeck(playerId: '$playerId-media3-${_media3Decks++}'),
-      );
-    }
-    return shared;
+    return Media3EngineDeck(
+      audioplayers: shared,
+      // A fresh native id each time, so a player still being released
+      // never shares one with its successor.
+      createMedia3: () =>
+          Media3PlaybackDeck(playerId: '$playerId-media3-${_media3Decks++}'),
+    );
   }
 
   static PlaybackDeck _createCastDeck(
@@ -222,10 +206,10 @@ class PlaybackDependencies {
     MediaItem? Function() metadata,
   ) => CastPlaybackDeck(output: output, metadata: metadata);
 
-  // Previews follow the in-app volume on desktop. Mobile previews keep
-  // playing without the equalizer, and on Android through audioplayers
-  // whichever engine the music player uses: they are short streamed clips,
-  // and a second media3 player would only add one more output to manage.
+  // Previews keep playing without the equalizer, on Android through
+  // audioplayers whichever engine the music player uses: they are short
+  // streamed clips, and a second media3 player would only add one more output
+  // to manage.
   static PlaybackDeck _createPreviewDeck(String playerId) =>
       AudioplayersPlaybackDeck(playerId: playerId, equalizerAvailable: false);
   static Future<AudioSession> _getAudioSession() => AudioSession.instance;
@@ -233,12 +217,6 @@ class PlaybackDependencies {
       (await FFmpegExecution.arguments(arguments)).success;
   static SongAnalysis _createSongAnalysis(LibraryDatabase library) =>
       SongAnalysis(library: library);
-  static Future<String?> _offlineCopy(String source) async {
-    final row = await HistoryDatabase.instance.findOfflineCopy(source);
-    final path = row?['filePath'] as String?;
-    return path != null && await fileExists(path) ? path : null;
-  }
-
   static Future<String?> _recoverMissingFile(String path) async => null;
 
   static Future<String?> _recoverMovedDownload(
@@ -251,7 +229,13 @@ class PlaybackDependencies {
     settings: settings,
   );
 
+  @visibleForTesting
+  static Future<void> Function()? debugSynchronizePlaybackStateOverride;
+
   static Future<void> _synchronizePlaybackState() async {
+    if (debugSynchronizePlaybackStateOverride != null) {
+      return debugSynchronizePlaybackStateOverride!();
+    }
     // The session's switch takes each state from the player a microtask
     // later; let the one just published reach it first.
     await Future<void>.delayed(Duration.zero);
@@ -366,8 +350,6 @@ class MusicPlayerRuntime {
   StreamSubscription<MediaItem?>? _backgroundFavorites;
   Future<void> Function()? exclusiveAudioHook;
   final _arriving = <String, ({String url, Future<void> done})>{};
-  bool _coversPrepared = false;
-  static const _coverTrimDelay = Duration(minutes: 2);
 
   /// The Library that media browsers such as Android Auto show.
   late final browser = MediaLibraryBrowser(
@@ -376,7 +358,6 @@ class MusicPlayerRuntime {
     collections: dependencies.collectionsDatabase,
     includeLocal: () => _settings.localLibraryEnabled,
     strings: () => appLocalizationsFor(_settings.locale),
-    covers: dependencies.coverStore,
   );
 
   AppSettings get settings => _settings;
@@ -457,24 +438,18 @@ class MusicPlayerRuntime {
     final previous = _settings;
     _settings = settings;
     // The decks read it as each song loads.
-    playbackMedia3Engine.value =
-        settings.media3Engine && dependencies.isAndroid;
+    playbackMedia3Engine.value = settings.media3Engine;
     // AutoMix times its fades and beat matching on the clock, which silence
     // skipping would outrun.
     playbackSkipSilence.value =
-        settings.skipSilence &&
-        settings.media3Engine &&
-        !settings.autoMix &&
-        dependencies.isAndroid;
+        settings.skipSilence && settings.media3Engine && !settings.autoMix;
     playbackSpatialAudio.value = settings.spatialAudio;
     playbackSpeed.value = _itemSpeed ?? settings.playbackSpeed;
     playbackPitch.value = _pitchFor(settings);
     configureLockScreenLyrics(
       enabled: settings.lockScreenLyrics,
       keepTitle: settings.lockScreenLyricsKeepTitle,
-      // iOS already shows the line wherever Mornye is in the background.
-      inNotification:
-          settings.lockScreenLyricsInNotification && dependencies.isAndroid,
+      inNotification: settings.lockScreenLyricsInNotification,
       inWidget: settings.lockScreenLyricsInWidget,
     );
     _songAnalysis?.configure(settings);
@@ -504,23 +479,6 @@ class MusicPlayerRuntime {
     // Stations, episodes and audiobook files are never analyzed.
     songAnalysis.start(
       mediaItemEvents().map((item) => mediaKindOf(item).isSong ? item : null),
-    );
-  }
-
-  /// Reads which network covers are stored, so songs show theirs from the
-  /// start, then trims the stored covers once, a while later.
-  void prepareCovers() {
-    if (_coversPrepared || _disposed) return;
-    _coversPrepared = true;
-    final covers = dependencies.coverStore;
-    unawaited(
-      () async {
-        await covers.warmUp();
-        await Future<void>.delayed(_coverTrimDelay);
-        if (!_disposed) await covers.trim();
-      }().catchError((Object error) {
-        _log.w('Could not trim stored covers: $error');
-      }),
     );
   }
 
@@ -647,9 +605,7 @@ class MusicPlayerRuntime {
       }
       _initializing = false;
       _handlers.add(handler);
-      if (dependencies.isAndroid) {
-        PlayerWidgetService.instance.bind(handler);
-      }
+      PlayerWidgetService.instance.bind(handler);
       // Every service counts the same listen and keeps its own queue.
       for (final scrobbler in <Scrobbler>[lastfm, librefm, listenBrainz]) {
         scrobbler.bind(

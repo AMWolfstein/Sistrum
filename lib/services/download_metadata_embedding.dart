@@ -494,7 +494,7 @@ class DownloadMetadataEmbedding {
         url,
         // The backend may only write inside the folders it owns, so it
         // creates the file and returns its path.
-        PlatformBridge.supportsCoreBackend ? '' : path,
+        '',
         maxDimension: maxDimension,
       );
       if (result['error'] != null) {

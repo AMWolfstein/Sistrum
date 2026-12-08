@@ -30,7 +30,6 @@ const COLUMNS: &[(&str, &str)] = &[
     ("coverPath", "cover_path"),
     ("scannedAt", "scanned_at"),
     ("fileModTime", "file_mod_time"),
-    ("networkFileVersion", "network_file_version"),
     ("isrc", "isrc"),
     ("trackNumber", "track_number"),
     ("totalTracks", "total_tracks"),
@@ -740,9 +739,7 @@ fn snapshot(request: &Value, check: Check<'_>) -> Result<Value, String> {
             if timestamp == 0 {
                 let supplied =
                     numeric(&request["backfilled_mod_times"][&file_path]).filter(|v| *v > 0);
-                let discovered = if !file_path.starts_with("content://")
-                    && !file_path.starts_with("network://")
-                {
+                let discovered = if !file_path.starts_with("content://") {
                     fs::metadata(&file_path)
                         .ok()
                         .filter(|m| m.is_file())

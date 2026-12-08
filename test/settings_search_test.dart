@@ -224,8 +224,6 @@ void main() {
       (entry) => entry.title == l10n.optionsStartupTab,
     );
     expect(startup.matches(SettingsSearchQuery('default tab')), isTrue);
-    expect(titles(catalog.library), isNot(contains(l10n.libraryFolder)));
-    expect(titles(catalog.download), isNot(contains(l10n.downloadLossyFormat)));
     final clearAll = catalog.cache.singleWhere(
       (entry) => entry.title == l10n.cacheClearAll,
     );

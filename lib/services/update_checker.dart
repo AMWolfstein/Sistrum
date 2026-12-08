@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -328,10 +327,6 @@ class UpdateChecker {
   }
 
   static Future<List<String>> _getSupportedAndroidAbis() async {
-    if (!Platform.isAndroid) {
-      return const [];
-    }
-
     try {
       final androidInfo = await DeviceInfoPlugin().androidInfo;
       final supportedAbis = androidInfo.supportedAbis

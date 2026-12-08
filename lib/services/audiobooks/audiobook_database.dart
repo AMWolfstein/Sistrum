@@ -28,7 +28,6 @@ class AudiobookDatabase {
           'audiobooks.db',
           version: _version,
           onCreate: _create,
-          onUpgrade: _upgrade,
         ),
       );
 
@@ -86,9 +85,6 @@ class AudiobookDatabase {
     );
   }
 
-  static Future<void> _upgrade(Database db, int oldVersion, int _) =>
-      _create(db, _version);
-
   /// Opens [path] with this schema through [factory], for host tests.
   @visibleForTesting
   static Future<Database> openWithFactory(
@@ -96,11 +92,7 @@ class AudiobookDatabase {
     String path,
   ) => factory.openDatabase(
     path,
-    options: OpenDatabaseOptions(
-      version: _version,
-      onCreate: _create,
-      onUpgrade: _upgrade,
-    ),
+    options: OpenDatabaseOptions(version: _version, onCreate: _create),
   );
 
   static Map<String, dynamic>? _decode(Object? raw) {
@@ -118,9 +110,7 @@ class AudiobookDatabase {
     final rows = await db.query('folders', orderBy: 'added_at');
     return [
       for (final row in rows)
-        if (AudiobookFolder.fromJson(_decode(row['folder_json']) ?? const {})
-            case final folder? when !folder.location.startsWith('network://'))
-          folder,
+        ?AudiobookFolder.fromJson(_decode(row['folder_json']) ?? const {}),
     ];
   }
 

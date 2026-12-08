@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
@@ -79,14 +78,7 @@ void main() {
     testWidgets(
       '${mornye ? 'Mornye' : 'Material'} edits, validates and previews folder templates',
       (tester) async {
-        final desktop = const {
-          TargetPlatform.windows,
-          TargetPlatform.macOS,
-          TargetPlatform.linux,
-        }.contains(defaultTargetPlatform);
-        tester.view.physicalSize = desktop
-            ? const Size(1200, 1000)
-            : const Size(430, 932);
+        tester.view.physicalSize = const Size(430, 932);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         const channel = MethodChannel('com.zarz.mornye/backend');
@@ -153,13 +145,6 @@ void main() {
         await tester.pumpWidget(const SizedBox());
         await tester.pumpAndSettle();
       },
-      variant: const TargetPlatformVariant({
-        TargetPlatform.windows,
-        TargetPlatform.macOS,
-        TargetPlatform.linux,
-        TargetPlatform.android,
-        TargetPlatform.iOS,
-      }),
     );
   }
 

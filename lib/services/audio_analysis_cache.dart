@@ -77,7 +77,6 @@ abstract final class AudioAnalysisDiskCache {
       }
       final cachedSize = json['fileSize'] as int;
 
-      if (filePath.startsWith('network://')) return null;
       if (!filePath.startsWith('content://')) {
         final currentSize = await File(filePath).length();
         if (currentSize != cachedSize) return null;

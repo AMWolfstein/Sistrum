@@ -3,8 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/utils/ordered_range_selection.dart';
 
-/// How a desktop click changes a list selection.
-enum DesktopClick {
+/// How a pointer click changes a list selection.
+enum SelectionClick {
   /// A plain click: the item becomes the whole selection.
   replace,
 
@@ -15,26 +15,26 @@ enum DesktopClick {
   extend,
 }
 
-/// Applies a desktop click of [kind] on [target] to [selected] and returns
+/// Applies a click of [kind] on [target] to [selected] and returns
 /// the new range anchor. [orderedIds] lists the visible items in display
 /// order. A Shift range replaces the selection and keeps [anchor], as in
 /// Finder and Explorer.
-T? applyDesktopClickTo<T>(
+T? applySelectionClickTo<T>(
   Set<T> selected, {
   required T target,
-  required DesktopClick kind,
+  required SelectionClick kind,
   required List<T> orderedIds,
   required T? anchor,
 }) {
   switch (kind) {
-    case DesktopClick.replace:
+    case SelectionClick.replace:
       selected
         ..clear()
         ..add(target);
       return target;
-    case DesktopClick.toggle:
+    case SelectionClick.toggle:
       return toggleOrderedSelection(selected: selected, target: target);
-    case DesktopClick.extend:
+    case SelectionClick.extend:
       selected.clear();
       addOrderedSelectionRange(
         selected: selected,
@@ -47,19 +47,18 @@ T? applyDesktopClickTo<T>(
 }
 
 /// Control selects with the keyboard on Android.
-bool get desktopPrimaryModifierPressed =>
-    HardwareKeyboard.instance.isControlPressed;
+bool get primaryModifierPressed => HardwareKeyboard.instance.isControlPressed;
 
 /// The selection change for a click made with the modifiers held right now.
-DesktopClick desktopClickKind() {
-  if (HardwareKeyboard.instance.isShiftPressed) return DesktopClick.extend;
-  if (desktopPrimaryModifierPressed) return DesktopClick.toggle;
-  return DesktopClick.replace;
+SelectionClick clickKind() {
+  if (HardwareKeyboard.instance.isShiftPressed) return SelectionClick.extend;
+  if (primaryModifierPressed) return SelectionClick.toggle;
+  return SelectionClick.replace;
 }
 
 /// Detects double clicks on rows that rebuild between the two clicks, which
 /// would reset a per-widget recognizer.
-abstract final class DesktopDoubleClick {
+abstract final class DoubleClickTracker {
   /// The macOS default; Windows uses 500 ms as well.
   static const timeout = Duration(milliseconds: 500);
 
@@ -87,40 +86,40 @@ abstract final class DesktopDoubleClick {
   }
 }
 
-/// Applies a desktop click on a row: a plain click runs [activate], as a tap
+/// Applies a click on a row: a plain click runs [activate], as a tap
 /// does on a phone, and Cmd/Ctrl-click or Shift-click runs [select] with the
 /// click kind. The second click of a double click does nothing, so it never
 /// activates the row twice. Returns the click kind, or null for a plain
 /// click.
-DesktopClick? handleDesktopRowClick(
+SelectionClick? handleRowClick(
   Object target, {
-  required ValueChanged<DesktopClick> select,
+  required ValueChanged<SelectionClick> select,
   required VoidCallback activate,
 }) {
-  final kind = desktopClickKind();
-  if (kind == DesktopClick.replace) {
-    if (!DesktopDoubleClick.register(target)) activate();
+  final kind = clickKind();
+  if (kind == SelectionClick.replace) {
+    if (!DoubleClickTracker.register(target)) activate();
     return null;
   }
-  DesktopDoubleClick.reset();
+  DoubleClickTracker.reset();
   select(kind);
   return kind;
 }
 
-/// Applies a desktop click on a row that is marked before it plays: a plain
+/// Applies a click on a row that is marked before it plays: a plain
 /// click runs [mark], the second click of a double click runs [activate],
 /// and Cmd/Ctrl-click or Shift-click runs [select] with the click kind.
-void handleDesktopRowMarkClick(
+void handleRowMarkClick(
   Object target, {
-  required ValueChanged<DesktopClick> select,
+  required ValueChanged<SelectionClick> select,
   required VoidCallback mark,
   required VoidCallback activate,
 }) {
-  final kind = desktopClickKind();
-  if (kind != DesktopClick.replace) {
-    DesktopDoubleClick.reset();
+  final kind = clickKind();
+  if (kind != SelectionClick.replace) {
+    DoubleClickTracker.reset();
     select(kind);
-  } else if (DesktopDoubleClick.register(target)) {
+  } else if (DoubleClickTracker.register(target)) {
     activate();
   } else {
     mark();
@@ -128,13 +127,13 @@ void handleDesktopRowMarkClick(
 }
 
 /// An item that can open its context menu from the keyboard.
-abstract interface class DesktopContextMenuTarget {
+abstract interface class ContextMenuTarget {
   bool get mounted;
 
   void openContextMenuFromKeyboard();
 }
 
-/// Keyboard handling for a selectable desktop list or grid.
+/// Keyboard handling for a selectable list or grid.
 ///
 /// A click anywhere inside takes keyboard focus for the list (the scope node
 /// itself, so Space still toggles playback). While it has focus:
@@ -142,8 +141,8 @@ abstract interface class DesktopContextMenuTarget {
 /// Backspace runs [onDelete], Enter runs [onActivate], and Shift+F10 or the
 /// Menu key opens the context menu of the item clicked last. Text fields keep
 /// their own keys. Phones and tablets get [child] unchanged.
-class DesktopListScope extends StatefulWidget {
-  const DesktopListScope({
+class KeyboardListScope extends StatefulWidget {
+  const KeyboardListScope({
     super.key,
     required this.child,
     this.onSelectAll,
@@ -166,10 +165,7 @@ class DesktopListScope extends StatefulWidget {
   final VoidCallback? onActivate;
 
   /// Records [target] as the item Shift+F10 opens a menu for.
-  static void markCurrent(
-    BuildContext context,
-    DesktopContextMenuTarget target,
-  ) {}
+  static void markCurrent(BuildContext context, ContextMenuTarget target) {}
 
   /// Lets [handler] answer Enter before [onActivate], for a list that marks
   /// a row without selecting it. It returns whether it played a row.
@@ -182,11 +178,11 @@ class DesktopListScope extends StatefulWidget {
   }
 
   @override
-  State<DesktopListScope> createState() => _DesktopListScopeState();
+  State<KeyboardListScope> createState() => _KeyboardListScopeState();
 }
 
-class _DesktopListScopeState extends State<DesktopListScope> {
-  final _node = FocusScopeNode(debugLabel: 'DesktopListScope');
+class _KeyboardListScopeState extends State<KeyboardListScope> {
+  final _node = FocusScopeNode(debugLabel: 'KeyboardListScope');
   final _focused = ValueNotifier(false);
   late final AppLifecycleListener _lifecycle;
 

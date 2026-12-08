@@ -185,8 +185,7 @@ class EqualizerController extends Notifier<EqualizerState> {
     }
     final decoded = jsonDecode(source);
     if (decoded is! Map ||
-        (decoded['format'] != 'mornye-equalizer' &&
-            decoded['format'] != 'spotiflac-equalizer') ||
+        decoded['format'] != 'mornye-equalizer' ||
         decoded['version'] != 1) {
       throw const FormatException('Unsupported equalizer preset.');
     }

@@ -129,20 +129,15 @@ class CastOutput extends ChangeNotifier {
     MethodChannel channel = const MethodChannel('com.zarz.mornye/cast'),
     Stream<Object?>? events,
     CastTransport? transport,
-    bool? nativePicker,
   }) : _transport =
            transport ??
-           MethodChannelCastTransport(channel: channel, eventStream: events),
-       _nativePicker = nativePicker;
+           MethodChannelCastTransport(channel: channel, eventStream: events);
 
   static final instance = CastOutput(transport: null);
 
-  /// Android shows Google's own device dialog ([showPicker]) for Google
-  /// Cast; every other kind, and every kind elsewhere, is listed in
-  /// [devices] after [discover].
-  bool get nativePicker =>
-      _nativePicker ?? defaultTargetPlatform == TargetPlatform.android;
-  final bool? _nativePicker;
+  /// Shows Google's own device dialog ([showPicker]) for Google Cast; other
+  /// kinds are listed in [devices] after [discover].
+  bool get nativePicker => true;
   final CastTransport _transport;
   final _updates = StreamController<Map<Object?, Object?>>.broadcast(
     sync: true,

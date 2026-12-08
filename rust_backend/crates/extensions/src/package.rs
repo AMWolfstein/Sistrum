@@ -32,7 +32,7 @@ fn io_error(message: &str, cause: impl std::fmt::Display) -> PackageError {
 
 pub fn is_package_path(path: &Path) -> bool {
     let name = lowercase(&path.to_string_lossy());
-    name.ends_with(".mornye-ext") || name.ends_with(".spotiflac-ext") || name.ends_with(".sflx")
+    name.ends_with(".mornye-ext") || name.ends_with(".sflx")
 }
 
 struct Entry {
@@ -228,21 +228,10 @@ fn clean_path(name: &[u8]) -> Result<PathBuf, PackageError> {
     if parts.is_empty() {
         return Err(unsafe_path());
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::ffi::OsStringExt;
-        Ok(PathBuf::from(std::ffi::OsString::from_vec(
-            parts.join(&b'/'),
-        )))
-    }
-    // Extraction joins this onto the staging directory with `std::fs`, so a
-    // drive prefix, stream name or device name would escape it on Windows.
-    #[cfg(not(unix))]
-    {
-        let joined = String::from_utf8(parts.join(&b'/')).map_err(|_| unsafe_path())?;
-        crate::windows_path::check_relative(&joined).map_err(|_| unsafe_path())?;
-        Ok(PathBuf::from(joined))
-    }
+    use std::os::unix::ffi::OsStringExt;
+    Ok(PathBuf::from(std::ffi::OsString::from_vec(
+        parts.join(&b'/'),
+    )))
 }
 
 fn number16(bytes: &[u8], offset: usize) -> u64 {
@@ -351,12 +340,8 @@ mod branding_tests {
     use super::*;
 
     #[test]
-    fn current_and_legacy_package_extensions_remain_supported() {
-        for name in [
-            "example.mornye-ext",
-            "example.spotiflac-ext",
-            "example.sflx",
-        ] {
+    fn current_package_extensions_remain_supported() {
+        for name in ["example.mornye-ext", "example.sflx"] {
             assert!(is_package_path(Path::new(name)), "{name}");
             assert!(is_package_path(Path::new(&name.to_uppercase())), "{name}");
         }

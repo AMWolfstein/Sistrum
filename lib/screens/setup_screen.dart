@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:mornye/theme/app_motion.dart';
@@ -20,7 +19,6 @@ import 'package:path_provider/path_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:mornye/services/local_network_access.dart';
-import 'package:mornye/services/saf_migration_prompt_store.dart';
 import 'package:mornye/services/setup_progress_store.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/l10n/l10n.dart';
@@ -48,7 +46,6 @@ class SetupScreen extends ConsumerStatefulWidget {
 class _SetupScreenState extends ConsumerState<SetupScreen>
     with WidgetsBindingObserver {
   final _progressStore = SetupProgressStore();
-  final _platform = defaultTargetPlatform;
   PageController? _pageController;
   final ScrollController _languageScrollController = ScrollController();
   late final Future<void> _initialization;
@@ -74,8 +71,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
 
   /// Android 17 asks for Nearby devices before LAN access, which network
   /// storage needs. Earlier releases allow it without asking.
-  bool get _asksNearby =>
-      _platform == TargetPlatform.android && _androidSdkVersion >= 37;
+  bool get _asksNearby => _androidSdkVersion >= 37;
 
   void _setState(VoidCallback fn) => setState(fn);
 
@@ -84,10 +80,8 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initialization = _initDeviceInfo();
-    if (_platform == TargetPlatform.android) {
-      _folderSelectionSubscription = PlatformBridge.setupFolderSelectionEvents()
-          .listen((_) => unawaited(_refreshAfterResume()));
-    }
+    _folderSelectionSubscription = PlatformBridge.setupFolderSelectionEvents()
+        .listen((_) => unawaited(_refreshAfterResume()));
   }
 
   @override
@@ -102,11 +96,9 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
   Future<void> _initDeviceInfo() async {
     try {
       await ref.read(settingsProvider.notifier).ensureLoaded();
-      if (_platform == TargetPlatform.android) {
-        _androidSdkVersion =
-            await PlatformBridge.getAndroidSdkVersion() ??
-            (await DeviceInfoPlugin().androidInfo).version.sdkInt;
-      }
+      _androidSdkVersion =
+          await PlatformBridge.getAndroidSdkVersion() ??
+          (await DeviceInfoPlugin().androidInfo).version.sdkInt;
       final saved = await _progressStore.readDraft();
       if (!mounted) return;
       _selectedLocale = ref.read(settingsProvider).locale;
@@ -120,7 +112,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       }
 
       await _checkInitialPermissions();
-      if (_platform == TargetPlatform.android) await _restoreSelectedFolder();
+      await _restoreSelectedFolder();
     } catch (e, stack) {
       _log.e('Failed to restore setup progress', e, stack);
     } finally {
@@ -143,7 +135,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     if (!mounted) return;
     try {
       await _checkInitialPermissions();
-      if (_platform == TargetPlatform.android) await _restoreSelectedFolder();
+      await _restoreSelectedFolder();
     } catch (e, stack) {
       _log.e('Failed to refresh setup permissions', e, stack);
     }
@@ -181,26 +173,19 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
   }
 
   Future<void> _checkInitialPermissions() async {
-    if (_platform == TargetPlatform.android) {
-      final storageGranted = await _hasAndroidStoragePermission();
+    final storageGranted = await _hasAndroidStoragePermission();
 
-      PermissionStatus notificationStatus = PermissionStatus.granted;
-      if (_androidSdkVersion >= 33) {
-        notificationStatus = await Permission.notification.status;
-      }
-      final nearbyGranted = await LocalNetworkAccess.instance.isGranted();
+    PermissionStatus notificationStatus = PermissionStatus.granted;
+    if (_androidSdkVersion >= 33) {
+      notificationStatus = await Permission.notification.status;
+    }
+    final nearbyGranted = await LocalNetworkAccess.instance.isGranted();
 
-      if (mounted) {
-        setState(() {
-          _storagePermissionGranted = storageGranted;
-          _notificationPermissionGranted = notificationStatus.isGranted;
-          _nearbyGranted = nearbyGranted;
-        });
-      }
-    } else {
+    if (mounted) {
       setState(() {
-        _storagePermissionGranted = true;
-        _notificationPermissionGranted = true;
+        _storagePermissionGranted = storageGranted;
+        _notificationPermissionGranted = notificationStatus.isGranted;
+        _nearbyGranted = nearbyGranted;
       });
     }
   }
@@ -223,7 +208,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     try {
       await _saveProgress();
       if (!mounted) return;
-      if (_platform == TargetPlatform.android) {
+      {
         var allGranted = await _hasAndroidStoragePermission();
 
         if (!allGranted && _androidSdkVersion >= 33) {
@@ -265,8 +250,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
             content: Text(context.l10n.setupPermissionDeniedMessage),
           );
         }
-      } else {
-        setState(() => _storagePermissionGranted = true);
       }
     } catch (e) {
       debugPrint('Permission error: $e');
@@ -364,7 +347,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       // the external picker is visible, including on Android 13 devices.
       await _saveProgress();
       if (!mounted) return;
-      if (_platform == TargetPlatform.android) {
+      {
         Map<String, dynamic>? result;
         try {
           result = await PlatformBridge.pickSafTree(forSetup: true);
@@ -419,16 +402,14 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
   }
 
   Future<String> _getDefaultDirectory() async {
-    if (_platform == TargetPlatform.android) {
-      final downloadDir = Directory('/storage/emulated/0/Download/Mornye');
-      try {
-        if (!await downloadDir.exists()) {
-          await downloadDir.create(recursive: true);
-        }
-        return downloadDir.path;
-      } catch (e) {
-        debugPrint('Cannot create Download folder: $e');
+    final downloadDir = Directory('/storage/emulated/0/Download/Mornye');
+    try {
+      if (!await downloadDir.exists()) {
+        await downloadDir.create(recursive: true);
       }
+      return downloadDir.path;
+    } catch (e) {
+      debugPrint('Cannot create Download folder: $e');
     }
     final appDir = await getApplicationDocumentsDirectory();
     return '${appDir.path}/Mornye';
@@ -439,9 +420,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
     setState(() => _isLoading = true);
 
     try {
-      if (_platform != TargetPlatform.android ||
-          _selectedTreeUri == null ||
-          _selectedTreeUri!.isEmpty) {
+      if (_selectedTreeUri == null || _selectedTreeUri!.isEmpty) {
         final dir = Directory(_selectedDirectory!);
         if (!await dir.exists()) {
           await dir.create(recursive: true);
@@ -461,11 +440,6 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
             );
       }
 
-      // The folder was just chosen: the one-time prompt for older installs
-      // must not ask a new one again on its first Home.
-      if (_platform == TargetPlatform.android) {
-        await const SafMigrationPromptStore().markShown();
-      }
       await ref.read(settingsProvider.notifier).setFirstLaunchComplete();
       await _progressStore.clear();
 

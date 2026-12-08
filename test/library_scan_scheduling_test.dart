@@ -2,18 +2,18 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/local_library_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/notification_service.dart';
+import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/utils/local_library_scan_prefs.dart';
 
 class _Settings extends SettingsNotifier {
@@ -34,6 +34,12 @@ class _Database implements LibraryDatabase {
   bool failScanErrorWrite = false;
   int? countOverride;
   Future<({int inserted, int skipped})> Function()? fullReplacement;
+  Database? analysisDatabase;
+  Future<void> Function()? onExportModTimes;
+
+  @override
+  Future<Database> get database async =>
+      analysisDatabase ?? (throw StateError('No analysis database'));
 
   @override
   Future<List<LocalLibrarySource>> getSources() async =>
@@ -70,6 +76,37 @@ class _Database implements LibraryDatabase {
   Future<Map<String, int>> getFileModTimes({String? sourceId}) async => {
     '/music/song.flac': 1,
   };
+
+  @override
+  Future<String> writeNativeFileModTimesSnapshot(
+    String sourceId, {
+    required String requestId,
+    required bool Function() isCancelled,
+  }) async {
+    await onExportModTimes?.call();
+    final file = File(
+      '${Directory.systemTemp.path}/library-mod-times-$requestId.json',
+    );
+    await file.writeAsString('{}');
+    return file.path;
+  }
+
+  @override
+  Future<Map<String, dynamic>> scanIncrementalNative(
+    String sourceId,
+    String folderPath,
+    String snapshotPath, {
+    required bool isSaf,
+    required String requestId,
+    required bool Function() isCancelled,
+  }) async {
+    var modTimes = <String, int>{};
+    try {
+      modTimes = (jsonDecode(await File(snapshotPath).readAsString()) as Map)
+          .map((key, value) => MapEntry(key as String, value as int));
+    } catch (_) {}
+    return PlatformBridge.scanLibraryFolderIncremental(folderPath, modTimes);
+  }
 
   @override
   Future<void> removeSource(String sourceId) async {
@@ -139,7 +176,6 @@ void main() {
   var completeOnCancel = false;
 
   setUp(() async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     await (await SharedPreferences.getInstance()).clear();
     directory = await Directory.systemTemp.createTemp('library-scheduling-');
     database = _Database([
@@ -205,7 +241,6 @@ void main() {
     messenger.setMockMethodCallHandler(paths, null);
     messenger.setMockMethodCallHandler(notifications, null);
     await directory.delete(recursive: true);
-    debugDefaultTargetPlatformOverride = null;
   });
 
   Future<void> reconnect() async {
@@ -272,7 +307,10 @@ void main() {
   test('a successful automatic scan posts no result notification', () async {
     final active = library.startSourceScan('active', notify: false);
     await _waitFor(() => scans.length == 1);
-    scans.single.$2.complete('{"files":[],"totalFiles":1,"skippedCount":1}');
+    scans.single.$2.complete(
+      '{"scanned_count":0,"deleted_count":0,"skipped":1,'
+      '"skippedCount":1,"totalFiles":1,"committed":true}',
+    );
     await active;
     expect(container.read(localLibraryProvider).isScanning, isFalse);
     expect(notificationCalls.where((call) => call.method == 'show'), isEmpty);
@@ -284,7 +322,10 @@ void main() {
           ? library.scanAllSources(notify: false)
           : library.scanAllSources();
       await _waitFor(() => scans.length == 1);
-      scans.single.$2.complete('{"files":[],"totalFiles":1,"skippedCount":1}');
+      scans.single.$2.complete(
+        '{"scanned_count":0,"deleted_count":0,"skipped":1,'
+        '"skippedCount":1,"totalFiles":1,"committed":true}',
+      );
       await scan;
       final shows = notificationCalls.where((call) => call.method == 'show');
       if (automatic) {
@@ -376,57 +417,6 @@ void main() {
           localLibraryActiveScanSourceKey,
         ),
         isNull,
-      );
-    },
-  );
-
-  test(
-    'a delayed progress notification cannot overwrite a scan failure',
-    () async {
-      final entered = Completer<void>();
-      final release = Completer<void>();
-      messenger.setMockMethodCallHandler(notifications, (call) async {
-        if (call.method == 'show' &&
-            (call.arguments as Map)['body'].toString().contains('track.flac')) {
-          if (!entered.isCompleted) entered.complete();
-          await release.future;
-        }
-        notificationCalls.add(call);
-        return call.method == 'initialize' ? true : null;
-      });
-      messenger.setMockMethodCallHandler(backend, (call) async {
-        if (call.method == 'scanLibraryFolderIncremental') {
-          final response = Completer<String>();
-          scans.add((
-            (call.arguments as Map)['folder_path'] as String,
-            response,
-          ));
-          return response.future;
-        }
-        if (call.method == 'getLibraryScanProgress') {
-          return {
-            'scanned_files': 785,
-            'total_files': 1877,
-            'progress_pct': 42,
-            'current_file': 'track.flac',
-          };
-        }
-        return null;
-      });
-      final active = library.startSourceScan('active');
-      await entered.future.timeout(const Duration(seconds: 5));
-      scans.single.$2.completeError(StateError('Scan stopped'));
-      await _waitFor(() => !container.read(localLibraryProvider).isScanning);
-      release.complete();
-      await active;
-      final shows = notificationCalls
-          .where((call) => call.method == 'show')
-          .toList();
-      expect((shows.last.arguments as Map)['title'], 'Library scan failed');
-      expect((shows.last.arguments as Map)['body'], contains('Scan stopped'));
-      expect(
-        (shows.last.arguments as Map)['id'],
-        NotificationService.libraryScanId,
       );
     },
   );
@@ -534,7 +524,8 @@ void main() {
     };
     messenger.setMockMethodCallHandler(backend, (call) async {
       if (call.method == 'scanLibraryFolderIncremental') {
-        return '{"files":[],"totalFiles":4,"skippedCount":1}';
+        return '{"scanned_count":0,"deleted_count":0,"skipped":1,'
+            '"skippedCount":1,"totalFiles":4,"committed":true}';
       }
       if (call.method == 'getLibraryScanProgress') return progress;
       return null;
@@ -643,6 +634,132 @@ void main() {
     await retry;
     expect(container.read(localLibraryProvider).isScanning, isFalse);
   });
+
+  test(
+    'a delayed progress notification cannot overwrite a scan failure',
+    () async {
+      const progressEvents = EventChannel(
+        'com.zarz.mornye/library_scan_progress_stream',
+      );
+      messenger.setMockStreamHandler(
+        progressEvents,
+        MockStreamHandler.inline(
+          onListen: (_, events) => events.success({
+            'scanned_files': 785,
+            'total_files': 1877,
+            'progress_pct': 42,
+            'current_file': 'track.flac',
+          }),
+        ),
+      );
+      addTearDown(() => messenger.setMockStreamHandler(progressEvents, null));
+      final entered = Completer<void>();
+      final release = Completer<void>();
+      messenger.setMockMethodCallHandler(notifications, (call) async {
+        if (call.method == 'show' &&
+            (call.arguments as Map)['body'].toString().contains('track.flac')) {
+          if (!entered.isCompleted) entered.complete();
+          await release.future;
+        }
+        notificationCalls.add(call);
+        return call.method == 'initialize' ? true : null;
+      });
+      messenger.setMockMethodCallHandler(backend, (call) async {
+        if (call.method == 'scanLibraryFolderIncremental') {
+          final response = Completer<String>();
+          scans.add((
+            (call.arguments as Map)['folder_path'] as String,
+            response,
+          ));
+          return response.future;
+        }
+        if (call.method == 'getLibraryScanProgress') {
+          return {
+            'scanned_files': 785,
+            'total_files': 1877,
+            'progress_pct': 42,
+            'current_file': 'track.flac',
+          };
+        }
+        return null;
+      });
+      final active = library.startSourceScan('active');
+      await entered.future.timeout(const Duration(seconds: 5));
+      await _waitFor(() => scans.length == 1);
+      scans.single.$2.completeError(StateError('Scan stopped'));
+      await _waitFor(() => !container.read(localLibraryProvider).isScanning);
+      release.complete();
+      await active;
+      final shows = notificationCalls
+          .where((call) => call.method == 'show')
+          .toList();
+      expect((shows.last.arguments as Map)['title'], 'Library scan failed');
+      expect((shows.last.arguments as Map)['body'], contains('Scan stopped'));
+      expect(
+        (shows.last.arguments as Map)['id'],
+        NotificationService.libraryScanId,
+      );
+    },
+  );
+
+  test(
+    'an unchanged song whose cover file is gone is reread by an incremental scan',
+    () async {
+      sqfliteFfiInit();
+      final analysis = await databaseFactoryFfi.openDatabase(
+        inMemoryDatabasePath,
+      );
+      addTearDown(analysis.close);
+      await analysis.execute(
+        'CREATE TABLE library (id TEXT PRIMARY KEY, cover_path TEXT, '
+        'audio_metadata_scan_version INTEGER)',
+      );
+      await analysis.execute(
+        'CREATE TABLE library_state (key TEXT PRIMARY KEY, value TEXT)',
+      );
+      await analysis.insert('library', {
+        'id': 'song',
+        'cover_path': '${directory.path}/library_covers/gone.jpg',
+        'audio_metadata_scan_version': 99,
+      });
+      database.analysisDatabase = analysis;
+      int? exportedVersion;
+      database.onExportModTimes = () async {
+        final exported = (await analysis.query(
+          'library',
+          where: 'id = ?',
+          whereArgs: ['song'],
+        )).single;
+        exportedVersion = exported['audio_metadata_scan_version'] as int;
+      };
+
+      final scan = library.startSourceScan('active');
+      for (var attempt = 0; attempt < 200 && scans.isEmpty; attempt++) {
+        await Future<void>.delayed(const Duration(milliseconds: 5));
+      }
+      expect(scans, isNotEmpty);
+      scans.single.$2.complete(
+        '{"scanned_count":0,"deleted_count":0,"skipped":0,'
+        '"skippedCount":0,"totalFiles":1,"committed":true}',
+      );
+      await scan;
+
+      expect(
+        exportedVersion,
+        LibraryDatabase.lyricsMetadataScanVersion,
+        reason: 'covers must be re-marked before mod times are exported',
+      );
+      final row = (await analysis.query(
+        'library',
+        where: 'id = ?',
+        whereArgs: ['song'],
+      )).single;
+      expect(
+        row['audio_metadata_scan_version'],
+        LibraryDatabase.lyricsMetadataScanVersion,
+      );
+    },
+  );
 
   test(
     'cancel after incremental native commit publishes the changed index',

@@ -53,7 +53,7 @@ class AudiobookFolderUnavailable implements Exception {
 }
 
 /// Lists one level of an audiobook folder, so the scan runs the same over
-/// a disk path, an Android document tree and network storage.
+/// a disk path or an Android document tree.
 abstract interface class AudiobookListing {
   /// The entries directly inside [location]. Throws
   /// [AudiobookFolderUnavailable] when the folder cannot be read.

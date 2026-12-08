@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -161,7 +160,7 @@ class DonateConfig {
       enabled: json['enabled'] as bool? ?? true,
       title: _readString(json['title']).isEmpty
           ? 'Support ${AppInfo.appName}'
-          : _mobileDonationText(_readString(json['title'])),
+          : _readString(json['title']),
       methods: methods.isEmpty ? DonateConfig.fallback().methods : methods,
       supporters: _readStringList(
         json['supporters'] ?? json['recent_supporters'],
@@ -266,11 +265,10 @@ class MonthlyDonationGoal {
       enabled: _readBool(json['enabled']),
       active: _readBool(json['active']),
       period: _readString(json['period']),
-      title: _mobileDonationText(
-        _readNullableString(json['title']) ??
-            'Monthly ${AppInfo.appName} development goal',
-      ),
-      description: _mobileDonationText(_readString(json['description'])),
+      title:
+          _readNullableString(json['title']) ??
+          'Monthly ${AppInfo.appName} development goal',
+      description: _readString(json['description']),
       progressPercent: (_readFiniteNumber(json['progress_percent']) ?? 0).clamp(
         0,
         double.maxFinite,
@@ -387,7 +385,7 @@ class AppRemoteConfigService {
     try {
       final uri = Uri.parse(endpoint).replace(
         queryParameters: {
-          'platform': Platform.isAndroid ? 'android' : Platform.operatingSystem,
+          'platform': 'android',
           'version': AppInfo.version,
           'build': AppInfo.buildNumber,
           if (locale != null && locale.isNotEmpty) 'locale': locale,
@@ -492,11 +490,6 @@ class AppRemoteConfigService {
 String _readString(Object? value) {
   return value is String ? value.trim() : '';
 }
-
-String _mobileDonationText(String text) => text.replaceAll(
-  RegExp(r'\bSpotiFLAC(?:[ -]+Mobile)?\b', caseSensitive: false),
-  AppInfo.appName,
-);
 
 double? _readFiniteNumber(Object? value) {
   final number = value is num

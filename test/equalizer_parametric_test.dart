@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -376,8 +375,6 @@ void main() {
         findsOneWidget,
       );
 
-      // Tests run as Android: the filters need the new engine there.
-      expect(defaultTargetPlatform, TargetPlatform.android);
       expect(find.textContaining('new playback engine'), findsOneWidget);
       await tester.tap(find.text('Turn on'));
       await tester.pumpAndSettle();

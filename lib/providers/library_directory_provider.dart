@@ -33,7 +33,6 @@ final libraryDirectoryIndexProvider =
       );
       final entries = rows
           .map(LibraryDirectoryEntry.fromRow)
-          .where((entry) => !entry.path.startsWith('network://'))
           .toList(growable: false);
       if (entries.length <= _backgroundIndexThreshold) {
         return LibraryDirectoryIndex.build(entries);

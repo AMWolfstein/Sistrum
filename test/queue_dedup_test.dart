@@ -57,10 +57,6 @@ void main() {
         'content://media/external/audio/media/42',
       );
       expect(
-        queueIdentityKey(_song('network://nas/Album/a.flac')),
-        'network://nas/Album/a.flac',
-      );
-      expect(
         queueIdentityKey(_song('https://example.com/a.flac?token=1')),
         isNot(queueIdentityKey(_song('https://example.com/a.flac?token=2'))),
       );

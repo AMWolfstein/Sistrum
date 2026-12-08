@@ -40,6 +40,11 @@ if [[ "$FLUTTER_VERSION" != "$PINNED_FLUTTER_VERSION" ]]; then
 fi
 "${DART_COMMAND[@]}" scripts/prepare_flutter_sdk.dart
 "${DART_COMMAND[@]}" scripts/gen_l10n.dart
+# `flutter test` regenerates the plugin registrant with dev dependencies,
+# including integration_test. Release builds exclude them; drop the debug
+# files so Flutter generates the release registrant instead of reusing it.
+rm -f android/app/src/main/java/io/flutter/plugins/GeneratedPluginRegistrant.java
+rm -f .flutter-plugins-dependencies
 BUILD_GIT_COMMIT="$(git rev-parse --short=8 HEAD)"
 "${FLUTTER_COMMAND[@]}" build apk \
   --release \

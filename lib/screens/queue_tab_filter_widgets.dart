@@ -1194,7 +1194,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
         ),
         ?completenessLabel,
       ].join('. '),
-      child: DesktopContextMenuRegion(
+      child: ContextMenuRegion(
         touch: true,
         onContextMenu: (position) => showContextMenu(
           context,
@@ -1266,7 +1266,7 @@ extension _QueueTabFilterWidgets on _QueueTabState {
                         ),
                       ),
                     ),
-                    DesktopHoverPlayButton(
+                    HoverPlayButton(
                       tooltip: context.l10n.tooltipPlay,
                       onPlay: onPlay,
                     ),

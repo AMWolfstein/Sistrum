@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -49,10 +48,6 @@ import 'package:mornye/widgets/autoplay_randomness_slider.dart';
 import 'package:mornye/widgets/music_haptics_settings.dart';
 import 'package:mornye/widgets/playback_normalization_settings.dart';
 import 'package:mornye/widgets/playback_tempo_sheet.dart';
-
-/// Shows the Android audio output section on any host, for tests.
-@visibleForTesting
-bool? debugAndroidAudioSettingsOverride;
 
 class PlaybackSettingsPage extends ConsumerStatefulWidget {
   const PlaybackSettingsPage({super.key});
@@ -250,9 +245,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
     final colorScheme = Theme.of(context).colorScheme;
     final coverStyle = settings.playerCoverStyleFor(mornye: context.isMornye);
     // The charging rule applies to Android's background sweep only.
-    final chargingOption = settings.songAnalysis && Platform.isAndroid;
-    final androidAudio =
-        debugAndroidAudioSettingsOverride ?? Platform.isAndroid;
+    final chargingOption = settings.songAnalysis;
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -826,182 +819,177 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
               ),
             ),
 
-            if (androidAudio)
-              ...settingsSectionSlivers(
-                title: context.l10n.sectionAudioOutput,
-                connected: true,
-                children: [
-                  SettingsSwitchItem(
-                    icon: Icons.play_circle_outline,
-                    title: context.l10n.newPlaybackEngine,
+            ...settingsSectionSlivers(
+              title: context.l10n.sectionAudioOutput,
+              connected: true,
+              children: [
+                SettingsSwitchItem(
+                  icon: Icons.play_circle_outline,
+                  title: context.l10n.newPlaybackEngine,
+                  titleTrailing: const BetaBadge(),
+                  subtitle: context.l10n.newPlaybackEngineDescription,
+                  value: settings.media3Engine,
+                  onChanged: (value) => ref
+                      .read(settingsProvider.notifier)
+                      .setMedia3Engine(value),
+                ),
+                // Phones and tablets only; media3 does the skipping.
+                SettingsSwitchItem(
+                  icon: Icons.fast_forward_outlined,
+                  title: context.l10n.skipSilence,
+                  subtitle: [
+                    context.l10n.skipSilenceDescription,
+                    if (!settings.media3Engine)
+                      context.l10n.skipSilenceNeedsEngine
+                    else if (settings.autoMix)
+                      context.l10n.skipSilenceAutoMix,
+                  ].join('\n\n'),
+                  value: settings.skipSilence,
+                  enabled: settings.media3Engine,
+                  onChanged: (value) =>
+                      ref.read(settingsProvider.notifier).setSkipSilence(value),
+                ),
+                const _SpatialAudioItem(),
+                ValueListenableBuilder<UsbAudioStatus>(
+                  valueListenable: usbAudioStatus,
+                  builder: (context, status, _) => SettingsSwitchItem(
+                    icon: Icons.usb,
+                    title: context.l10n.usbBitPerfect,
                     titleTrailing: const BetaBadge(),
-                    subtitle: context.l10n.newPlaybackEngineDescription,
-                    value: settings.media3Engine,
-                    onChanged: (value) => ref
-                        .read(settingsProvider.notifier)
-                        .setMedia3Engine(value),
-                  ),
-                  // Phones and tablets only; media3 does the skipping.
-                  SettingsSwitchItem(
-                    icon: Icons.fast_forward_outlined,
-                    title: context.l10n.skipSilence,
                     subtitle: [
-                      context.l10n.skipSilenceDescription,
-                      if (!settings.media3Engine)
-                        context.l10n.skipSilenceNeedsEngine
-                      else if (settings.autoMix)
-                        context.l10n.skipSilenceAutoMix,
+                      context.l10n.usbBitPerfectDescription,
+                      if (settings.usbBitPerfect)
+                        usbOutputStatusLabel(context.l10n, status),
                     ].join('\n\n'),
-                    value: settings.skipSilence,
-                    enabled: settings.media3Engine,
-                    onChanged: (value) => ref
-                        .read(settingsProvider.notifier)
-                        .setSkipSilence(value),
-                  ),
-                  const _SpatialAudioItem(),
-                  ValueListenableBuilder<UsbAudioStatus>(
-                    valueListenable: usbAudioStatus,
-                    builder: (context, status, _) => SettingsSwitchItem(
-                      icon: Icons.usb,
-                      title: context.l10n.usbBitPerfect,
-                      titleTrailing: const BetaBadge(),
-                      subtitle: [
-                        context.l10n.usbBitPerfectDescription,
-                        if (settings.usbBitPerfect)
-                          usbOutputStatusLabel(context.l10n, status),
-                      ].join('\n\n'),
-                      value: settings.usbBitPerfect,
-                      onChanged: (value) async {
-                        if (value &&
-                            !await _confirmAudioVolume(
-                              context.l10n.usbVolumeWarning,
-                            )) {
-                          return;
-                        }
-                        if (mounted) {
-                          ref
-                              .read(settingsProvider.notifier)
-                              .setUsbBitPerfect(value);
-                        }
-                      },
-                      showDivider: settings.usbBitPerfect,
-                    ),
-                  ),
-                  if (settings.usbBitPerfect) ...[
-                    SettingsSwitchItem(
-                      icon: Icons.usb,
-                      title: context.l10n.usbDirect,
-                      subtitle: context.l10n.usbDirectDescription,
-                      value: settings.usbDirect,
-                      onChanged: (value) async {
-                        if (value &&
-                            !await _confirmAudioVolume(
-                              context.l10n.usbVolumeWarning,
-                            )) {
-                          return;
-                        }
-                        if (mounted) {
-                          ref
-                              .read(settingsProvider.notifier)
-                              .setUsbDirect(value);
-                        }
-                      },
-                    ),
-                    if (settings.usbDirect) ...[
-                      SettingsSwitchItem(
-                        icon: Icons.graphic_eq,
-                        title: context.l10n.usbDsdOverPcm,
-                        subtitle: context.l10n.usbDsdOverPcmDescription,
-                        value: settings.usbDsdOverPcm,
-                        onChanged: (value) => ref
+                    value: settings.usbBitPerfect,
+                    onChanged: (value) async {
+                      if (value &&
+                          !await _confirmAudioVolume(
+                            context.l10n.usbVolumeWarning,
+                          )) {
+                        return;
+                      }
+                      if (mounted) {
+                        ref
                             .read(settingsProvider.notifier)
-                            .setUsbDsdOverPcm(value),
-                      ),
-                      SettingsItem(
-                        icon: Icons.speed_outlined,
-                        title: context.l10n.usbMaxSampleRate,
-                        subtitle: [
-                          _usbRateLabel(settings.usbMaxSampleRate),
-                          context.l10n.usbMaxSampleRateDescription,
-                        ].join('\n\n'),
-                        onTap: () =>
-                            _showUsbMaxSampleRate(settings.usbMaxSampleRate),
-                      ),
-                      DitherTypeChoice(
-                        title: context.l10n.usbDitherType,
-                        plainDescription:
-                            context.l10n.usbDitherPlainDescription,
-                        highPassDescription:
-                            context.l10n.usbDitherHighPassDescription,
-                        highPass: settings.usbDitherHighPass,
-                        showDivider: true,
-                        onChanged: ref
-                            .read(settingsProvider.notifier)
-                            .setUsbDitherHighPass,
-                      ),
-                      SettingsSwitchItem(
-                        icon: Icons.volume_up_outlined,
-                        title: context.l10n.usbFixedVolume,
-                        subtitle: context.l10n.usbFixedVolumeDescription,
-                        value: settings.usbAllowFixedVolume,
-                        onChanged: (value) async {
-                          if (value &&
-                              !await _confirmAudioVolume(
-                                context.l10n.usbFixedVolumeWarning,
-                              )) {
-                            return;
-                          }
-                          if (mounted) {
-                            ref
-                                .read(settingsProvider.notifier)
-                                .setUsbAllowFixedVolume(value);
-                          }
-                        },
-                      ),
-                      ValueListenableBuilder<UsbVolumeState?>(
-                        valueListenable: usbHardwareVolume,
-                        builder: (context, volume, _) => Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 20,
-                            vertical: 12,
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                context.l10n.usbHardwareVolume,
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              Text(
-                                volume == null
-                                    ? context.l10n.usbBitPerfectPending
-                                    : volume.available
-                                    ? '${volume.currentDb.toStringAsFixed(1)} dB'
-                                    : context.l10n.usbVolumeUnavailable,
-                              ),
-                              if (volume?.available == true)
-                                PlayerVolumeControl(
-                                  foreground: colorScheme.onSurface,
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ],
+                            .setUsbBitPerfect(value);
+                      }
+                    },
+                    showDivider: settings.usbBitPerfect,
+                  ),
+                ),
+                if (settings.usbBitPerfect) ...[
+                  SettingsSwitchItem(
+                    icon: Icons.usb,
+                    title: context.l10n.usbDirect,
+                    subtitle: context.l10n.usbDirectDescription,
+                    value: settings.usbDirect,
+                    onChanged: (value) async {
+                      if (value &&
+                          !await _confirmAudioVolume(
+                            context.l10n.usbVolumeWarning,
+                          )) {
+                        return;
+                      }
+                      if (mounted) {
+                        ref.read(settingsProvider.notifier).setUsbDirect(value);
+                      }
+                    },
+                  ),
+                  if (settings.usbDirect) ...[
                     SettingsSwitchItem(
-                      icon: Icons.headphones_outlined,
-                      title: context.l10n.dapExclusive,
-                      titleTrailing: const BetaBadge(),
-                      subtitle: context.l10n.dapExclusiveDescription,
-                      value: settings.dapExclusive,
+                      icon: Icons.graphic_eq,
+                      title: context.l10n.usbDsdOverPcm,
+                      subtitle: context.l10n.usbDsdOverPcmDescription,
+                      value: settings.usbDsdOverPcm,
                       onChanged: (value) => ref
                           .read(settingsProvider.notifier)
-                          .setDapExclusive(value),
-                      showDivider: false,
+                          .setUsbDsdOverPcm(value),
+                    ),
+                    SettingsItem(
+                      icon: Icons.speed_outlined,
+                      title: context.l10n.usbMaxSampleRate,
+                      subtitle: [
+                        _usbRateLabel(settings.usbMaxSampleRate),
+                        context.l10n.usbMaxSampleRateDescription,
+                      ].join('\n\n'),
+                      onTap: () =>
+                          _showUsbMaxSampleRate(settings.usbMaxSampleRate),
+                    ),
+                    DitherTypeChoice(
+                      title: context.l10n.usbDitherType,
+                      plainDescription: context.l10n.usbDitherPlainDescription,
+                      highPassDescription:
+                          context.l10n.usbDitherHighPassDescription,
+                      highPass: settings.usbDitherHighPass,
+                      showDivider: true,
+                      onChanged: ref
+                          .read(settingsProvider.notifier)
+                          .setUsbDitherHighPass,
+                    ),
+                    SettingsSwitchItem(
+                      icon: Icons.volume_up_outlined,
+                      title: context.l10n.usbFixedVolume,
+                      subtitle: context.l10n.usbFixedVolumeDescription,
+                      value: settings.usbAllowFixedVolume,
+                      onChanged: (value) async {
+                        if (value &&
+                            !await _confirmAudioVolume(
+                              context.l10n.usbFixedVolumeWarning,
+                            )) {
+                          return;
+                        }
+                        if (mounted) {
+                          ref
+                              .read(settingsProvider.notifier)
+                              .setUsbAllowFixedVolume(value);
+                        }
+                      },
+                    ),
+                    ValueListenableBuilder<UsbVolumeState?>(
+                      valueListenable: usbHardwareVolume,
+                      builder: (context, volume, _) => Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 12,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              context.l10n.usbHardwareVolume,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            Text(
+                              volume == null
+                                  ? context.l10n.usbBitPerfectPending
+                                  : volume.available
+                                  ? '${volume.currentDb.toStringAsFixed(1)} dB'
+                                  : context.l10n.usbVolumeUnavailable,
+                            ),
+                            if (volume?.available == true)
+                              PlayerVolumeControl(
+                                foreground: colorScheme.onSurface,
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
+                  SettingsSwitchItem(
+                    icon: Icons.headphones_outlined,
+                    title: context.l10n.dapExclusive,
+                    titleTrailing: const BetaBadge(),
+                    subtitle: context.l10n.dapExclusiveDescription,
+                    value: settings.dapExclusive,
+                    onChanged: (value) => ref
+                        .read(settingsProvider.notifier)
+                        .setDapExclusive(value),
+                    showDivider: false,
+                  ),
                 ],
-              ),
+              ],
+            ),
             const SliverToBoxAdapter(child: SizedBox(height: 32)),
             ...settingsSectionSlivers(
               title: context.l10n.listeningStats,
@@ -1171,9 +1159,9 @@ class _SpatialAudioItemState extends ConsumerState<_SpatialAudioItem>
   /// The native side reports the current state on listen, then each change.
   void _listen() {
     unawaited(_states?.cancel());
-    _states = spatialAudioStates(SpatialAudioPlatform.android).listen((state) {
+    _states = spatialAudioStates().listen((state) {
       if (mounted) setState(() => _state = state);
-    });
+    }, onError: (Object _) {});
   }
 
   @override
@@ -1197,7 +1185,7 @@ class _SpatialAudioItemState extends ConsumerState<_SpatialAudioItem>
       builder: (context, usb, _) {
         final status = spatialAudioStatus(
           enabled: settings.spatialAudio,
-          platform: SpatialAudioPlatform.android,
+
           state: _state,
           usb: usb,
         );

@@ -32,7 +32,7 @@ final _song = UnifiedLibraryItem.fromLocalLibrary(
     trackName: 'Song a1',
     artistName: 'Ana',
     albumName: 'First Album',
-    filePath: 'network://example/a1.flac',
+    filePath: '/music/example/a1.flac',
     scannedAt: DateTime(2026, 11, 17),
     duration: 200,
   ),

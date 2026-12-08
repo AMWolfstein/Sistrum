@@ -1,0 +1,14 @@
+name: windows_file_picker
+description: Removed Windows implementation stub for Android-only Mornye builds.
+version: 2.0.2
+publish_to: "none"
+
+environment:
+  sdk: ^3.10.0
+  flutter: ">=3.27.0"
+
+flutter:
+  plugin:
+    platforms:
+      windows:
+        pluginClass: WindowsFilePickerStubPlugin

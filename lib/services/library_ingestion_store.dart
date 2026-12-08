@@ -38,30 +38,8 @@ class LibraryIngestionStore {
 
   Future<void> _ensureHistoryAttached(Database db) => _attachHistory(db);
 
-  /// The scanner requests at most one small listing batch at a time.
-  Future<Map<String, Map<String, dynamic>>> readNetworkScanRows(
-    String sourceId,
-    List<String> paths,
-  ) async {
-    if (paths.isEmpty) return {};
-    if (paths.length > 64) throw ArgumentError('Too many network scan paths');
-    final db = await database;
-    // Without statistics SQLite can prefer source_id and revisit every track
-    // in the source for each batch. Seek only the requested paths instead.
-    final rows = await db.rawQuery(
-      'SELECT * FROM library INDEXED BY idx_library_file_path '
-      'WHERE source_id = ? '
-      'AND file_path IN (${List.filled(paths.length, '?').join(',')})',
-      [sourceId, ...paths],
-    );
-    return {
-      for (final row in rows)
-        row['file_path'] as String: LibraryRowMapper.decode(row),
-    };
-  }
-
   /// Keeps native scan output native through parsing, indexing and the atomic
-  /// source swap. The stream implementation remains the desktop/test adapter.
+  /// source swap. The stream implementation remains the in-memory adapter.
   Future<({int inserted, int skipped})> replaceSourceScanFile(
     String sourceId,
     LibraryScanNDJSONFile scan, {
@@ -69,42 +47,17 @@ class LibraryIngestionStore {
     required bool Function() isCancelled,
   }) async {
     if (isCancelled()) throw StateError('Library scan cancelled');
-    if (PlatformBridge.supportsCoreBackend) {
-      final db = await database;
-      await _ensureHistoryAttached(db);
-      final result = await LibraryNativeAdapter(db).importScanFile(
-        sourceId,
-        scan,
-        requestId: requestId,
-        isCancelled: isCancelled,
-      );
-      return (
-        inserted: (result['inserted'] as num).toInt(),
-        skipped: (result['skipped'] as num).toInt(),
-      );
-    }
-    Stream<Map<String, dynamic>> validatedRows() async* {
-      var count = 0;
-      await for (final row in scan.rows()) {
-        if (isCancelled()) {
-          throw StateError('Library scan cancelled during ingestion');
-        }
-        count++;
-        yield row;
-      }
-      if (count != scan.expectedCount) {
-        throw FormatException(
-          'Library scan row count mismatch: decoded $count, '
-          'expected ${scan.expectedCount}',
-        );
-      }
-    }
-
-    return replaceSourceStream(
+    final db = await database;
+    await _ensureHistoryAttached(db);
+    final result = await LibraryNativeAdapter(db).importScanFile(
       sourceId,
-      validatedRows(),
-      preserveMissing: scan.errorCount > 0,
-      preserveMissingPaths: scan.preserveMissingPaths,
+      scan,
+      requestId: requestId,
+      isCancelled: isCancelled,
+    );
+    return (
+      inserted: (result['inserted'] as num).toInt(),
+      skipped: (result['skipped'] as num).toInt(),
     );
   }
 

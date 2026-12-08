@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -16,6 +17,13 @@ class PreferenceBlobFixture {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(_paths, (_) async => fixture.root.path);
     return fixture;
+  }
+
+  /// Writes the blob file [name] the way the app stores it.
+  Future<void> seed(String name, Map<String, Object?> values) async {
+    final file = File('${root.path}/preference_blobs/$name.json');
+    await file.parent.create(recursive: true);
+    await file.writeAsString(jsonEncode(values));
   }
 
   Future<void> close() async {

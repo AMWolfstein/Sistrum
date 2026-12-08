@@ -480,10 +480,6 @@
   "@trackMetadataShare": {
     "description": "Action button - share track"
   },
-  "trackMetadataDelete": "删除",
-  "@trackMetadataDelete": {
-    "description": "Action button - delete track"
-  },
   "setupGrantPermission": "授予权限",
   "@setupGrantPermission": {
     "description": "Button to request permission"
@@ -1893,10 +1889,6 @@
   "@qualityHiResFlacMaxSubtitle": {
     "description": "Technical spec for hi-res max"
   },
-  "downloadLossyFormat": "Lossy Format",
-  "@downloadLossyFormat": {
-    "description": "Setting title to pick output format for lossy downloads"
-  },
   "downloadAutoConvert": "Auto-convert after download",
   "@downloadAutoConvert": {
     "description": "Toggle for automatic post-download audio conversion"
@@ -2344,10 +2336,6 @@
   "libraryEnableLocalLibrarySubtitle": "Scan and track your existing music",
   "@libraryEnableLocalLibrarySubtitle": {
     "description": "Subtitle for enable toggle"
-  },
-  "libraryFolder": "Library Folder",
-  "@libraryFolder": {
-    "description": "Folder selection setting"
   },
   "libraryFolderHint": "Tap to select folder",
   "@libraryFolderHint": {
@@ -3707,22 +3695,6 @@
   "lyricsProviderExtensionDesc": "Extension provider",
   "@lyricsProviderExtensionDesc": {
     "description": "Generic description for extension-based lyrics providers"
-  },
-  "safMigrationTitle": "Storage Update Required",
-  "@safMigrationTitle": {
-    "description": "Title of SAF migration dialog"
-  },
-  "safMigrationMessage1": "Mornye now uses Android Storage Access Framework (SAF) for downloads. This fixes \"permission denied\" errors on Android 10+.",
-  "@safMigrationMessage1": {
-    "description": "First paragraph of SAF migration dialog"
-  },
-  "safMigrationMessage2": "Please select your download folder again to switch to the new storage system.",
-  "@safMigrationMessage2": {
-    "description": "Second paragraph of SAF migration dialog"
-  },
-  "safMigrationSuccess": "Download folder updated to SAF mode",
-  "@safMigrationSuccess": {
-    "description": "Snackbar after successfully migrating to SAF"
   },
   "settingsDonate": "Support Development",
   "@settingsDonate": {

@@ -699,10 +699,6 @@
   "@trackMetadataShare": {
     "description": "Action button - share track"
   },
-  "trackMetadataDelete": "Видалити",
-  "@trackMetadataDelete": {
-    "description": "Action button - delete track"
-  },
   "setupGrantPermission": "Надати дозвіл",
   "@setupGrantPermission": {
     "description": "Button to request permission"
@@ -810,10 +806,6 @@
   "@setupNearbyEnable": {
     "description": "Setup step title and button for the Android Nearby devices permission; Nearby devices is the Android permission name"
   },
-  "setupNearbyDescription": "Cast використовує це для пошуку вашого комп’ютера в тій самій мережі, а мережевому сховищу це необхідно для з’єднання з домашнім сервером.",
-  "@setupNearbyDescription": {
-    "description": "Setup step explaining why Android's Nearby devices permission is needed"
-  },
   "setupNearbyGranted": "Доступ до пристроїв поблизу дозволено!",
   "@setupNearbyGranted": {
     "description": "Setup message after the Nearby devices permission is granted"
@@ -829,34 +821,6 @@
   "whatsNewLinkNearbyGranted": "Пристрої поблизу дозволено",
   "@whatsNewLinkNearbyGranted": {
     "description": "Shown on the Nearby devices page of the What's New tour after the Nearby devices permission is granted"
-  },
-  "whatsNewNearbyTitle": "Пристрої поблизу",
-  "@whatsNewNearbyTitle": {
-    "description": "Title of the What's New page that asks for Android's Nearby devices permission; use Android's name for this permission"
-  },
-  "whatsNewNearbyDesc": "Тепер Android запитує дозвіл перед тим, як додаток зможе отримати доступ до інших пристроїв у вашій мережі. Програмі Mornye це потрібно для:",
-  "@whatsNewNearbyDesc": {
-    "description": "Description on the Nearby devices page of the What's New tour, followed by a list of uses"
-  },
-  "whatsNewNearbyLinkTitle": "Пошук вашого комп’ютера",
-  "@whatsNewNearbyLinkTitle": {
-    "description": "Use of the Nearby devices permission: Cast finds the computer"
-  },
-  "whatsNewNearbyStorageTitle": "Мережеве сховище",
-  "@whatsNewNearbyStorageTitle": {
-    "description": "Use of the Nearby devices permission: SMB and WebDAV servers at home"
-  },
-  "whatsNewNearbyStorageBody": "Відтворюйте музику з NAS або домашнього сервера через SMB чи WebDAV.",
-  "@whatsNewNearbyStorageBody": {
-    "description": "Explains how network storage uses the Nearby devices permission"
-  },
-  "whatsNewNearbyPrivateTitle": "Лише власні пристрої",
-  "@whatsNewNearbyPrivateTitle": {
-    "description": "Reassurance on the Nearby devices page of the What's New tour"
-  },
-  "whatsNewNearbyPrivateBody": "Mornye використовує цей дозвіл лише для зв’язку з пристроями у вашій мережі й ніколи не визначає ваше місцеположення.",
-  "@whatsNewNearbyPrivateBody": {
-    "description": "Explains that the Nearby devices permission is not used for location"
   },
   "setupNext": "Далі",
   "@setupNext": {
@@ -2228,10 +2192,6 @@
   "@qualityHiResFlacMaxSubtitle": {
     "description": "Technical spec for hi-res max"
   },
-  "downloadLossyFormat": "Формат Lossy",
-  "@downloadLossyFormat": {
-    "description": "Setting title to pick output format for lossy downloads"
-  },
   "downloadAutoConvert": "Автоматично конвертувати після завантаження",
   "@downloadAutoConvert": {
     "description": "Toggle for automatic post-download audio conversion"
@@ -2685,10 +2645,6 @@
   "libraryEnableLocalLibrarySubtitle": "Скануйте та відстежуйте наявну музику",
   "@libraryEnableLocalLibrarySubtitle": {
     "description": "Subtitle for enable toggle"
-  },
-  "libraryFolder": "Тека бібліотеки",
-  "@libraryFolder": {
-    "description": "Folder selection setting"
   },
   "libraryFolderHint": "Натисніть, щоб вибрати теку",
   "@libraryFolderHint": {
@@ -3236,7 +3192,6 @@
   "whatsNewFasterLibraryTitle": "A quicker Library",
   "whatsNewFasterLibraryBody": "Tabs and albums open faster, and scrolling stays smooth.",
   "whatsNewFasterNetworkTitle": "Faster network music",
-  "whatsNewFasterNetworkBody": "Network shares scan many times faster, and Subsonic servers sync with far fewer requests.",
   "whatsNewFasterQueueTitle": "Long queues that last",
   "whatsNewFasterQueueBody": "Large queues save quickly and come back after a restart.",
   "whatsNewFasterBackgroundTitle": "Lighter in the background",
@@ -4249,22 +4204,6 @@
   "lyricsProviderExtensionDesc": "Провайдер розширень",
   "@lyricsProviderExtensionDesc": {
     "description": "Generic description for extension-based lyrics providers"
-  },
-  "safMigrationTitle": "Потрібне оновлення сховища",
-  "@safMigrationTitle": {
-    "description": "Title of SAF migration dialog"
-  },
-  "safMigrationMessage1": "Mornye тепер використовує Android Storage Access Framework (SAF) для завантажень. Це виправляє помилки «відмовлено в доступі» на Android 10+.",
-  "@safMigrationMessage1": {
-    "description": "First paragraph of SAF migration dialog"
-  },
-  "safMigrationMessage2": "Будь ласка, виберіть теку завантажень ще раз, щоб перейти до нової системи зберігання.",
-  "@safMigrationMessage2": {
-    "description": "Second paragraph of SAF migration dialog"
-  },
-  "safMigrationSuccess": "Тека завантажень оновлено до режиму SAF",
-  "@safMigrationSuccess": {
-    "description": "Snackbar after successfully migrating to SAF"
   },
   "settingsDonate": "Підтримати розробника",
   "@settingsDonate": {
@@ -8171,7 +8110,6 @@
   "audioInfoLocation": "Розташування",
   "audioInfoLocationLocal": "Пам’ять пристрою",
   "audioInfoLocationShared": "Загальна тека",
-  "audioInfoLocationNetwork": "Мережеве сховище",
   "audioInfoPcmRate": "Швидкість нестиснених даних",
   "audioInfoFrequencyRange": "Частотний діапазон",
   "audioInfoFrequencyRangeValue": "До {frequency} (Nyquist)",

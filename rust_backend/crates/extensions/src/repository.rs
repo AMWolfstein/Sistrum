@@ -699,10 +699,7 @@ mod tests {
     #[test]
     fn downloaded_packages_use_current_brand_and_keep_sflx_extension() {
         for (url, name) in [
-            (
-                "https://example.test/example.spotiflac-ext",
-                "example.mornye-ext",
-            ),
+            ("https://example.test/example.package", "example.mornye-ext"),
             (
                 "https://example.test/example.mornye-ext",
                 "example.mornye-ext",

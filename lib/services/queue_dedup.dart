@@ -8,7 +8,7 @@ import 'package:mornye/services/playable_media.dart';
 /// - A local path is compared as is; a `file://` URI counts as its path.
 /// - A SAF `content://` URI is reduced to its provider and document id, so
 ///   the same document reached through a folder tree matches.
-/// - Legacy `network://` sources and CUE tracks already name one song each
+/// - CUE tracks already name one song each
 ///   and are compared as is.
 /// - Stream URLs are compared as is; a URL carrying a fresh token never
 ///   matches, which keeps a copy rather than merging two different songs.

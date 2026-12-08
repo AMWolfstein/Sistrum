@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
 
 void main() {
   Future<List<Offset>> pumpRegion(
@@ -12,7 +12,7 @@ void main() {
       MaterialApp(
         home: Scaffold(
           body: Center(
-            child: DesktopContextMenuRegion(
+            child: ContextMenuRegion(
               touch: touch,
               onContextMenu: opened.add,
               child: InkWell(

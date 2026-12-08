@@ -177,8 +177,6 @@ pub fn source_uses_proxy(source: &str) -> bool {
             "lrclib",
             "zarz-lrc",
             "mornye lyrics",
-            // Retain credits embedded before the provider was renamed.
-            "spotiflac-mobile lyrics",
             "kugou direct",
             "qq music direct",
             "genius direct",
@@ -324,8 +322,6 @@ mod tests {
             "Zarz-LRC (cached)",
             "Mornye Lyrics",
             "Mornye Lyrics (cached)",
-            "SpotiFLAC-Mobile Lyrics",
-            "SpotiFLAC-Mobile Lyrics (cached)",
         ] {
             let lyrics = LyricsResponse::from_text("[00:01.00]Example", source, source);
             let saved = with_metadata(&lyrics, "Track", "Artist");

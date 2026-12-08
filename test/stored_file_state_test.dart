@@ -149,7 +149,6 @@ void main() {
       final unplugged = _unpluggedPath('01.flac');
       expect(await storedFileState(unplugged), isNull);
       expect((await fileExistenceByPath([unplugged]))[unplugged], isNull);
-      expect(await storedFileState('network://share/Song.flac'), isNull);
       expect(await storedFileState(''), isNull);
     });
   });

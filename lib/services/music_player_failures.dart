@@ -84,10 +84,9 @@ class _MusicFailures {
     required bool startPaused,
   }) async {
     if (!handler._isCurrentPlayRequest(generation, media)) return true;
-    // A null local resolution can mean recovery from a paired device failed.
-    // It is not evidence that the remotely recoverable song should be removed.
+    // A null local resolution is not evidence that the song should be
+    // removed.
     if (media.isNetwork ||
-        media.originSource != null ||
         (resolved == null && !media.isContentUri) ||
         _isHttpUrl(resolved ?? '')) {
       return false;

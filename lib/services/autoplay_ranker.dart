@@ -324,7 +324,6 @@ class AutoplayRanker {
       'autoplay_ranker.db',
       version: _schema,
       onCreate: _create,
-      onUpgrade: (_, _, _) async {},
     ),
   );
 

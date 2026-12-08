@@ -276,12 +276,12 @@ class RecordMicrophone implements RecognitionMicrophone {
   }
 
   @override
-  bool get canOpenSettings => Platform.isAndroid;
+  bool get canOpenSettings => true;
 
   @override
   Future<void> openSettings() async {
     try {
-      if (Platform.isAndroid) await openAppSettings();
+      await openAppSettings();
     } on Object catch (error) {
       _log.w('Could not open microphone settings (${error.runtimeType})');
     }

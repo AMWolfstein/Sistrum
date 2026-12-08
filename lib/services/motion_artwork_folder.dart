@@ -41,7 +41,7 @@ class MotionArtworkFolder {
              : (treeUri, relativeDir, name, _, path) =>
                    createDocument(treeUri, relativeDir, name, path),
        ),
-       _documents = documents ?? Platform.isAndroid;
+       _documents = documents ?? true;
 
   final Future<Directory> Function() _directory;
   final Future<MotionArtworkDocument?> Function(String song, String name)
@@ -61,8 +61,8 @@ class MotionArtworkFolder {
   void forget() => _found.clear();
 
   /// Saves [video] as the `cover.mp4` of the folder holding [song]: a local
-  /// path, an Android document in [treeUri]/[relativeDir], or a network
-  /// song. A cover already there stays. True when one was written.
+  /// path or an Android document in [treeUri]/[relativeDir]. A cover already
+  /// there stays. True when one was written.
   Future<bool> save(
     File video, {
     required String song,
@@ -80,7 +80,7 @@ class MotionArtworkFolder {
   /// or null when there is none. Android documents are copied into the app
   /// once, since the video player only opens files.
   Future<MotionArtwork?> find(String song) async {
-    if (song.isEmpty || song.startsWith('network://')) return null;
+    if (song.isEmpty) return null;
     if (isContentUri(song)) {
       if (!_documents) return null;
       final now = DateTime.now();

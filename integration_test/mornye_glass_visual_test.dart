@@ -38,7 +38,6 @@ void main() {
   testWidgets('native Mornye glass visual poses and attached layers', (
     tester,
   ) async {
-    expect(Platform.isAndroid, isTrue);
     expect(ui.ImageFilter.isShaderFilterSupported, isTrue);
     binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
     final directory = (await tester.runAsync(() async {
@@ -274,7 +273,7 @@ void main() {
         );
       });
       await wait(600);
-      if (Platform.isAndroid && clarity == 0.6) {
+      if (clarity == 0.6) {
         await binding.convertFlutterSurfaceToImage();
         await tester.pump();
       }
@@ -424,7 +423,7 @@ void main() {
           '${flatBackdrop ? 'flat light/dark surfaces' : 'generated stripes/grid'}; '
           'paused in-memory playback and settings, no persistent data or network.',
       'captureSurface':
-          '${Platform.isAndroid ? 'Android converted Flutter image view' : 'iOS window'}; '
+          'Android converted Flutter image view; '
           'visual-only, no timings.',
       'halfPose':
           'Production animation controller stopped at linear progress 0.5.',

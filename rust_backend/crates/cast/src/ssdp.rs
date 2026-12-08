@@ -129,7 +129,6 @@ fn udp(bind: SocketAddrV4, shared: bool) -> io::Result<UdpSocket> {
     let socket = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
     if shared {
         socket.set_reuse_address(true)?;
-        #[cfg(unix)]
         socket.set_reuse_port(true)?;
     }
     socket.set_nonblocking(true)?;

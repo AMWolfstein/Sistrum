@@ -67,7 +67,6 @@ class SongAnalysis {
     bool Function()? busy,
     Future<void> Function(Duration)? wait,
     SongAnalysisSweep? sweep,
-    bool? isAndroid,
   }) : _store = store ?? SongAnalysisStore(),
        _analyzer = analyzer ?? SongFeatureAnalyzer(),
        _librarySongs =
@@ -77,8 +76,7 @@ class SongAnalysis {
        _isCharging = isCharging ?? PlatformBridge.isCharging,
        _busyOverride = busy,
        _wait = wait ?? ((delay) => Future<void>.delayed(delay)),
-       _sweep = sweep ?? _defaultSweep(),
-       _android = isAndroid ?? Platform.isAndroid;
+       _sweep = sweep ?? _defaultSweep();
 
   final SongAnalysisStore _store;
   final SongFeatureAnalyzer _analyzer;
@@ -88,7 +86,6 @@ class SongAnalysis {
   final bool Function()? _busyOverride;
   final Future<void> Function(Duration) _wait;
   final SongAnalysisSweep _sweep;
-  final bool _android;
 
   static const _startDelay = Duration(seconds: 90);
   static const _resumeDelay = Duration(seconds: 10);
@@ -112,11 +109,7 @@ class SongAnalysis {
   int _sweepGeneration = 0, _currentGeneration = 0;
   Future<void> _tail = Future<void>.value();
 
-  static SongAnalysisSweep _defaultSweep() {
-    if (Platform.isAndroid) return SongAnalysisSweep.whileCharging;
-
-    return SongAnalysisSweep.never;
-  }
+  static SongAnalysisSweep _defaultSweep() => SongAnalysisSweep.whileCharging;
 
   static Future<List<SongAnalysisLibrarySong>> _libraryOf(
     LibraryDatabase library,
@@ -162,7 +155,7 @@ class SongAnalysis {
   bool _analyzable(String path) {
     if (path.isEmpty) return false;
     // Documents exist on Android only; streams have no file to analyze.
-    if (isContentUri(path)) return _android;
+    if (isContentUri(path)) return true;
     return !path.contains('://');
   }
 

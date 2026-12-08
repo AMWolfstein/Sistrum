@@ -35,6 +35,8 @@ void main() {
       Directory('${directory.path}/previews'),
     );
     messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'acquireDownloadDirectory') return '';
+      if (call.method == 'releaseDownloadDirectory') return null;
       expect(call.method, 'extractCoverToFile');
       final args = call.arguments as Map;
       extracted.add(args['audio_path'] as String);

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,6 +27,17 @@ import 'package:mornye/widgets/settings_group.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const spatial = EventChannel('com.zarz.mornye/spatial_audio');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  setUp(() {
+    messenger.setMockStreamHandler(
+      spatial,
+      MockStreamHandler.inline(onListen: (_, events) {}),
+    );
+  });
+  tearDown(() => messenger.setMockStreamHandler(spatial, null));
   for (final mornye in [false, true]) {
     testWidgets('personalization switch persists and is searchable ($mornye)', (
       tester,
@@ -328,7 +340,6 @@ void main() {
             (path: '/$i.flac', duration: null, local: false),
         ],
         sweep: SongAnalysisSweep.never,
-        isAndroid: false,
       );
       final container = ProviderContainer(
         overrides: [
@@ -367,8 +378,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('1,234 of 5,000 songs analyzed'), findsOneWidget);
-      // The charging rule is Android's.
-      expect(find.text('Only while charging'), findsNothing);
+      expect(find.text('Only while charging'), findsOneWidget);
 
       for (var i = 1234; i < 5000; i++) {
         store.rows['/$i.flac'] = const SongAnalysisRecord(

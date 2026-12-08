@@ -21,14 +21,8 @@ md-5.workspace = true
 roxmltree.workspace = true
 tempfile.workspace = true
 
-[target.'cfg(unix)'.dependencies]
-rustix.workspace = true
-
-[target.'cfg(not(target_os = "android"))'.dependencies]
-tz-rs.workspace = true
-
-[target.'cfg(windows)'.dependencies]
-windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_Time"] }
+[dependencies.rustix]
+workspace = true
 
 [lints]
 workspace = true

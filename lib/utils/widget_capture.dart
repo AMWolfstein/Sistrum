@@ -28,7 +28,7 @@ Future<File?> captureBoundaryToPngFile(
       boundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
   if (boundary == null) return null;
   final Uint8List? png;
-  if (opaque && defaultTargetPlatform == TargetPlatform.android) {
+  if (opaque) {
     png = await _captureWhole(boundary, pixelRatio);
   } else {
     final image = await boundary.toImage(pixelRatio: pixelRatio);

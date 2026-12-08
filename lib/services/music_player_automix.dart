@@ -84,14 +84,14 @@ class _MusicAutoMix {
   bool _writing = false;
 
   void _setStatus(AutoMixStatus status) {
-    if (identical(musicPlayerRuntime.handler, handler)) {
+    if (identical(handler._runtime.handler, handler)) {
       autoMixStatus.value = status;
     }
   }
 
   void _setPreparing(bool preparing) {
     _preparing = preparing;
-    if (identical(musicPlayerRuntime.handler, handler)) {
+    if (identical(handler._runtime.handler, handler)) {
       autoMixPreparing.value = preparing;
     }
   }
@@ -485,9 +485,6 @@ class _MusicAutoMix {
             )
             .copyWith(duration: _nextDuration),
       );
-      handler._covers
-        ..fetchFor(next)
-        ..fetchAhead();
       // A song without a listed cover shows its embedded one, as when it
       // starts without a mix.
       unawaited(

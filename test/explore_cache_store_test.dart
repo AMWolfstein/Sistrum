@@ -13,6 +13,11 @@ void main() {
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   File cacheFile() => File('${root.path}/preference_blobs/explore_feed.json');
+  Future<void> seedFile(Map<String, Object?> values) async {
+    await cacheFile().parent.create(recursive: true);
+    await cacheFile().writeAsString(jsonEncode(values));
+  }
+
   setUp(() async {
     root = await Directory.systemTemp.createTemp('explore-blob-');
     messenger.setMockMethodCallHandler(paths, (_) async => root.path);
@@ -73,16 +78,6 @@ void main() {
     });
   });
 
-  test('size of a legacy cache migrates it like a read', () async {
-    SharedPreferences.setMockInitialValues({'explore_home_feed_ts': 123});
-    final prefs = await SharedPreferences.getInstance();
-
-    final size = await ExploreCacheStore(prefs).sizeBytes();
-
-    expect(size, await cacheFile().length());
-    expect(prefs.getKeys(), isEmpty);
-  });
-
   test(
     'saves go directly to a file without retaining preference blobs',
     () async {
@@ -94,19 +89,9 @@ void main() {
     },
   );
 
-  test('timestamp-only cache migrates and reports its file length', () async {
-    SharedPreferences.setMockInitialValues({'explore_home_feed_ts': 123});
-    final prefs = await SharedPreferences.getInstance();
-
-    final snapshot = await ExploreCacheStore(prefs).read();
-
-    expect(snapshot.payload, isNull);
-    expect(snapshot.timestampMs, 123);
-    expect(snapshot.sizeBytes, await cacheFile().length());
-  });
-
   test('empty payload without a timestamp is preserved in the file', () async {
-    SharedPreferences.setMockInitialValues({'explore_home_feed_cache': ''});
+    SharedPreferences.setMockInitialValues({});
+    await seedFile({'explore_home_feed_cache': ''});
     final prefs = await SharedPreferences.getInstance();
 
     final snapshot = await ExploreCacheStore(prefs).read();
@@ -117,12 +102,12 @@ void main() {
   });
 
   test(
-    'clear removes both cache keys and preserves other preferences',
+    'clear removes the cache file and preserves other preferences',
     () async {
-      SharedPreferences.setMockInitialValues({
+      SharedPreferences.setMockInitialValues({'unrelated_setting': true});
+      await seedFile({
         'explore_home_feed_cache': '{"sections":[]}',
         'explore_home_feed_ts': 123,
-        'unrelated_setting': true,
       });
       final prefs = await SharedPreferences.getInstance();
       final store = ExploreCacheStore(prefs);

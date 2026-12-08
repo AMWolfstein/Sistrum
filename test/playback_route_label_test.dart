@@ -45,7 +45,6 @@ void main() {
             child: PlaybackRouteLabel(
               color: const Color(0xff123456),
               output: output,
-              idle: const Text('From the server'),
             ),
           ),
         ),
@@ -58,14 +57,12 @@ void main() {
   ) async {
     await tester.pumpWidget(host());
     await tester.pump();
-    expect(find.text('From the server'), findsOneWidget);
     expect(find.byKey(const ValueKey('playback-route')), findsNothing);
 
     names.add('Kitchen speaker');
     await tester.pump();
     await tester.pump();
     expect(find.text('Playing on Kitchen speaker'), findsOneWidget);
-    expect(find.text('From the server'), findsNothing);
     expect(
       tester.widget<Text>(find.text('Playing on Kitchen speaker')).style?.color,
       const Color(0xff123456),
@@ -74,7 +71,6 @@ void main() {
     names.add(null);
     await tester.pump();
     await tester.pump();
-    expect(find.text('From the server'), findsOneWidget);
     expect(find.byKey(const ValueKey('playback-route')), findsNothing);
   });
 

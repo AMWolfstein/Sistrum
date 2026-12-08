@@ -119,12 +119,11 @@ typedef AudiobookCoverExtractor =
     Future<bool> Function(String source, File output);
 
 /// What FFmpeg opens for [source]: a SAF read parameter for a `content://`
-/// uri, the loopback proxy URL for a `network://` source, else the path.
+/// uri, else the path.
 Future<String?> audiobookProbeInput(String source) async {
   if (source.startsWith('content://')) {
     return FFmpegKitConfig.getSafParameterForRead(source);
   }
-  if (source.startsWith('network://')) return null;
   return source;
 }
 
@@ -152,7 +151,6 @@ Future<AudiobookFileInfo?> probeAudiobookFile(String source) async {
 /// knows, else FFmpeg, which also reads `.m4b`.
 Future<bool> extractAudiobookCover(String source, File output) async {
   final extension = AudiobookNames.extension(Uri.decodeFull(source));
-  if (source.startsWith('network://')) return false;
   if (const {'m4a', 'mp3', 'flac', 'ogg', 'opus'}.contains(extension)) {
     try {
       final result = await PlatformBridge.extractCoverToFile(

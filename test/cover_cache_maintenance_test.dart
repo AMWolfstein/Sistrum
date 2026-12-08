@@ -4,6 +4,39 @@ import 'package:mornye/utils/cache_byte_budget.dart';
 import 'package:mornye/utils/periodic_async_task.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+Future<Map<String, dynamic>> _fakeTrimBudget(
+  Map<String, dynamic> request,
+) async {
+  final directory = Directory(request['directory'] as String);
+  final maximum = request['max_bytes'] as int;
+  final target = request['target_bytes'] as int;
+  final cutoff = DateTime.now().subtract(
+    Duration(microseconds: request['minimum_age_us'] as int),
+  );
+  final files = <(File, FileStat)>[];
+  var total = 0;
+  await for (final entry in directory.list(
+    recursive: true,
+    followLinks: false,
+  )) {
+    if (entry is! File || entry.path.endsWith('.json')) continue;
+    final stat = await entry.stat();
+    files.add((entry, stat));
+    total += stat.size;
+  }
+  if (total <= maximum) return {'deleted': 0};
+  files.sort((a, b) => a.$2.modified.compareTo(b.$2.modified));
+  var deleted = 0;
+  for (final (file, stat) in files) {
+    if (total <= target) break;
+    if (stat.modified.isAfter(cutoff)) continue;
+    await file.delete();
+    total -= stat.size;
+    deleted++;
+  }
+  return {'deleted': deleted};
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   testWidgets(
@@ -69,11 +102,21 @@ void main() {
       final active = await file('active-cover', 0);
       final metadata = await file('cache.json', 120);
       expect(
-        await trimCacheToByteBudget(directory, maxBytes: 350, targetBytes: 150),
+        await trimCacheToByteBudget(
+          directory,
+          maxBytes: 350,
+          targetBytes: 150,
+          nativeJobRunner: (request, {requestId}) => _fakeTrimBudget(request),
+        ),
         0,
       );
       expect(
-        await trimCacheToByteBudget(directory, maxBytes: 250, targetBytes: 150),
+        await trimCacheToByteBudget(
+          directory,
+          maxBytes: 250,
+          targetBytes: 150,
+          nativeJobRunner: (request, {requestId}) => _fakeTrimBudget(request),
+        ),
         2,
       );
       expect(await oldest.exists(), isFalse);

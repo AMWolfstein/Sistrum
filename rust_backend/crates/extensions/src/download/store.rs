@@ -212,7 +212,6 @@ impl Drop for DownloadFile {
 
 pub(super) fn private_options() -> OpenOptions {
     let mut options = OpenOptions::new();
-    #[cfg(unix)]
     {
         use cap_std::fs::OpenOptionsExt;
         options.mode(0o600).custom_flags(

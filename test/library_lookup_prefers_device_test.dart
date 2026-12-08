@@ -51,10 +51,7 @@ void main() {
       await root.delete(recursive: true);
     });
     final db = await LibraryDatabase.instance.database;
-    for (final (id, path) in [
-      ('host', 'network://conn-1'),
-      ('music', '/music'),
-    ]) {
+    for (final (id, path) in [('music', '/music')]) {
       await db.insert('library_sources', {
         'id': id,
         'path': path,
@@ -63,14 +60,6 @@ void main() {
         'enabled': 1,
       });
     }
-    // The other device's row comes first in the table.
-    await add(
-      db,
-      id: 'a-host',
-      source: 'host',
-      path: 'network://conn-1/rest/stream/song.flac',
-      isrc: 'USAAA2600001',
-    );
     await add(
       db,
       id: 'b-device',
@@ -78,27 +67,6 @@ void main() {
       path: '/music/Band/Song.flac',
       isrc: 'USAAA2600001',
     );
-  });
-
-  test('legacy network rows defer to the local copy', () async {
-    final found = await LibraryDatabase.instance.findExistingBatch(const [
-      LocalLibraryBatchLookupRequest(trackName: 'Song', artistName: 'Band'),
-      LocalLibraryBatchLookupRequest(
-        isrc: 'USAAA2600001',
-        trackName: 'Other',
-        artistName: 'Other',
-      ),
-      LocalLibraryBatchLookupRequest(
-        id: 'a-host',
-        trackName: 'Song',
-        artistName: 'Band',
-      ),
-    ]);
-
-    expect(found[0]?['filePath'], '/music/Band/Song.flac');
-    expect(found[1]?['filePath'], '/music/Band/Song.flac');
-    // A legacy network row requested by id falls back to the local copy.
-    expect(found[2]?['id'], 'b-device');
   });
 
   test(
@@ -126,15 +94,4 @@ void main() {
       );
     },
   );
-
-  test('a song only a legacy network source has is not found', () async {
-    final db = await LibraryDatabase.instance.database;
-    await db.delete('library', where: 'id = ?', whereArgs: ['b-device']);
-
-    final found = await LibraryDatabase.instance.findExistingBatch(const [
-      LocalLibraryBatchLookupRequest(trackName: 'Song', artistName: 'Band'),
-    ]);
-
-    expect(found.single, isNull);
-  });
 }

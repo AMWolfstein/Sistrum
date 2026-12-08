@@ -95,9 +95,12 @@ void main() {
         if (popEarly) navigator.currentState!.pop();
         await tester.pumpAndSettle();
         if (popEarly) {
+          // Work the entrance already queued (a cover read) may still run; the
+          // late stat result itself must start nothing new.
+          final before = followUpCalls;
           delayedStat.complete(jsonEncode({'exists': true, 'size': 100}));
           await tester.pump();
-          expect(followUpCalls, 0);
+          expect(followUpCalls, before);
         }
         expect(statCalls, 1);
         expect(tester.takeException(), isNull);

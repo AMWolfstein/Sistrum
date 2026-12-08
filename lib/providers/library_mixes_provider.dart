@@ -646,11 +646,9 @@ Future<List<LibraryMixView>> _resolve(
   }
   final items = <String, UnifiedLibraryItem>{
     for (final MapEntry(:key, :value) in history.entries)
-      // A retained legacy network row stays stored but is never a mix song.
-      if (!'${value['filePath'] ?? ''}'.startsWith('network://'))
-        'dl_$key': UnifiedLibraryItem.fromDownloadHistory(
-          DownloadHistoryItem.fromJson(value),
-        ),
+      'dl_$key': UnifiedLibraryItem.fromDownloadHistory(
+        DownloadHistoryItem.fromJson(value),
+      ),
     for (final row in scanned)
       'local_${row['id']}': UnifiedLibraryItem.fromLocalLibrary(
         LocalLibraryItem.fromJson(row),

@@ -4,7 +4,7 @@ part of 'download_queue_provider.dart';
 extension _DownloadQueueProgress on DownloadQueueNotifier {
   void _startMultiProgressPolling() {
     _progressTracker.resetPolling();
-    _progressPoller.start(useStream: PlatformBridge.supportsCoreBackend);
+    _progressPoller.start(useStream: true);
   }
 
   void _processAllDownloadProgress(Map<String, dynamic> allProgress) {
@@ -21,7 +21,6 @@ extension _DownloadQueueProgress on DownloadQueueNotifier {
     final firstFinalizing = lookup.firstFinalizing;
     bool hasFinalizingItem = lookup.finalizingCount > 0;
     String? finalizingTrackName = firstFinalizing?.track.name;
-    String? finalizingArtistName = firstFinalizing?.track.artistName;
     Map<int, DownloadItem>? replacements;
 
     for (final entry in items.entries) {
@@ -47,7 +46,6 @@ extension _DownloadQueueProgress on DownloadQueueNotifier {
         PlatformBridge.clearItemProgress(itemId).catchError((_) {});
         hasFinalizingItem = true;
         finalizingTrackName = localItem.track.name;
-        finalizingArtistName = localItem.track.artistName;
         continue;
       }
       final rawItemProgress = entry.value;
@@ -62,7 +60,6 @@ extension _DownloadQueueProgress on DownloadQueueNotifier {
       if (sample.status == 'finalizing') {
         hasFinalizingItem = true;
         finalizingTrackName = localItem.track.name;
-        finalizingArtistName = localItem.track.artistName;
         continue;
       }
 
@@ -98,25 +95,14 @@ extension _DownloadQueueProgress on DownloadQueueNotifier {
     }
 
     if (hasFinalizingItem && finalizingTrackName != null) {
-      final safeArtistName = finalizingArtistName ?? '';
-      if (Platform.isAndroid) {
-        _maybeUpdateAndroidDownloadService(
-          trackName: finalizingTrackName,
-          artistName: _notificationService.embeddingMetadataLabel,
-          progress: 100,
-          total: 100,
-          queueCount: queuedCount,
-          status: 'finalizing',
-        );
-      } else if (_progressTracker.shouldNotifyFinalizing(
-        finalizingTrackName,
-        safeArtistName,
-      )) {
-        _notificationService.showDownloadFinalizing(
-          trackName: finalizingTrackName,
-          artistName: safeArtistName,
-        );
-      }
+      _maybeUpdateAndroidDownloadService(
+        trackName: finalizingTrackName,
+        artistName: _notificationService.embeddingMetadataLabel,
+        progress: 100,
+        total: 100,
+        queueCount: queuedCount,
+        status: 'finalizing',
+      );
       return;
     }
     _progressTracker.shouldNotifyFinalizing(null, '');
@@ -134,13 +120,6 @@ extension _DownloadQueueProgress on DownloadQueueNotifier {
             (selectedProgress['bytes_total'] as num?)?.toInt() ?? 0;
         final backendStatus =
             selectedProgress['status'] as String? ?? 'downloading';
-        final trackName = downloadingCount == 1
-            ? firstDownloading.track.name
-            : '$downloadingCount downloads';
-        final artistName = downloadingCount == 1
-            ? firstDownloading.track.artistName
-            : 'Downloading...';
-
         int notifProgress = bytesReceived;
         int notifTotal = bytesTotal;
 
@@ -158,33 +137,14 @@ extension _DownloadQueueProgress on DownloadQueueNotifier {
         }
         final serviceStatus = notifTotal <= 0 ? 'preparing' : 'downloading';
 
-        if (!Platform.isAndroid &&
-            _progressTracker.shouldNotify(
-              trackName: trackName,
-              artistName: artistName,
-              progress: notifProgress,
-              total: notifTotal,
-              queueCount: queuedCount,
-            )) {
-          final safeNotifTotal = notifTotal > 0 ? notifTotal : 1;
-          _notificationService.showDownloadProgress(
-            trackName: trackName,
-            artistName: artistName,
-            progress: notifProgress,
-            total: safeNotifTotal,
-          );
-        }
-
-        if (Platform.isAndroid) {
-          _maybeUpdateAndroidDownloadService(
-            trackName: firstDownloading.track.name,
-            artistName: firstDownloading.track.artistName,
-            progress: notifProgress,
-            total: notifTotal,
-            queueCount: queuedCount,
-            status: serviceStatus,
-          );
-        }
+        _maybeUpdateAndroidDownloadService(
+          trackName: firstDownloading.track.name,
+          artistName: firstDownloading.track.artistName,
+          progress: notifProgress,
+          total: notifTotal,
+          queueCount: queuedCount,
+          status: serviceStatus,
+        );
       }
     }
   }

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -594,7 +595,7 @@ void main() {
         'history_path': history.path,
         'source_id': 'test-source',
         'expected_source_path': media.path,
-        'platform': Platform.isAndroid ? 'android' : 'ios',
+        'platform': 'android',
       };
       final firstRow = <String, dynamic>{
         'id': 'first',
@@ -681,7 +682,7 @@ void main() {
   );
 
   testWidgets(
-    'native backup history uses the complete app schema and stages legacy JSON',
+    'native backup history uses the complete app schema and current archive format',
     (tester) async {
       // Read the initialized production schema, then create an isolated fixture.
       // History rows in the running app are never replaced by this test.
@@ -747,10 +748,7 @@ void main() {
       final input = await File(
         '${root.path}/history-input.ndjson',
       ).writeAsString('${jsonEncode(track)}\n');
-      final common = {
-        'history_path': database.path,
-        'platform': Platform.isAndroid ? 'android' : 'ios',
-      };
+      final common = {'history_path': database.path, 'platform': 'android'};
       expect(
         (await _job('backup_history_import', {
           ...common,
@@ -783,6 +781,51 @@ void main() {
       );
       expect((await database.query('history')).single, stored);
 
+      final metadata = jsonEncode({
+        'magic': BackupService.magic,
+        'format_version': 3,
+        'app_version': '5.5.1',
+        'history_count': 1,
+        'data': {
+          'settings': {'theme': 'light'},
+          'collections': {
+            'loved': ['complete'],
+          },
+        },
+      });
+      final history = '${jsonEncode(track)}\n';
+      final archive = Archive()
+        ..addFile(
+          ArchiveFile(
+            'metadata.json',
+            utf8.encode(metadata).length,
+            utf8.encode(metadata),
+          ),
+        )
+        ..addFile(
+          ArchiveFile(
+            'history.ndjson',
+            utf8.encode(history).length,
+            utf8.encode(history),
+          ),
+        );
+      final backup = File('${root.path}/current.sflb');
+      await backup.writeAsBytes(ZipEncoder().encode(archive));
+      final bundle = await BackupService.parseFile(
+        backup.path,
+        temporaryDirectory: root,
+      );
+      expect(bundle, isNotNull);
+      expect(bundle!.formatVersion, 3);
+      expect(bundle.historyCount, 1);
+      expect(bundle.history, isEmpty);
+      expect(bundle.settings, {'theme': 'light'});
+      expect(bundle.collections, {
+        'loved': ['complete'],
+      });
+      expect(await bundle.streamHistory().single, track);
+      await bundle.cleanup();
+
       final legacy = await File('${root.path}/legacy.json').writeAsString(
         jsonEncode({
           'magic': 'spotiflac-backup',
@@ -797,19 +840,10 @@ void main() {
           },
         }),
       );
-      final bundle = await BackupService.parseFile(
-        legacy.path,
-        temporaryDirectory: root,
+      expect(
+        await BackupService.parseFile(legacy.path, temporaryDirectory: root),
+        isNull,
       );
-      expect(bundle, isNotNull);
-      expect(bundle!.historyCount, 1);
-      expect(bundle.history, isEmpty);
-      expect(bundle.settings, {'theme': 'light'});
-      expect(bundle.collections, {
-        'loved': ['complete'],
-      });
-      expect(await bundle.streamHistory().single, track);
-      await bundle.cleanup();
     },
   );
 }
@@ -876,11 +910,11 @@ const _lyricCases = <(String, String)>[
   ),
   (
     "credits via API",
-    "[by:SpotiFLAC-Mobile via Example Lyrics API (source: upstream)]\n[00:01]First line\n[00:04]Written By: Example Writer",
+    "[by:Mornye-Mobile via Example Lyrics API (source: upstream)]\n[00:01]First line\n[00:04]Written By: Example Writer",
   ),
   (
     "credits source fallback",
-    "[by:SpotiFLAC-Mobile (source: extension:example.lyrics)]\n[00:01]Lyric",
+    "[by:Mornye-Mobile (source: extension:example.lyrics)]\n[00:01]Lyric",
   ),
   (
     "TTML namespaced agent inheritance",

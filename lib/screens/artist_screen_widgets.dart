@@ -648,7 +648,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
 
         final isQueued = queueItem != null;
 
-        final row = DesktopContextMenuRegion(
+        final row = ContextMenuRegion(
           onContextMenu: (position) =>
               TrackCollectionQuickActions.showTrackOptionsSheet(
                 context,
@@ -1002,12 +1002,12 @@ extension _ArtistScreenSections on _ArtistScreenState {
           onNotification: _onAlbumsScroll,
           child: SizedBox(
             height: sectionHeight,
-            child: DesktopListScope(
+            child: KeyboardListScope(
               onSelectAll: () => selectAll(
                 (_albums ?? const <ArtistAlbum>[]).map((album) => album.id),
               ),
               onClearSelection: showsSelectionBar ? exitSelectionMode : null,
-              child: DesktopScrollArrows(
+              child: ScrollArrows(
                 builder: (context, controller) => ListView.builder(
                   controller: controller,
                   scrollDirection: Axis.horizontal,
@@ -1048,7 +1048,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
   }) {
     final isSelected = selectedIds.contains(album.id);
 
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu: (position) => showSelectionMenu(
         album.id,
         () => _showAlbumMenu(context, album, position),
@@ -1175,7 +1175,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                       size: tileSize,
                       enabled: !isSelectionMode,
                     ),
-                    DesktopCoverHover(borderRadius: BorderRadius.circular(8)),
+                    CoverHover(borderRadius: BorderRadius.circular(8)),
                     if (isSelected || showsSelectionBar)
                       Positioned.fill(
                         child: AnimatedContainer(

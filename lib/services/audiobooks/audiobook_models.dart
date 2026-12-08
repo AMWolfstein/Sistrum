@@ -85,7 +85,7 @@ class AudiobookFolder {
   final String id;
   final AudiobookFolderKind kind;
 
-  /// The path, tree uri or `network://` folder source.
+  /// The path or tree uri of the folder.
   final String location;
   final String name;
 
@@ -146,7 +146,7 @@ class AudiobookPart {
   /// Its place in the book now; it moves when files are added before it.
   final int index;
 
-  /// The file path, `content://` uri or `network://` source it plays from.
+  /// The file path or `content://` uri it plays from.
   final String source;
 
   /// [audiobookPartKey] of the source the file was found at. Kept when the

@@ -117,8 +117,6 @@ bool _sameHistoryItem(DownloadHistoryItem a, DownloadHistoryItem b) =>
         a.albumArtist == b.albumArtist &&
         a.coverUrl == b.coverUrl &&
         a.filePath == b.filePath &&
-        a.originFilePath == b.originFilePath &&
-        a.originAvailable == b.originAvailable &&
         a.storageMode == b.storageMode &&
         a.downloadTreeUri == b.downloadTreeUri &&
         a.safRelativeDir == b.safRelativeDir &&
@@ -171,12 +169,8 @@ String? resolvePersistedHistoryQuality({
 }
 
 class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
-  DownloadHistoryNotifier({HistoryDatabase? database, bool? safFolders})
-    : _db = database ?? HistoryDatabase.instance,
-      _safFolders = safFolders ?? Platform.isAndroid;
-
-  /// Whether downloads in picked (SAF) folders can be inspected here.
-  final bool _safFolders;
+  DownloadHistoryNotifier({HistoryDatabase? database})
+    : _db = database ?? HistoryDatabase.instance;
 
   static const int _initialHistoryLoadLimit = 100;
   static const int _inMemoryHistoryTrimTrigger = 300;
@@ -191,8 +185,6 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
   static const _startupOrphanCursorKey = 'history_startup_orphan_cursor_v1';
   static const _startupOrphanSuspectPrefix =
       'history_startup_orphan_suspect_v2_';
-  static const _legacyStartupOrphanSuspectPrefix =
-      'history_startup_orphan_suspect_v1_';
   static const _startupAudioCursorKey = 'history_startup_audio_cursor_v1';
   static const _audioProbeFailedPathsKey =
       'history_audio_probe_failed_paths_v1';
@@ -236,26 +228,15 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
   Future<void> _loadFromDatabase({bool publishUnchanged = true}) async {
     if (!ref.mounted) return;
     try {
-      final migrated = await _db.migrateFromSharedPreferences();
-      if (!ref.mounted) return;
-      if (migrated) {
-        _historyLog.i('Migrated history from SharedPreferences to SQLite');
-      }
-
-      final countFuture = _db.getCount(includeNetwork: false);
-      final jsonList = await _db.getAll(
-        limit: _initialHistoryLoadLimit,
-        includeNetwork: false,
-      );
+      final countFuture = _db.getCount();
+      final jsonList = await _db.getAll(limit: _initialHistoryLoadLimit);
       final items = jsonList
           .map((e) => DownloadHistoryItem.fromJson(e))
           .toList();
       final totalCount = await countFuture;
       if (!ref.mounted) return;
 
-      if (publishUnchanged ||
-          migrated ||
-          !_holdsLoadedSnapshot(items, totalCount)) {
+      if (publishUnchanged || !_holdsLoadedSnapshot(items, totalCount)) {
         state = state.copyWith(
           items: items,
           totalCount: totalCount,
@@ -455,32 +436,6 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
     ),
   );
 
-  /// Serialized with Link, NAS transfers and ordinary History mutations.
-  /// A concurrent transfer must not publish a second row for one origin.
-  Future<void> saveOfflineCopy(DownloadHistoryItem item) =>
-      _enqueueHistoryWrite(() async {
-        final origin = item.originFilePath;
-        if (origin == null || !origin.startsWith('network://')) {
-          throw const FormatException('An offline copy needs a network origin');
-        }
-        final existing = await _db.findOfflineCopy(origin);
-        var incoming = item;
-        if (existing != null) {
-          final path = existing['filePath'] as String;
-          if (path != item.filePath && await fileExists(path)) {
-            throw const OfflineCopyAlreadySaved();
-          }
-          incoming = DownloadHistoryItem.fromJson(
-            item.toJson()..['id'] = existing['id'],
-          );
-        }
-        await _persistHistoryItem(
-          incoming,
-          'save offline copy',
-          preserveTrackVariant: true,
-        );
-      });
-
   Future<void> adoptNativeHistoryItem(
     DownloadHistoryItem item, {
     bool preserveTrackVariant = false,
@@ -582,7 +537,7 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
   Future<void> _bumpIndexNow() => _enqueueHistoryWrite(() async {
     int? persistedCount;
     try {
-      persistedCount = await _db.getCount(includeNetwork: false);
+      persistedCount = await _db.getCount();
     } catch (error) {
       _historyLog.w('History saved but count refresh failed: $error');
     }
@@ -1019,9 +974,7 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
 
     const checkChunkSize = 16;
     final sharedStorageReadable =
-        !Platform.isAndroid ||
-        regularEntries.isEmpty ||
-        await _canReadAndroidSharedStorage();
+        regularEntries.isEmpty || await _canReadAndroidSharedStorage();
 
     for (var i = 0; i < regularEntries.length; i += checkChunkSize) {
       final end = (i + checkChunkSize < regularEntries.length)
@@ -1042,11 +995,9 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
               stored = null;
             }
 
-            final moved = Platform.isAndroid || recoverMovedFiles
-                ? await DownloadFileRecovery(
-                    history: _db,
-                  ).recover(filePath, historyId: id, knownMissing: true)
-                : null;
+            final moved = await DownloadFileRecovery(
+              history: _db,
+            ).recover(filePath, historyId: id, knownMissing: true);
             if (moved != null) {
               recoveredIds.add(id);
               return MapEntry(id, true);
@@ -1084,7 +1035,7 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
       }
     }
 
-    if (safEntries.isNotEmpty && _safFolders) {
+    if (safEntries.isNotEmpty) {
       final requests = <Map<String, dynamic>>[];
       for (final entry in safEntries) {
         final id = entry['id'] as String;
@@ -1322,10 +1273,6 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
     final prefWrites = <Future<bool>>[];
     for (final id in checkedIds) {
       final key = '$_startupOrphanSuspectPrefix$id';
-      final legacyKey = '$_legacyStartupOrphanSuspectPrefix$id';
-      if (prefs.containsKey(legacyKey)) {
-        prefWrites.add(prefs.remove(legacyKey));
-      }
       if (decision.pendingIds.contains(id)) {
         if (prefs.getBool(key) != true) {
           prefWrites.add(prefs.setBool(key, true));

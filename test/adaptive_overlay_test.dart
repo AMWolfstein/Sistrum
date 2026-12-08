@@ -243,7 +243,10 @@ void main() {
             await tester.pumpAndSettle();
           }
 
-          expect(find.text('Smart Dither type'), findsOneWidget);
+          final dither = find.text('Smart Dither type', skipOffstage: false);
+          await tester.ensureVisible(dither);
+          await tester.pumpAndSettle();
+          expect(dither, findsOneWidget);
           expect(
             container.read(settingsProvider).autoConvertSmartDitherHighPass,
             isFalse,

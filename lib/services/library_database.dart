@@ -17,7 +17,6 @@ import 'package:mornye/services/library_ingestion_store.dart';
 import 'package:mornye/services/library_native_adapter.dart';
 import 'package:mornye/services/library_row_mapper.dart';
 import 'package:mornye/services/library_schema.dart';
-import 'package:mornye/services/library_android_covers.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
 
@@ -31,8 +30,11 @@ final _log = AppLogger('LibraryDatabase');
 class LibraryDatabase {
   static final LibraryDatabase instance = LibraryDatabase._init();
   // The FTS table is a derived, optional index and is initialized lazily after
-  // the existing schema migration, so it does not require a user_version bump.
+  // the schema is created, so it does not require a user_version bump.
   static const int schemaVersion = LibrarySchema.version;
+
+  /// The source of Library rows that predate named sources. A fresh install
+  /// seeds it as the local music folder and scans keep writing it.
   static const String legacySourceId = LocalLibraryItem.legacySourceId;
   static const String visibleLibraryView = LibrarySchema.visibleView;
   static const String lookupSummaryTable = LibrarySchema.lookupSummaryTable;
@@ -80,10 +82,8 @@ class LibraryDatabase {
         onCreate: (db, version) async {
           _searchFtsAvailable = await LibrarySchema.create(db, version);
         },
-        onUpgrade: LibrarySchema.upgrade,
         onOpen: (db) async {
           await LibrarySchema.onOpen(db);
-          await migrateAndroidLibraryCovers(db);
         },
       );
       // Library upserts use INSERT OR REPLACE. Recursive triggers ensure the
@@ -98,11 +98,6 @@ class LibraryDatabase {
   }
 
   bool get searchFtsAvailable => _searchFtsAvailable ?? false;
-
-  Future<Map<String, Map<String, dynamic>>> readNetworkScanRows(
-    String sourceId,
-    List<String> paths,
-  ) => _ingestion.readNetworkScanRows(sourceId, paths);
 
   /// Keeps native scan output native through parsing, indexing and the atomic
   /// source swap. The stream implementation remains the desktop/test adapter.
@@ -286,7 +281,6 @@ class LibraryDatabase {
       SELECT s.*, COUNT(l.id) AS track_count
       FROM library_sources s
       LEFT JOIN library l ON l.source_id = s.id
-      WHERE s.path NOT LIKE 'network://%'
       GROUP BY s.id
       HAVING s.path != 'legacy://local-library' OR COUNT(l.id) > 0
       ORDER BY s.is_removable, LOWER(s.display_name), LOWER(s.path)
@@ -382,33 +376,6 @@ class LibraryDatabase {
       values,
       where: 'id = ?',
       whereArgs: [sourceId],
-    );
-  }
-
-  Future<void> migrateLegacySource({
-    required String path,
-    required String displayName,
-    String? bookmark,
-    String? volumeId,
-    bool isRemovable = false,
-    bool available = true,
-    DateTime? lastScannedAt,
-  }) async {
-    if (path.trim().isEmpty) return;
-    final db = await database;
-    await persistLegacyLibrarySource(
-      db,
-      LocalLibrarySource(
-        id: legacySourceId,
-        path: path,
-        displayName: displayName,
-        bookmark: bookmark,
-        volumeId: volumeId,
-        isRemovable: isRemovable,
-        available: available,
-        lastScannedAt: lastScannedAt,
-        lastSeenAt: available ? DateTime.now() : null,
-      ),
     );
   }
 
@@ -1182,7 +1149,7 @@ class LibraryDatabase {
       final scanVersion =
           (row['audio_metadata_scan_version'] as num?)?.toInt() ?? 0;
       // A sentinel timestamp keeps the path in deletion/dedup checks while
-      // making the incremental scanner treat a legacy row as changed once.
+      // making the incremental scanner treat the row as changed once.
       result[path] = libraryIncrementalSnapshotModTime(
         storedModTime: modTime,
         storedScanVersion: scanVersion,
@@ -1267,37 +1234,4 @@ class LibraryDatabase {
     }
     return hash;
   }
-}
-
-/// Migrates the pre-multiple-folder setting even when its placeholder row is
-/// absent. Do not REPLACE an existing source or change the IDs of its tracks.
-Future<void> persistLegacyLibrarySource(
-  Database db,
-  LocalLibrarySource source,
-) async {
-  final values = <String, Object?>{
-    'path': source.path,
-    'display_name': source.displayName,
-    'bookmark': source.bookmark,
-    'volume_id': source.volumeId,
-    'is_removable': source.isRemovable ? 1 : 0,
-    'available': source.available ? 1 : 0,
-    'last_scanned_at': source.lastScannedAt?.toIso8601String(),
-    'last_seen_at': source.lastSeenAt?.toIso8601String(),
-  };
-  await sqlite.transactionWithBusyRetry(db, (txn) async {
-    final updated = await txn.update(
-      'library_sources',
-      values,
-      where: 'id = ?',
-      whereArgs: [source.id],
-    );
-    if (updated == 0) {
-      await txn.insert('library_sources', {
-        'id': source.id,
-        'enabled': source.enabled ? 1 : 0,
-        ...values,
-      });
-    }
-  });
 }

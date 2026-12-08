@@ -157,7 +157,5 @@ class MediaSessionFilter extends AudioServicePlatform {
 void installMediaSessionFilter() {
   final platform = AudioServicePlatform.instance;
   if (platform is MediaSessionFilter) return;
-  if (defaultTargetPlatform == TargetPlatform.android) {
-    AudioServicePlatform.instance = MediaSessionFilter(platform);
-  }
+  AudioServicePlatform.instance = MediaSessionFilter(platform);
 }

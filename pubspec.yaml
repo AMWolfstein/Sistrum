@@ -97,6 +97,11 @@ dependency_overrides:
     path: third_party/audioplayers_android
   ffmpeg_kit_flutter_new_audio:
     path: third_party/ffmpeg_kit_flutter_new_audio
+  # file_picker 13.x depends on the federated windows_file_picker package.
+  # Android never registers it, but resolution still needs the package; this
+  # stub supplies the declared Windows plugin entry without any Windows code.
+  windows_file_picker:
+    path: third_party/windows_file_picker_stub
 
 hooks:
   user_defines:

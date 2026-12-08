@@ -51,8 +51,6 @@ Finder get _switchFinder => find.byWidgetPredicate(
 );
 
 void main() {
-  tearDown(() => debugAndroidAudioSettingsOverride = null);
-
   test('the setting defaults to off and round-trips through JSON', () {
     expect(const AppSettings().media3Engine, isFalse);
     expect(AppSettings.fromJson(const {}).media3Engine, isFalse);
@@ -70,7 +68,6 @@ void main() {
     testWidgets('Android offers the engine as a beta switch ($mornye)', (
       tester,
     ) async {
-      debugAndroidAudioSettingsOverride = true;
       final container = await _pumpPage(tester, mornye: mornye);
       await tester.scrollUntilVisible(
         _switchFinder,
@@ -94,16 +91,6 @@ void main() {
     });
   }
 
-  testWidgets('other platforms do not show it', (tester) async {
-    debugAndroidAudioSettingsOverride = false;
-    await _pumpPage(tester, mornye: false);
-    for (var i = 0; i < 10; i++) {
-      await tester.drag(find.byType(Scrollable).first, const Offset(0, -600));
-      await tester.pumpAndSettle();
-      expect(_switchFinder, findsNothing);
-    }
-  });
-
   testWidgets('settings search lists it with the Android audio options', (
     tester,
   ) async {
@@ -116,18 +103,15 @@ void main() {
       ),
     );
     final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)));
-    bool listed({required bool androidAudio}) => SettingsSearchCatalog(
-      l10n,
-      androidAudio: androidAudio,
-    ).playback.any((entry) => entry.title == l10n.newPlaybackEngine);
-    expect(listed(androidAudio: true), isTrue);
-    expect(listed(androidAudio: false), isFalse);
-    bool skipListed({required bool androidAudio}) => SettingsSearchCatalog(
-      l10n,
-      androidAudio: androidAudio,
-    ).playback.any((entry) => entry.title == l10n.skipSilence);
-    expect(skipListed(androidAudio: true), isTrue);
-    expect(skipListed(androidAudio: false), isFalse);
+    final catalog = SettingsSearchCatalog(l10n);
+    expect(
+      catalog.playback.any((entry) => entry.title == l10n.newPlaybackEngine),
+      isTrue,
+    );
+    expect(
+      catalog.playback.any((entry) => entry.title == l10n.skipSilence),
+      isTrue,
+    );
   });
 
   test('skip silence defaults to off and round-trips through JSON', () {
@@ -146,7 +130,6 @@ void main() {
     testWidgets('skip silence sits under the engine and needs it ($mornye)', (
       tester,
     ) async {
-      debugAndroidAudioSettingsOverride = true;
       final container = await _pumpPage(
         tester,
         mornye: mornye,
@@ -177,7 +160,6 @@ void main() {
   }
 
   testWidgets('skip silence says AutoMix suspends it', (tester) async {
-    debugAndroidAudioSettingsOverride = true;
     await _pumpPage(
       tester,
       mornye: false,

@@ -6,7 +6,7 @@ import 'package:mornye/providers/podcast_provider.dart';
 import 'package:mornye/screens/podcasts/podcast_list_screens.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/desktop/desktop_scroll_arrows.dart';
+import 'package:mornye/widgets/shared/scroll_arrows.dart';
 import 'package:mornye/widgets/podcasts/podcast_common.dart';
 import 'package:mornye/widgets/podcasts/podcast_show_tiles.dart';
 import 'package:mornye/widgets/sliver_layout_info_builder.dart';
@@ -128,7 +128,7 @@ class PodcastTileShelf extends StatelessWidget {
     }
     return SizedBox(
       height: height,
-      child: DesktopScrollArrows(
+      child: ScrollArrows(
         builder: (context, controller) => ListView.separated(
           key: PageStorageKey('podcast-shelf:$storageId'),
           controller: controller,

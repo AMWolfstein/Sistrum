@@ -205,6 +205,7 @@ void main() {
           sessionDatabase: sessions,
           recorder: recorder,
           createPersonalization: () => learning,
+          synchronizePlaybackState: () async {},
         ),
       );
       runtime.configure(runtime.settings);

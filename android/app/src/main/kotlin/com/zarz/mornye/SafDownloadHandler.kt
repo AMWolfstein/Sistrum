@@ -275,7 +275,7 @@ object SafDownloadHandler {
                     respObj.put("saf_staged_output", true)
                     respObj.put("saf_staged_file_name", document.name ?: stagedFileName)
                 } else if (useStagedOutput) {
-                    // Legacy caller (foreground Dart queue): publish here by
+                    // A caller without a native finalizer publishes here by
                     // renaming the staged file to its final name.
                     val published = replaceFinalDocument(context, targetDir, document, finalFileName)
                     if (published == null) {
@@ -698,7 +698,7 @@ object SafDownloadHandler {
         val name = fitPrivatePublicationName(
             fileName, MAX_SAF_DISPLAY_NAME_UTF8_BYTES - ".partial".length - 1,
         )
-        return ".${buildLegacyStagedSafFileName(name, "")}"
+        return ".${buildPartialSafFileName(name, "")}"
     }
 
     private fun fitPrivatePublicationName(fileName: String, maxBytes: Int): String {
@@ -719,7 +719,7 @@ object SafDownloadHandler {
         }
     }
 
-    private fun buildLegacyStagedSafFileName(fileName: String, outputExt: String): String {
+    private fun buildPartialSafFileName(fileName: String, outputExt: String): String {
         val safeName = sanitizeFilename(fileName)
         val ext = normalizeExt(outputExt)
         if (ext.isNotBlank() && safeName.lowercase(Locale.ROOT).endsWith(ext)) {
@@ -738,7 +738,7 @@ object SafDownloadHandler {
         val stagedNames = linkedSetOf(
             buildStagedSafFileName(fileName),
             "${sanitizeFilename(fileName)}.partial",
-            buildLegacyStagedSafFileName(fileName, outputExt),
+            buildPartialSafFileName(fileName, outputExt),
             buildReplacedSafFileName(fileName),
             "${sanitizeFilename(fileName)}.replaced",
         )

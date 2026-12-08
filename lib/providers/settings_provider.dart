@@ -1,9 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/album_track_time.dart';
 import 'package:mornye/models/home_layout.dart';
@@ -11,11 +9,9 @@ import 'package:mornye/models/library_layout.dart';
 import 'package:mornye/models/home_shortcut.dart';
 import 'package:mornye/models/metadata_separators.dart';
 import 'package:mornye/models/automix_options.dart';
-import 'package:mornye/constants/app_info.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/folder_path_template.dart';
 import 'package:mornye/services/download_file_recovery.dart';
-import 'package:mornye/services/secure_storage_options.dart';
 import 'package:mornye/utils/artist_utils.dart';
 import 'package:mornye/utils/audio_format_utils.dart';
 import 'package:mornye/utils/audio_conversion_utils.dart';
@@ -25,23 +21,12 @@ import 'package:mornye/utils/logger.dart';
 
 const _settingsKey = 'app_settings';
 const _settingsCorruptBackupKey = 'app_settings_corrupt_backup';
-const _migrationVersionKey = 'settings_migration_version';
-const _currentMigrationVersion = 17;
 
-/// Set while someone who had the search field on Home has not yet seen the
-/// pointer to the Search tab.
-const searchMovedHintOwedKey = 'search_moved_hint_owed';
-
-/// Marked the removed rebrand tour as seen.
-const _retiredUpgradeIntroSeenKey = 'upgrade_intro_mornye_seen';
-const _legacyDefaultLyricsProviders = ['apple_music', 'lrclib'];
-const _spotifyClientSecretKey = 'spotify_client_secret';
-const _retiredSpotifyCleanupDoneKey = 'retired_spotify_secret_cleanup_v1';
 const _retiredBuiltInProviderIds = {'deezer', 'qobuz', 'tidal', 'youtube'};
 final _log = AppLogger('SettingsProvider');
 
 /// Startup override used to render the correct route/locale on the first
-/// frame. The notifier still performs migrations and full validation after it
+/// frame. The notifier still validates and normalizes settings after it
 /// mounts.
 final initialSettingsProvider = Provider<AppSettings>(
   (ref) => const AppSettings(),
@@ -131,14 +116,11 @@ AppSettings loadBootstrapSettings(SharedPreferences prefs) {
 AppSettings resetInstallationBoundSettings(AppSettings settings) {
   return settings.copyWith(
     downloadDirectory: '',
-    downloadDirectoryBookmark: '',
     storageMode: 'app',
     downloadTreeUri: '',
     isFirstLaunch: true,
     useAllFilesAccess: false,
     localLibraryEnabled: false,
-    localLibraryPath: '',
-    localLibraryBookmark: '',
     localLibraryAutoScan: 'off',
     hasCompletedTutorial: false,
   );
@@ -160,25 +142,6 @@ Future<void> resetRestoredInstallationSettings(SharedPreferences prefs) async {
   } catch (e) {
     _log.w('Failed to sanitize restored settings; resetting to defaults: $e');
     await prefs.remove(_settingsKey);
-  }
-}
-
-/// Keeps keys this build no longer models, such as the retired network
-/// download folder, so one ordinary settings change cannot erase them.
-String _preserveUnmodeledSettings(String? existingRaw, String nextJson) {
-  if (existingRaw == null || existingRaw.isEmpty) return nextJson;
-  try {
-    final existing = jsonDecode(existingRaw);
-    final next = jsonDecode(nextJson);
-    if (existing is! Map || next is! Map) return nextJson;
-    final merged = Map<String, dynamic>.from(next);
-    for (final entry in existing.entries) {
-      final key = entry.key;
-      if (key is String && !merged.containsKey(key)) merged[key] = entry.value;
-    }
-    return jsonEncode(merged);
-  } catch (_) {
-    return nextJson;
   }
 }
 
@@ -218,10 +181,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   final Future<SharedPreferences> Function() _loadPreferences;
   Future<SharedPreferences> get _prefs => _loadPreferences();
-  final FlutterSecureStorage _secureStorage = const FlutterSecureStorage(
-    aOptions: secureStorageAndroidOptions,
-    mOptions: secureStorageMacOsOptions,
-  );
   Future<void>? _saveSettingsFuture;
   final _previousDownloadDirectories = <String>{};
   bool _saveQueued = false;
@@ -238,7 +197,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
     return ref.read(initialSettingsProvider);
   }
 
-  /// Startup and extension actions share loading, including preference migrations.
+  /// Startup and extension actions share loading and normalization.
   Future<void> ensureLoaded() {
     return _loadSettingsFuture ??= _loadSettings().catchError((
       Object error,
@@ -258,7 +217,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
         _lastBootstrapSettings != null &&
         identical(state, _lastBootstrapSettings);
     if (matchesBootstrap) {
-      await _runMigrations(prefs);
       await _normalizeSongLinkRegionIfNeeded();
     } else if (rawSettings != null) {
       AppSettings? loaded;
@@ -281,12 +239,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
       if (loaded != null) {
         state = _normalizeLoadedSettings(loaded);
 
-        await _runMigrations(prefs);
         await _normalizeSongLinkRegionIfNeeded();
       }
     }
-
-    await _cleanupRetiredSpotifySettings(prefs);
 
     LogBuffer.loggingEnabled = state.enableLogging;
 
@@ -303,8 +258,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> syncLyricsSettingsToBackend({AppSettings? settings}) async {
     final snapshot = settings ?? state;
-    if (!PlatformBridge.supportsCoreBackend) return;
-
     await Future.wait([
       PlatformBridge.setLyricsProviders(snapshot.lyricsProviders).catchError((
         Object e,
@@ -320,8 +273,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 
   Future<void> _syncNetworkCompatibilitySettingsToBackend() async {
-    if (!PlatformBridge.supportsCoreBackend) return;
-
     final compatibilityMode = state.networkCompatibilityMode;
     await Future.wait([
       PlatformBridge.setNetworkCompatibilityOptions(
@@ -339,93 +290,11 @@ class SettingsNotifier extends Notifier<AppSettings> {
   }
 
   Future<void> _syncExtensionFallbackSettingsToBackend() async {
-    if (!PlatformBridge.supportsCoreBackend) return;
-
     await PlatformBridge.setDownloadFallbackExtensionIds(
       state.downloadFallbackExtensionIds,
     ).catchError((Object e) {
       _log.w('Failed to sync extension fallback settings to backend: $e');
     });
-  }
-
-  Future<void> _runMigrations(SharedPreferences prefs) async {
-    final lastMigration = prefs.getInt(_migrationVersionKey) ?? 0;
-
-    if (lastMigration < _currentMigrationVersion) {
-      if (state.downloadTreeUri.isNotEmpty && state.storageMode != 'saf') {
-        state = state.copyWith(storageMode: 'saf');
-      }
-      // Migration 2: existing users who already completed setup should skip tutorial
-      if (!state.isFirstLaunch && !state.hasCompletedTutorial) {
-        state = state.copyWith(hasCompletedTutorial: true);
-      }
-      if (state.lyricsProviders.contains('spotify_api')) {
-        final updatedProviders = state.lyricsProviders
-            .where((provider) => provider != 'spotify_api')
-            .toList();
-        state = state.copyWith(
-          lyricsProviders: updatedProviders.isEmpty
-              ? const AppSettings().lyricsProviders
-              : updatedProviders,
-        );
-      }
-      state = state.copyWith(lastSeenVersion: AppInfo.version);
-      // Migration 7/11: retired built-in services are now reconciled after
-      // extensions load so manifest-declared replacements can adopt old prefs.
-      if (!state.useExtensionProviders) {
-        state = state.copyWith(useExtensionProviders: true);
-      }
-      // Migration 12: Library badges return to bit depth ("24-bit") by
-      // default; the bitrate default was persisted for every existing user.
-      if (lastMigration < 12 &&
-          state.libraryQualityLabelMode ==
-              AppSettings.libraryQualityLabelBitrate) {
-        state = state.copyWith(
-          libraryQualityLabelMode: AppSettings.libraryQualityLabelBitDepthOnly,
-        );
-      }
-      // Migration 13: Zarz-LRC left Apple Music's Paxsenix
-      // fallback chain. Untouched defaults move to the new defaults; a custom
-      // order keeps the former fallback right after Apple Music.
-      if (lastMigration < 13) {
-        final providers = state.lyricsProviders;
-        if (listEquals(providers, _legacyDefaultLyricsProviders)) {
-          state = state.copyWith(
-            lyricsProviders: const AppSettings().lyricsProviders,
-          );
-        } else if (providers.contains('apple_music') &&
-            !providers.contains('mornye_lyrics')) {
-          state = state.copyWith(
-            lyricsProviders: [
-              for (final provider in providers) ...[
-                provider,
-                if (provider == 'apple_music') 'mornye_lyrics',
-              ],
-            ],
-          );
-        }
-      }
-      // Migration 14 persists the legacy lyrics provider alias normalized by
-      // AppSettings.fromJson without changing the user's provider order.
-      // Migration 15: the rebrand tour is gone, and so is its flag.
-      if (lastMigration < 15) {
-        await prefs.remove(_retiredUpgradeIntroSeenKey);
-      }
-      // Migration 16: Search left Home for its own tab. An install that ran
-      // an earlier build is owed one pointer to it; a new install is not.
-      if (lastMigration > 0 && lastMigration < 16 && !state.isFirstLaunch) {
-        await prefs.setBool(searchMovedHintOwedKey, true);
-      }
-      // Migration 17: Off used to mean "show my own Home, not the feed".
-      // Home is always that now, so the old choice no longer empties Search.
-      if (lastMigration > 0 &&
-          lastMigration < 17 &&
-          state.homeFeedProvider == AppSettings.homeFeedProviderOff) {
-        state = state.copyWith(clearHomeFeedProvider: true);
-      }
-      await prefs.setInt(_migrationVersionKey, _currentMigrationVersion);
-      await _saveSettings();
-    }
   }
 
   Future<void> _commit(AppSettings next) {
@@ -469,14 +338,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
           }
         }
         if (jsonToWrite != null) {
-          String? existingRaw;
-          try {
-            existingRaw = prefs.getString(_settingsKey);
-          } catch (_) {}
-          await prefs.setString(
-            _settingsKey,
-            _preserveUnmodeledSettings(existingRaw, jsonToWrite),
-          );
+          await prefs.setString(_settingsKey, jsonToWrite);
         }
       } while (_saveQueued);
     } catch (e) {
@@ -508,7 +370,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
       // Preserve this device's storage location; the backup's values point at
       // the original device and would not resolve here.
       downloadDirectory: current.downloadDirectory,
-      downloadDirectoryBookmark: current.downloadDirectoryBookmark,
       storageMode: current.storageMode,
       downloadTreeUri: current.downloadTreeUri,
       embeddedCoverMaxDimension: _normalizeEmbeddedCoverMaxDimension(
@@ -584,24 +445,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
     return result;
   }
 
-  Future<void> _cleanupRetiredSpotifySettings(SharedPreferences prefs) async {
-    if (prefs.getBool(_retiredSpotifyCleanupDoneKey) == true) return;
-    try {
-      final storedSecret = await _secureStorage.read(
-        key: _spotifyClientSecretKey,
-      );
-      if (storedSecret != null && storedSecret.isNotEmpty) {
-        await _secureStorage.delete(key: _spotifyClientSecretKey);
-      }
-      await prefs.setBool(_retiredSpotifyCleanupDoneKey, true);
-    } catch (e) {
-      // The retired secret is optional; active credentials share this vault.
-      _log.w(
-        'Could not clean up retired credentials; continuing settings load: $e',
-      );
-    }
-  }
-
   void setDefaultService(String service) => _commit(
     state.copyWith(
       defaultService: _sanitizeRetiredBuiltInProviderId(service) ?? '',
@@ -617,9 +460,8 @@ class SettingsNotifier extends Notifier<AppSettings> {
   void setSingleFilenameFormat(String format) =>
       _commit(state.copyWith(singleFilenameFormat: format));
 
-  void setDownloadDirectory(String directory) => _commit(
-    state.copyWith(downloadDirectory: directory, downloadDirectoryBookmark: ''),
-  );
+  void setDownloadDirectory(String directory) =>
+      _commit(state.copyWith(downloadDirectory: directory));
 
   void setStorageMode(String mode) =>
       _commit(state.copyWith(storageMode: mode == 'saf' ? 'saf' : 'app'));
@@ -634,7 +476,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
       state.copyWith(
         storageMode: 'app',
         downloadDirectory: directory,
-        downloadDirectoryBookmark: '',
         downloadTreeUri: '',
       ),
     );
@@ -645,9 +486,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
       downloadTreeUri: uri,
       storageMode: uri.isNotEmpty ? 'saf' : state.storageMode,
       downloadDirectory: displayName ?? state.downloadDirectory,
-      downloadDirectoryBookmark: uri.isNotEmpty
-          ? ''
-          : state.downloadDirectoryBookmark,
     ),
   );
 
@@ -1040,16 +878,9 @@ class SettingsNotifier extends Notifier<AppSettings> {
       do {
         _saveQueued = false;
         final completed = state.copyWith(isFirstLaunch: false);
-        String? existingRaw;
-        try {
-          existingRaw = prefs.getString(_settingsKey);
-        } catch (_) {}
         if (!await prefs.setString(
           _settingsKey,
-          _preserveUnmodeledSettings(
-            existingRaw,
-            jsonEncode(completed.toJson()),
-          ),
+          jsonEncode(completed.toJson()),
         )) {
           throw StateError('Could not save completed setup');
         }
@@ -1321,10 +1152,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   void setLocalLibraryEnabled(bool enabled) =>
       _commit(state.copyWith(localLibraryEnabled: enabled));
-
-  void setLocalLibraryPathAndBookmark(String path, String bookmark) => _commit(
-    state.copyWith(localLibraryPath: path, localLibraryBookmark: bookmark),
-  );
 
   void setLocalLibraryShowDuplicates(bool show) =>
       _commit(state.copyWith(localLibraryShowDuplicates: show));

@@ -91,14 +91,13 @@ class DownloadService : Service() {
         internal const val NATIVE_REPLAYGAIN_JOURNAL_FILE = "native_replaygain_journal.json"
         internal const val NATIVE_WORKER_CONTRACT_VERSION = NativeDownloadFinalizer.NATIVE_WORKER_CONTRACT_VERSION
         internal const val NOTIFICATION_PERCENT_TOTAL = 10_000L
-        private const val LEGACY_NOTIFICATION_PERCENT_TOTAL = 100L
         internal val NATIVE_WORKER_STATE_FILE_LOCK = Any()
         internal val NATIVE_REPLAYGAIN_JOURNAL_FILE_LOCK = Any()
 
         private var isRunning = false
 
         internal fun isPercentOnlyNotificationTotal(total: Long): Boolean =
-            total == NOTIFICATION_PERCENT_TOTAL || total == LEGACY_NOTIFICATION_PERCENT_TOTAL
+            total == NOTIFICATION_PERCENT_TOTAL
 
         fun isServiceRunning(): Boolean = isRunning
 

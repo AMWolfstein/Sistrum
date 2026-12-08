@@ -53,10 +53,7 @@ Future<List<UnifiedLibraryItem>> loadReEnrichableLibraryItems({
   return items;
 }
 
-bool isReEnrichableLibraryPath(String path) {
-  final trimmed = path.trim();
-  return trimmed.isNotEmpty && !trimmed.startsWith('network://');
-}
+bool isReEnrichableLibraryPath(String path) => path.trim().isNotEmpty;
 
 /// Re-enriches the whole Library: the field sheet, the lookup, the review
 /// and the write are the same as for a selection.

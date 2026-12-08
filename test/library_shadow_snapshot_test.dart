@@ -411,6 +411,11 @@ Future<void> _expectCurrent(String step) async {
   expect(await _shadowPairs(db), await _currentPairs(db), reason: step);
 }
 
+Future<int> _scannedSongs() async =>
+    (await LibraryDatabase.instance.getQueueCounts(
+      const QueueLibraryDbQuery(source: 'local'),
+    )).allTrackCount;
+
 /// Keeps warnings in [LogBuffer] for the rest of the test, from an empty one.
 void _captureWarnings() {
   final enabled = LogBuffer.loggingEnabled;
@@ -422,11 +427,6 @@ void _captureWarnings() {
 int _warnings(String text) => LogBuffer().entries
     .where((entry) => entry.level == 'WARN' && entry.message.contains(text))
     .length;
-
-Future<int> _scannedSongs() async =>
-    (await LibraryDatabase.instance.getQueueCounts(
-      const QueueLibraryDbQuery(source: 'local'),
-    )).allTrackCount;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -496,67 +496,6 @@ void main() {
       },
     );
   }
-
-  test(
-    'legacy network origins stay hidden after their phone copy is removed',
-    () async {
-      await _seed();
-      final db = await LibraryDatabase.instance.database;
-      const origin = 'network://nas/Artist/Album/original.flac';
-      await _addScanned(
-        db,
-        _scanned('server-original', origin, album: 40, number: 1),
-      );
-      final offline = {
-        ..._download(
-          'offline-copy',
-          '/phone/original.flac',
-          album: 40,
-          number: 1,
-        ),
-        'originFilePath': origin,
-      };
-      await HistoryDatabase.instance.upsert(offline);
-      await LibraryDatabase.instance.getQueueTrackPage(
-        const QueueLibraryDbQuery(),
-      );
-      final snapshot = sqlite.LibraryShadowSnapshot();
-      expect(await snapshot.read(db, (ready) async => ready), isTrue);
-      for (final useSnapshot in [false, true]) {
-        final store = LibraryQueueStore(
-          db,
-          historyFts: false,
-          localFts: false,
-          shadowSnapshot: useSnapshot,
-        );
-        final page = await store.trackPage(
-          const QueueLibraryDbQuery(searchQuery: 'album 40'),
-        );
-        expect(page.rows, hasLength(1));
-        expect((page.rows.single['item'] as Map)['id'], 'offline-copy');
-      }
-      expect(
-        await db.rawQuery(
-          'SELECT item_id FROM library_path_keys WHERE path_key = ?',
-          [origin],
-        ),
-        isNotEmpty,
-      );
-      expect(
-        await HistoryDatabase.instance.getPhysicalFileIds([origin]),
-        isEmpty,
-      );
-      await HistoryDatabase.instance.deleteByIds(['offline-copy']);
-      await snapshot.refresh(db);
-      final after = await LibraryQueueStore(
-        db,
-        historyFts: false,
-        localFts: false,
-        shadowSnapshot: true,
-      ).trackPage(const QueueLibraryDbQuery(searchQuery: 'album 40'));
-      expect(after.rows, isEmpty);
-    },
-  );
 
   test('every writer refreshes the snapshot before the next read', () async {
     await _seed();

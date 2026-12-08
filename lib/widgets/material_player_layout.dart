@@ -20,7 +20,6 @@ import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
 import 'package:mornye/widgets/player_lyric_preview.dart';
 import 'package:mornye/widgets/player_lyrics_controls.dart';
 import 'package:mornye/widgets/player_metadata_title.dart';
-import 'package:mornye/widgets/playback_source_label.dart';
 import 'package:mornye/widgets/player_playback_controls.dart';
 import 'package:mornye/widgets/player_track_crossfade.dart';
 import 'package:mornye/widgets/player_volume_control.dart';
@@ -41,11 +40,9 @@ class MaterialPlayerLayout extends StatelessWidget {
     this.immersive = false,
     this.compactPlayer = false,
     this.onCompactPlayerTouch,
-    this.showSourceLabel = true,
   });
 
   /// False where the Playing on row names the song's source instead.
-  final bool showSourceLabel;
   final MediaItem mediaItem;
   final PlayerMetadataController metadata;
   final PlaybackSeekPreview seekPreview;
@@ -459,11 +456,6 @@ class MaterialPlayerLayout extends StatelessWidget {
                               maxLines: compact ? 1 : 2,
                             ),
                             SizedBox(height: compact ? 4 : 6),
-                            if (showSourceLabel)
-                              PlaybackSourceLabel(
-                                item: mediaItem,
-                                color: colorScheme.onSurfaceVariant,
-                              ),
                             if (!kind.isSong)
                               PlayerKindSubtitle(
                                 item: mediaItem,

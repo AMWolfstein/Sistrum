@@ -7,7 +7,7 @@ import 'package:flutter/rendering.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/mornye_icons.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/desktop/compact_menu.dart';
+import 'package:mornye/widgets/shared/compact_menu.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_squircle_border.dart';
 import 'package:mornye/widgets/player_underlay.dart';

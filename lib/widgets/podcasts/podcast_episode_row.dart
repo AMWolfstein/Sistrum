@@ -11,8 +11,8 @@ import 'package:mornye/utils/editorial_notes.dart' show editorialNotesLine;
 import 'package:mornye/widgets/app_alert_dialog.dart';
 import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/desktop_row_grid.dart';
+import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:mornye/widgets/shared/row_grid.dart';
 import 'package:mornye/widgets/podcasts/podcast_common.dart';
 import 'package:mornye/widgets/podcasts/podcast_episode_details.dart';
 import 'package:mornye/widgets/queue_swipe.dart';
@@ -208,7 +208,7 @@ class _ProgressLine extends StatelessWidget {
   }
 }
 
-/// An episode as a cell of a [DesktopRowGrid], for Mornye on a computer, as
+/// An episode as a cell of a [SharedRowGrid], for Mornye on a computer, as
 /// the reference app's episode grid: the show over the episode's title and
 /// two lines of its notes, and the progress and time left while started. A
 /// tap plays it with [queue]; More and a right press open its menu.
@@ -253,10 +253,10 @@ class PodcastEpisodeGridCell extends ConsumerWidget {
           ].join(' · ');
     final family = Theme.of(context).textTheme.bodyMedium?.fontFamily;
     final colors = Theme.of(context).colorScheme;
-    return DesktopRowGridCell(
+    return SharedRowGridCell(
       art: PodcastArtwork(
         url: view.episode.imageUrl ?? view.show.imageUrl,
-        size: DesktopRowGrid.art,
+        size: SharedRowGrid.art,
         borderRadius: BorderRadius.circular(6),
       ),
       caption: view.show.title,

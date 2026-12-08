@@ -82,10 +82,6 @@ void main() {
       libraryFolderPath('/storage/emulated/0/Music/Album/02.flac#track=2'),
       '/storage/emulated/0/Music/Album',
     );
-    expect(
-      libraryFolderPath('network://nas/Music/Album/03.flac'),
-      'network://nas/Music/Album',
-    );
   });
 
   test('groups folders by source, named after the folder or source', () {
@@ -178,7 +174,6 @@ void main() {
       _row('top-a', '/music/A/a.flac'),
       _row('sibling', '/music/AB/c.flac'),
       _row('parent', '/music/d.flac'),
-      _row('share', 'network://nas/music/A/e.flac'),
     ]);
 
     final folder = await libraryFolderTree('/music/A/', library);

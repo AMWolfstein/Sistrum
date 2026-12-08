@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -210,32 +212,14 @@ void main() {
     },
   );
 
-  test('a saved song of the removed Network Storage is dropped', () async {
-    final result = await prepareRestoredPlaybackMedia(
-      [
-        _media(0, source: 'network://nas/Album/Song.flac'),
-        _media(1, source: 'https://fixture.test/stream.flac'),
-      ],
-      fileExists: (_) => throw StateError('Unexpected file check'),
-      loadLibraryCoverPath: (_) async => null,
-    );
-    expect(result.keptOriginalIndices, [1]);
-    expect(result.items.single.source, 'https://fixture.test/stream.flac');
-  });
-
   test(
     'restore drops loopback and temporary covers of older sessions',
     () async {
       final result = await prepareRestoredPlaybackMedia(
         [
           _media(0, artwork: 'http://127.0.0.1:41234/2f6d1c'),
-          _media(
-            1,
-            artwork:
-                '/data/user/0/app/cache/network_metadata/subsonic_ab.image',
-          ),
+          _media(1, artwork: '${Directory.systemTemp.path}/old_cover.image'),
           _media(2, artwork: 'https://example.test/cover.jpg'),
-          _media(3, artwork: 'network://nas/Album/cover.jpg'),
         ],
         fileExists: (_) async => true,
         loadLibraryCoverPath: (_) async => null,
@@ -244,7 +228,6 @@ void main() {
         null,
         null,
         'https://example.test/cover.jpg',
-        'network://nas/Album/cover.jpg',
       ]);
       // The next save writes the queue without them.
       expect(result.artworkRelocated, isTrue);
@@ -252,9 +235,9 @@ void main() {
   );
 
   group('the session Home offers to continue', () {
-    const nas = 'network://nas/Album/Song.flac';
+    const scannedSource = '/music/Album/Song.flac';
     final preview = (
-      media: PlayableMedia.fromJson(_media(0, source: nas))!,
+      media: PlayableMedia.fromJson(_media(0, source: scannedSource))!,
       position: const Duration(seconds: 30),
     );
     final scanned = UnifiedLibraryItem.fromLocalLibrary(
@@ -263,7 +246,7 @@ void main() {
         trackName: 'Track 0',
         artistName: 'Fixture artist',
         albumName: 'Album',
-        filePath: nas,
+        filePath: scannedSource,
         scannedAt: DateTime(2026, 11, 17),
       ),
     );
@@ -287,7 +270,7 @@ void main() {
             preview,
             localLibraryEnabled: false,
             libraryItem: (media) async {
-              expect(media.source, nas);
+              expect(media.source, scannedSource);
               return scanned;
             },
           ),

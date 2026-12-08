@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -27,15 +26,12 @@ void _setLifecycle(AppLifecycleState state) {
 }
 
 void main() {
-  tearDown(() {
-    debugDefaultTargetPlatformOverride = null;
-  });
+  tearDown(() {});
 
   for (final mornye in [false, true]) {
     testWidgets(
       'background ends editing without losing text, Mornye: $mornye',
       (tester) async {
-        debugDefaultTargetPlatformOverride = TargetPlatform.android;
         final focus = FocusNode();
         final controller = TextEditingController();
         addTearDown(focus.dispose);
@@ -86,35 +82,13 @@ void main() {
         expect(controller.text, 'Continued search');
         expect(tester.testTextInput.isVisible, isFalse);
         await tester.pumpWidget(const SizedBox.shrink());
-        debugDefaultTargetPlatformOverride = null;
       },
     );
   }
 
-  testWidgets('does not close desktop input', (tester) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.windows;
-    _setLifecycle(AppLifecycleState.resumed);
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: AndroidKeyboardLifecycle(child: Scaffold(body: TextField())),
-      ),
-    );
-    await tester.enterText(find.byType(TextField), 'Keep editing');
-    tester.testTextInput.log.clear();
-    _setLifecycle(AppLifecycleState.paused);
-    expect(
-      tester.testTextInput.log.where((call) => call.method == 'TextInput.hide'),
-      isEmpty,
-    );
-    _setLifecycle(AppLifecycleState.resumed);
-    await tester.pumpWidget(const SizedBox.shrink());
-    debugDefaultTargetPlatformOverride = null;
-  });
-
   testWidgets('disposing the wrapper removes its lifecycle observer', (
     tester,
   ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.android;
     await tester.pumpWidget(
       const AndroidKeyboardLifecycle(child: SizedBox.shrink()),
     );
@@ -133,6 +107,5 @@ void main() {
     _setLifecycle(AppLifecycleState.paused);
     expect(calls, isEmpty);
     _setLifecycle(AppLifecycleState.resumed);
-    debugDefaultTargetPlatformOverride = null;
   });
 }

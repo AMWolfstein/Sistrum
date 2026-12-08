@@ -200,12 +200,9 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
 
   FileAccessCheck? _fileAccess;
   bool get _fileExists => _fileAccess is FileAccessFound;
-  bool get _isNetworkItem => cleanFilePath.startsWith('network://');
-  bool get _canDeleteFile => !_isNetworkItem;
-  bool get _canEditMetadataFile => _fileExists && !_isNetworkItem;
-
-  /// Legacy network rows cannot write beside the song or edit its metadata.
-  bool get _canSaveSidecarFiles => !_isNetworkItem;
+  bool get _canDeleteFile => true;
+  bool get _canEditMetadataFile => _fileExists;
+  bool get _canSaveSidecarFiles => true;
   bool _isDeleting = false;
   int? get _fileSize => switch (_fileAccess) {
     FileAccessFound(:final stat) => stat.size,
@@ -290,7 +287,7 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
         _lyricsLoading = false;
       });
       await _checkFile();
-      if (mounted && source == cleanFilePath && !_isNetworkItem) {
+      if (mounted && source == cleanFilePath) {
         unawaited(_refreshEmbeddedCoverPreview(force: true));
       }
     });
@@ -377,7 +374,7 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
     if (!_isCueVirtualTrack && !_hasLoadedResolvedAudioMetadata) {
       unawaited(_refreshResolvedAudioMetadataFromFile());
     }
-    if (!_isNetworkItem && !_hasPath(_embeddedCoverPreviewPath)) {
+    if (!_hasPath(_embeddedCoverPreviewPath)) {
       // The information card reports artwork embedded in the audio file, not
       // a resized Library thumbnail or remote cover. The shared resolver owns
       // extraction; this screen only caches validation data and dimensions.
@@ -421,9 +418,9 @@ class _TrackMetadataScreenState extends ConsumerState<TrackMetadataScreen>
     _hasLoadedResolvedAudioMetadata = true;
 
     try {
-      final metadata = _isNetworkItem
-          ? await readPlaybackFileMetadataWithRetry(sourcePath)
-          : await PlatformBridge.readDisplayAudioMetadata(sourcePath);
+      final metadata = await PlatformBridge.readDisplayAudioMetadata(
+        sourcePath,
+      );
       if (!mounted ||
           generation != _metadataLoadGeneration ||
           sourcePath != cleanFilePath) {

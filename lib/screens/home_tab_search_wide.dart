@@ -376,7 +376,7 @@ extension _HomeTabSearchWideUI on _HomeTabState {
           );
           return SizedBox(
             height: extent + searchCoverTextHeight(context) + 8,
-            child: DesktopScrollArrows(
+            child: ScrollArrows(
               key: ValueKey('search-shelf-$kind'),
               builder: (context, controller) => ListView.separated(
                 controller: controller,
@@ -445,7 +445,7 @@ class _SearchTopResultCard extends StatelessWidget {
     final subtitle = artistName.isEmpty
         ? kindLabel
         : '$kindLabel · $artistName';
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu: onContextMenu,
       child: Material(
         color: colorScheme.onSurface.withValues(alpha: 0.08),
@@ -731,7 +731,7 @@ class _SearchSongCoverCell extends ConsumerWidget {
       ),
     );
 
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu: (position) => showOptions(position: position),
       child: Material(
         type: MaterialType.transparency,
@@ -885,7 +885,7 @@ class _SearchCoverCell extends StatelessWidget {
 
     final textAlign = isArtist ? TextAlign.center : TextAlign.start;
 
-    return DesktopContextMenuRegion(
+    return ContextMenuRegion(
       onContextMenu: (position) => showContextMenu(
         context,
         position: position,

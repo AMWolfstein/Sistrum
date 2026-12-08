@@ -98,7 +98,7 @@ class CompactMenuScope extends InheritedWidget {
   bool updateShouldNotify(CompactMenuScope oldWidget) => false;
 }
 
-/// On a Mornye computer, opens a button's menu as the button is pressed, as
+/// In Mornye, opens a button's menu as the button is pressed, as
 /// the reference app's pull-down buttons do, and drops the click that ends
 /// the press. [builder] gets the callback to give the button, which is
 /// [onOpen] itself anywhere else.
@@ -124,7 +124,7 @@ class _CompactMenuPressState extends State<CompactMenuPress> {
   }
 }
 
-/// Shows the menu [builder] returns as a compact desktop menu, which opens
+/// Shows the menu [builder] returns as a compact menu, which opens
 /// in one frame and leaves in one. In Mornye a chosen row blinks first, and
 /// the menu fades out however it closes. Its top-left corner sits at the
 /// bottom-left of [anchor], or above it with [preferAbove] or when there is
@@ -303,7 +303,7 @@ class _CompactMenuLayout extends SingleChildLayoutDelegate {
       textDirection != oldDelegate.textDirection;
 }
 
-/// A desktop menu drawn like the native one: 24 pt rows in 13 pt text, a
+/// A menu drawn like the native one: 24 pt rows in 13 pt text, a
 /// highlight in the theme's primary color that follows the pointer and the
 /// arrow keys, and thin separators between [groups]. Enter or Space chooses
 /// the highlighted row and Escape closes the menu. Empty groups are dropped.

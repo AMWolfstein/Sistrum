@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/models/track.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
@@ -24,16 +22,32 @@ class PlaybackController extends Notifier<PlaybackState> {
     LibraryDatabase? library,
     HistoryDatabase? history,
     Future<void> Function(String)? openExternal,
+    Future<String?> Function(String)? recoverExternal,
   }) : _library = library ?? LibraryDatabase.instance,
        _history = history ?? HistoryDatabase.instance,
-       _openExternal = openExternal ?? openFile;
+       _openExternal = openExternal ?? openFile,
+       _recoverExternal = recoverExternal;
 
   final LibraryDatabase _library;
   final HistoryDatabase _history;
   final Future<void> Function(String) _openExternal;
+  final Future<String?> Function(String)? _recoverExternal;
 
   @override
   PlaybackState build() => const PlaybackState();
+
+  Future<String?> _recoverMovedFile(String path) async {
+    if (_recoverExternal != null) return _recoverExternal(path);
+    try {
+      return await DownloadFileRecovery.instance.recover(
+        path,
+        settings: ref.read(settingsProvider),
+      );
+    } catch (error) {
+      _log.w('Could not recover moved file $path: $error');
+      return null;
+    }
+  }
 
   Future<bool> _useInternalPlayer() async {
     final mode = ref.read(settingsProvider).playerMode;
@@ -87,12 +101,7 @@ class PlaybackController extends Notifier<PlaybackState> {
       throw Exception(cueVirtualTrackRequiresSplitMessage);
     }
     _log.d('Opening external player for "$title" by $artist: $path');
-    final recovered = Platform.isAndroid
-        ? await DownloadFileRecovery.instance.recover(
-            path,
-            settings: ref.read(settingsProvider),
-          )
-        : null;
+    final recovered = await _recoverMovedFile(path);
     await _openExternal(recovered ?? path);
   }
 
@@ -160,12 +169,7 @@ class PlaybackController extends Notifier<PlaybackState> {
           .read(musicPlayerControllerProvider)
           .playAll(items, initialIndex: i);
     } else {
-      final recovered = Platform.isAndroid
-          ? await DownloadFileRecovery.instance.recover(
-              externalPath,
-              settings: ref.read(settingsProvider),
-            )
-          : null;
+      final recovered = await _recoverMovedFile(externalPath);
       await _openExternal(recovered ?? externalPath);
     }
   }

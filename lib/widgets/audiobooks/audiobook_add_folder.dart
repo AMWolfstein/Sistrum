@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,46 +34,42 @@ final audiobookDevicePickerProvider = Provider<AudiobookDevicePicker>(
 Future<AudiobookPickedFolder?> pickAudiobookDeviceFolder(
   BuildContext context,
 ) async {
-  if (Platform.isAndroid) {
-    final sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
-    if (sdk >= 29) {
-      final result = await PlatformBridge.pickSafTree();
-      final tree = result?['tree_uri'] as String? ?? '';
-      if (tree.isEmpty) return null;
-      return (
-        kind: AudiobookFolderKind.documentTree,
-        location: tree,
-        name:
-            result?['display_name'] as String? ?? formatSafUriForDisplay(tree),
-        bookmark: null,
-      );
-    }
-    final status = await Permission.storage.request();
-    if (!status.isGranted) {
-      if (status.isPermanentlyDenied && context.mounted) {
-        final open = await showAppConfirmDialog(
-          context,
-          title: context.l10n.libraryStorageAccessRequired,
-          message: context.l10n.libraryStorageAccessMessage,
-          confirmLabel: context.l10n.setupOpenSettings,
-          confirmIsDefault: true,
-        );
-        if (open) await openAppSettings();
-      }
-      return null;
-    }
-    // Android 9 and older read folders by path.
-    // ignore: deprecated_member_use
-    final path = await FilePicker.getDirectoryPath();
-    if (path == null) return null;
+  final sdk = (await DeviceInfoPlugin().androidInfo).version.sdkInt;
+  if (sdk >= 29) {
+    final result = await PlatformBridge.pickSafTree();
+    final tree = result?['tree_uri'] as String? ?? '';
+    if (tree.isEmpty) return null;
     return (
-      kind: AudiobookFolderKind.localPath,
-      location: path,
-      name: null,
+      kind: AudiobookFolderKind.documentTree,
+      location: tree,
+      name: result?['display_name'] as String? ?? formatSafUriForDisplay(tree),
       bookmark: null,
     );
   }
-  return null;
+  final status = await Permission.storage.request();
+  if (!status.isGranted) {
+    if (status.isPermanentlyDenied && context.mounted) {
+      final open = await showAppConfirmDialog(
+        context,
+        title: context.l10n.libraryStorageAccessRequired,
+        message: context.l10n.libraryStorageAccessMessage,
+        confirmLabel: context.l10n.setupOpenSettings,
+        confirmIsDefault: true,
+      );
+      if (open) await openAppSettings();
+    }
+    return null;
+  }
+  // Android 9 and older read folders by path.
+  // ignore: deprecated_member_use
+  final path = await FilePicker.getDirectoryPath();
+  if (path == null) return null;
+  return (
+    kind: AudiobookFolderKind.localPath,
+    location: path,
+    name: null,
+    bookmark: null,
+  );
 }
 
 enum _FolderPlace { device }

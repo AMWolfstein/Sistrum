@@ -1710,12 +1710,11 @@ packages:
     source: hosted
     version: "3.0.3"
   windows_file_picker:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: windows_file_picker
-      sha256: cd1be37ada0abcfaa55bddb7410e8515844e35cd77669c35d9a28a15722299d8
-      url: "https://pub.dev"
-    source: hosted
+      path: "third_party/windows_file_picker_stub"
+      relative: true
+    source: path
     version: "2.0.2"
   xdg_directories:
     dependency: transitive

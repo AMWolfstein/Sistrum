@@ -19,27 +19,6 @@ void main() {
   );
   tearDown(() async => root.delete(recursive: true));
 
-  Future<File> seedLegacyVideo() async {
-    final store = MotionArtworkStore(
-      directory: () async => root,
-      validate: (_) async => true,
-      download: (_, output) async {
-        await File(output).writeAsBytes([1]);
-        return 0.75;
-      },
-    );
-    final saved = await store.save(
-      album,
-      resolveSource: () async => 'https://example.com/cover.m3u8',
-    );
-    final file = File.fromUri(Uri.parse(saved!.source));
-    final info = root.listSync().whereType<File>().singleWhere(
-      (file) => file.path.endsWith('.json'),
-    );
-    await info.writeAsString('{"aspectRatio":0.75}');
-    return file;
-  }
-
   test('an alias shows one saved video under another artist', () async {
     var downloads = 0;
     final store = MotionArtworkStore(
@@ -97,112 +76,33 @@ void main() {
     expect(root.listSync(), isEmpty);
   });
 
-  test('corrupt legacy video is replaced only after a valid repair', () async {
-    final legacy = await seedLegacyVideo();
-    var failDownload = true;
-    var validations = 0;
+  test('player never searches or downloads missing artwork', () async {
     final store = MotionArtworkStore(
       directory: () async => root,
-      validate: (path) async {
-        validations++;
-        return (await File(path).readAsBytes()).single == 2;
-      },
-      download: (_, output) async {
-        if (failDownload) throw const SocketException('offline');
-        await File(output).writeAsBytes([2]);
-        return 0.75;
-      },
+      validate: (path) async => (await File(path).readAsBytes()).single == 2,
+      download: (_, _) async => throw StateError('must not download'),
     );
-    expect(await store.find(album), isNull);
-    expect(await store.find(album), isNull);
-    expect(validations, 1);
-    Future<String?> resolve() async => 'https://example.com/cover.m3u8';
-    expect(await store.save(album, resolveSource: resolve), isNull);
-    expect(await legacy.readAsBytes(), [1]);
-    failDownload = false;
-    final repaired = await store.save(album, resolveSource: resolve);
-    expect(repaired?.source, legacy.uri.toString());
-    expect(await legacy.readAsBytes(), [2]);
-    expect((await store.find(album))?.source, repaired?.source);
-    expect(validations, 2);
-    expect(
-      root.listSync().where((file) => file.path.contains('partial')),
-      isEmpty,
+    const channel = MethodChannel('com.zarz.mornye/backend');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      fail('Playback must not call an extension: ${call.method}');
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final container = ProviderContainer(
+      overrides: [motionArtworkStoreProvider.overrideWithValue(store)],
     );
+    addTearDown(container.dispose);
+    final initial = await container.read(
+      playerMotionArtworkProvider(album).future,
+    );
+    expect(initial, isNull);
+    expect(container.read(extensionProvider.exists), isFalse);
+    // Playback reads the motion-artwork preference without loading an
+    // extension or fetching any artwork.
+    expect(container.read(settingsProvider.exists), isTrue);
+    expect(await store.find(album), isNull);
   });
-
-  test(
-    'healthy legacy video stays available offline after validation',
-    () async {
-      final legacy = await seedLegacyVideo();
-      var validations = 0;
-      final store = MotionArtworkStore(
-        directory: () async => root,
-        validate: (_) async {
-          validations++;
-          return true;
-        },
-        download: (_, _) async => throw StateError('offline'),
-      );
-      final results = await Future.wait([store.find(album), store.find(album)]);
-      expect(
-        results.map((art) => art?.source),
-        everyElement(legacy.uri.toString()),
-      );
-      expect(validations, 1);
-    },
-  );
-
-  test('a failed legacy check does not prevent clearing artwork', () async {
-    await seedLegacyVideo();
-    final store = MotionArtworkStore(
-      directory: () async => root,
-      validate: (_) async => throw StateError('decoder unavailable'),
-    );
-    expect(await store.find(album), isNull);
-    await store.clear();
-    expect(await root.exists(), isFalse);
-    await root.create();
-  });
-
-  for (final hasLegacyCopy in [true, false]) {
-    test(
-      'player never searches or downloads missing artwork (legacy=$hasLegacyCopy)',
-      () async {
-        final legacy = hasLegacyCopy ? await seedLegacyVideo() : null;
-        final store = MotionArtworkStore(
-          directory: () async => root,
-          validate: (path) async =>
-              (await File(path).readAsBytes()).single == 2,
-          download: (_, _) async => throw StateError('must not download'),
-        );
-        const channel = MethodChannel('com.zarz.mornye/backend');
-        final messenger =
-            TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-        messenger.setMockMethodCallHandler(channel, (call) async {
-          fail('Playback must not call an extension: ${call.method}');
-        });
-        addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-        final container = ProviderContainer(
-          overrides: [motionArtworkStoreProvider.overrideWithValue(store)],
-        );
-        addTearDown(container.dispose);
-        final initial = await container.read(
-          playerMotionArtworkProvider(album).future,
-        );
-        expect(initial, isNull);
-        expect(container.read(extensionProvider.exists), isFalse);
-        // Playback reads the motion-artwork preference without loading an
-        // extension or fetching any artwork.
-        expect(container.read(settingsProvider.exists), isTrue);
-        if (legacy != null) {
-          expect(await legacy.readAsBytes(), [1]);
-        } else {
-          expect(await store.find(album), isNull);
-        }
-      },
-    );
-  }
 
   test(
     'saved video survives restart and app directory relocation offline',

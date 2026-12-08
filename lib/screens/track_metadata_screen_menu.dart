@@ -10,9 +10,8 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
     ColorScheme colorScheme,
     AppLocalizations l10n,
   ) {
-    final canEditFile = _fileExists && !_isNetworkItem;
+    final canEditFile = _fileExists;
     final showPlayer = ref.read(playerUiEnabledProvider);
-    final downloadItem = _downloadItem;
     final redownloadSource = _redownloadSource;
     // The new file goes to the download folder, so a missing file qualifies.
     final canRedownload =
@@ -89,8 +88,6 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
           label: l10n.trackReEnrich,
           onTap: _reEnrichMetadata,
         ),
-      // Restored through the metadata editor, so network songs that it can
-      // write qualify too.
       if (_reEnrichUndoAvailable && _canEditMetadataFile)
         _MetadataOption(
           icon: Icons.undo,
@@ -143,21 +140,16 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
             isrc: isrc ?? '',
           ),
         ),
-      if (!_isNetworkItem)
-        _MetadataOption(
-          icon: Icons.share_outlined,
-          label: l10n.trackMetadataShare,
-          dividerAbove: _spotifyId == null && !(isrc?.isNotEmpty ?? false),
-          onTap: () => _shareFile(screenContext),
-        ),
+      _MetadataOption(
+        icon: Icons.share_outlined,
+        label: l10n.trackMetadataShare,
+        dividerAbove: _spotifyId == null && !(isrc?.isNotEmpty ?? false),
+        onTap: () => _shareFile(screenContext),
+      ),
       if (_canDeleteFile)
         _MetadataOption(
           icon: Icons.delete_outline,
-          label: downloadItem?.originFilePath != null
-              ? l10n.offlineRemove
-              : _isNetworkItem
-              ? l10n.trackMetadataDelete
-              : l10n.trackRemoveFromDevice,
+          label: l10n.trackRemoveFromDevice,
           destructive: true,
           onTap: () => _confirmDelete(screenContext, ref, colorScheme),
         ),
@@ -208,15 +200,14 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
                 ),
               ),
             ],
-            if (!_isNetworkItem)
-              MornyeMenuAction(
-                icon: CupertinoIcons.share_solid,
-                label: l10n.trackMetadataShare,
-                onPressed: () => _closeOptionsMenuAndRun(
-                  sheetContext,
-                  () => _shareFile(screenContext),
-                ),
+            MornyeMenuAction(
+              icon: CupertinoIcons.share_solid,
+              label: l10n.trackMetadataShare,
+              onPressed: () => _closeOptionsMenuAndRun(
+                sheetContext,
+                () => _shareFile(screenContext),
               ),
+            ),
           ],
           groups: groups,
         );

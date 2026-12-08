@@ -198,11 +198,7 @@ class _LibrarySourceSettingsItem extends StatelessWidget {
     return SettingsDimmed(
       enabled: enabled,
       child: SettingsItem(
-        icon: source.path.startsWith('network://')
-            ? Icons.dns_outlined
-            : source.isRemovable
-            ? Icons.usb_rounded
-            : Icons.folder_outlined,
+        icon: source.isRemovable ? Icons.usb_rounded : Icons.folder_outlined,
         title: title,
         titleTrailing: source.isRemovable
             ? Tooltip(

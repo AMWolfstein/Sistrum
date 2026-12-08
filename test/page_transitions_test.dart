@@ -71,17 +71,18 @@ void main() {
   test('page pushes and pops follow the Animation speed', () {
     addTearDown(() => MotionPace.speed = 1);
     for (final theme in [material, mornye]) {
-      for (final platform in TargetPlatform.values) {
-        final builder = theme.pageTransitionsTheme.builders[platform];
-        if (builder == null) continue;
-        MotionPace.speed = 1;
-        final push = builder.transitionDuration;
-        final pop = builder.reverseTransitionDuration;
-        expect(push, _builderFor(theme, platform).transitionDuration);
-        MotionPace.speed = 2;
-        expect(builder.transitionDuration, push * 0.5);
-        expect(builder.reverseTransitionDuration, pop * 0.5);
-      }
+      final builder =
+          theme.pageTransitionsTheme.builders[TargetPlatform.android]!;
+      MotionPace.speed = 1;
+      final push = builder.transitionDuration;
+      final pop = builder.reverseTransitionDuration;
+      expect(
+        push,
+        _builderFor(theme, TargetPlatform.android).transitionDuration,
+      );
+      MotionPace.speed = 2;
+      expect(builder.transitionDuration, push * 0.5);
+      expect(builder.reverseTransitionDuration, pop * 0.5);
     }
   });
 
@@ -97,7 +98,7 @@ void main() {
   testWidgets('a Material Android push that starts late does not leap in', (
     tester,
   ) async {
-    await _pumpApp(tester, material.copyWith(platform: TargetPlatform.android));
+    await _pumpApp(tester, material);
     final width = tester.getSize(find.byType(Scaffold)).width;
     _push('page');
     await tester.pump();
@@ -129,7 +130,7 @@ void main() {
   testWidgets('Material Android pushes a solid page and pops it as a card', (
     tester,
   ) async {
-    await _pumpApp(tester, material.copyWith(platform: TargetPlatform.android));
+    await _pumpApp(tester, material);
     final width = tester.getSize(find.byType(Scaffold)).width;
     _push('page');
     await tester.pump();
@@ -201,7 +202,7 @@ void main() {
   testWidgets('Mornye Android push uses the Cupertino transition', (
     tester,
   ) async {
-    await _pumpApp(tester, mornye.copyWith(platform: TargetPlatform.android));
+    await _pumpApp(tester, mornye);
     _push('page');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
@@ -220,7 +221,7 @@ void main() {
       tester,
     ) async {
       final theme = style == 'Material' ? material : mornye;
-      await _pumpApp(tester, theme.copyWith(platform: TargetPlatform.android));
+      await _pumpApp(tester, theme);
       _push('page');
       await tester.pumpAndSettle();
       showModalBottomSheet<void>(
@@ -279,7 +280,7 @@ void main() {
       addTearDown(() => WidgetsBinding.instance.removeObserver(observer));
     }
 
-    final android = material.copyWith(platform: TargetPlatform.android);
+    final android = material;
 
     testWidgets('the page follows the finger as a card', (tester) async {
       await _pumpApp(tester, android);
@@ -477,18 +478,9 @@ void main() {
   });
 
   group('reduced motion', () {
-    for (final (style, theme, platform) in [
-      ('Material', material, TargetPlatform.android),
-      ('Mornye', mornye, TargetPlatform.android),
-    ]) {
-      testWidgets('$style ${platform.name} pushes and pops at once', (
-        tester,
-      ) async {
-        await _pumpApp(
-          tester,
-          theme.copyWith(platform: platform),
-          reducedMotion: true,
-        );
+    for (final (style, theme) in [('Material', material), ('Mornye', mornye)]) {
+      testWidgets('$style Android pushes and pops at once', (tester) async {
+        await _pumpApp(tester, theme, reducedMotion: true);
         _push('page');
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 16));

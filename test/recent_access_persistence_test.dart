@@ -42,9 +42,6 @@ class _Database implements AppStateDatabase {
   }
 
   @override
-  Future<bool> migrateRecentAccessFromSharedPreferences() async => true;
-
-  @override
   Future<List<Map<String, dynamic>>> getRecentAccessRows({int? limit}) async {
     final snapshot = items.values
         .take(limit ?? items.length)
@@ -266,7 +263,10 @@ void main() {
       await _waitUntilLoaded(container);
       const kept = 'https://example.com/album.jpg';
       for (final (id, cover) in [
-        ('temporary', '/data/user/0/app/cache/network_metadata/a1.jpg'),
+        (
+          'temporary',
+          '/data/user/0/com.zarz.mornye/cache/download_cover_preview_a1/cover_preview.jpg',
+        ),
         ('loopback', 'http://127.0.0.1:41234/7f3a'),
         ('kept', kept),
       ]) {

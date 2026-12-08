@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:audio_service/audio_service.dart';
@@ -8,7 +7,7 @@ import 'package:mornye/l10n/app_localizations.dart';
 import 'package:mornye/models/album_track_order.dart';
 import 'package:mornye/models/download_history.dart';
 import 'package:mornye/models/track.dart';
-import 'package:mornye/services/cover_store.dart';
+import 'package:mornye/utils/cover_references.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/library_collections_database.dart';
 import 'package:mornye/services/library_database.dart';
@@ -48,7 +47,6 @@ class BrowserCoverProvider {
   /// This app's cover provider, or null where there is none or it could
   /// not be reached.
   static Future<BrowserCoverProvider?> load() async {
-    if (!Platform.isAndroid) return null;
     try {
       final info = await _channel.invokeMapMethod<String, Object?>('provider');
       final authority = info?['authority'];
@@ -120,11 +118,9 @@ class MediaLibraryBrowser {
     required this.collections,
     required this.includeLocal,
     required this.strings,
-    CoverStore? covers,
     Future<BrowserCoverProvider?> Function() coverProvider =
         BrowserCoverProvider.load,
-  }) : _coverStore = covers,
-       _loadCoverProvider = coverProvider;
+  }) : _loadCoverProvider = coverProvider;
 
   final LibraryDatabase library;
   final HistoryDatabase history;
@@ -134,12 +130,9 @@ class MediaLibraryBrowser {
   final bool Function() includeLocal;
   final AppLocalizations Function() strings;
 
-  final CoverStore? _coverStore;
   final Future<BrowserCoverProvider?> Function() _loadCoverProvider;
   Future<void>? _coverProviderLoad;
   BrowserCoverProvider? _coverProvider;
-
-  CoverStore get _covers => _coverStore ?? CoverStore.instance;
 
   static const _scheme = 'mornye-browse';
 
@@ -242,17 +235,16 @@ class MediaLibraryBrowser {
   MediaItem _shuffleItem() =>
       MediaItem(id: shuffleId, title: strings().nowPlayingShuffleLibrary);
 
-  /// Finds the cover provider and reads which network covers are stored,
-  /// so the items built next can show the app's cover files. Only a found
-  /// provider is kept: without one, as after an error, those items show no
-  /// local covers and the next browse looks again.
+  /// Finds the cover provider, so the items built next can show the app's
+  /// cover files. Only a found provider is kept: without one, as after an
+  /// error, those items show no local covers and the next browse looks
+  /// again.
   Future<void> _prepareCovers() async {
     if (_coverProvider == null) {
       final load = _coverProviderLoad ??= _findCoverProvider();
       await load;
       if (identical(_coverProviderLoad, load)) _coverProviderLoad = null;
     }
-    if (_coverProvider != null) await _covers.warmUp();
   }
 
   Future<void> _findCoverProvider() async {
@@ -263,26 +255,18 @@ class MediaLibraryBrowser {
     }
   }
 
-  /// Artwork a car can load: a web cover as it is, and a cover file of the
-  /// app's own (a `network://` cover as the file the store keeps for it)
-  /// through the cover provider. Without the provider local covers are
-  /// left out; the playing song keeps its artwork either way. Loopback URLs
-  /// older builds stored in collections and temporary files are left out.
+  /// Artwork a car can load: a web cover as it is, and a local cover file
+  /// through the cover provider. Without the provider local covers are left
+  /// out; the playing song keeps its artwork either way. Loopback URLs older
+  /// builds stored in collections and temporary files are left out.
   Uri? _browserArt(String? art) {
     if (art == null || durableCoverReference(art) == null) return null;
     if (art.startsWith('http')) return Uri.tryParse(art);
-    return _coverProvider?.uriFor(
-      CoverStore.fetches(art) ? _covers.indexedFile(art) : art,
-    );
+    return _coverProvider?.uriFor(art);
   }
 
-  /// [_browserArt] for a song: the stored cover a network song shows when
-  /// it plays (see [CoverStore.songCover]), else its artwork.
-  Uri? _songArt(PlayableMedia media) =>
-      _coverProvider?.uriFor(
-        _covers.songCover(media.source, media.coverReference)?.path,
-      ) ??
-      _browserArt(media.artUri);
+  /// [_browserArt] for a song's artwork.
+  Uri? _songArt(PlayableMedia media) => _browserArt(media.artUri);
 
   static Map<String, dynamic>? _group(String? title) =>
       title == null ? null : {_groupTitleKey: title};

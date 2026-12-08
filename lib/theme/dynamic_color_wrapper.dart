@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mornye/providers/theme_provider.dart';
@@ -25,10 +24,8 @@ class DynamicColorWrapper extends ConsumerWidget {
     required bool useSystemFont,
     required String? fontFamily,
   }) {
-    // Themes bake in the platform, which tests switch within one run.
     final key = (
       false,
-      defaultTargetPlatform,
       useDynamicColor,
       useDynamicColor ? lightDynamic : null,
       useDynamicColor ? darkDynamic : null,

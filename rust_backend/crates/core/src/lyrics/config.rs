@@ -185,13 +185,6 @@ pub fn normalize_provider_order(providers: &[String]) -> Vec<String> {
     providers
         .iter()
         .map(|name| lowercase(name.trim()))
-        .map(|name| {
-            if name == "spotiflac_lyrics" {
-                "mornye_lyrics".into()
-            } else {
-                name
-            }
-        })
         .filter(|name| {
             BUILTIN_PROVIDERS.contains(&name.as_str())
                 || name
@@ -209,13 +202,7 @@ pub fn resolve_order(configured: &[String], extensions: &[String]) -> Vec<String
         .collect();
     configured
         .iter()
-        .map(|name| {
-            if name == "spotiflac_lyrics" {
-                "mornye_lyrics"
-            } else {
-                name.as_str()
-            }
-        })
+        .map(|name| name.as_str())
         .filter(|name| BUILTIN_PROVIDERS.contains(name) || available.contains(*name))
         .map(str::to_owned)
         .collect()
@@ -256,7 +243,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn legacy_lyrics_provider_id_resolves_to_current_id_without_duplicates() {
+    fn removed_lyrics_provider_id_is_ignored_without_duplicates() {
         let configured = vec![
             " SPOTIFLAC_LYRICS ".into(),
             "mornye_lyrics".into(),
@@ -266,10 +253,7 @@ mod tests {
             normalize_provider_order(&configured),
             ["mornye_lyrics", "lrclib"]
         );
-        assert_eq!(
-            resolve_order(&["spotiflac_lyrics".into()], &[]),
-            ["mornye_lyrics"]
-        );
+        assert!(resolve_order(&["spotiflac_lyrics".into()], &[]).is_empty());
         assert!(
             available_providers()
                 .iter()

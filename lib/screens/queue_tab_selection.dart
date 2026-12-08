@@ -110,16 +110,16 @@ extension _QueueTabSelectionActions on _QueueTabState {
 
   /// A desktop click of [kind] on a library song; [orderedIds] lists the
   /// songs in the order shown.
-  void _applyDesktopClick(
+  void _applySelectionClick(
     String itemId,
-    DesktopClick kind,
+    SelectionClick kind,
     List<String> orderedIds,
   ) {
     var shouldHideOverlay = false;
     _setState(() {
       _isPlaylistSelectionMode = false;
       _selectedPlaylistIds.clear();
-      _selectionAnchorId = applyDesktopClickTo(
+      _selectionAnchorId = applySelectionClickTo(
         _selectedIds,
         target: itemId,
         kind: kind,
@@ -147,7 +147,7 @@ extension _QueueTabSelectionActions on _QueueTabState {
     final forMenu = !_selectedIds.contains(item.id);
     if (forMenu) {
       _contextMenuSelection = true;
-      _applyDesktopClick(item.id, DesktopClick.replace, const []);
+      _applySelectionClick(item.id, SelectionClick.replace, const []);
       _hideSelectionOverlay();
     }
     final chosen = await showContextMenu(

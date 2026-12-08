@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:mornye/services/library_shadow_sql.dart';
-import 'package:mornye/utils/library_artist_name.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:mornye/utils/path_match_keys.dart';
 import 'package:sqflite/sqflite.dart';
@@ -59,8 +58,6 @@ Future<Database> openAppDatabase(
   String fileName, {
   required int version,
   required Future<void> Function(Database db, int version) onCreate,
-  required Future<void> Function(Database db, int oldVersion, int newVersion)
-  onUpgrade,
   Future<void> Function(Database db)? onOpen,
   bool foreignKeys = false,
   bool incrementalAutoVacuum = true,
@@ -106,7 +103,6 @@ Future<Database> openAppDatabase(
       await db.execute('PRAGMA temp_store = MEMORY');
     },
     onCreate: onCreate,
-    onUpgrade: onUpgrade,
     onOpen: onOpen,
   );
 }
@@ -373,84 +369,6 @@ Future<bool> createTrigramFtsIndex(
   }
 }
 
-Future<void> addColumnIfMissing(
-  Database db,
-  String table,
-  String column,
-  String type,
-) async {
-  final columns = await db.rawQuery('PRAGMA table_info($table)');
-  final exists = columns.any(
-    (row) => (row['name']?.toString().toLowerCase() ?? '') == column,
-  );
-  if (!exists) {
-    await db.execute('ALTER TABLE $table ADD COLUMN $column $type');
-  }
-}
-
-/// Rewrites every row of [table] by id with [values] computed from its
-/// [columns], in one batch.
-Future<void> backfillRows(
-  Database db,
-  String table,
-  List<String> columns,
-  Map<String, Object?> Function(Map<String, Object?> row) values,
-) async {
-  final rows = await db.query(table, columns: ['id', ...columns]);
-  final batch = db.batch();
-  for (final row in rows) {
-    batch.update(table, values(row), where: 'id = ?', whereArgs: [row['id']]);
-  }
-  await batch.commit(noResult: true);
-}
-
-/// Rebuild only changed artist indexes, in bounded pages within the upgrade
-/// transaction. File tags, album references and song match keys stay intact.
-Future<void> backfillLibraryArtistKeys(
-  Database db, {
-  required bool history,
-}) async {
-  final table = history ? 'history' : 'library';
-  final credit = history ? 'sort_artist' : 'artist_name_norm';
-  final owner = history ? 'sort_album_artist' : 'album_artist_norm';
-  int? lastRow;
-  while (true) {
-    final rows = await db.rawQuery(
-      'SELECT rowid AS seq, artist_name, album_artist, track_name, album_name, '
-      '$credit, $owner, search_text FROM $table '
-      '${lastRow == null ? '' : 'WHERE rowid > ?'} ORDER BY rowid LIMIT 500',
-      [?lastRow],
-    );
-    if (rows.isEmpty) return;
-    final batch = db.batch();
-    for (final row in rows) {
-      final artist = row['artist_name'] as String?;
-      final albumArtist = row['album_artist'] as String?;
-      final key = libraryArtistKey(artist);
-      final albumKey = libraryAlbumArtistKey(albumArtist, artist);
-      final search = libraryArtistSearchText(
-        row['track_name'] as String?,
-        artist,
-        row['album_name'] as String?,
-        albumArtist,
-      );
-      if (key == row[credit] &&
-          albumKey == row[owner] &&
-          search == row['search_text']) {
-        continue;
-      }
-      batch.update(
-        table,
-        {credit: key, owner: albumKey, 'search_text': search},
-        where: 'rowid = ?',
-        whereArgs: [row['seq']],
-      );
-    }
-    await batch.commit(noResult: true);
-    lastRow = rows.last['seq'] as int;
-  }
-}
-
 /// Loads rows whose [column] matches any of [rawValues] (chunked IN clauses)
 /// into [destination], keeping the first row seen per value.
 Future<void> loadRowsByColumn(
@@ -652,67 +570,6 @@ Future<Map<String, String>> findPhysicalFileRowIdsByPath(
   return matched;
 }
 
-Future<void> backfillPathKeys(
-  Database db,
-  String sourceTable,
-  String keyTable,
-) async {
-  // One SAF path can expand into dozens of aliases. A library-wide batch
-  // duplicates all of them in Dart and the platform channel during upgrades.
-  // Keep reads/writes bounded and leave correct keys untouched to avoid
-  // rewriting the entire index (and its WAL) just to add a new alias.
-  const pageSize = 250;
-  String? lastId;
-  while (true) {
-    final rows = await db.query(
-      sourceTable,
-      columns: ['id', 'file_path'],
-      where: lastId == null ? null : 'id > ?',
-      whereArgs: lastId == null ? null : [lastId],
-      orderBy: 'id',
-      limit: pageSize,
-    );
-    if (rows.isEmpty) break;
-    final missingKeys = {
-      for (final row in rows)
-        row['id'] as String: buildPathMatchKeys(
-          row['file_path'] as String?,
-        ).toSet(),
-    };
-    final ids = missingKeys.keys.toList(growable: false);
-    final existingKeys = await db.query(
-      keyTable,
-      columns: ['item_id', 'path_key'],
-      where: 'item_id IN (${List.filled(ids.length, '?').join(',')})',
-      whereArgs: ids,
-    );
-    Batch? batch;
-    for (final key in existingKeys) {
-      final id = key['item_id'] as String;
-      final pathKey = key['path_key'] as String;
-      if (!missingKeys[id]!.remove(pathKey)) {
-        (batch ??= db.batch()).delete(
-          keyTable,
-          where: 'item_id = ? AND path_key = ?',
-          whereArgs: [id, pathKey],
-        );
-      }
-    }
-    for (final entry in missingKeys.entries) {
-      for (final key in entry.value) {
-        (batch ??= db.batch()).insert(keyTable, {
-          'item_id': entry.key,
-          'path_key': key,
-        }, conflictAlgorithm: ConflictAlgorithm.ignore);
-      }
-    }
-    // onUpgrade owns the transaction; page commits must not open an
-    // independent transaction or publish a partially migrated database.
-    await batch?.commit(noResult: true);
-    lastId = rows.last['id'] as String;
-  }
-}
-
 /// [replaceExisting] may be false when the caller knows [table] holds no keys
 /// for [id] yet, such as the first row for an id in a fresh staging table.
 void putPathKeysInBatch(
@@ -875,10 +732,7 @@ class LibraryShadowSnapshot {
                 ..execute('DROP TABLE IF EXISTS temp.library_shadowed_next')
                 ..execute(
                   'CREATE TEMP TABLE library_shadowed_next AS '
-                  '${_shadowPairsSql(fromHistory: historyRows * 2 < libraryRows)} '
-                  'UNION SELECT l.id AS item_id, h.id AS history_id '
-                  'FROM history_db.history h JOIN library l '
-                  'ON l.file_path = h.origin_file_path',
+                  '${_shadowPairsSql(fromHistory: historyRows * 2 < libraryRows)}',
                 )
                 ..execute('DROP TABLE IF EXISTS $libraryShadowTable')
                 ..execute(

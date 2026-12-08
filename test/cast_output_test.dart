@@ -93,7 +93,7 @@ void main() {
 
     setUp(() {
       transport = _FakeTransport();
-      output = CastOutput(transport: transport, nativePicker: false);
+      output = CastOutput(transport: transport);
     });
     tearDown(() async {
       output.dispose();

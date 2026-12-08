@@ -39,9 +39,9 @@ import 'package:mornye/widgets/app_refresh_indicator.dart';
 import 'package:mornye/widgets/app_search_field.dart';
 import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/desktop/context_menu.dart';
-import 'package:mornye/widgets/desktop/hover_play_button.dart';
-import 'package:mornye/widgets/desktop/track_table.dart'
+import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:mornye/widgets/shared/hover_play_button.dart';
+import 'package:mornye/widgets/shared/track_table.dart'
     show albumRowSelectionColor;
 import 'package:mornye/widgets/expressive_button.dart';
 import 'package:mornye/widgets/cached_cover_image.dart';
@@ -926,7 +926,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
           itemCount: rows.length,
           itemBuilder: (context, index) {
             final entry = rows[index];
-            return DesktopContextMenuRegion(
+            return ContextMenuRegion(
               touch: true,
               onContextMenu: (position) => _showAlbumMenu(entry, position),
               child: _buildAlbumTile(entry, colors),
@@ -1303,7 +1303,7 @@ class _MornyeLibraryScreenState extends ConsumerState<MornyeLibraryScreen>
                           _rows[index + 1].artist == shown;
                       final rowColumn = Column(
                         children: [
-                          DesktopContextMenuRegion(
+                          ContextMenuRegion(
                             touch: true,
                             onContextMenu: (position) => showContextMenu(
                               context,

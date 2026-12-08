@@ -49,9 +49,6 @@ private object CoreFFmpegStaging {
     // through the rename onto the song. Library scans skip `.partial.<ext>`.
     private val prefix = "mornye-ffmpeg-${BuildConfig.APPLICATION_ID}-"
 
-    /** Earlier versions' prefix, still swept after an interrupted run. */
-    private val legacyPrefix = ".$prefix"
-
     @Synchronized
     fun create(target: File): File {
         val directory = requireNotNull(target.parentFile).canonicalFile
@@ -60,7 +57,7 @@ private object CoreFFmpegStaging {
         if (directory.path !in directories) {
             val entries = checkNotNull(directory.listFiles()) { "Cannot read FFmpeg output directory" }
             for (file in entries) {
-                val own = listOf(prefix, legacyPrefix).firstOrNull { file.name.startsWith(it) } ?: continue
+                val own = prefix.takeIf { file.name.startsWith(it) } ?: continue
                 val suffix = file.name.removePrefix(own)
                 if (suffix.length <= 36 || suffix[36] != '.') continue
                 if (runCatching { UUID.fromString(suffix.take(36)) }.isFailure) continue

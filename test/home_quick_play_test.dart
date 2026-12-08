@@ -76,8 +76,8 @@ List<Override> _overrides(
     (ref) async => saved
         ? (
             media: const PlayableMedia(
-              id: 'network://nas/Album/song.flac',
-              source: 'network://nas/Album/song.flac',
+              id: '/music/Album/song.flac',
+              source: '/music/Album/song.flac',
               title: 'Saved song',
               artist: 'Artist',
             ),

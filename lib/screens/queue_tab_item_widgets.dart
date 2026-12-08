@@ -217,7 +217,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
           item.error == downloadFolderAccessLostErrorMessage);
 
   /// Preserve folder recovery errors before the model's generic type mapping.
-  /// Legacy permission failures also need the picker instead of another retry.
+  /// Earlier permission failures also need the picker instead of another retry.
   String _downloadErrorForDisplay(DownloadItem item) {
     final raw = item.error;
     if (raw == safPermissionLostErrorMessage ||
@@ -643,26 +643,23 @@ extension _QueueTabItemWidgets on _QueueTabState {
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (item.error != legacyNetworkDestinationError) ...[
-              AppIconButton(
-                onPressed: requiresFolderReselection
-                    ? () => _showDownloadErrorDialog(context, item)
-                    : () => ref
-                          .read(downloadQueueProvider.notifier)
-                          .retryItem(item.id),
-                icon: Icon(
-                  requiresFolderReselection ? Icons.folder_open : Icons.refresh,
-                  color: colorScheme.onPrimaryContainer,
-                ),
-                tooltip: requiresFolderReselection
-                    ? context.l10n.downloadFolderReselect
-                    : context.l10n.dialogRetry,
-                style: IconButton.styleFrom(
-                  backgroundColor: colorScheme.primaryContainer,
-                ),
+            AppIconButton(
+              onPressed: requiresFolderReselection
+                  ? () => _showDownloadErrorDialog(context, item)
+                  : () => ref
+                        .read(downloadQueueProvider.notifier)
+                        .retryItem(item.id),
+              icon: Icon(
+                requiresFolderReselection ? Icons.folder_open : Icons.refresh,
+                color: colorScheme.onPrimaryContainer,
               ),
-              const SizedBox(width: 4),
-            ],
+              tooltip: requiresFolderReselection
+                  ? context.l10n.downloadFolderReselect
+                  : context.l10n.dialogRetry,
+              style: IconButton.styleFrom(
+                backgroundColor: colorScheme.primaryContainer,
+              ),
+            ),
             AppIconButton(
               onPressed: () =>
                   ref.read(downloadQueueProvider.notifier).removeItem(item.id),

@@ -2,25 +2,25 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mornye/theme/app_motion.dart';
 
 /// Builds a horizontal list that scrolls with [controller].
-typedef DesktopScrollArrowsBuilder =
+typedef ScrollArrowsBuilder =
     Widget Function(BuildContext context, ScrollController controller);
 
-/// Back and forward buttons over a horizontal list on desktop, shown while
+/// Back and forward buttons over a horizontal list, shown while
 /// the pointer is over it and more content lies in that direction.
 ///
 /// A mouse wheel only scrolls vertically and mouse drags do not scroll, so
 /// without them a mouse user cannot reach the rest of a shelf. Phones and
 /// tablets get the list unchanged.
-class DesktopScrollArrows extends StatefulWidget {
-  const DesktopScrollArrows({super.key, required this.builder});
+class ScrollArrows extends StatefulWidget {
+  const ScrollArrows({super.key, required this.builder});
 
-  final DesktopScrollArrowsBuilder builder;
+  final ScrollArrowsBuilder builder;
 
   @override
-  State<DesktopScrollArrows> createState() => _DesktopScrollArrowsState();
+  State<ScrollArrows> createState() => _ScrollArrowsState();
 }
 
-class _DesktopScrollArrowsState extends State<DesktopScrollArrows> {
+class _ScrollArrowsState extends State<ScrollArrows> {
   final _controller = ScrollController();
   // Hovering shows the arrows alone; the list and its cards keep their build.
   final _hovered = ValueNotifier<bool>(false);

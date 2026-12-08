@@ -53,10 +53,7 @@ void main() {
         ),
         isNull,
       );
-      for (final remote in [
-        'network://share/song.flac',
-        'https://example.test/song.flac',
-      ]) {
+      for (final remote in ['https://example.test/song.flac']) {
         expect(
           await resolveEmbeddedArtworkUri(
             remote,

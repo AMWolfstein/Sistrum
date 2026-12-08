@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,18 @@ import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  const spatial = EventChannel('com.zarz.mornye/spatial_audio');
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  setUp(() {
+    messenger.setMockStreamHandler(
+      spatial,
+      MockStreamHandler.inline(onListen: (_, events) {}),
+    );
+  });
+  tearDown(() => messenger.setMockStreamHandler(spatial, null));
+  TestWidgetsFlutterBinding.ensureInitialized();
   final pages = <String, Widget Function()>{
     'playback': () => const PlaybackSettingsPage(),
     'appearance': () => const AppearanceSettingsPage(),

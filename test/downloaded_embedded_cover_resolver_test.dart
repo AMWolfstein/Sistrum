@@ -91,6 +91,8 @@ void main() {
       var extractions = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             if (call.method == 'getSafFileModTimes') {
               return jsonEncode({source: 1234});
             }
@@ -138,6 +140,8 @@ void main() {
       var extractions = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             expect(call.method, 'extractCoverToFile');
             extractions++;
             if (extractions == 1) {
@@ -185,6 +189,8 @@ void main() {
       var hashes = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             if (call.method == 'runNativeDataJob') {
               final request =
                   jsonDecode((call.arguments as Map)['request_json'] as String)
@@ -246,6 +252,8 @@ void main() {
       var cover = [7, 8];
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             if (call.method == 'getSafFileModTimes') return jsonEncode({});
             if (call.method == 'runNativeDataJob') {
               final request =
@@ -291,6 +299,8 @@ void main() {
       final changed = Completer<void>();
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             expect(call.method, 'extractCoverToFile');
             extractionCalls++;
             final arguments = call.arguments as Map<Object?, Object?>;
@@ -326,6 +336,8 @@ void main() {
     var callbacks = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(backendChannel, (call) async {
+          if (call.method == 'acquireDownloadDirectory') return '';
+          if (call.method == 'releaseDownloadDirectory') return null;
           expect(call.method, 'extractCoverToFile');
           extractionCalls++;
           final arguments = call.arguments as Map<Object?, Object?>;
@@ -378,6 +390,8 @@ void main() {
 
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             expect(call.method, 'extractCoverToFile');
             calls++;
             active++;
@@ -436,6 +450,8 @@ void main() {
       var extractions = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             final args = call.arguments as Map;
             if (call.method == 'getSafFileModTimes') {
               final uris = (jsonDecode(args['uris'] as String) as List)
@@ -495,6 +511,8 @@ void main() {
       var modTimeCalls = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             if (call.method == 'getSafFileModTimes') {
               modTimeCalls++;
               return jsonEncode({path: modTime});
@@ -545,6 +563,8 @@ void main() {
       var extractions = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             if (call.method == 'getSafFileModTimes') {
               if (++modTimeCalls == 2) {
                 entered.complete();
@@ -597,6 +617,8 @@ void main() {
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(backendChannel, (call) async {
+          if (call.method == 'acquireDownloadDirectory') return '';
+          if (call.method == 'releaseDownloadDirectory') return null;
           expect(call.method, 'extractCoverToFile');
           final arguments = call.arguments as Map<Object?, Object?>;
           final audioPath = arguments['audio_path']! as String;
@@ -651,6 +673,8 @@ void main() {
     var extractionCalls = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(backendChannel, (call) async {
+          if (call.method == 'acquireDownloadDirectory') return '';
+          if (call.method == 'releaseDownloadDirectory') return null;
           expect(call.method, 'extractCoverToFile');
           extractionCalls++;
           if (extractionCalls == 1) {
@@ -697,6 +721,8 @@ void main() {
       var extractionCalls = 0;
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             expect(call.method, 'extractCoverToFile');
             extractionCalls++;
             final arguments = call.arguments as Map<Object?, Object?>;
@@ -745,6 +771,8 @@ void main() {
     var extractions = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(backendChannel, (call) async {
+          if (call.method == 'acquireDownloadDirectory') return '';
+          if (call.method == 'releaseDownloadDirectory') return null;
           expect(call.method, 'extractCoverToFile');
           extractions++;
           await File(
@@ -770,6 +798,8 @@ void main() {
     var extractions = 0;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(backendChannel, (call) async {
+          if (call.method == 'acquireDownloadDirectory') return '';
+          if (call.method == 'releaseDownloadDirectory') return null;
           if (call.method == 'getSafFileModTimes') {
             return jsonEncode({source: 1234});
           }
@@ -804,6 +834,8 @@ void main() {
     final sourcePath = await createAudioFixture('persistent-invalidate');
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(backendChannel, (call) async {
+          if (call.method == 'acquireDownloadDirectory') return '';
+          if (call.method == 'releaseDownloadDirectory') return null;
           final arguments = call.arguments as Map<Object?, Object?>;
           await File(
             arguments['output_path']! as String,
@@ -833,6 +865,8 @@ void main() {
     ]);
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(backendChannel, (call) async {
+          if (call.method == 'acquireDownloadDirectory') return '';
+          if (call.method == 'releaseDownloadDirectory') return null;
           final arguments = call.arguments as Map<Object?, Object?>;
           await File(
             arguments['output_path']! as String,
@@ -886,6 +920,8 @@ void main() {
       });
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(backendChannel, (call) async {
+            if (call.method == 'acquireDownloadDirectory') return '';
+            if (call.method == 'releaseDownloadDirectory') return null;
             if (!started.isCompleted) started.complete();
             await release.future;
             final arguments = call.arguments as Map<Object?, Object?>;

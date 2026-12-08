@@ -14,7 +14,6 @@ import 'package:mornye/services/sqlite_native_snapshot.dart';
 import 'package:mornye/services/user_profile_store.dart';
 import 'package:mornye/utils/file_access.dart';
 import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/native_platform_name.dart';
 
 typedef BackupHistoryPageLoader =
     Future<List<Map<String, dynamic>>> Function(int limit, int offset);
@@ -187,16 +186,10 @@ class BackupService {
   static final _log = AppLogger('BackupService');
 
   static const String magic = 'mornye-backup';
-  static const String _legacyMagic = 'spotiflac-backup';
   // V3 permits omitted categories. Older readers reject it instead of treating
   // an omitted history as an empty history and clearing existing downloads.
   static const int formatVersion = 3;
   static const String fileExtension = 'sflb';
-  static const int _historyPageSize = 500;
-  static const int _maxMetadataBytes = 8 << 20;
-  static const int _maxHistoryBytes = 512 << 20;
-  static const int _maxCoverBytes = 20 << 20;
-  static const int _maxAllCoversBytes = 256 << 20;
   static const int _maxProfilePhotoBytes = 2 << 20;
   static const String _profilePhotoEntry = 'profile/avatar.png';
 
@@ -232,27 +225,9 @@ class BackupService {
 
     try {
       var historyCount = 0;
-      if (includeHistory && PlatformBridge.supportsCoreBackend) {
+      if (includeHistory) {
         final database = await HistoryDatabase.instance.database;
         historyCount = await exportNativeHistory(database, historyFile.path);
-      } else {
-        var offset = 0;
-        final historySink = historyFile.openWrite();
-        try {
-          while (includeHistory) {
-            final page = await loadHistoryPage(_historyPageSize, offset);
-            for (final item in page) {
-              historySink.writeln(jsonEncode(item));
-            }
-            await historySink.flush();
-            historyCount += page.length;
-            offset += page.length;
-            if (page.length < _historyPageSize) break;
-          }
-          await historySink.flush();
-        } finally {
-          await historySink.close();
-        }
       }
 
       final coverManifest = <String, Map<String, String>>{};
@@ -318,21 +293,17 @@ class BackupService {
           store: true,
         ));
       }
-      if (PlatformBridge.supportsCoreBackend) {
-        final result = await PlatformBridge.runNativeDataJob({
-          'operation': 'backup_archive_write',
-          'output_path': partFile.path,
-          'files': [
-            for (final file in archiveFiles)
-              {'path': file.path, 'name': file.name, 'store': file.store},
-          ],
-        });
-        if (result['published'] != true ||
-            result['count'] != archiveFiles.length) {
-          throw const FormatException('Incomplete native backup archive');
-        }
-      } else {
-        await _encodeArchiveInBackground(partFile.path, archiveFiles);
+      final result = await PlatformBridge.runNativeDataJob({
+        'operation': 'backup_archive_write',
+        'output_path': partFile.path,
+        'files': [
+          for (final file in archiveFiles)
+            {'path': file.path, 'name': file.name, 'store': file.store},
+        ],
+      });
+      if (result['published'] != true ||
+          result['count'] != archiveFiles.length) {
+        throw const FormatException('Incomplete native backup archive');
       }
       if (await output.exists()) await output.delete();
       await partFile.rename(output.path);
@@ -345,27 +316,6 @@ class BackupService {
       await deleteFileQuietly(partFile);
     }
   }
-
-  // archive's file-backed encoder still performs compression and writes
-  // synchronously. Pass only paths to the worker; database/plugin callbacks
-  // and the paged history loader stay on their owning isolate.
-  static Future<void> _encodeArchiveInBackground(
-    String outputPath,
-    List<({String path, String name, bool store})> files,
-  ) => Isolate.run(() async {
-    final encoder = ZipFileEncoder()..create(outputPath);
-    try {
-      for (final file in files) {
-        await encoder.addFile(
-          File(file.path),
-          file.name,
-          file.store ? ZipFileEncoder.store : null,
-        );
-      }
-    } finally {
-      await encoder.close();
-    }
-  });
 
   static Future<File> _newBackupFile([Directory? outputDirectory]) async {
     final dir = outputDirectory ?? await getApplicationDocumentsDirectory();
@@ -385,14 +335,7 @@ class BackupService {
     Directory? temporaryDirectory,
   }) async {
     final tempRoot = temporaryDirectory ?? await getTemporaryDirectory();
-    final BackupBundle? bundle;
-    if (PlatformBridge.supportsCoreBackend) {
-      bundle = await _hasZipHeader(File(path))
-          ? await _parseArchiveNative(path, tempRoot)
-          : await _parseLegacyNative(path, tempRoot);
-    } else {
-      bundle = await _parseFileInBackground(path, tempRoot.path);
-    }
+    final bundle = await _parseArchiveNative(path, tempRoot);
     if (bundle == null) {
       _log.w('Backup file could not be read: invalid or unsupported contents');
     }
@@ -404,21 +347,9 @@ class BackupService {
   static Future<void> restoreHistory(BackupBundle bundle) async {
     if (!bundle.hasHistory) return;
     final database = await HistoryDatabase.instance.database;
-    if (PlatformBridge.supportsCoreBackend &&
-        bundle._historyNdjsonPath != null) {
+    if (bundle._historyNdjsonPath != null) {
       await restoreNativeHistory(database, bundle);
-      return;
     }
-    // Desktop and legacy in-memory callers retain the established codec.
-    await HistoryDatabase.instance.clearAll();
-    var batch = <Map<String, dynamic>>[];
-    await for (final item in bundle.streamHistory()) {
-      batch.add(item);
-      if (batch.length < _historyPageSize) continue;
-      await HistoryDatabase.instance.upsertBatch(batch);
-      batch = <Map<String, dynamic>>[];
-    }
-    if (batch.isNotEmpty) await HistoryDatabase.instance.upsertBatch(batch);
   }
 
   @visibleForTesting
@@ -437,7 +368,7 @@ class BackupService {
         'operation': 'backup_history_export',
         'history_path': snapshotPath,
         'ndjson_path': path,
-        'platform': nativePlatformName(),
+        'platform': 'android',
       });
       if (result['published'] != true || result['count'] is! int) {
         throw const FormatException('Incomplete native history backup');
@@ -480,7 +411,7 @@ class BackupService {
         'ndjson_path': bundle._historyNdjsonPath,
         if (bundle._historyCount != null)
           'expected_count': bundle._historyCount,
-        'platform': nativePlatformName(),
+        'platform': 'android',
         'mode': 'replace',
       });
       if (result['committed'] != true) {
@@ -511,64 +442,6 @@ class BackupService {
           _log.w('Could not remove history restore staging: $error');
         }
       }
-    }
-  }
-
-  static Future<bool> _hasZipHeader(File file) async {
-    final header = await file
-        .openRead(0, 4)
-        .fold<List<int>>(<int>[], (bytes, chunk) => bytes..addAll(chunk));
-    return header.length == 4 &&
-        header[0] == 0x50 &&
-        header[1] == 0x4b &&
-        header[2] == 0x03 &&
-        header[3] == 0x04;
-  }
-
-  static Future<BackupBundle?> _parseLegacyNative(
-    String path,
-    Directory temporary,
-  ) async {
-    await temporary.create(recursive: true);
-    final staging = await temporary.createTemp('mornye_legacy_backup_');
-    try {
-      final historyPath = p.join(staging.path, 'history.ndjson');
-      final metadataPath = p.join(staging.path, 'metadata.json');
-      final result = await PlatformBridge.runNativeDataJob({
-        'operation': 'backup_split_legacy',
-        'input_path': path,
-        'ndjson_path': historyPath,
-        'metadata_path': metadataPath,
-      });
-      if (result['published'] != true || result['count'] is! int) {
-        throw const FormatException('Incomplete legacy backup staging');
-      }
-      final parsed = await Isolate.run(
-        () => parse(File(metadataPath).readAsStringSync()),
-      );
-      if (parsed == null) throw const FormatException('Invalid backup');
-      return BackupBundle(
-        formatVersion: parsed.formatVersion,
-        appVersion: parsed.appVersion,
-        createdAt: parsed.createdAt,
-        settings: parsed.settings,
-        profile: parsed.profile,
-        history: const [],
-        hasHistory: parsed.hasHistory,
-        historyCount: result['count'] as int,
-        historyNdjsonPath: parsed.hasHistory ? historyPath : null,
-        collections: parsed.collections,
-        playlistCovers: parsed.playlistCovers,
-        extensions: parsed.extensions,
-        radio: parsed.radio,
-        podcasts: parsed.podcasts,
-        audiobooks: parsed.audiobooks,
-        temporaryDirectoryPath: staging.path,
-      );
-    } catch (error) {
-      await staging.delete(recursive: true);
-      _log.w('Legacy backup native parse failed: $error');
-      return null;
     }
   }
 
@@ -634,155 +507,6 @@ class BackupService {
     }
   }
 
-  static Future<BackupBundle?> _parseFileInBackground(
-    String path,
-    String temporaryPath,
-  ) => Isolate.run(() => _parseFile(path, temporaryPath));
-
-  static Future<BackupBundle?> _parseFile(
-    String path,
-    String temporaryPath,
-  ) async {
-    final file = File(path);
-    final isZip = await _hasZipHeader(file);
-    return isZip
-        ? _parseArchive(file, temporaryDirectory: Directory(temporaryPath))
-        : parse(await file.readAsString());
-  }
-
-  static Future<BackupBundle?> _parseArchive(
-    File file, {
-    required Directory temporaryDirectory,
-  }) async {
-    InputFileStream? input;
-    Archive? archive;
-    Directory? extractionDir;
-    try {
-      input = InputFileStream(file.path);
-      archive = ZipDecoder().decodeStream(input);
-      final metadataEntry = archive.find('metadata.json');
-      final historyEntry = archive.find('history.ndjson');
-      if (metadataEntry == null ||
-          metadataEntry.size > _maxMetadataBytes ||
-          (historyEntry != null && historyEntry.size > _maxHistoryBytes)) {
-        return null;
-      }
-      final rootRaw = jsonDecode(utf8.decode(metadataEntry.content));
-      if (rootRaw is! Map) return null;
-      final root = Map<String, dynamic>.from(rootRaw);
-      final version = root['format_version'];
-      if ((root['magic'] != magic && root['magic'] != _legacyMagic) ||
-          (version != 2 && version != formatVersion)) {
-        return null;
-      }
-      if (version == 2 && historyEntry == null) {
-        return null;
-      }
-      final dataRaw = root['data'];
-      if (dataRaw is! Map) return null;
-      final data = Map<String, dynamic>.from(dataRaw);
-
-      extractionDir = await Directory(
-        p.join(
-          temporaryDirectory.path,
-          'mornye_restore_${DateTime.now().microsecondsSinceEpoch}',
-        ),
-      ).create(recursive: true);
-      String? historyPath;
-      if (historyEntry != null) {
-        historyPath = p.join(extractionDir.path, 'history.ndjson');
-        writeArchiveEntry(historyEntry, OutputFileStream(historyPath));
-      }
-
-      final restoredCovers = <String, dynamic>{};
-      final coverManifest = data['playlist_covers'];
-      if (coverManifest is Map) {
-        var index = 0;
-        var extractedCoverBytes = 0;
-        for (final manifestEntry in coverManifest.entries) {
-          if (manifestEntry.value is! Map) continue;
-          final cover = Map<String, dynamic>.from(manifestEntry.value as Map);
-          final archiveName = cover['file']?.toString() ?? '';
-          if (!archiveName.startsWith('covers/') ||
-              archiveName.contains('..')) {
-            continue;
-          }
-          final archiveEntry = archive.find(archiveName);
-          if (archiveEntry == null || archiveEntry.size > _maxCoverBytes) {
-            continue;
-          }
-          if (extractedCoverBytes + archiveEntry.size > _maxAllCoversBytes) {
-            break;
-          }
-          var ext = cover['ext']?.toString() ?? '.jpg';
-          if (!RegExp(r'^\.[a-z0-9]{1,8}$').hasMatch(ext)) ext = '.jpg';
-          final coverPath = p.join(extractionDir.path, 'cover_${index++}$ext');
-          writeArchiveEntry(archiveEntry, OutputFileStream(coverPath));
-          extractedCoverBytes += archiveEntry.size;
-          restoredCovers[manifestEntry.key.toString()] = {
-            'ext': ext,
-            'path': coverPath,
-          };
-        }
-      }
-
-      UserProfile? profile;
-      if (data.containsKey('profile')) {
-        final rawProfile = data['profile'];
-        if (rawProfile is! Map || rawProfile['name'] is! String) {
-          throw const FormatException('Invalid profile');
-        }
-        String? photoPath;
-        if (rawProfile['photo'] != null) {
-          if (rawProfile['photo'] != _profilePhotoEntry) {
-            throw const FormatException('Invalid profile photo entry');
-          }
-          final photoEntry = archive.find(_profilePhotoEntry);
-          if (photoEntry == null ||
-              !photoEntry.isFile ||
-              photoEntry.size > _maxProfilePhotoBytes) {
-            throw const FormatException('Missing or oversized profile photo');
-          }
-          photoPath = p.join(extractionDir.path, 'profile.png');
-          writeArchiveEntry(photoEntry, OutputFileStream(photoPath));
-        }
-        profile = UserProfile(
-          name: rawProfile['name'] as String,
-          photoPath: photoPath,
-        );
-      }
-
-      return BackupBundle(
-        formatVersion: version as int,
-        appVersion: root['app_version'] as String? ?? '',
-        createdAt: DateTime.tryParse(root['created_at'] as String? ?? ''),
-        settings: _mapOrNull(data['settings']),
-        profile: profile,
-        history: const [],
-        hasHistory: historyEntry != null,
-        historyNdjsonPath: historyPath,
-        historyCount: (root['history_count'] as num?)?.toInt(),
-        collections: _mapOrEmpty(data['collections']),
-        playlistCovers: restoredCovers,
-        extensions: _mapOrEmpty(data['extensions']),
-        radio: _mapOrEmpty(data['radio']),
-        podcasts: _mapOrEmpty(data['podcasts']),
-        audiobooks: _mapOrEmpty(data['audiobooks']),
-        temporaryDirectoryPath: extractionDir.path,
-      );
-    } catch (e) {
-      _log.w('Backup archive parse failed: $e');
-      if (extractionDir != null) {
-        try {
-          await extractionDir.delete(recursive: true);
-        } catch (_) {}
-      }
-      return null;
-    } finally {
-      if (input != null) await input.close();
-    }
-  }
-
   /// Consumes and closes the output even when an archive payload cannot be read.
   @visibleForTesting
   static void writeArchiveEntry(ArchiveFile entry, OutputFileStream output) {
@@ -812,11 +536,13 @@ class BackupService {
     }
     if (decoded is! Map) return null;
     final root = Map<String, dynamic>.from(decoded);
-    if ((root['magic'] != magic && root['magic'] != _legacyMagic) ||
-        root['data'] is! Map) {
+    final dataRaw = root['data'];
+    if (root['magic'] != magic ||
+        root['format_version'] != formatVersion ||
+        dataRaw is! Map) {
       return null;
     }
-    final data = Map<String, dynamic>.from(root['data'] as Map);
+    final data = Map<String, dynamic>.from(dataRaw);
     final history = <Map<String, dynamic>>[];
     if (data['history'] is List) {
       for (final item in data['history'] as List) {
@@ -824,7 +550,7 @@ class BackupService {
       }
     }
     return BackupBundle(
-      formatVersion: (root['format_version'] as num?)?.toInt() ?? 1,
+      formatVersion: formatVersion,
       appVersion: root['app_version'] as String? ?? '',
       createdAt: DateTime.tryParse(root['created_at'] as String? ?? ''),
       settings: _mapOrNull(data['settings']),

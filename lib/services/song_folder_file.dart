@@ -24,9 +24,8 @@ String? localSongPath(String song) {
 }
 
 /// Writes one kind of file that belongs to a whole album, such as its cover,
-/// into the folder holding one of the album's songs: a local folder, an
-/// Android document folder or a network folder. A file already there under
-/// the same name stays.
+/// into the folder holding one of the album's songs: a local folder or an
+/// Android document folder. A file already there under the same name stays.
 class SongFolderFile {
   SongFolderFile({
     Future<bool> Function(
@@ -66,7 +65,6 @@ class SongFolderFile {
   }) {
     final String folder;
     final Future<bool> Function(SongFolderContent content) write;
-    if (song.startsWith('network://')) return Future.value(false);
     if (isContentUri(song)) {
       if (treeUri == null || treeUri.isEmpty || relativeDir == null) {
         return Future.value(false);

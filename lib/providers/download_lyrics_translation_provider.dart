@@ -84,7 +84,7 @@ class DownloadLyricsTranslator {
   }
 
   static bool _supported(String source) {
-    if (source.isEmpty || source.startsWith('network://')) return false;
+    if (source.isEmpty) return false;
     return !const {'http', 'https'}.contains(Uri.tryParse(source)?.scheme);
   }
 

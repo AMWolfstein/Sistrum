@@ -220,16 +220,10 @@ pub(super) fn read(request: &Value, check: Check<'_>) -> Result<Value, String> {
     let root: Value =
         serde_json::from_slice(&metadata).map_err(|e| err("backup metadata JSON", e))?;
     let version = root["format_version"].as_u64();
-    if (root["magic"] != "mornye-backup" && root["magic"] != "spotiflac-backup")
-        || !matches!(version, Some(2 | 3))
-        || !root["data"].is_object()
-    {
+    if root["magic"] != "mornye-backup" || version != Some(3) || !root["data"].is_object() {
         return Err("Invalid or unsupported backup metadata".into());
     }
     let has_history = archive.index_for_name("history.ndjson").is_some();
-    if version == Some(2) && !has_history {
-        return Err("Version 2 backup requires history".into());
-    }
     let temporary = output_path(request, "temporary_directory")?;
     let staging = tempfile::Builder::new()
         .prefix("mornye_restore_")

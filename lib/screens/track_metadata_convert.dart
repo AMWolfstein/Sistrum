@@ -533,23 +533,17 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
       return dir;
     }
 
-    if (Platform.isAndroid) {
-      final externalDir = await getExternalStorageDirectory();
-      if (externalDir != null) {
-        final musicDir = Directory(
-          '${externalDir.parent.parent.parent.parent.path}'
-          '${Platform.pathSeparator}Music'
-          '${Platform.pathSeparator}Mornye',
-        );
-        await musicDir.create(recursive: true);
-        return musicDir;
-      }
+    final externalDir = await getExternalStorageDirectory();
+    if (externalDir != null) {
+      final musicDir = Directory(
+        '${externalDir.parent.parent.parent.parent.path}/Music/Mornye',
+      );
+      await musicDir.create(recursive: true);
+      return musicDir;
     }
 
     final docsDir = await getApplicationDocumentsDirectory();
-    final fallbackDir = Directory(
-      '${docsDir.path}${Platform.pathSeparator}Mornye',
-    );
+    final fallbackDir = Directory('${docsDir.path}/Mornye');
     await fallbackDir.create(recursive: true);
     return fallbackDir;
   }
@@ -561,7 +555,7 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
   }) async {
     final exportedUris = <String>[];
     for (final path in outputPaths) {
-      final fileName = path.split(Platform.pathSeparator).last;
+      final fileName = path.split('/').last;
       final safUri = await PlatformBridge.createSafFileFromPath(
         treeUri: treeUri,
         relativeDir: relativeDir,
@@ -614,7 +608,7 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
       if (writeBackToSaf) {
         final tempDir = await getTemporaryDirectory();
         tempSplitDir = Directory(
-          '${tempDir.path}${Platform.pathSeparator}'
+          '${tempDir.path}/'
           'cue_split_${DateTime.now().millisecondsSinceEpoch}',
         );
         await tempSplitDir.create(recursive: true);
@@ -635,7 +629,7 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
       try {
         final tempDir = await getTemporaryDirectory();
         final coverOutput =
-            '${tempDir.path}${Platform.pathSeparator}cue_cover_${DateTime.now().millisecondsSinceEpoch}.jpg';
+            '${tempDir.path}/cue_cover_${DateTime.now().millisecondsSinceEpoch}.jpg';
         final coverResult = await PlatformBridge.extractCoverToFile(
           workingAudioPath,
           coverOutput,

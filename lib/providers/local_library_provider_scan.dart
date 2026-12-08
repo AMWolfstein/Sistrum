@@ -57,9 +57,7 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
     required bool forceFullScan,
   }) async {
     if (_scanCancelRequested) return null;
-    final scanFile = folderPath.startsWith('network://')
-        ? throw StateError('Network library is no longer supported')
-        : isSaf
+    final scanFile = isSaf
         ? await PlatformBridge.scanSafTreeToNDJSONFile(
             folderPath,
             forceFullScan: forceFullScan,
@@ -94,9 +92,7 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
       ingested = true;
       return result;
     } finally {
-      if (ingested || folderPath.startsWith('network://')) {
-        await scanFile.delete();
-      }
+      if (ingested) await scanFile.delete();
     }
   }
 
@@ -197,16 +193,14 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
       }
       if (!ref.mounted || _scanCancelRequested) return;
 
-      if (!folderPath.startsWith('network://')) _startProgressPolling();
+      _startProgressPolling();
 
       final effectiveFolderPath = folderPath;
 
       final isSaf = isContentUri(effectiveFolderPath);
 
       final useStreamingFullScan =
-          effectiveFolderPath.startsWith('network://') ||
-          forceFullScan ||
-          await _db.getSourceCount(activeSourceId) == 0;
+          forceFullScan || await _db.getSourceCount(activeSourceId) == 0;
       if (useStreamingFullScan) {
         if (await _sourceForScan(activeSourceId) == null ||
             !ref.mounted ||
@@ -258,7 +252,7 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
           sourceId: activeSourceId,
           skippedDownloads: skippedDownloads,
           pruneCoverCache: true,
-          nativeScan: !effectiveFolderPath.startsWith('network://'),
+          nativeScan: true,
           summary: () =>
               'Full scan complete: ${state.totalCount} tracks found, '
               '$skippedDownloads already in downloads, '
@@ -267,32 +261,11 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
       } else {
         await _markSongsForCoverReread();
         if (!ref.mounted || _scanCancelRequested) return;
-        final nativeIngestion = PlatformBridge.supportsCoreBackend;
-        final existingFiles = nativeIngestion
-            ? const <String, int>{}
-            : await _db.getFileModTimes(sourceId: activeSourceId);
-        if (!nativeIngestion) {
-          _log.i(
-            'Incremental scan: ${existingFiles.length} existing files in database',
-          );
-          final backfilledModTimes = await _backfillLegacyFileModTimes(
-            isSaf: isSaf,
-            existingFiles: existingFiles,
-          );
-          if (backfilledModTimes.isNotEmpty) {
-            await _db.updateFileModTimes(backfilledModTimes);
-            existingFiles.addAll(backfilledModTimes);
-            _log.i('Backfilled ${backfilledModTimes.length} legacy mod times');
-          }
-        }
-
-        final snapshotPath = nativeIngestion
-            ? await _db.writeNativeFileModTimesSnapshot(
-                activeSourceId,
-                requestId: _nativeLibraryRequestId!,
-                isCancelled: () => _scanCancelRequested || !ref.mounted,
-              )
-            : null;
+        final snapshotPath = await _db.writeNativeFileModTimesSnapshot(
+          activeSourceId,
+          requestId: _nativeLibraryRequestId!,
+          isCancelled: () => _scanCancelRequested || !ref.mounted,
+        );
 
         Map<String, dynamic> result;
         try {
@@ -301,32 +274,18 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
               !ref.mounted) {
             return;
           }
-          if (nativeIngestion) {
-            result = await _db.scanIncrementalNative(
-              activeSourceId,
-              effectiveFolderPath,
-              snapshotPath!,
-              isSaf: isSaf,
-              requestId: _nativeLibraryRequestId!,
-              isCancelled: () => _scanCancelRequested || !ref.mounted,
-            );
-          } else if (isSaf) {
-            result = await PlatformBridge.scanSafTreeIncremental(
-              effectiveFolderPath,
-              existingFiles,
-            );
-          } else {
-            result = await PlatformBridge.scanLibraryFolderIncremental(
-              effectiveFolderPath,
-              existingFiles,
-            );
-          }
+          result = await _db.scanIncrementalNative(
+            activeSourceId,
+            effectiveFolderPath,
+            snapshotPath,
+            isSaf: isSaf,
+            requestId: _nativeLibraryRequestId!,
+            isCancelled: () => _scanCancelRequested || !ref.mounted,
+          );
         } finally {
-          if (snapshotPath != null) {
-            try {
-              await File(snapshotPath).delete();
-            } catch (_) {}
-          }
+          try {
+            await File(snapshotPath).delete();
+          } catch (_) {}
         }
 
         if (!ref.mounted) return;
@@ -353,27 +312,11 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
           scanCurrentFile: null,
         );
 
-        final scannedList =
-            (result['files'] as List<dynamic>?) ??
-            (result['scanned'] as List<dynamic>?) ??
-            [];
-        final deletedPaths =
-            (result['removedUris'] as List<dynamic>?)
-                ?.map((e) => e as String)
-                .toList() ??
-            (result['deletedPaths'] as List<dynamic>?)
-                ?.map((e) => e as String)
-                .toList() ??
-            [];
         final skippedCount = result['skippedCount'] as int? ?? 0;
         final totalFiles = result['totalFiles'] as int? ?? 0;
-        final scannedCount = nativeIngestion
-            ? (result['scanned_count'] as num).toInt()
-            : scannedList.length;
-        final deletedCount = nativeIngestion
-            ? (result['deleted_count'] as num).toInt()
-            : deletedPaths.length;
-        if (nativeIngestion && result['committed'] != true) {
+        final scannedCount = (result['scanned_count'] as num).toInt();
+        final deletedCount = (result['deleted_count'] as num).toInt();
+        if (result['committed'] != true) {
           throw StateError('Native Library scan did not commit its index');
         }
 
@@ -382,45 +325,7 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
           '$skippedCount skipped, $deletedCount deleted, $totalFiles total',
         );
 
-        final removedDownloaded = nativeIngestion
-            ? 0
-            : await _db.deleteDownloadedRowsForSource(activeSourceId);
-        if (removedDownloaded > 0) {
-          _log.i(
-            'Removed $removedDownloaded downloaded tracks already present in '
-            'the local Library index',
-          );
-        }
-
-        final updatedItems = <LocalLibraryItem>[];
-        var skippedDownloads = nativeIngestion
-            ? (result['skipped'] as num).toInt()
-            : removedDownloaded;
-        if (!nativeIngestion && scannedList.isNotEmpty) {
-          for (final json in scannedList) {
-            final map = json as Map<String, dynamic>;
-            final item = LocalLibraryItem.fromJson(map);
-            updatedItems.add(item);
-          }
-          if (updatedItems.isNotEmpty) {
-            final upsertResult = await _db.upsertBatchExcludingHistory(
-              updatedItems.map((e) => e.toJson()).toList(),
-              sourceId: activeSourceId,
-            );
-            skippedDownloads += upsertResult.skipped;
-            _log.i('Upserted ${upsertResult.upserted} items');
-          }
-          if (skippedDownloads > 0) {
-            _log.i(
-              'Skipped $skippedDownloads files already in download history',
-            );
-          }
-        }
-
-        if (!nativeIngestion && deletedPaths.isNotEmpty) {
-          final deleteCount = await _db.deleteByPaths(deletedPaths);
-          _log.i('Deleted $deleteCount items from database');
-        }
+        final skippedDownloads = (result['skipped'] as num).toInt();
 
         await _finishScan(
           sourceId: activeSourceId,
@@ -611,7 +516,7 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
   }
 
   void _startProgressPolling() {
-    final useStream = PlatformBridge.supportsCoreBackend;
+    const useStream = true;
     _progressPoller.start(useStream: useStream);
     if (useStream) {
       Future<void>.microtask(
@@ -713,12 +618,6 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
     _lastScanNotificationAt = now;
     return true;
   }
-
-  bool get _isScanningNetwork => state.sources.any(
-    (source) =>
-        source.id == state.scanningSourceId &&
-        source.path.startsWith('network://'),
-  );
 
   Future<void> _releaseNativeScanPause() async {
     try {
@@ -905,77 +804,5 @@ extension _LocalLibraryScan on LocalLibraryNotifier {
     } catch (e) {
       _log.w('Failed pruning library cover cache: $e');
     }
-  }
-
-  Future<Map<String, int>> _backfillLegacyFileModTimes({
-    required bool isSaf,
-    required Map<String, int> existingFiles,
-  }) async {
-    final legacyPaths = existingFiles.entries
-        // Negative timestamps deliberately force a metadata-version rescan;
-        // only a missing timestamp (zero) may be filled from the filesystem.
-        .where((entry) => entry.value == 0)
-        .map((entry) => entry.key)
-        .toList();
-    if (legacyPaths.isEmpty) {
-      return const {};
-    }
-
-    if (isSaf) {
-      final uris = legacyPaths.where((path) => isContentUri(path)).toList();
-      if (uris.isEmpty) {
-        return const {};
-      }
-      const chunkSize = 500;
-      final backfilled = <String, int>{};
-      try {
-        for (var i = 0; i < uris.length; i += chunkSize) {
-          if (_scanCancelRequested) {
-            break;
-          }
-          final end = (i + chunkSize < uris.length)
-              ? i + chunkSize
-              : uris.length;
-          final chunk = uris.sublist(i, end);
-          final chunkResult = await PlatformBridge.getSafFileModTimes(chunk);
-          backfilled.addAll(chunkResult);
-        }
-        return backfilled;
-      } catch (e) {
-        _log.w('Failed to backfill SAF mod times: $e');
-        return const {};
-      }
-    }
-
-    final paths = legacyPaths
-        .where((path) => !isContentUri(path))
-        .toList(growable: false);
-    const chunkSize = 24;
-    final backfilled = <String, int>{};
-
-    for (var i = 0; i < paths.length; i += chunkSize) {
-      if (_scanCancelRequested) {
-        break;
-      }
-      final end = (i + chunkSize < paths.length) ? i + chunkSize : paths.length;
-      final chunk = paths.sublist(i, end);
-      final chunkEntries = await Future.wait<MapEntry<String, int>?>(
-        chunk.map((path) async {
-          try {
-            final stat = await File(path).stat();
-            if (stat.type == FileSystemEntityType.file) {
-              return MapEntry(path, stat.modified.millisecondsSinceEpoch);
-            }
-          } catch (_) {}
-          return null;
-        }),
-      );
-      for (final entry in chunkEntries) {
-        if (entry != null) {
-          backfilled[entry.key] = entry.value;
-        }
-      }
-    }
-    return backfilled;
   }
 }

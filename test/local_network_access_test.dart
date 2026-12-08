@@ -57,7 +57,6 @@ void main() {
   ]) {
     test('requests permission before local access to $host', () async {
       final access = LocalNetworkAccess(
-        isAndroid: true,
         lookup: (_) async => fail('Local names must not be resolved first'),
       );
       await access.ensureAccess(Uri.parse('smb://$host/music/'));
@@ -77,7 +76,7 @@ void main() {
   ]) {
     test('does not gate loopback or public address $host', () async {
       allowRequest = false;
-      final access = LocalNetworkAccess(isAndroid: true);
+      final access = LocalNetworkAccess();
       await access.ensureAccess(Uri.parse('https://$host/music/'));
       expect(requests, 0);
     });
@@ -86,7 +85,6 @@ void main() {
   test('older Android or a grant avoids DNS and permission requests', () async {
     granted = true;
     final access = LocalNetworkAccess(
-      isAndroid: true,
       lookup: (_) async => fail('No DNS needed when access is allowed'),
     );
     await access.ensureAccess(Uri.parse('https://music.example.test/'));
@@ -94,17 +92,8 @@ void main() {
     expect(checks, 1);
   });
 
-  test('other platforms do not call the Android permission channel', () async {
-    final access = LocalNetworkAccess(isAndroid: false);
-    await access.ensureAccess(Uri.parse('smb://nas.local/music/'));
-    await access.ensureGranted();
-    expect(await access.isGranted(), isTrue);
-    expect(checks, 0);
-    expect(requests, 0);
-  });
-
   test('isGranted reports the Android grant without requesting', () async {
-    final access = LocalNetworkAccess(isAndroid: true);
+    final access = LocalNetworkAccess();
     expect(await access.isGranted(), isFalse);
     granted = true;
     expect(await access.isGranted(), isTrue);
@@ -116,7 +105,7 @@ void main() {
     'concurrent grant checks share one call and later calls recheck',
     () async {
       granted = true;
-      final access = LocalNetworkAccess(isAndroid: true);
+      final access = LocalNetworkAccess();
       await Future.wait([
         for (var i = 0; i < 100; i++)
           access.ensureAccess(Uri.parse('smb://nas.local/music/')),
@@ -134,7 +123,6 @@ void main() {
 
   test('ensureGranted requests without a target and reports denial', () async {
     final access = LocalNetworkAccess(
-      isAndroid: true,
       lookup: (_) async => fail('No target to resolve'),
     );
     await access.ensureGranted();
@@ -156,7 +144,6 @@ void main() {
       'DNS names resolving to ${local ? 'LAN' : 'public'} addresses',
       () async {
         final access = LocalNetworkAccess(
-          isAndroid: true,
           lookup: (host) async {
             expect(host, 'music.example.test');
             return [InternetAddress(local ? '192.168.1.2' : '8.8.8.8')];
@@ -171,7 +158,7 @@ void main() {
   test(
     'concurrent operations await one request and recheck revocation',
     () async {
-      final access = LocalNetworkAccess(isAndroid: true);
+      final access = LocalNetworkAccess();
       final target = Uri.parse('smb://nas.local/music/');
       pending = Completer<bool>();
       final ready = Future.wait(

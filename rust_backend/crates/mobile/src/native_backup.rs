@@ -2,7 +2,6 @@
 //! selection, archive layout and presentation remain owned by Flutter.
 mod archive;
 mod collections;
-mod legacy;
 
 use crate::native_library::path_keys::{build, dart_trim, dart_upper, regex_whitespace};
 use crate::native_library::{artist_key, artist_search_text, dart_date, normalized};
@@ -27,7 +26,6 @@ const COLUMNS: &[(&str, &str)] = &[
     ("albumArtist", "album_artist"),
     ("coverUrl", "cover_url"),
     ("filePath", "file_path"),
-    ("originFilePath", "origin_file_path"),
     ("storageMode", "storage_mode"),
     ("downloadTreeUri", "download_tree_uri"),
     ("safRelativeDir", "saf_relative_dir"),
@@ -90,11 +88,9 @@ fn open(request: &Value, writable: bool) -> Result<Connection, String> {
     let version: i64 = db
         .pragma_query_value(None, "user_version", |row| row.get(0))
         .map_err(|e| err("History schema", e))?;
-    // v18 adds the independent offline copy's network origin. v19 updates
-    // artist index values while keeping the same columns.
-    if version != 19 && !(16..=18).contains(&version) {
+    if version != 19 {
         return Err(format!(
-            "History schema v{version} is incompatible with native v16 through v19"
+            "History schema v{version} is incompatible with native v19"
         ));
     }
     db.execute_batch("PRAGMA recursive_triggers=ON; PRAGMA synchronous=NORMAL;")
@@ -108,7 +104,6 @@ pub(crate) fn execute(request: &Value, check: Check<'_>) -> Result<Value, String
         "backup_history_export" => export(request, check),
         "backup_history_import" => import(request, check),
         "backup_collections_import" => collections::import(request, check),
-        "backup_split_legacy" => legacy::split(request, check),
         "backup_archive_write" => archive::write(request, check),
         "backup_archive_read" => archive::read(request, check),
         _ => Err("Unknown native backup operation".into()),

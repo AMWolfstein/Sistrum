@@ -4,7 +4,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/services/library_queue_store.dart';
-import 'package:mornye/services/library_search.dart';
 import 'package:mornye/services/library_row_mapper.dart';
 import 'package:mornye/services/library_schema.dart';
 
@@ -47,7 +46,6 @@ void main() {
     String artist = 'Artist',
     String title = 'Song',
     String? path,
-    String? origin,
   }) async {
     final file = path ?? '/$id.flac';
     await db.insert('history_db.history', {
@@ -57,7 +55,6 @@ void main() {
       'album_name': album,
       'album_artist': artist,
       'file_path': file,
-      'origin_file_path': origin,
       'downloaded_at': '2026-01-01',
       'service': 'example-provider',
       'album_key': '${album.toLowerCase()}|${artist.toLowerCase()}',
@@ -189,172 +186,6 @@ void main() {
           deluxe: (24, '/covers/$deluxe.jpg'),
         },
       );
-    },
-  );
-
-  test(
-    'offline originals stay indexed, then the hidden legacy source stays hidden',
-    () async {
-      const origin = 'network://nas/Artist/Album/01.flac';
-      await addLocal('server', 1, path: origin, album: 'Offline album');
-      await addHistory(
-        'offline-copy',
-        'Offline album',
-        1,
-        path: '/phone/Artist/Album/01.flac',
-        origin: origin,
-      );
-      final before = await store.trackPage(
-        const QueueLibraryDbQuery(searchQuery: 'offline album'),
-      );
-      expect(_tracks(before), ['downloaded:offline-copy']);
-      expect((before.rows.single['item'] as Map)['originAvailable'], isTrue);
-      expect(
-        (await db.query('library', where: 'id = ?', whereArgs: ['server'])),
-        hasLength(1),
-      );
-      expect(
-        await db.rawQuery(
-          'SELECT * FROM history_db.history_path_keys WHERE path_key = ?',
-          [origin],
-        ),
-        isEmpty,
-      );
-
-      final local = await store.trackPage(
-        const QueueLibraryDbQuery(
-          source: 'on-device',
-          searchQuery: 'offline album',
-        ),
-      );
-      expect(_tracks(local), ['downloaded:offline-copy']);
-      await db.delete(
-        'history_db.history',
-        where: 'id = ?',
-        whereArgs: ['offline-copy'],
-      );
-      await db.delete(
-        'history_db.history_path_keys',
-        where: 'item_id = ?',
-        whereArgs: ['offline-copy'],
-      );
-      expect(
-        _tracks(
-          await store.trackPage(
-            const QueueLibraryDbQuery(searchQuery: 'offline album'),
-          ),
-        ),
-        isEmpty,
-      );
-      expect(
-        (await store.trackPage(
-          const QueueLibraryDbQuery(
-            source: 'on-device',
-            searchQuery: 'offline album',
-          ),
-        )).rows,
-        isEmpty,
-      );
-    },
-  );
-
-  test(
-    'server deletion preserves phone copy, unrelated same-title file stays separate',
-    () async {
-      const origin = 'network://nas/Artist/Album/01.flac';
-      await addLocal('server', 1, path: origin, album: 'Offline album');
-      await addLocal(
-        'other-server',
-        1,
-        path: '/other-server/01.flac',
-        album: 'Offline album',
-      );
-      await addHistory(
-        'offline-copy',
-        'Offline album',
-        1,
-        path: '/phone/01.flac',
-        origin: origin,
-      );
-      expect(
-        _tracks(
-          await store.trackPage(
-            const QueueLibraryDbQuery(searchQuery: 'offline album'),
-          ),
-        ),
-        ['downloaded:offline-copy', 'local:other-server'],
-      );
-      await db.delete('library', where: 'id = ?', whereArgs: ['server']);
-      final after = await store.trackPage(
-        const QueueLibraryDbQuery(
-          source: 'on-device',
-          searchQuery: 'offline album',
-        ),
-      );
-      expect(_tracks(after), ['downloaded:offline-copy', 'local:other-server']);
-      final offlineRow = after.rows
-          .map((row) => row['item'] as Map)
-          .firstWhere((item) => item['id'] == 'offline-copy');
-      expect(offlineRow['originAvailable'], isFalse);
-      expect(offlineRow['filePath'], '/phone/01.flac');
-    },
-  );
-
-  test(
-    'legacy network rows are hidden before paging and local URI rows stay',
-    () async {
-      for (var i = 0; i < 50; i++) {
-        await addLocal('remote$i', 1, path: 'network://server/song$i.flac');
-      }
-      await addHistory(
-        'remote-history',
-        'Remote',
-        1,
-        path: 'network://phone/song',
-      );
-      await addHistory(
-        'content-history',
-        'Content',
-        1,
-        path: 'content://media/1',
-      );
-      await addLocal('content-local', 1, path: 'content://media/2');
-      await addLocal('windows-local', 1, path: r'C:\Music\song.flac');
-      final all = await store.trackPage(const QueueLibraryDbQuery(limit: 100));
-      const request = QueueLibraryDbQuery(excludeNetwork: true, limit: 100);
-      final filtered = await store.trackPage(request);
-      expect(all.rows.length, filtered.rows.length);
-      expect(_tracks(all), isNot(contains('downloaded:remote-history')));
-      final hits =
-          await LibrarySearchStore(
-            db,
-            historyFts: false,
-            localFts: false,
-          ).search(
-            query: 'Remote',
-            kind: LibrarySearchKind.songs,
-            includeLocal: false,
-          );
-      expect(hits, isEmpty);
-      expect(
-        _tracks(filtered),
-        containsAll([
-          'downloaded:content-history',
-          'local:content-local',
-          'local:windows-local',
-        ]),
-      );
-      final paged = <String>[];
-      QueueLibraryDbCursor? cursor;
-      do {
-        final page = await store.trackPage(
-          QueueLibraryDbQuery(excludeNetwork: true, limit: 2, cursor: cursor),
-        );
-        paged.addAll(_tracks(page));
-        cursor = page.nextCursor;
-      } while (cursor != null);
-      expect(paged, _tracks(filtered));
-      expect((await store.counts(request)).allTrackCount, filtered.rows.length);
     },
   );
 
@@ -608,52 +439,6 @@ void main() {
         'downloaded:single',
         'local:l2',
       });
-    },
-  );
-
-  test(
-    'hidden NAS history never reaches counts, lists, artists or genres',
-    () async {
-      await addLocal(
-        'local',
-        1,
-        path: '/phone/local.flac',
-        album: 'Local Album',
-        artist: 'Local Artist',
-      );
-      await addHistory(
-        'phone',
-        'Phone Album',
-        1,
-        path: '/phone/phone.flac',
-        artist: 'Phone Artist',
-      );
-      await addHistory(
-        'nas',
-        'NAS Album',
-        1,
-        path: 'network://nas/Album/01.flac',
-        artist: 'NAS Artist',
-      );
-
-      final counts = await store.counts(const QueueLibraryDbQuery());
-      final tracks = await store.trackPage(const QueueLibraryDbQuery());
-      final artists = await store.artistPage(const QueueLibraryDbQuery());
-      final genres = await store.genreSpellings(includeLocal: true);
-      expect(counts.allTrackCount, tracks.rows.length);
-      expect(_tracks(tracks), isNot(contains('downloaded:nas')));
-      final names = artists.map((row) => row['artist_name']).toList();
-      expect(names, containsAll(['Local Artist', 'Phone Artist']));
-      expect(names, isNot(contains('NAS Artist')));
-      expect(genres.single['track_count'], counts.allTrackCount);
-      expect(
-        await db.query(
-          'history_db.history',
-          where: 'id = ?',
-          whereArgs: ['nas'],
-        ),
-        hasLength(1),
-      );
     },
   );
 

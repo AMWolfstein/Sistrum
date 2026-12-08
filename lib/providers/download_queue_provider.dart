@@ -223,7 +223,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
   final Set<String> _rateLimitRetriedItemIds = {};
   String? _activeNativeWorkerRunId;
   bool get _hasActiveAndroidNativeWorker =>
-      Platform.isAndroid && _activeNativeWorkerRunId?.isNotEmpty == true;
+      _activeNativeWorkerRunId?.isNotEmpty == true;
 
   // Album ReplayGain accumulator: keyed by album identifier.
   // Stores per-track loudness data until all album tracks are done,
@@ -364,9 +364,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       final restoredItems = await _queuePersistence.restore();
       if (!ref.mounted) return;
       final pendingItems = restoredItems.map((item) {
-        // A paused legacy network-destination request must stay byte-for-byte
-        // as stored; swapping its provider would rewrite the row.
-        if (item.error == legacyNetworkDestinationError) return item;
         final service = _normalizeQueuedService(item.service);
         return service == item.service ? item : item.copyWith(service: service);
       }).toList();
@@ -418,11 +415,8 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     _queuePersistence.schedule();
   }
 
-  bool _isSafMode(AppSettings settings) {
-    return Platform.isAndroid &&
-        settings.storageMode == 'saf' &&
-        settings.downloadTreeUri.isNotEmpty;
-  }
+  bool _isSafMode(AppSettings settings) =>
+      settings.storageMode == 'saf' && settings.downloadTreeUri.isNotEmpty;
 
   String _normalizeQueuedService(String service) {
     final normalized = service.trim();
@@ -694,7 +688,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     final id = _newQueueItemId(track, takenIds: takenIds);
     final item = DownloadItem(
       id: id,
-      track: queuedDownloadTrack(track),
+      track: track,
       service: _normalizeQueuedService(service),
       createdAt: DateTime.now(),
       qualityOverride: qualityOverride,
@@ -727,7 +721,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       newItems.add(
         DownloadItem(
           id: id,
-          track: queuedDownloadTrack(track),
+          track: track,
           service: normalizedService,
           createdAt: DateTime.now(),
           preserveQualityVariant: settings.allowQualityVariants,
@@ -793,7 +787,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
         newItems.add(
           DownloadItem(
             id: id,
-            track: queuedDownloadTrack(track),
+            track: track,
             service: normalizedService ??= _normalizeQueuedService(service),
             createdAt: DateTime.now(),
             qualityOverride: qualityOverride,
@@ -864,7 +858,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       _translateLyricsOf(next);
     }
 
-    if (Platform.isAndroid && status == DownloadStatus.finalizing) {
+    if (status == DownloadStatus.finalizing) {
       PlatformBridge.clearItemProgress(id).catchError((_) {});
       final queueCount = state.lookup.queuedCount;
       _maybeUpdateAndroidDownloadService(
@@ -1210,9 +1204,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     }
   }
 
-  bool _isLegacyNetworkRequest(DownloadItem item) =>
-      item.error == legacyNetworkDestinationError;
-
   Future<void> retryItem(String id) async {
     final item = state.items.where((i) => i.id == id).firstOrNull;
     if (item == null) {
@@ -1220,9 +1211,8 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       return;
     }
 
-    if (_isLegacyNetworkRequest(item) ||
-        (item.status != DownloadStatus.failed &&
-            item.status != DownloadStatus.skipped)) {
+    if (item.status != DownloadStatus.failed &&
+        item.status != DownloadStatus.skipped) {
       _log.w('retryItem: Item status is ${item.status}, not retrying');
       return;
     }
@@ -1242,7 +1232,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     if (!ref.mounted) return;
     final pending = _findItemById(id);
     if (pending == null ||
-        _isLegacyNetworkRequest(pending) ||
         (pending.status != DownloadStatus.failed &&
             pending.status != DownloadStatus.skipped)) {
       return;
@@ -1259,7 +1248,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     if (!ref.mounted) return;
     final current = state.items.where((i) => i.id == id).firstOrNull;
     if (current == null ||
-        _isLegacyNetworkRequest(current) ||
         (current.status != DownloadStatus.failed &&
             current.status != DownloadStatus.skipped)) {
       return;
@@ -1297,7 +1285,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     final failedIds = state.items
         .where(
           (item) =>
-              !_isLegacyNetworkRequest(item) &&
               (item.status == DownloadStatus.failed ||
                   item.status == DownloadStatus.skipped) &&
               !_retryingItemIds.contains(item.id) &&
@@ -1325,7 +1312,6 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     final pendingIds = failedIds.where((id) {
       final item = _findItemById(id);
       return item != null &&
-          !_isLegacyNetworkRequest(item) &&
           (item.status == DownloadStatus.failed ||
               item.status == DownloadStatus.skipped);
     }).toSet();
@@ -1583,6 +1569,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       if (state.isProcessing) return;
       await _processQueueSingleFlight();
     } catch (error, stack) {
+      if (!ref.mounted) return;
       _log.e('Download queue processing failed: $error', error, stack);
       _stopProgressPolling();
       _metadataEmbedding.clearCoverCache();
@@ -1593,9 +1580,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       // Setup and finalization can fail outside the per-item pipeline. The
       // queue owner still releases the execution window before another run.
       try {
-        if (Platform.isAndroid) {
-          await PlatformBridge.stopDownloadService();
-        }
+        await PlatformBridge.stopDownloadService();
         await downloadKeepAwake.end();
       } catch (cleanupError, cleanupStack) {
         _log.e(
@@ -1605,15 +1590,13 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
         );
       }
     } finally {
-      if (_queueProcessingGate.leave()) {
-        Future.microtask(_processQueue);
-      }
+      final left = _queueProcessingGate.leave();
+      if (left && ref.mounted) Future.microtask(_processQueue);
     }
   }
 
   Future<void> _processQueueSingleFlight() async {
-    if (Platform.isAndroid &&
-        state.items.any((item) => item.status == DownloadStatus.queued) &&
+    if (state.items.any((item) => item.status == DownloadStatus.queued) &&
         !canStartForegroundDownloadForLifecycle(
           WidgetsBinding.instance.lifecycleState,
         )) {
@@ -1639,7 +1622,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     // Validate SAF before handing the batch to either queue implementation.
     // Never silently redirect a user-selected SAF destination into private app
     // storage: keep the selection intact so the UI can request access again.
-    if (Platform.isAndroid && settings.storageMode == 'saf') {
+    if (settings.storageMode == 'saf') {
       var safAccessible = settings.downloadTreeUri.isNotEmpty;
       if (safAccessible) {
         try {
@@ -1662,8 +1645,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
         return;
       }
     }
-    if (Platform.isAndroid &&
-        !isSafMode &&
+    if (!isSafMode &&
         state.outputDir.isNotEmpty &&
         !await _isDirectoryWritable(Directory(state.outputDir))) {
       final failedOutputDir = state.outputDir;
@@ -1701,10 +1683,9 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
 
     // Native request construction can perform asynchronous metadata lookups.
     // The app may have moved to the background while those were running.
-    if (Platform.isAndroid &&
-        !canStartForegroundDownloadForLifecycle(
-          WidgetsBinding.instance.lifecycleState,
-        )) {
+    if (!canStartForegroundDownloadForLifecycle(
+      WidgetsBinding.instance.lifecycleState,
+    )) {
       _log.i(
         'Download queue moved to the background during preparation; deferring start',
       );
@@ -1721,7 +1702,7 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
     _completedInSession = 0;
     _failedInSession = 0;
 
-    if (Platform.isAndroid && _totalQueuedAtStart > 0) {
+    if (_totalQueuedAtStart > 0) {
       final firstItem = state.items.firstWhere(
         (item) => item.status == DownloadStatus.queued,
         orElse: () => state.items.first,
@@ -1774,13 +1755,11 @@ class DownloadQueueNotifier extends Notifier<DownloadQueueState> {
       _stopConnectivityMonitoring();
     }
 
-    if (Platform.isAndroid) {
-      try {
-        await PlatformBridge.stopDownloadService();
-        _log.d('Foreground service stopped');
-      } catch (e) {
-        _log.e('Failed to stop foreground service: $e');
-      }
+    try {
+      await PlatformBridge.stopDownloadService();
+      _log.d('Foreground service stopped');
+    } catch (e) {
+      _log.e('Failed to stop foreground service: $e');
     }
 
     await downloadKeepAwake.end();

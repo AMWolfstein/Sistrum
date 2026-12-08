@@ -1,9 +1,7 @@
 use super::*;
 use std::io::Write;
-#[cfg(unix)]
 use std::io::{Seek, SeekFrom};
 
-#[cfg(unix)]
 #[test]
 fn native_reads_reject_links_at_every_component_and_never_write_or_wait_on_special_files() {
     use std::io::Read;
@@ -15,7 +13,6 @@ fn native_reads_reject_links_at_every_component_and_never_write_or_wait_on_speci
         .unwrap();
     std::fs::create_dir_all(root.path().join("album/disc")).unwrap();
     std::fs::write(root.path().join("album/disc/song.wav"), b"original").unwrap();
-    #[cfg(any(target_os = "linux", target_os = "android"))]
     {
         use std::os::unix::fs::PermissionsExt;
         let parent = root.path().join("album");
@@ -230,7 +227,6 @@ fn batched_publication_keeps_each_folder_once_until_the_flush() {
     batch.flush();
 }
 
-#[cfg(unix)]
 #[test]
 fn stage_from_links_same_filesystem_source_and_survives_source_cleanup() {
     use cap_std::fs::MetadataExt;
@@ -260,7 +256,6 @@ fn stage_from_links_same_filesystem_source_and_survives_source_cleanup() {
     assert_eq!(std::fs::read_dir(root.path()).unwrap().count(), 1);
 }
 
-#[cfg(unix)]
 #[test]
 fn stage_from_copies_open_source_after_path_replacement() {
     let root = tempfile::tempdir().unwrap();
@@ -284,7 +279,6 @@ fn stage_from_copies_open_source_after_path_replacement() {
     );
 }
 
-#[cfg(unix)]
 #[test]
 fn stage_from_copies_open_source_after_path_becomes_symlink() {
     use std::os::unix::fs::symlink;
@@ -310,7 +304,6 @@ fn stage_from_copies_open_source_after_path_becomes_symlink() {
     );
 }
 
-#[cfg(unix)]
 #[test]
 fn stage_from_preserves_existing_destination_and_cleans_cancelled_stage() {
     let root = tempfile::tempdir().unwrap();

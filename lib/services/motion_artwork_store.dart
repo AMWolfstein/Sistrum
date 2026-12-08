@@ -46,8 +46,6 @@ class MotionArtworkStore {
   final Future<double?> Function(String source, String output) _download;
   final Future<bool> Function(String path) _validate;
   final _pending = <String, Future<MotionArtwork?>>{};
-  final _legacyChecks = <String, Future<bool>>{};
-  final _invalid = <String>{};
   bool _clearing = false;
   static final _log = AppLogger('MotionArtwork');
   static const _cacheVersion = 2;
@@ -103,8 +101,6 @@ class MotionArtworkStore {
     for (final name in ['$key.mp4', '$key.json', '$key.alias']) {
       await deleteFileQuietly(File('${root.path}/$name'));
     }
-    _invalid.remove(key);
-    _legacyChecks.remove(key);
   }
 
   Future<MotionArtwork?> find(MotionArtworkAlbum album) async {
@@ -112,35 +108,16 @@ class MotionArtworkStore {
     try {
       final root = await _directory();
       final key = await _resolve(root, _key(album));
-      if (_invalid.contains(key)) return null;
       final file = File('${root.path}/$key.mp4');
       if (!await file.exists() || await file.length() == 0) return null;
       double? ratio;
-      var version = 0;
       final info = File('${root.path}/$key.json');
       if (await info.exists()) {
         final data = jsonDecode(await info.readAsString());
-        if (data is Map) {
-          if (data['version'] is int) version = data['version'] as int;
-          if (data['aspectRatio'] is num) {
-            final value = (data['aspectRatio'] as num).toDouble();
-            if (value.isFinite && value > 0) ratio = value;
-          }
+        if (data is Map && data['aspectRatio'] is num) {
+          final value = (data['aspectRatio'] as num).toDouble();
+          if (value.isFinite && value > 0) ratio = value;
         }
-      }
-      // Older downloads could report success with corrupt HLS byte ranges.
-      // Check those once per session; retain healthy covers for offline use.
-      if (version != _cacheVersion &&
-          !await _legacyChecks.putIfAbsent(key, () async {
-            try {
-              return await _validate(file.path);
-            } catch (_) {
-              return false;
-            }
-          })) {
-        _invalid.add(key);
-        _log.w('Saved motion artwork failed validation; repair required');
-        return null;
       }
       return MotionArtwork(file.uri.toString(), aspectRatio: ratio);
     } catch (_) {
@@ -171,11 +148,8 @@ class MotionArtworkStore {
     _clearing = true;
     try {
       await Future.wait(_pending.values.toList());
-      await Future.wait(_legacyChecks.values.toList());
       final root = await _directory();
       if (await root.exists()) await root.delete(recursive: true);
-      _legacyChecks.clear();
-      _invalid.clear();
     } finally {
       _clearing = false;
     }
@@ -212,8 +186,6 @@ class MotionArtworkStore {
       );
       final file = await temporary.rename('${root.path}/$key.mp4');
       await infoTemporary.rename('${root.path}/$key.json');
-      _invalid.remove(key);
-      _legacyChecks.remove(key);
       return MotionArtwork(file.uri.toString(), aspectRatio: ratio);
     } catch (error) {
       _log.w('Could not save optional motion artwork: ${error.runtimeType}');

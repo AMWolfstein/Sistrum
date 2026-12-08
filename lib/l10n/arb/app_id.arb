@@ -866,10 +866,6 @@
   "@trackMetadataShare": {
     "description": "Action button - share track"
   },
-  "trackMetadataDelete": "Hapus",
-  "@trackMetadataDelete": {
-    "description": "Action button - delete track"
-  },
   "setupGrantPermission": "Berikan Izin",
   "@setupGrantPermission": {
     "description": "Button to request permission"
@@ -1038,7 +1034,6 @@
     "description": "Skip button text"
   },
   "setupNearbyEnable": "Izinkan Perangkat di Sekitar",
-  "setupNearbyDescription": "Cast memakainya untuk menemukan perangkatmu yang lain di jaringan yang sama, dan penyimpanan jaringan memerlukannya untuk menjangkau server di rumah.",
   "setupNearbyGranted": "Perangkat di Sekitar Diizinkan!",
   "permissionNearbyDevices": "Perangkat di sekitar",
   "setupNext": "Lanjut",
@@ -2624,10 +2619,6 @@
   "@qualityHiResFlacMaxSubtitle": {
     "description": "Technical spec for hi-res max"
   },
-  "downloadLossyFormat": "Format Lossy",
-  "@downloadLossyFormat": {
-    "description": "Setting title to pick output format for lossy downloads"
-  },
   "downloadAutoConvert": "Ubah format setelah download",
   "@downloadAutoConvert": {
     "description": "Toggle for automatic post-download audio conversion"
@@ -3114,10 +3105,6 @@
   "libraryEnableLocalLibrarySubtitle": "Pindai seluruh musik di perangkat",
   "@libraryEnableLocalLibrarySubtitle": {
     "description": "Subtitle for enable toggle"
-  },
-  "libraryFolder": "Folder Koleksi",
-  "@libraryFolder": {
-    "description": "Folder selection setting"
   },
   "libraryFolderHint": "Ketuk untuk memilih folder",
   "@libraryFolderHint": {
@@ -4889,22 +4876,6 @@
   "lyricsProviderExtensionDesc": "Provider ekstensi",
   "@lyricsProviderExtensionDesc": {
     "description": "Generic description for extension-based lyrics providers"
-  },
-  "safMigrationTitle": "Butuh Update Penyimpanan",
-  "@safMigrationTitle": {
-    "description": "Title of SAF migration dialog"
-  },
-  "safMigrationMessage1": "Mornye kini menggunakan Android Storage Access (SAF) untuk mendownload. Ini memperbaiki eror \"izin ditolak\" di Android 10+.",
-  "@safMigrationMessage1": {
-    "description": "First paragraph of SAF migration dialog"
-  },
-  "safMigrationMessage2": "Harap pilih folder download Anda lagi untuk pindah ke sistem penyimpanan baru.",
-  "@safMigrationMessage2": {
-    "description": "Second paragraph of SAF migration dialog"
-  },
-  "safMigrationSuccess": "Folder download diupdate ke mode SAF",
-  "@safMigrationSuccess": {
-    "description": "Snackbar after successfully migrating to SAF"
   },
   "settingsDonate": "Dukung Kami",
   "@settingsDonate": {
@@ -9076,7 +9047,6 @@
     "description": "Metadata menu action that copies the selected key and value"
   },
   "mornyeSearch": "Telusuri",
-  "searchMovedHint": "Pencarian sekarang ada di sini",
   "librarySearchShowMore": "Tampilkan lebih banyak",
   "mornyeContinuePlaying": "Lanjut Memutar",
   "metadataCopyAll": "Salin semua metadata",
@@ -10533,7 +10503,6 @@
   "audioInfoLocation": "Lokasi",
   "audioInfoLocationLocal": "Penyimpanan perangkat",
   "audioInfoLocationShared": "Folder bersama",
-  "audioInfoLocationNetwork": "Penyimpanan jaringan",
   "audioInfoPcmRate": "Data rate tanpa kompresi",
   "audioInfoFrequencyRange": "Rentang frekuensi",
   "audioInfoFrequencyRangeValue": "Hingga {frequency} (Nyquist)",
@@ -11009,10 +10978,6 @@
   "lyricsAiModeSynced": "Sinkron",
   "lyricsAiModeSyncedDescription": "Menyelaraskan terjemahan dan romanisasi dengan kata serta frasa yang dinyanyikan. Lebih lama dan memerlukan lirik dengan timing kata.",
   "offlineSave": "Simpan offline",
-  "offlineRemove": "Hapus salinan offline",
-  "offlineRemoveMessage": "Hapus salinan offline dari perangkat ini? File di server tetap disimpan.",
-  "offlinePlayingLocal": "Memutar dari perangkat ini",
-  "offlineStreaming": "Streaming dari {server}",
   "audiobookTitle": "Buku audio",
   "@audiobookTitle": {"description": "Title of the audiobooks page and its Library section"},
   "audiobookEmptyTitle": "Tambahkan buku audiomu",

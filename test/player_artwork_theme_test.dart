@@ -79,7 +79,6 @@ void main() {
     expect(coverImageSource(Uri.file(_coverA).toString()), _coverA);
     expect(coverImageSource(_coverA), _coverA);
     expect(coverImageSource('content://media/cover'), isNull);
-    expect(coverImageSource('network://connection/cover.jpg'), isNull);
     expect(coverImageSource('file://host/covers/a.jpg'), isNull);
     expect(coverImageSource('covers/a.jpg'), isNull);
     expect(coverImageSource(null), isNull);
