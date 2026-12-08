@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +16,7 @@ import 'package:mornye/providers/extension_provider.dart';
 import 'package:mornye/providers/library_collections_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/user_profile_provider.dart';
+import 'package:mornye/services/artist_picture_store.dart';
 import 'package:mornye/services/backup_service.dart';
 import 'package:mornye/services/history_database.dart';
 import 'package:mornye/services/learning_backup.dart';
@@ -132,6 +134,9 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
       final listening = _includeListening
           ? await exportListeningBackup(ref.read)
           : null;
+      final artistPictures = _includeSettings
+          ? await ArtistPictureStore.instance.backupFiles()
+          : const <({String path, String name})>[];
 
       final file = await BackupService.writeBackupArchive(
         settings: settings,
@@ -149,6 +154,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
         podcasts: listening?.podcasts ?? const {},
         audiobooks: listening?.audiobooks ?? const {},
         writeLearning: _includeLearning ? writeLearningBackup : null,
+        artistPictures: artistPictures,
       );
 
       messenger.showSnackBar(SnackBar(content: Text(l10n.backupCreated)));
@@ -224,6 +230,22 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
     // A failure after this turns true leaves part of the backup applied.
     var replacedAny = false;
     try {
+      // Read the learning entry in full before replacing anything: a corrupt
+      // line must abort the restore while every existing store is untouched.
+      final learning = switch (bundle.learningPath) {
+        final path? => await readLearningFile(path),
+        null => null,
+      };
+      // History goes first: a corrupt history file stops the restore before
+      // settings or collections are replaced.
+      if (bundle.hasHistory) {
+        await ref
+            .read(downloadHistoryProvider.notifier)
+            .restoreFromBackupOperation(
+              () => BackupService.restoreHistory(bundle!),
+            );
+        replacedAny = true;
+      }
       if (bundle.profile != null) {
         await ref
             .read(userProfileProvider.notifier)
@@ -236,14 +258,6 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
             .restoreFromBackup(bundle.settings!);
         replacedAny = true;
       }
-      if (bundle.hasHistory) {
-        await ref
-            .read(downloadHistoryProvider.notifier)
-            .restoreFromBackupOperation(
-              () => BackupService.restoreHistory(bundle!),
-            );
-        replacedAny = true;
-      }
       if (bundle.hasCollections) {
         await ref
             .read(libraryCollectionsProvider.notifier)
@@ -253,9 +267,13 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
             );
         replacedAny = true;
       }
+      if (bundle.artistPicturesPath case final path?) {
+        await ArtistPictureStore.instance.replaceFromDirectory(Directory(path));
+        replacedAny = true;
+      }
       if (await restoreListeningBackup(ref.read, bundle)) replacedAny = true;
-      if (bundle.learningPath case final path?) {
-        await restoreLearningBackup(path);
+      if (learning != null) {
+        await applyLearning(learning);
         replacedAny = true;
       }
 

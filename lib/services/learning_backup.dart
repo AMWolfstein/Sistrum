@@ -135,10 +135,6 @@ Future<void> applyLearning(
 Future<int> writeLearningBackup(String path) async =>
     writeLearningFile(path, await collectLearning());
 
-/// Restores the learning entry of a backup from [path].
-Future<void> restoreLearningBackup(String path) async =>
-    applyLearning(await readLearningFile(path));
-
 // Without a player yet, the stored rotation is read and written directly.
 AutoplayHistory _rotation(MusicPlayerRuntime runtime) {
   final handler = runtime.handler;

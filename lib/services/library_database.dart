@@ -580,11 +580,14 @@ class LibraryDatabase {
     String artistName,
   ) async {
     final db = await database;
+    // The page grouped these rows by album_key, so look them up by the same
+    // key: its normalization trims extra tag spaces and falls back to the
+    // track artist for a blank album artist.
+    final albumKey = sqlite.libraryAlbumKey(albumName, null, artistName);
     final rows = await db.query(
-      visibleLibraryView,
-      where:
-          "LOWER(album_name) = ? AND LOWER(COALESCE(NULLIF(album_artist, ''), artist_name)) = ?",
-      whereArgs: [albumName.toLowerCase(), artistName.toLowerCase()],
+      '$visibleLibraryView library',
+      where: 'library.album_key = ?',
+      whereArgs: [albumKey],
       orderBy:
           'COALESCE(disc_number, 0), COALESCE(track_number, 0), track_name',
     );

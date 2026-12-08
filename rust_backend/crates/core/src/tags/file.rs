@@ -42,27 +42,6 @@ pub fn read_file_metadata_with_cover(
     result
 }
 
-pub fn read_file_metadata_with_cover_without_quality(
-    file: &mut (impl Read + Seek),
-    path: &str,
-    hint: &str,
-    cover: Option<&mut Option<CoverArt>>,
-    check: &dyn Fn() -> Result<(), String>,
-) -> Result<Value, String> {
-    check()?;
-    let mut file = ObservedReader {
-        file,
-        check,
-        failure: None,
-    };
-    let result = read_metadata(&mut file, path, hint, cover, false);
-    if let Some(error) = file.failure {
-        return Err(error);
-    }
-    check()?;
-    result
-}
-
 fn read_metadata(
     file: &mut (impl Read + Seek),
     path: &str,

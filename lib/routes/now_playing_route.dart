@@ -410,6 +410,21 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
     if (identical(_shrinking, this)) _shrinking = null;
   }
 
+  /// A rotation resized the page while its cover was still rising: the old
+  /// target no longer points at the page's cover. Stop the flight instead of
+  /// flying it somewhere wrong; the page shows its own cover meanwhile.
+  void _cancelCoverOnResize() {
+    if (_openCoverTo == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!isActive || _openCoverTo == null) return;
+      final size = _overlaySize;
+      if (size == null || size == _openSize) return;
+      _openCoverTo = null;
+      coverLanding.value = false;
+      changedInternalState();
+    });
+  }
+
   /// Lowers the mini player by as far as the closing spring has passed it.
   void _followLanding() {
     final landing = _landing;
@@ -1212,11 +1227,15 @@ class _SurfaceContent extends Animatable<double> {
 /// Feeds Android's predictive back to the player route while it is the
 /// current route of the root navigator. The app keeps the general
 /// predictive back page transition off (flutter#152323), so only this
-/// route previews its pop.
+/// route previews its pop. It also sees the rotation that would make a
+/// rising cover's target stale.
 class _PlayerBackGesture with WidgetsBindingObserver {
   _PlayerBackGesture(this.route);
 
   final NowPlayingRoute route;
+
+  @override
+  void didChangeMetrics() => route._cancelCoverOnResize();
 
   @override
   bool handleStartBackGesture(PredictiveBackEvent backEvent) =>

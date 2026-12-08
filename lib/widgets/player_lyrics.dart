@@ -610,7 +610,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
 
   /// [active] at [position], keeping the line already shown while playback
   /// advances. The boundary timer moves to a line at its start, and a
-  /// position report that arrives late (common over Link) would otherwise
+  /// position report that arrives late would otherwise
   /// step back to the line before for a moment.
   int _steadyActiveIndex(int active, Duration position) {
     final shown = _active;

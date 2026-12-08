@@ -116,7 +116,10 @@ class HomePin {
 
   /// Identifies the target across saves; two pins with one key are one pin.
   String get key => kind == HomePinKind.album
-      ? '${kind.name}:$source:$id'
+      // Merged albums make the names the identity: a pin saved while the
+      // album was download-only is the same pin as its mixed album.
+      ? '${kind.name}:${title.trim().toLowerCase()}|'
+            '${subtitle.trim().toLowerCase()}'
       : '${kind.name}:$id';
 
   Map<String, Object?> toJson() => {

@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:material_ui/material_ui.dart';
 import 'dart:io';
 
@@ -9,7 +8,6 @@ import 'package:mornye/models/library_database_models.dart';
 import 'package:mornye/models/settings.dart';
 import 'package:mornye/models/unified_library_item.dart';
 import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/library_artist_songs_provider.dart';
 import 'package:mornye/providers/library_browse_provider.dart';
 import 'package:mornye/providers/library_genres_provider.dart';
 import 'package:mornye/providers/library_song_reads.dart';
@@ -20,7 +18,6 @@ import 'package:mornye/screens/mornye_library_screen.dart';
 import 'package:mornye/services/playable_media.dart' show PlayableMedia;
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/shared/track_table.dart';
 import 'package:mornye/widgets/track_card.dart';
 
 import 'support/fixed_settings.dart';
@@ -103,7 +100,6 @@ Future<_Player> _pump(
   bool desktop = false,
   List<LibraryBrowseEntry> genres = const [_rock, _jazz],
   List<UnifiedLibraryItem> albumSongs = const [],
-  List<UnifiedLibraryItem> Function()? artistSongs,
 }) async {
   tester.view.physicalSize = desktop
       ? const Size(1280, 900)
@@ -128,9 +124,6 @@ Future<_Player> _pump(
           (ref, genre) async => _songs[genre] ?? const [],
         ),
         libraryAlbumSongsProvider.overrideWith((ref, key) async => albumSongs),
-        libraryArtistSongsProvider.overrideWith(
-          (ref, artist) async => artistSongs?.call() ?? const [],
-        ),
         musicPlayerControllerProvider.overrideWithValue(player),
       ],
       child: MaterialApp(
@@ -199,67 +192,31 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
-  testWidgets(
-    'album section rows survive selection and refresh with the Library',
-    (tester) async {
-      var items = [
-        for (var index = 0; index < 400; index++)
-          UnifiedLibraryItem.fromLocalLibrary(
-            LocalLibraryItem(
-              id: 'track-$index',
-              trackName: 'Song track-$index',
-              artistName: 'Artist',
-              albumName: 'Album',
-              filePath: '/music/track-$index.flac',
-              scannedAt: DateTime(2026, 11, 16),
-              duration: 180,
-            ),
-          ),
-      ];
-      await _pump(
-        tester,
-        const LibraryMixScreen.artist(artist: 'Artist', albumSections: true),
-        mornye: true,
-        desktop: true,
-        artistSongs: () => items,
-      );
-      await _settle(tester);
-      SliverTrackTable table() =>
-          tester.widget<SliverTrackTable>(find.byType(SliverTrackTable));
-      final rows = table().rows;
-      expect(rows, hasLength(400));
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.tap(find.text('Song track-0'));
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await _settle(tester);
-      expect(table().selectedIds, {rows.first.id});
-      expect(table().rows, same(rows));
+  testWidgets('a phone genre refreshes its cached song order', (tester) async {
+    final previous = _songs[_rock.key]!;
+    addTearDown(() => _songs[_rock.key] = previous);
+    _songs[_rock.key] = [_song('old-a'), _song('old-b')];
+    await _pump(
+      tester,
+      const LibraryMixScreen.genre(genre: _rock),
+      mornye: true,
+    );
+    await _settle(tester);
+    expect(find.text('Song old-a'), findsOneWidget);
+    expect(find.text('Song new-a'), findsNothing);
 
-      tester.view.physicalSize = const Size(1440, 900);
-      await _settle(tester);
-      expect(table().rows, same(rows));
-      items = [
-        UnifiedLibraryItem.fromLocalLibrary(
-          LocalLibraryItem(
-            id: 'replacement',
-            trackName: 'Song replacement',
-            artistName: 'Artist',
-            albumName: 'Album',
-            filePath: '/music/replacement.flac',
-            scannedAt: DateTime(2026, 11, 16),
-            duration: 180,
-          ),
-        ),
-      ];
-      ProviderScope.containerOf(
-        tester.element(find.byType(LibraryMixScreen)),
-      ).invalidate(libraryArtistSongsProvider('Artist'));
-      await _settle(tester);
-      expect(table().rows.single.title, 'Song replacement');
-      expect(table().selectedIds, isEmpty);
-      expect(tester.takeException(), isNull);
-    },
-  );
+    _songs[_rock.key] = [_song('new-a'), _song('new-b')];
+    ProviderScope.containerOf(
+      tester.element(find.byType(LibraryMixScreen)),
+    ).invalidate(libraryGenreSongsProvider(_rock.key));
+    await _settle(tester);
+    expect(find.text('Song old-a'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Song new-a')).dy,
+      lessThan(tester.getTopLeft(find.text('Song new-b')).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   for (final desktop in [false]) {
     testWidgets('the Mornye Library lists genres and opens one '
@@ -313,68 +270,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets(
-    'album section rows survive selection and refresh with the Library',
-    (tester) async {
-      var items = [
-        for (var index = 0; index < 400; index++)
-          UnifiedLibraryItem.fromLocalLibrary(
-            LocalLibraryItem(
-              id: 'track-$index',
-              trackName: 'Song track-$index',
-              artistName: 'Artist',
-              albumName: 'Album',
-              filePath: '/music/track-$index.flac',
-              scannedAt: DateTime(2026, 11, 16),
-              duration: 180,
-            ),
-          ),
-      ];
-      await _pump(
-        tester,
-        const LibraryMixScreen.artist(artist: 'Artist', albumSections: true),
-        mornye: true,
-        desktop: true,
-        artistSongs: () => items,
-      );
-      await _settle(tester);
-      SliverTrackTable table() =>
-          tester.widget<SliverTrackTable>(find.byType(SliverTrackTable));
-      final rows = table().rows;
-      expect(rows, hasLength(400));
-      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
-      await tester.tap(find.text('Song track-0'));
-      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
-      await _settle(tester);
-      expect(table().selectedIds, {rows.first.id});
-      expect(table().rows, same(rows));
-
-      tester.view.physicalSize = const Size(1440, 900);
-      await _settle(tester);
-      expect(table().rows, same(rows));
-      items = [
-        UnifiedLibraryItem.fromLocalLibrary(
-          LocalLibraryItem(
-            id: 'replacement',
-            trackName: 'Song replacement',
-            artistName: 'Artist',
-            albumName: 'Album',
-            filePath: '/music/replacement.flac',
-            scannedAt: DateTime(2026, 11, 16),
-            duration: 180,
-          ),
-        ),
-      ];
-      ProviderScope.containerOf(
-        tester.element(find.byType(LibraryMixScreen)),
-      ).invalidate(libraryArtistSongsProvider('Artist'));
-      await _settle(tester);
-      expect(table().rows.single.title, 'Song replacement');
-      expect(table().selectedIds, isEmpty);
-      expect(tester.takeException(), isNull);
-    },
-  );
-
   for (final desktop in [false]) {
     for (final mornye in [false, true]) {
       testWidgets('a genre lists exactly its songs, and Play and Shuffle '
@@ -395,11 +290,7 @@ void main() {
           expect(find.text('Song $id'), findsOneWidget);
         }
         expect(find.text('Song j1'), findsNothing);
-        if (desktop) {
-          expect(find.byType(SliverTrackTable), findsOneWidget);
-        } else {
-          expect(find.byType(TrackCard), findsNWidgets(3));
-        }
+        expect(find.byType(TrackCard), findsNWidgets(3));
 
         await tester.tap(find.text('Play'));
         await tester.runAsync(

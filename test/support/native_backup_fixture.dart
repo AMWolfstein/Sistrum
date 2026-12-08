@@ -112,6 +112,20 @@ class NativeBackupFixture {
       }
       profilePhotoPath = (await extract('profile/avatar.png')).path;
     }
+    String? artistPicturesPath;
+    if (data['artist_pictures'] == true) {
+      final directory = await Directory(
+        p.join(staging.path, 'artist_pictures'),
+      ).create(recursive: true);
+      for (final entry in archive.files) {
+        final name = entry.name;
+        if (!name.startsWith('artist_pictures/')) continue;
+        final file = name.substring('artist_pictures/'.length);
+        if (file.isEmpty || file.contains('/')) continue;
+        await extract(name, p.join('artist_pictures', file));
+      }
+      artistPicturesPath = directory.path;
+    }
     final covers = <String, Map<String, dynamic>>{};
     final manifest = data['playlist_covers'];
     if (manifest is Map) {
@@ -134,6 +148,7 @@ class NativeBackupFixture {
       'metadata_path': metadata.path,
       'history_path': historyPath,
       'learning_path': learningPath,
+      'artist_pictures_path': artistPicturesPath,
       'profile_photo_path': profilePhotoPath,
       'playlist_covers': covers,
     };

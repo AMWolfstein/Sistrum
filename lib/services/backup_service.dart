@@ -99,6 +99,10 @@ class BackupBundle {
   /// The extracted listening statistics and learning, as
   /// `writeLearningFile` wrote them; null in a backup without them.
   final String? learningPath;
+
+  /// The extracted chosen artist pictures and their index; null in a backup
+  /// without them.
+  final String? artistPicturesPath;
   final bool hasHistory;
   final String? _historyNdjsonPath;
   final int? _historyCount;
@@ -117,6 +121,7 @@ class BackupBundle {
     this.podcasts = const {},
     this.audiobooks = const {},
     this.learningPath,
+    this.artistPicturesPath,
     this.profile,
     this.hasHistory = true,
     String? historyNdjsonPath,
@@ -219,6 +224,7 @@ class BackupService {
     Map<String, dynamic> podcasts = const {},
     Map<String, dynamic> audiobooks = const {},
     Future<void> Function(String path)? writeLearning,
+    List<({String path, String name})> artistPictures = const [],
   }) async {
     if (collectionsJson != null && collections.isNotEmpty) {
       throw ArgumentError('Provide collections as a map or encoded JSON');
@@ -281,6 +287,7 @@ class BackupService {
           if (radio.isNotEmpty) 'radio': radio,
           if (podcasts.isNotEmpty) 'podcasts': podcasts,
           if (audiobooks.isNotEmpty) 'audiobooks': audiobooks,
+          if (artistPictures.isNotEmpty) 'artist_pictures': true,
         },
       };
       await writeBackupMetadata(
@@ -300,6 +307,8 @@ class BackupService {
           (path: learningFile.path, name: learningEntry, store: false),
         if (photoPath != null)
           (path: photoPath, name: _profilePhotoEntry, store: true),
+        for (final file in artistPictures)
+          (path: file.path, name: file.name, store: true),
       ];
       for (final entry in coverManifest.entries) {
         final sourcePath = playlistCoverFiles[entry.key]?['path'];
@@ -511,6 +520,7 @@ class BackupService {
           podcasts: _mapOrEmpty(data['podcasts']),
           audiobooks: _mapOrEmpty(data['audiobooks']),
           learningPath: result['learning_path'] as String?,
+          artistPicturesPath: result['artist_pictures_path'] as String?,
           temporaryDirectoryPath: stagingPath,
         );
       });

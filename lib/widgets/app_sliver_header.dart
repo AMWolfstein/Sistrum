@@ -188,8 +188,7 @@ class AppSliverHeader extends StatelessWidget {
       return _capsuleWidth(children.length, 2);
     }
     if (action is HeaderToolbarActions) {
-      // Sort and one action, or sort and one More: at most two buttons.
-      return _capsuleWidth(headerToolbarLimit, 2);
+      return _capsuleWidth(action.reservedButtons, 2);
     }
     if (action is HeaderShareMore) return _capsuleWidth(2, 2);
     if (action is HeaderCircleButton) {
@@ -250,9 +249,7 @@ class AppSliverHeader extends StatelessWidget {
     // A page at the root of a nested navigator, such as the desktop settings
     // detail pane, has nothing to go back to.
     final showLeading =
-        _showLeading &&
-        (leading != null ||
-            (!_isNestedNavigatorRoot(context) && !SidebarRootPage.of(context)));
+        _showLeading && (leading != null || !_isNestedNavigatorRoot(context));
     // A Settings form page at its pane's root is named by the tab band above
     // it; only its actions stay, at the column's trailing end.
     if (_showLeading &&
@@ -696,18 +693,6 @@ class _BarGlass extends StatelessWidget {
       children: children,
     ),
   );
-}
-
-/// Marks a page that a sidebar link opened in place of its section's root:
-/// its header has nothing to go back to.
-class SidebarRootPage extends InheritedWidget {
-  const SidebarRootPage({super.key, required super.child});
-
-  static bool of(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<SidebarRootPage>() != null;
-
-  @override
-  bool updateShouldNotify(SidebarRootPage oldWidget) => false;
 }
 
 /// A round glass toolbar button of the Mornye desktop toolbar.

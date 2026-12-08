@@ -7,8 +7,8 @@ import 'package:mornye/widgets/player_artwork.dart';
 import 'package:mornye/widgets/track_artwork_thumbnail.dart';
 import 'package:mornye/services/media_kind.dart';
 
-/// Queue entries may not have artwork yet, as for files a phone sent through
-/// Link. Recover only visible rows through the shared bounded cover cache.
+/// Queue entries may not have artwork yet. Recover only visible rows through
+/// the shared bounded cover cache.
 class PlayerQueueArtwork extends StatelessWidget {
   const PlayerQueueArtwork({
     super.key,

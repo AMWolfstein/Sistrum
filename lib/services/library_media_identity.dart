@@ -46,7 +46,7 @@ Track collectionTrackForMedia(MediaItem item, UnifiedLibraryItem? match) =>
       name: item.title,
       artistName: item.artist ?? '',
       albumName: item.album ?? '',
-      coverUrl: durableCoverReference(item.artUri?.toString()),
+      coverUrl: durableMediaCover(item),
       duration: item.duration?.inSeconds ?? 0,
       source: 'local',
     );

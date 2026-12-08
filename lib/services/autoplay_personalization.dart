@@ -42,7 +42,7 @@ enum AutoplayOutput {
   dac('dac'),
   car('car'),
 
-  /// Another device plays: a Cast receiver, AirPlay or a Link device.
+  /// Another device plays: a Cast receiver or an AirPlay device.
   remote('remote');
 
   const AutoplayOutput(this.token);

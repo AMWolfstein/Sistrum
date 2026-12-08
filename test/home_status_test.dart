@@ -19,6 +19,7 @@ import 'package:mornye/providers/recent_access_provider.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/weekly_releases_provider.dart';
 import 'package:mornye/screens/home_tab.dart';
+import 'package:mornye/screens/queue_tab.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
 import 'package:mornye/services/weekly_releases.dart';
 import 'package:mornye/theme/app_theme.dart';
@@ -336,15 +337,10 @@ void main() {
     testWidgets('the status line joins what is true under the title '
         '($style)', (tester) async {
       final requested = <ShellTab>[];
-      final links = <String>[];
       final owner = Object();
       ShellNavigationService.registerTabSelectionHandler(
         owner: owner,
         handler: requested.add,
-        libraryLinkHandler: (id) {
-          links.add(id);
-          return true;
-        },
       );
       addTearDown(
         () => ShellNavigationService.unregisterTabSelectionHandler(owner),
@@ -384,7 +380,8 @@ void main() {
       await tester.tap(added);
       expect(requested, [ShellTab.library]);
       await tester.tap(downloading);
-      expect(links, ['downloads']);
+      await tester.pumpAndSettle();
+      expect(find.byType(QueueTab), findsOneWidget);
     });
 
     testWidgets('a long status line stays on one line ($style)', (
@@ -430,15 +427,10 @@ void main() {
 
     testWidgets('download focus leads Home with the song downloading now '
         '($style)', (tester) async {
-      final links = <String>[];
       final owner = Object();
       ShellNavigationService.registerTabSelectionHandler(
         owner: owner,
         handler: (_) {},
-        libraryLinkHandler: (id) {
-          links.add(id);
-          return true;
-        },
       );
       addTearDown(
         () => ShellNavigationService.unregisterTabSelectionHandler(owner),
@@ -484,7 +476,9 @@ void main() {
       }
 
       await tester.tap(find.text('Song now'));
-      expect(links, ['downloads']);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.byType(QueueTab), findsOneWidget);
     });
 
     testWidgets('an idle download focus is one compact row ($style)', (

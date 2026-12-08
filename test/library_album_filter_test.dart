@@ -26,6 +26,7 @@ Future<void> _addScanned(
   required int number,
   required String source,
   required int day,
+  String? albumArtist,
 }) async {
   final json = LocalLibraryItem(
     id: id,
@@ -33,7 +34,7 @@ Future<void> _addScanned(
     trackName: number.isEven ? 'Night Song $number' : 'Day Song $number',
     artistName: artist,
     albumName: album,
-    albumArtist: artist,
+    albumArtist: albumArtist ?? artist,
     filePath: path,
     coverPath: number == 2 ? '/Users/me/Covers/$day.jpg' : null,
     scannedAt: DateTime.utc(2026, 9, day, number),
@@ -339,6 +340,82 @@ void main() {
       databaseFactory = previousFactory;
       await root.delete(recursive: true);
     });
+  });
+
+  test('a blank album artist indexed now joins its download', () async {
+    const album = 'Blank Album';
+    const artist = 'Blank Artist';
+    final db = await LibraryDatabase.instance.database;
+    await _addScanned(
+      db,
+      'blank',
+      '/music/blank.flac',
+      album: album,
+      artist: artist,
+      albumArtist: '   ',
+      number: 1,
+      source: 'legacy',
+      day: 3,
+    );
+    await HistoryDatabase.instance.upsertBatch([
+      _download(
+        'blank-download',
+        '/music/blank-download.flac',
+        album: album,
+        artist: artist,
+        number: 2,
+        day: 3,
+      ),
+    ]);
+    final page = await LibraryDatabase.instance.getQueueAlbumPage(
+      const QueueLibraryDbQuery(combineAlbumSources: true, sortMode: 'a-z'),
+    );
+    expect(page.single['album_key'], 'blank album|blank artist');
+    expect(page.single['track_count'], 2);
+  });
+
+  test('a spaces-only album artist still lists its album songs', () async {
+    const album = 'Spaced Album';
+    const artist = 'Spaced Artist';
+    final db = await LibraryDatabase.instance.database;
+    await _addScanned(
+      db,
+      'spaced',
+      '/music/spaced.flac',
+      album: album,
+      artist: artist,
+      albumArtist: ' \t ',
+      number: 1,
+      source: 'legacy',
+      day: 4,
+    );
+    final rows = await LibraryDatabase.instance.getQueueLocalAlbumTracks(
+      album,
+      artist,
+    );
+    expect(rows.single['trackName'], 'Day Song 1');
+  });
+
+  test('an album name with extra tag spaces still lists its songs', () async {
+    const album = '  Extra  Spaces  ';
+    const artist = 'Extra Artist';
+    final db = await LibraryDatabase.instance.database;
+    await _addScanned(
+      db,
+      'extra-spaces',
+      '/music/extra-spaces.flac',
+      album: album,
+      artist: artist,
+      number: 1,
+      source: 'legacy',
+      day: 4,
+    );
+    final rows = await LibraryDatabase.instance.getQueueLocalAlbumTracks(
+      album,
+      artist,
+    );
+    expect(rows.single['trackName'], 'Day Song 1');
+    expect(rows.single['albumName'], album);
   });
 
   test(

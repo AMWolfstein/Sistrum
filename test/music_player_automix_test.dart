@@ -102,6 +102,9 @@ void main() {
       );
       await native.event('music-player', 'audio.onComplete');
       await _until(() => handler.mediaItem.value?.id == planned[1].id);
+      await _until(
+        () => native.sources['music-player'] == planned[1].extras?['source'],
+      );
       expect(native.sources['music-player'], planned[1].extras?['source']);
       setAutoplayEnabled(false);
       expect(handler.queue.value.map((item) => item.id), [

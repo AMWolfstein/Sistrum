@@ -62,6 +62,159 @@ void main() {
     expect((await store().read('Artist'))?.found, url);
   });
 
+  test('a failed index write does not block the next change', () async {
+    var directoryCalls = 0;
+    final pictures = ArtistPictureStore(
+      directory: () async {
+        directoryCalls++;
+        if (directoryCalls == 2) throw const FileSystemException('disk full');
+        return root;
+      },
+      resize: (input, output) async {
+        await File(input).copy(output);
+        return true;
+      },
+    );
+    const first = 'https://img.example.test/first.jpg';
+    const second = 'https://img.example.test/second.jpg';
+    await expectLater(
+      pictures.saveLookup('First', first),
+      throwsA(isA<FileSystemException>()),
+    );
+    await pictures.saveLookup('Second', second);
+    expect((await store().read('Second'))?.found, second);
+  });
+
+  test('chosen pictures and the index survive a backup round trip', () async {
+    final pictures = store();
+    final path = await pictures.setCustom('Nova Lane', source.path);
+    final files = await pictures.backupFiles();
+    expect(
+      files.map((file) => file.name),
+      contains('artist_pictures/index.json'),
+    );
+    final backup = await Directory(p.join(root.path, 'backup')).create();
+    for (final file in files) {
+      await File(file.path).copy(p.join(backup.path, p.basename(file.path)));
+    }
+    final restored = store();
+    await restored.replaceFromDirectory(backup);
+    expect(await restored.customPath('Nova Lane'), isNotNull);
+    expect(File(path).existsSync(), isTrue);
+  });
+
+  test('a failed restore copy keeps the pictures already chosen', () async {
+    final pictures = store();
+    final kept = await pictures.setCustom('Kept', source.path);
+    final backup = await Directory(p.join(root.path, 'backup')).create();
+    await File(p.join(backup.path, 'index.json')).writeAsString('{}');
+    await File(p.join(backup.path, 'new.jpg')).writeAsBytes([4, 5, 6]);
+    await expectLater(
+      pictures.replaceFromDirectory(
+        backup,
+        copyFile: (_, _) async =>
+            throw const FileSystemException('copy failed'),
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+    expect((await pictures.read('Kept'))?.custom, isNotNull);
+    expect(File(kept).existsSync(), isTrue);
+  });
+
+  test('a restore waits for a pending index write', () async {
+    final firstDirectory = Completer<Directory>();
+    var directoryCalls = 0;
+    final pictures = ArtistPictureStore(
+      directory: () {
+        directoryCalls++;
+        return directoryCalls == 1 ? firstDirectory.future : Future.value(root);
+      },
+    );
+    final pending = pictures.saveLookup(
+      'Artist',
+      'https://img.example.test/artist.jpg',
+    );
+    final backup = await Directory(p.join(root.path, 'backup')).create();
+    await File(p.join(backup.path, 'index.json')).writeAsString('{}');
+    var restored = false;
+    final restore = pictures.replaceFromDirectory(backup).then((_) {
+      restored = true;
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(restored, isFalse);
+    firstDirectory.complete(root);
+    await pending;
+    await restore;
+    expect(await pictures.read('Artist'), isNull);
+  });
+
+  test(
+    'an index write during a restore applies to the restored index',
+    () async {
+      final backupRoot = await Directory(
+        p.join(root.path, 'backup-root'),
+      ).create();
+      final backup = ArtistPictureStore(
+        directory: () async => backupRoot,
+        resize: (input, output) async {
+          await File(input).copy(output);
+          return true;
+        },
+      );
+      await backup.setCustom('Restored', source.path);
+      final backupDir = Directory(p.join(backupRoot.path, 'artist_pictures'));
+      final pictures = store();
+      await pictures.setCustom('Old', source.path);
+      const duringUrl = 'https://img.example.test/during.jpg';
+      Future<void>? during;
+      await pictures.replaceFromDirectory(
+        backupDir,
+        copyFile: (file, target) async {
+          during ??= pictures.saveLookup('During', duringUrl);
+          await file.copy(target);
+        },
+      );
+      await during;
+      expect((await pictures.read('Restored'))?.custom, isNotNull);
+      expect((await pictures.read('During'))?.found, duringUrl);
+      expect(await pictures.read('Old'), isNull);
+    },
+  );
+
+  test('an interrupted restore is cleaned up on the next load', () async {
+    final backupRoot = await Directory(
+      p.join(root.path, 'backup-root'),
+    ).create();
+    final backup = ArtistPictureStore(
+      directory: () async => backupRoot,
+      resize: (input, output) async {
+        await File(input).copy(output);
+        return true;
+      },
+    );
+    await backup.setCustom('Restored', source.path);
+    final old = Directory(p.join(backupRoot.path, 'artist_pictures'));
+    await old.rename(p.join(root.path, 'artist_pictures.previous_1'));
+    final stray = await Directory(
+      p.join(root.path, 'artist_pictures.restore_2'),
+    ).create();
+    await File(p.join(stray.path, 'unused.jpg')).writeAsBytes([9]);
+    final pictures = store();
+    expect((await pictures.read('Restored'))?.custom, isNotNull);
+    expect(
+      Directory(p.join(root.path, 'artist_pictures')).existsSync(),
+      isTrue,
+    );
+    expect(
+      Directory(p.join(root.path, 'artist_pictures.previous_1')).existsSync(),
+      isFalse,
+    );
+    expect(
+      Directory(p.join(root.path, 'artist_pictures.restore_2')).existsSync(),
+      isFalse,
+    );
+  });
+
   test('a chosen picture is kept under the name the Artists page groups '
       'by, survives a restart and is replaced by a new file', () async {
     final pictures = store();

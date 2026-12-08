@@ -103,7 +103,7 @@ Future<void> deleteLibraryItemsByIds(Database db, Iterable<String> ids) async {
 }
 
 /// Every store besides the `library` table that keeps Library cover paths
-/// copied from rows, the player or Link save offline.
+/// copied from rows or saved offline by the player.
 Future<List<LibraryCoverReferenceColumn>>
 appLibraryCoverReferenceColumns() async {
   final collections = await LibraryCollectionsDatabase.instance.database;

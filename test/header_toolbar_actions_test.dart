@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mornye/theme/app_theme.dart';
 import 'package:mornye/theme/mornye_theme.dart';
 import 'package:mornye/widgets/album_detail_header.dart';
+import 'package:mornye/widgets/app_sliver_header.dart';
 import 'package:mornye/widgets/shared/context_menu.dart';
 import 'package:mornye/widgets/header_toolbar_actions.dart';
 
@@ -177,4 +178,43 @@ void main() {
       expect(find.text('Action 2'), findsOneWidget);
     });
   }
+
+  testWidgets('one reserved action leaves the title more room', (tester) async {
+    const title = 'A very long album title that needs the room';
+    Future<double> titleWidth(int reserved) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: MornyeTheme.build(Brightness.light),
+            home: Scaffold(
+              body: CustomScrollView(
+                slivers: [
+                  AppSliverHeader.page(
+                    title: title,
+                    actions: [
+                      HeaderToolbarActions(
+                        reservedButtons: reserved,
+                        actions: (context, ref) => [
+                          ContextMenuAction(
+                            icon: Icons.download,
+                            label: 'Download',
+                            onSelected: () {},
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SliverToBoxAdapter(child: SizedBox(height: 600)),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return tester.getSize(find.text(title)).width;
+    }
+
+    expect(await titleWidth(1), greaterThan(await titleWidth(2)));
+  });
 }

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:mornye/services/ffmpeg_metadata.dart';
@@ -73,8 +74,12 @@ class ArtistPictureStore {
 
   final Future<Directory> Function() _directory;
   final Future<bool> Function(String input, String output) _resize;
-  late final Future<Map<String, ArtistPictureRecord>> _records = _readIndex();
+  Future<Map<String, ArtistPictureRecord>>? _recordsFuture;
+  Future<Map<String, ArtistPictureRecord>> get _records =>
+      _recordsFuture ??= _readIndex();
   Future<void> _writing = Future.value();
+  bool _restoring = false;
+  bool _cleanedRestoreLeftovers = false;
 
   static Future<bool> _resizeWithFFmpeg(String input, String output) =>
       FFmpegMetadata.resizeCoverArt(
@@ -83,13 +88,122 @@ class ArtistPictureStore {
         maxDimension: _customMaxDimension,
       );
 
-  Future<Directory> get _root async =>
+  Future<Directory> get directory async =>
       Directory(p.join((await _directory()).path, 'artist_pictures'));
 
+  Future<Directory> get _root => directory;
+
+  /// The files (the index and chosen pictures) a backup carries.
+  Future<List<({String path, String name})>> backupFiles() async {
+    final root = await directory;
+    if (!await root.exists()) return const [];
+    return [
+      for (final file in root.listSync(followLinks: false))
+        if (file is File && !file.path.endsWith('.tmp'))
+          (path: file.path, name: 'artist_pictures/${p.basename(file.path)}'),
+    ];
+  }
+
+  /// Replaces the store with [source], as a backup holds it. The pictures are
+  /// copied beside the old store first, so a failed copy or swap keeps them.
+  /// The whole replacement runs in the index write chain, so a write started
+  /// while it copies waits and applies to the restored index.
+  Future<void> replaceFromDirectory(
+    Directory source, {
+    @visibleForTesting
+    Future<void> Function(File source, String target)? copyFile,
+  }) {
+    final pending = _writing;
+    final replace = () async {
+      try {
+        await pending;
+      } catch (_) {}
+      _restoring = true;
+      try {
+        final root = await directory;
+        final parent = root.parent;
+        await parent.create(recursive: true);
+        final stamp = DateTime.now().microsecondsSinceEpoch;
+        final staging = Directory(
+          p.join(parent.path, 'artist_pictures.restore_$stamp'),
+        );
+        final previous = Directory(
+          p.join(parent.path, 'artist_pictures.previous_$stamp'),
+        );
+        await staging.create(recursive: true);
+        try {
+          await for (final entity in source.list(followLinks: false)) {
+            if (entity is! File || entity.path.endsWith('.tmp')) continue;
+            final target = p.join(staging.path, p.basename(entity.path));
+            if (copyFile != null) {
+              await copyFile(entity, target);
+            } else {
+              await entity.copy(target);
+            }
+          }
+          if (await root.exists()) await root.rename(previous.path);
+          try {
+            await staging.rename(root.path);
+          } catch (_) {
+            if (await previous.exists() && !await root.exists()) {
+              await previous.rename(root.path);
+            }
+            rethrow;
+          }
+          if (await previous.exists()) await previous.delete(recursive: true);
+        } finally {
+          if (await staging.exists()) await staging.delete(recursive: true);
+        }
+        _recordsFuture = null;
+      } finally {
+        _restoring = false;
+      }
+    }();
+    _writing = replace;
+    return replace;
+  }
+
+  /// Removes what an interrupted restore left beside the store. When the old
+  /// store had already moved aside, the newest previous copy is put back.
+  Future<void> _cleanupInterruptedRestores(Directory root) async {
+    if (_cleanedRestoreLeftovers || _restoring) return;
+    _cleanedRestoreLeftovers = true;
+    final parent = root.parent;
+    if (!await parent.exists()) return;
+    final restores = <Directory>[];
+    final previous = <Directory>[];
+    await for (final entity in parent.list(followLinks: false)) {
+      if (entity is! Directory) continue;
+      final name = p.basename(entity.path);
+      if (name.startsWith('artist_pictures.restore_')) {
+        restores.add(entity);
+      } else if (name.startsWith('artist_pictures.previous_')) {
+        previous.add(entity);
+      }
+    }
+    if (restores.isEmpty && previous.isEmpty) return;
+    try {
+      if (!await root.exists() && previous.isNotEmpty) {
+        previous.sort(
+          (a, b) => p.basename(a.path).compareTo(p.basename(b.path)),
+        );
+        final newest = previous.removeLast();
+        await newest.rename(root.path);
+      }
+    } catch (_) {}
+    for (final directory in [...restores, ...previous]) {
+      try {
+        if (await directory.exists()) await directory.delete(recursive: true);
+      } catch (_) {}
+    }
+  }
+
   Future<Map<String, ArtistPictureRecord>> _readIndex() async {
+    final root = await directory;
+    await _cleanupInterruptedRestores(root);
     final records = <String, ArtistPictureRecord>{};
     try {
-      final index = File(p.join((await _root).path, 'index.json'));
+      final index = File(p.join(root.path, 'index.json'));
       final json =
           jsonDecode(await index.readAsString()) as Map<String, dynamic>;
       for (final MapEntry(:key, :value) in json.entries) {
@@ -112,7 +226,13 @@ class ArtistPictureStore {
   ) {
     final key = libraryArtistKey(artist);
     if (key.isEmpty) return Future.value();
-    return _writing = _writing.then((_) async {
+    final previous = _writing;
+    final update = () async {
+      // A failed write must not poison later ones: clear the failed link
+      // before applying the next change.
+      try {
+        await previous;
+      } catch (_) {}
       final records = await _records;
       final next = change(records[key] ?? const ArtistPictureRecord());
       if (next.isEmpty) {
@@ -129,7 +249,9 @@ class ArtistPictureStore {
         }),
       );
       await draft.rename(p.join(root.path, 'index.json'));
-    });
+    }();
+    _writing = update;
+    return update;
   }
 
   Future<ArtistPictureRecord?> read(String artist) async =>

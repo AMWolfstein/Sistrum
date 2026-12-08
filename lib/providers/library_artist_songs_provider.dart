@@ -35,9 +35,3 @@ final libraryArtistSongsProvider = FutureProvider.autoDispose
           if (libraryItemCreditsArtist(song, key)) song,
       ];
     });
-
-/// Every Library song, by title, for the desktop All Artists page.
-final libraryAllSongsProvider =
-    FutureProvider.autoDispose<List<UnifiedLibraryItem>>(
-      (ref) => readLibrarySongs(includeLocal: watchLibrarySongs(ref)),
-    );

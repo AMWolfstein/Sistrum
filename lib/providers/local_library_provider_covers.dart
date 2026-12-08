@@ -2,8 +2,7 @@ part of 'local_library_provider.dart';
 
 /// A song of a collection whose cover is looked up.
 class LocalLibraryCoverRequest {
-  /// The cover stored with the song. A file path can name a file of another
-  /// device: older builds synced those over Link.
+  /// The cover stored with the song.
   final String? cover;
   final String? isrc;
   final String trackName;

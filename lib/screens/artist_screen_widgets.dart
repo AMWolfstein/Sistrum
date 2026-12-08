@@ -933,8 +933,9 @@ extension _ArtistScreenSections on _ArtistScreenState {
       headingStyle: Theme.of(
         context,
       ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-      headingPadding: const EdgeInsets.fromLTRB(16, 24, 16, 12),
-      listPadding: 12,
+      headingPadding: const EdgeInsets.fromLTRB(20, 24, 20, 12),
+      // The card's own 4 pt margin puts its cover at the heading's 20.
+      listPadding: 16,
     );
   }
 

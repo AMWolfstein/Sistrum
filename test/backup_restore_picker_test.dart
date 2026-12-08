@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+import 'dart:io';
 
+import 'package:archive/archive_io.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/services.dart';
+import 'package:path/path.dart' as p;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +23,7 @@ import 'package:mornye/widgets/settings_group.dart';
 import 'package:share_plus/share_plus.dart' show XFile;
 
 import 'support/fixed_settings.dart';
+import 'support/native_backup_fixture.dart';
 
 class _BackupFilePicker extends FilePickerPlatform {
   bool opened = false;
@@ -115,9 +119,64 @@ base class _MemoryFile extends PlatformFile {
   Stream<Uint8List> readAsByteStream() => Stream.value(bytes);
 }
 
+var _settingsRestores = 0;
+
 class _Settings extends FixedSettingsNotifier {
   @override
-  Future<void> restoreFromBackup(Map<String, dynamic> json) async {}
+  Future<void> restoreFromBackup(Map<String, dynamic> json) async {
+    _settingsRestores++;
+  }
+}
+
+/// Picks one real file, so [BackupService.parseFile] reads a backup archive.
+class _BackupPathPicker extends FilePickerPlatform {
+  _BackupPathPicker(this.path);
+
+  final String path;
+
+  @override
+  Future<PlatformFile?> pickFile({
+    String? dialogTitle,
+    String? initialDirectory,
+    FileType type = FileType.any,
+    List<String>? allowedExtensions,
+    dynamic Function(FilePickerStatus)? onFileLoading,
+    int compressionQuality = 0,
+    AndroidOptions androidOptions = const AndroidOptions(),
+    DarwinOptions darwinOptions = const DarwinOptions(),
+    WindowsOptions windowsOptions = const WindowsOptions(),
+    LinuxOptions linuxOptions = const LinuxOptions(),
+    WebOptions webOptions = const WebOptions(),
+  }) async => _PathFile(path);
+}
+
+base class _PathFile extends PlatformFile {
+  _PathFile(this.path);
+
+  @override
+  final String path;
+
+  @override
+  String get name => p.basename(path);
+
+  @override
+  Uri get uri => Uri.file(path);
+
+  @override
+  XFile get xFile => XFile(path);
+
+  @override
+  int? lengthSync() => File(path).lengthSync();
+
+  @override
+  Future<int?> length() async => File(path).length();
+
+  @override
+  Future<Uint8List> readAsBytes() => File(path).readAsBytes();
+
+  @override
+  Stream<Uint8List> readAsByteStream() =>
+      File(path).openRead().map(Uint8List.fromList);
 }
 
 class _FailingHistory extends DownloadHistoryNotifier {
@@ -140,6 +199,15 @@ class _Radio extends RadioNotifier {
   @override
   Future<void> restoreFromBackup(Map<String, dynamic> json) async =>
       restored.add('radio');
+}
+
+class _ThrowingRadio extends RadioNotifier {
+  @override
+  RadioState build() => RadioState(isLoaded: true);
+
+  @override
+  Future<void> restoreFromBackup(Map<String, dynamic> json) =>
+      Future.error(StateError('radio write failed'));
 }
 
 class _Podcasts extends PodcastsNotifier {
@@ -258,9 +326,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a restore that fails after settings says it stopped part way', (
+  testWidgets('a corrupt history stops the restore before settings', (
     tester,
   ) async {
+    _settingsRestores = 0;
     final original = FilePickerPlatform.instance;
     FilePickerPlatform.instance = _BackupBytesPicker({
       'settings': const AppSettings().toJson(),
@@ -286,8 +355,127 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Restore'));
     await tester.pumpAndSettle();
+    expect(find.text('Failed to restore backup'), findsOneWidget);
+    expect(find.textContaining('Restore stopped part way.'), findsNothing);
+    expect(_settingsRestores, 0);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a corrupt learning entry stops the restore before settings', (
+    tester,
+  ) async {
+    _settingsRestores = 0;
+    const channel = MethodChannel('com.zarz.mornye/backend');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    installNativeBackupFixture(NativeBackupFixture(), channel, messenger);
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    const paths = MethodChannel('plugins.flutter.io/path_provider');
+    late Directory root;
+    late String archivePath;
+    // The archive is real files: build it outside the fake clock.
+    await tester.runAsync(() async {
+      root = await Directory.systemTemp.createTemp('learning-backup-');
+      messenger.setMockMethodCallHandler(paths, (_) async => root.path);
+      final metadata = await File(p.join(root.path, 'metadata.json'))
+          .writeAsString(
+            jsonEncode({
+              'magic': BackupService.magic,
+              'format_version': BackupService.formatVersion,
+              'app_version': 'test',
+              'data': {'settings': const AppSettings().toJson()},
+            }),
+          );
+      final learning = await File(
+        p.join(root.path, BackupService.learningEntry),
+      ).writeAsString('{"version":1}\nnot JSON\n');
+      archivePath = p.join(root.path, 'backup.sflb');
+      final encoder = ZipFileEncoder()..create(archivePath);
+      await encoder.addFile(metadata, 'metadata.json');
+      await encoder.addFile(learning, BackupService.learningEntry);
+      await encoder.close();
+    });
+    addTearDown(() async {
+      messenger.setMockMethodCallHandler(paths, null);
+      await root.delete(recursive: true);
+    });
+    final original = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _BackupPathPicker(archivePath);
+    addTearDown(() => FilePickerPlatform.instance = original);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [settingsProvider.overrideWith(_Settings.new)],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: BackupRestorePage(),
+        ),
+      ),
+    );
+    final restore = find.text('Choose backup file');
+    await tester.scrollUntilVisible(restore, 300);
+    await tester.tap(restore);
+    Future<void> waitFor(Finder finder) async {
+      for (var attempt = 0; attempt < 100; attempt++) {
+        if (finder.evaluate().isNotEmpty) return;
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      fail('Did not find $finder');
+    }
+
+    await waitFor(find.text('Restore'));
+    await tester.tap(find.text('Restore'));
+    await waitFor(find.text('Failed to restore backup'));
+    // The page cleans its staging in the background; let that finish too.
+    for (var attempt = 0; attempt < 50; attempt++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(find.textContaining('Restore stopped part way.'), findsNothing);
+    expect(_settingsRestores, 0);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 7));
+  });
+
+  testWidgets('a failure after a replacement says the restore stopped part '
+      'way', (tester) async {
+    _settingsRestores = 0;
+    final original = FilePickerPlatform.instance;
+    FilePickerPlatform.instance = _BackupBytesPicker({
+      'settings': const AppSettings().toJson(),
+      'radio': {
+        'favorites': [
+          {'id': 'radio:custom:1'},
+        ],
+      },
+    });
+    addTearDown(() => FilePickerPlatform.instance = original);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          settingsProvider.overrideWith(_Settings.new),
+          radioProvider.overrideWith(_ThrowingRadio.new),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: BackupRestorePage(),
+        ),
+      ),
+    );
+    final restore = find.text('Choose backup file');
+    await tester.scrollUntilVisible(restore, 300);
+    await tester.tap(restore);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Restore'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Restore stopped part way.'), findsOneWidget);
-    expect(find.text('Failed to restore backup'), findsNothing);
+    expect(_settingsRestores, 1);
     expect(tester.takeException(), isNull);
   });
 

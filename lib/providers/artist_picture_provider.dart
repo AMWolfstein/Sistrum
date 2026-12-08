@@ -30,6 +30,11 @@ final artistPictureStoreProvider = Provider(
 /// person chose it.
 typedef ArtistPortrait = ({String uri, bool custom});
 
+bool _remoteCover(String value) {
+  final uri = Uri.tryParse(value);
+  return uri != null && (uri.isScheme('http') || uri.isScheme('https'));
+}
+
 /// What a Library artist's portrait shows: the picture the person chose,
 /// else the saved artist page's, else one found by name. Null leaves the
 /// caller's own fallback (a cover of theirs) and asks for one by name.
@@ -40,12 +45,21 @@ final libraryArtistPictureProvider = FutureProvider.autoDispose
       final store = ref.watch(artistPictureStoreProvider);
       final savedPage = ref.watch(savedArtistPictureProvider(artist).future);
       final lookup = ref.read(artistPictureLookupProvider);
+      final enabled = ref.watch(
+        settingsProvider.select((settings) => settings.libraryArtistPictures),
+      );
       final custom = await store.customPath(artist);
       if (custom != null) return (uri: custom, custom: true);
       final saved = await savedPage;
-      if (saved != null) return (uri: saved, custom: false);
+      // Turning the lookup off stops remote pictures already saved from
+      // being downloaded and shown. A chosen local file still shows.
+      if (saved != null && (enabled || !_remoteCover(saved))) {
+        return (uri: saved, custom: false);
+      }
       final found = (await store.read(artist))?.found;
-      if (found != null) return (uri: found, custom: false);
+      if (found != null && (enabled || !_remoteCover(found))) {
+        return (uri: found, custom: false);
+      }
       lookup.request(artist);
       return null;
     });

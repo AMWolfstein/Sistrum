@@ -381,7 +381,7 @@ class ListeningStatisticsStore {
 
   Future<void> clear() async => (await _open()).delete('listening');
 
-  /// The totals and every author's synced totals by table, for a backup.
+  /// The totals by table, for a backup.
   Future<Map<String, List<Map<String, Object?>>>> backupTables() async =>
       readListeningBackup(await _open());
 

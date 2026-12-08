@@ -11,10 +11,7 @@ mod separators;
 mod write;
 use crate::text::utf8;
 pub(crate) use containers::{ogg_packets, ogg_stream_is_opus};
-pub use file::{
-    file_metadata_extension, read_file_metadata, read_file_metadata_with_cover,
-    read_file_metadata_with_cover_without_quality,
-};
+pub use file::{file_metadata_extension, read_file_metadata, read_file_metadata_with_cover};
 pub(crate) use id3::v2_tag_length;
 pub use library::{
     library_extension, library_id, library_metadata, read_library_metadata,

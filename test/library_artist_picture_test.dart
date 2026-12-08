@@ -94,7 +94,9 @@ void main() {
 
   test('the chosen picture wins over the saved page, which wins over one '
       'found by name', () async {
-    final pictures = container();
+    final pictures = container(
+      settings: const AppSettings(libraryArtistPictures: true),
+    );
     await store.saveLookup(_artist, _found);
     saved[_artist] = _saved;
     final chosen = await store.setCustom(_artist, source.path);
@@ -106,6 +108,20 @@ void main() {
     expect(await shown(pictures), (uri: _found, custom: false));
     expect(searches, isEmpty, reason: 'an artist with a picture is not asked');
   });
+
+  test(
+    'turning lookup off hides remote saved pictures but keeps a chosen one',
+    () async {
+      final pictures = container(settings: const AppSettings());
+      await store.saveLookup(_artist, _found);
+      saved[_artist] = _saved;
+      expect(await shown(pictures), isNull);
+
+      final chosen = await store.setCustom(_artist, source.path);
+      expect(await shown(pictures), (uri: chosen, custom: true));
+      expect(searches, isEmpty);
+    },
+  );
 
   test('an artist without a picture is looked up once by name', () async {
     final pictures = container();

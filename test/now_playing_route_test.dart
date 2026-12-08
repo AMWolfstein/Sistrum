@@ -14,6 +14,36 @@ import 'package:mornye/theme/mornye_theme.dart';
 
 const _sheet = Key('player-sheet');
 const _surface = ValueKey('player-surface');
+const _pageCoverKey = ValueKey('test-page-cover');
+const _portraitSize = Size(400, 800);
+const _landscapeSize = Size(800, 400);
+const _portraitCover = Rect.fromLTWH(50, 120, 300, 300);
+const _landscapeCover = Rect.fromLTWH(250, 50, 300, 300);
+
+/// The page's own cover, at the place each orientation draws it.
+class _TestPageCover extends StatelessWidget {
+  const _TestPageCover();
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final cover = size.width > size.height ? _landscapeCover : _portraitCover;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fromRect(
+          rect: cover,
+          child: const ColoredBox(key: _pageCoverKey, color: Colors.red),
+        ),
+      ],
+    );
+  }
+}
+
+class _CoverPlayerRoute extends NowPlayingRoute {
+  _CoverPlayerRoute({super.miniPlayerGeometry, super.morph, super.openingCover})
+    : super(child: const _TestPageCover());
+}
 
 /// Whether the player is drawn as a surface at its own bounds, growing or
 /// shrinking, rather than as the full page.
@@ -1406,6 +1436,79 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
   });
+
+  for (final (name, fromSize, fromCover, toSize, toCover) in [
+    (
+      'portrait to landscape',
+      _portraitSize,
+      _portraitCover,
+      _landscapeSize,
+      _landscapeCover,
+    ),
+    (
+      'landscape to portrait',
+      _landscapeSize,
+      _landscapeCover,
+      _portraitSize,
+      _portraitCover,
+    ),
+  ]) {
+    testWidgets('rotating $name while a Mornye player opens cancels its '
+        'flying cover and leaves the page cover', (tester) async {
+      tester.view.physicalSize = fromSize;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      addTearDown(() => NowPlayingRoute.debugRestingCover = null);
+      NowPlayingRoute.debugRestingCover = (size: fromSize, bounds: fromCover);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(
+        MaterialApp(
+          navigatorKey: navigator,
+          theme: MornyeTheme.build(Brightness.dark),
+          home: const Text('Home'),
+        ),
+      );
+      final landscape = fromSize == _landscapeSize;
+      final route = _CoverPlayerRoute(
+        miniPlayerGeometry: () => (
+          surface: Rect.fromLTWH(
+            16,
+            fromSize.height - (landscape ? 72 : 120),
+            fromSize.width - 32,
+            56,
+          ),
+          artwork: Rect.fromLTWH(
+            24,
+            fromSize.height - (landscape ? 64 : 112),
+            40,
+            40,
+          ),
+        ),
+        morph: const AppMotionSpec(Duration(milliseconds: 600), Curves.easeOut),
+        openingCover: (_) => const ColoredBox(color: Colors.red),
+      );
+      navigator.currentState!.push(route);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(find.byKey(const ValueKey('player-rising-cover')), findsOneWidget);
+      expect(NowPlayingRoute.coverLanding.value, isTrue);
+
+      tester.view.physicalSize = toSize;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(find.byKey(const ValueKey('player-rising-cover')), findsNothing);
+      expect(NowPlayingRoute.coverLanding.value, isFalse);
+      expect(find.byKey(_pageCoverKey), findsOneWidget);
+      expect(route.pageArtworkOpacity, 1);
+
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('player-rising-cover')), findsNothing);
+      expect(tester.getRect(find.byKey(_pageCoverKey)), toCover);
+      expect(tester.takeException(), isNull);
+      navigator.currentState!.pop();
+      await tester.pumpAndSettle();
+    });
+  }
 
   testWidgets('a Mornye player dragged shut lands past the mini player and '
       'returns; one closed without a drag stops on it', (tester) async {

@@ -305,7 +305,6 @@ class _MainShellState extends ConsumerState<MainShell>
       owner: this,
       initialTab: startupTab,
       handler: _onShellTabRequested,
-      libraryLinkHandler: _requestDesktopLibraryLink,
     );
     ShellNavigationService.syncState(
       currentTabIndex: _currentIndex,
@@ -812,12 +811,6 @@ class _MainShellState extends ConsumerState<MainShell>
         behavior: SnackBarBehavior.floating,
       );
     }
-  }
-
-  /// Only the Mornye desktop sidebar has Library links; Material keeps a
-  /// plain Library tab request.
-  bool _requestDesktopLibraryLink(String id) {
-    return false;
   }
 
   NavigatorState? _navigatorForTab(int index) => switch (_tabAt(index)) {

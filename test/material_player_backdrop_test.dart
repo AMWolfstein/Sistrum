@@ -173,6 +173,9 @@ Future<void> _waitForImages(WidgetTester tester) async {
     await tester.pump();
   }
   expect(ready(), isTrue);
+  // The cover and its backdrop fade in; capture only once that animation is
+  // done, or two captures of the same frame can sit at different opacities.
+  await tester.pump(const Duration(milliseconds: 700));
 }
 
 /// The largest channel difference between two captures, and how many

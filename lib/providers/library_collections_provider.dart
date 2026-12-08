@@ -748,7 +748,7 @@ class LibraryCollectionsNotifier extends Notifier<LibraryCollectionsState> {
   });
 
   /// Built-in collections use descending added-at order. Keep the same
-  /// ordering contract in storage, backups and Link, with new likes first.
+  /// ordering contract in storage and backups, with new likes first.
   Future<bool> reorderSavedTracks(
     LibraryTracksFolderMode mode,
     List<String> orderedKeys,

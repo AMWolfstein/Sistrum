@@ -123,11 +123,15 @@ String albumLookupKey(String key, String? albumName) {
 }
 
 /// An empty or whitespace-only album artist uses the track credit. SQLite's
-/// one-argument TRIM only handles the ASCII space.
-String libraryArtistLabelSql(String alias) =>
-    "COALESCE(NULLIF(TRIM($alias.album_artist, char(9,10,11,12,13,32,133,160,"
-    "5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,"
-    "8232,8233,8239,8287,12288,65279)), ''), $alias.artist_name)";
+/// one-argument TRIM only handles the ASCII space. Without [alias] the bare
+/// columns of a view are used.
+String libraryArtistLabelSql([String? alias]) {
+  final prefix = alias == null || alias.isEmpty ? '' : '$alias.';
+  return "COALESCE(NULLIF(TRIM(${prefix}album_artist, "
+      "char(9,10,11,12,13,32,133,160,"
+      "5760,8192,8193,8194,8195,8196,8197,8198,8199,8200,8201,8202,"
+      "8232,8233,8239,8287,12288,65279)), ''), ${prefix}artist_name)";
+}
 
 /// The writer queue shared by every connection that write-locks history.db.
 const historyWriterQueue = 'history.db';

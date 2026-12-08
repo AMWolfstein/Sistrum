@@ -175,7 +175,6 @@ void main() {
   for (final (desktop, mornye) in [
     (false, false),
     (false, true),
-    // The Mornye desktop Search shows the feed as Browse tiles instead.
     (true, false),
   ]) {
     testWidgets('Search keeps its feed layout through slow startup '
@@ -1367,7 +1366,7 @@ class _History extends DownloadHistoryNotifier {
   DownloadHistoryState build() => DownloadHistoryState();
 }
 
-/// One song with no source id, as songs sent over Link arrive.
+/// One song with no source id.
 class _FileHistory extends DownloadHistoryNotifier {
   final pathLookups = <String>[];
 

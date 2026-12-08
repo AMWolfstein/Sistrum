@@ -266,7 +266,7 @@ class DownloadHistoryNotifier extends Notifier<DownloadHistoryState> {
   /// Reloads history another writer may have changed, such as a native
   /// download that finished while the app was suspended. Unlike
   /// [reloadFromStorage], an unchanged snapshot publishes nothing, so Library
-  /// views and the Link catalog keep their revision.
+  /// views keep their revision.
   Future<void> refreshFromStorage() =>
       _reloadFuture ??
       (_refreshFuture ??=

@@ -540,8 +540,9 @@ class MusicPlayerHandler extends BaseAudioHandler
                 artist: item.artist ?? '',
                 album: item.album ?? '',
                 // A reference that outlasts this run, never a loopback URL
-                // or a temporary file.
-                artwork: durableCoverReference(item.artUri?.toString()),
+                // or a temporary file; the song's own cover when a track
+                // artwork folder shows instead.
+                artwork: durableMediaCover(item),
               ),
         playing:
             state.playing &&
@@ -2480,7 +2481,7 @@ class MusicPlayerHandler extends BaseAudioHandler
     // AudioPlayer.play combines prepare/seek/resume without a cancellation
     // boundary. A late prepare from an old request could resume the wrong
     // source. Serialize preparation and recheck before making it audible.
-    // Link may resolve a network song to its completed local copy.
+    // A network song may resolve to its completed local copy.
     // A file still arriving resolves to its HTTP stream instead.
     final streams = const {
       'http',

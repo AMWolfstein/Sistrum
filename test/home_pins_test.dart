@@ -145,7 +145,7 @@ void main() {
         HomePin.album(
           source: 'downloaded',
           albumKey: '',
-          name: 'Album',
+          name: 'Downloaded album',
           artist: 'Example Artist',
           cover: 'https://example.com/cover.jpg',
         ),
@@ -169,7 +169,7 @@ void main() {
       }
     });
 
-    test('tells a scanned album from a download of the same names', () {
+    test('a merged album is one pin whichever source saved it', () {
       final scanned = HomePin.album(
         source: 'local',
         albumKey: 'key',
@@ -182,17 +182,14 @@ void main() {
         name: 'Album',
         artist: 'Artist',
       );
-      expect(scanned.key, isNot(downloaded.key));
-      // A download is the same pin whichever Library page pinned it.
-      expect(
-        HomePin.album(
-          source: '',
-          albumKey: 'other',
-          name: ' album ',
-          artist: 'ARTIST',
-        ).key,
-        downloaded.key,
+      final mixed = HomePin.album(
+        source: 'mixed',
+        albumKey: 'album|artist',
+        name: ' album ',
+        artist: 'ARTIST',
       );
+      expect(scanned.key, downloaded.key);
+      expect(downloaded.key, mixed.key);
     });
 
     test('drops unknown kinds, broken entries and repeats', () {

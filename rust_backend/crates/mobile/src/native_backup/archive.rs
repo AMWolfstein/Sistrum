@@ -16,6 +16,9 @@ const MAX_COVER_BYTES: u64 = 20 << 20;
 const MAX_ALL_COVERS_BYTES: u64 = 256 << 20;
 const MAX_PHOTO_BYTES: u64 = 2 << 20;
 const MAX_LEARNING_BYTES: u64 = 256 << 20;
+const MAX_ARTIST_PICTURE_BYTES: u64 = 20 << 20;
+const MAX_ARTIST_PICTURES_BYTES: u64 = 256 << 20;
+const MAX_ARTIST_PICTURE_FILES: usize = 4096;
 const PHOTO_ENTRY: &str = "profile/avatar.png";
 const LEARNING_ENTRY: &str = "learning.ndjson";
 const BUFFER_SIZE: usize = 64 << 10;
@@ -283,6 +286,58 @@ pub(super) fn read(request: &Value, check: Check<'_>) -> Result<Value, String> {
         cover_bytes += extract(&mut archive, name, &path, MAX_COVER_BYTES, check)?;
         covers.insert(key, json!({"ext": ext, "path": path}));
     }
+    let artist_pictures_path = if root["data"].get("artist_pictures") == Some(&Value::Bool(true)) {
+        let directory = staging.path().join("artist_pictures");
+        std::fs::create_dir(&directory).map_err(|e| err("create artist picture staging", e))?;
+        let mut names: Vec<String> = archive
+            .file_names()
+            .filter_map(Result::ok)
+            .filter(|name| name.starts_with("artist_pictures/"))
+            .map(|name| name.into_owned())
+            .collect();
+        // The index names every chosen picture, so it must never lose the
+        // file limit to them, whatever order the archive stored it in.
+        names.sort_by_key(|name| name != "artist_pictures/index.json");
+        let mut count = 0;
+        let mut total = 0_u64;
+        for name in names {
+            check()?;
+            let file = &name["artist_pictures/".len()..];
+            if file.is_empty()
+                || file.contains('/')
+                || file.contains('\\')
+                || file == "."
+                || file == ".."
+            {
+                continue;
+            }
+            if file != "index.json" && count >= MAX_ARTIST_PICTURE_FILES {
+                return Err("Too many artist pictures in backup".into());
+            }
+            let size = match archive.by_name(&name) {
+                Ok(entry) if entry.is_file() => entry.size(),
+                Ok(_) => continue,
+                Err(error) => return Err(error.to_string()),
+            };
+            if size > MAX_ARTIST_PICTURE_BYTES {
+                return Err("Artist picture is too large".into());
+            }
+            if total + size > MAX_ARTIST_PICTURES_BYTES {
+                return Err("Artist pictures are too large".into());
+            }
+            total += extract(
+                &mut archive,
+                &name,
+                &directory.join(file),
+                MAX_ARTIST_PICTURE_BYTES,
+                check,
+            )?;
+            count += 1;
+        }
+        Some(directory)
+    } else {
+        None
+    };
     let profile_photo_path = if let Some(profile) = root["data"].get("profile") {
         if !profile.is_object() || !profile["name"].is_string() {
             return Err("Invalid profile".into());
@@ -309,6 +364,7 @@ pub(super) fn read(request: &Value, check: Check<'_>) -> Result<Value, String> {
         "metadata_path": metadata_path,
         "history_path": history_path,
         "learning_path": learning_path,
+        "artist_pictures_path": artist_pictures_path,
         "playlist_covers": covers,
         "profile_photo_path": profile_photo_path,
         "temporary_directory_path": staging.keep(),

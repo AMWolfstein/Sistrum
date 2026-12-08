@@ -156,6 +156,7 @@ class _HomeIncompleteAlbumsPage extends ConsumerWidget {
                 actions: [
                   if (entries.isNotEmpty)
                     HeaderToolbarActions(
+                      reservedButtons: 1,
                       actions: (context, ref) => [
                         ContextMenuAction(
                           icon: Icons.download,
