@@ -4,71 +4,71 @@ import 'dart:math';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/collection_scaffold.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/expressive_button_group.dart';
-import 'package:mornye/widgets/home_pin_action.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/page_transitions.dart';
-import 'package:mornye/widgets/song_row_tap.dart';
-import 'package:mornye/widgets/track_card.dart';
-import 'package:mornye/widgets/queue_swipe.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/services/file_export.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/header_toolbar_actions.dart';
-import 'package:mornye/widgets/song_share_sheet.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/track_artwork_thumbnail.dart';
-import 'package:mornye/services/track_artwork_folder.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/collection_scaffold.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/expressive_button_group.dart';
+import 'package:sistrum/widgets/home_pin_action.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/page_transitions.dart';
+import 'package:sistrum/widgets/song_row_tap.dart';
+import 'package:sistrum/widgets/track_card.dart';
+import 'package:sistrum/widgets/queue_swipe.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/services/file_export.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/header_toolbar_actions.dart';
+import 'package:sistrum/widgets/song_share_sheet.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/track_artwork_thumbnail.dart';
+import 'package:sistrum/services/track_artwork_folder.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/home_pin.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/services/m3u_playlist_service.dart';
-import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
-import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/track_file_resolver.dart';
-import 'package:mornye/utils/file_access.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/collection_track_files_provider.dart';
-import 'package:mornye/providers/collection_track_sort_provider.dart';
-import 'package:mornye/providers/deleted_library_files.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/cover_art_utils.dart';
-import 'package:mornye/utils/image_cache_utils.dart';
-import 'package:mornye/controllers/collapsing_header_scroll_mixin.dart';
-import 'package:mornye/controllers/confirm_and_delete_tracks.dart';
-import 'package:mornye/controllers/library_tracks_folder_data.dart';
-import 'package:mornye/controllers/local_track_batch_actions.dart';
-import 'package:mornye/controllers/selection_mode_mixin.dart';
-import 'package:mornye/widgets/collection_reorder_sliver.dart';
-import 'package:mornye/widgets/collection_track_sort_button.dart';
-import 'package:mornye/widgets/discard_changes_dialog.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/screens/track_metadata_screen.dart';
-import 'package:mornye/widgets/selection_action_button.dart';
-import 'package:mornye/widgets/destructive_selection_button.dart';
-import 'package:mornye/widgets/in_library_badge.dart';
-import 'package:mornye/widgets/playlist_picker_sheet.dart';
-import 'package:mornye/widgets/preview_button.dart';
-import 'package:mornye/widgets/collection_suggestions_section.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/track_detail_actions.dart';
-import 'package:mornye/services/playable_media.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/home_pin.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/services/m3u_playlist_service.dart';
+import 'package:sistrum/services/downloaded_embedded_cover_resolver.dart';
+import 'package:sistrum/services/history_database.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/track_file_resolver.dart';
+import 'package:sistrum/utils/file_access.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/collection_track_files_provider.dart';
+import 'package:sistrum/providers/collection_track_sort_provider.dart';
+import 'package:sistrum/providers/deleted_library_files.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/cover_art_utils.dart';
+import 'package:sistrum/utils/image_cache_utils.dart';
+import 'package:sistrum/controllers/collapsing_header_scroll_mixin.dart';
+import 'package:sistrum/controllers/confirm_and_delete_tracks.dart';
+import 'package:sistrum/controllers/library_tracks_folder_data.dart';
+import 'package:sistrum/controllers/local_track_batch_actions.dart';
+import 'package:sistrum/controllers/selection_mode_mixin.dart';
+import 'package:sistrum/widgets/collection_reorder_sliver.dart';
+import 'package:sistrum/widgets/collection_track_sort_button.dart';
+import 'package:sistrum/widgets/discard_changes_dialog.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/screens/track_metadata_screen.dart';
+import 'package:sistrum/widgets/selection_action_button.dart';
+import 'package:sistrum/widgets/destructive_selection_button.dart';
+import 'package:sistrum/widgets/in_library_badge.dart';
+import 'package:sistrum/widgets/playlist_picker_sheet.dart';
+import 'package:sistrum/widgets/preview_button.dart';
+import 'package:sistrum/widgets/collection_suggestions_section.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/track_detail_actions.dart';
+import 'package:sistrum/services/playable_media.dart';
 
-export 'package:mornye/models/library_collections.dart'
+export 'package:sistrum/models/library_collections.dart'
     show LibraryTracksFolderMode;
 
 String? _resolveRawCoverUrl(Track track) =>
@@ -449,8 +449,8 @@ class _LibraryTracksFolderScreenState
           context.l10n.trackOptionAddToWishlist,
         ),
       LibraryTracksFolderMode.loved => context.l10n.collectionLovedEmptyHint(
-        context.isMornye
-            ? context.l10n.mornyeFavorite
+        context.isSistrum
+            ? context.l10n.sistrumFavorite
             : context.l10n.trackOptionAddToLoved,
       ),
       LibraryTracksFolderMode.playlist =>
@@ -798,7 +798,7 @@ class _LibraryTracksFolderScreenState
       var sourcePath = picked.path;
       if (sourcePath == null || sourcePath.isEmpty) {
         materializedDir = await Directory.systemTemp.createTemp(
-          'mornye_playlist_cover_',
+          'sistrum_playlist_cover_',
         );
         final pickedExtension = p.extension(picked.name);
         final materializedFile = File(

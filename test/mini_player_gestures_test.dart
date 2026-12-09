@@ -5,18 +5,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/player_motion_artwork_provider.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/routes/now_playing_route.dart';
-import 'package:mornye/services/motion_artwork_store.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/mini_player.dart';
-import 'package:mornye/widgets/mornye_context_menu.dart';
-import 'package:mornye/widgets/mornye_glass_press.dart';
-import 'package:mornye/widgets/player_artwork.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/player_motion_artwork_provider.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/routes/now_playing_route.dart';
+import 'package:sistrum/services/motion_artwork_store.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/mini_player.dart';
+import 'package:sistrum/widgets/sistrum_context_menu.dart';
+import 'package:sistrum/widgets/sistrum_glass_press.dart';
+import 'package:sistrum/widgets/player_artwork.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/tooltip_finder.dart';
@@ -59,9 +59,9 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   for (final configuration in [
-    (name: 'Material', mornye: false, compact: false),
-    (name: 'Mornye', mornye: true, compact: false),
-    (name: 'Mornye compact', mornye: true, compact: true),
+    (name: 'Material', sistrum: false, compact: false),
+    (name: 'Sistrum', sistrum: true, compact: false),
+    (name: 'Sistrum compact', sistrum: true, compact: true),
   ]) {
     Future<_Controller> pumpPlayer(
       WidgetTester tester, {
@@ -96,13 +96,13 @@ void main() {
             playbackPlayingProvider.overrideWithValue(playing),
             playbackLoadingProvider.overrideWithValue(loading),
             musicPlayerControllerProvider.overrideWithValue(controller),
-            mornyeLiquidGlassProvider.overrideWithValue(false),
+            sistrumLiquidGlassProvider.overrideWithValue(false),
             backdropBlurEnabledProvider.overrideWithValue(false),
           ],
           child: MaterialApp(
             navigatorObservers: [?observer],
-            theme: configuration.mornye
-                ? MornyeTheme.build(Brightness.light)
+            theme: configuration.sistrum
+                ? SistrumTheme.build(Brightness.light)
                 : AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -320,7 +320,7 @@ void main() {
           await gesture.moveBy(const Offset(-10, 0));
           await tester.pump(const Duration(milliseconds: 16));
         }
-        // The Mornye glass leans toward a held finger, carrying the cover
+        // The Sistrum glass leans toward a held finger, carrying the cover
         // with it; only the lines move against the cover.
         final coverShift = tester.getCenter(cover).dx - coverRect.center.dx;
         final moved = tester.getTopLeft(title).dx - start.dx;
@@ -361,7 +361,7 @@ void main() {
         await tester.tap(find.text('Song'));
         final route = observer.pushed.whereType<NowPlayingRoute>().single;
         final geometry = route.miniPlayerGeometry!()!;
-        // The surface without the Mornye bar's bottom padding.
+        // The surface without the Sistrum bar's bottom padding.
         final mini = tester.getRect(find.byType(MiniPlayer));
         expect(geometry.surface.topLeft, mini.topLeft);
         expect(geometry.surface.width, mini.width);
@@ -400,7 +400,7 @@ void main() {
     });
 
     testWidgets('${configuration.name}: a player that lands past the bar '
-        '${configuration.mornye ? 'lowers it' : 'leaves it in place'}', (
+        '${configuration.sistrum ? 'lowers it' : 'leaves it in place'}', (
       tester,
     ) async {
       addTearDown(() => NowPlayingRoute.landingDip.value = 0);
@@ -409,7 +409,7 @@ void main() {
       final rest = top();
       NowPlayingRoute.landingDip.value = 7;
       await tester.pump();
-      expect(top() - rest, configuration.mornye ? 7 : 0);
+      expect(top() - rest, configuration.sistrum ? 7 : 0);
       NowPlayingRoute.landingDip.value = 0;
       await tester.pump();
       expect(top(), rest);
@@ -417,7 +417,7 @@ void main() {
 
     testWidgets(
       '${configuration.name}: a hold '
-      '${configuration.mornye ? 'shows the song over its menu' : 'opens no menu'}',
+      '${configuration.sistrum ? 'shows the song over its menu' : 'opens no menu'}',
       (tester) async {
         final observer = _PushObserver();
         await pumpPlayer(tester, observer: observer);
@@ -425,21 +425,21 @@ void main() {
         await tester.longPress(find.text('Song'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 600));
-        if (!configuration.mornye) {
-          expect(find.byType(MornyeMenuPreview), findsNothing);
+        if (!configuration.sistrum) {
+          expect(find.byType(SistrumMenuPreview), findsNothing);
           return;
         }
         expect(observer.pushed.length, pushedBefore + 1);
         expect(observer.pushed.last, isNot(isA<NowPlayingRoute>()));
         // The card on screen; an unseen copy only sizes the pair.
-        final preview = find.byType(MornyeMenuPreview).hitTestable();
+        final preview = find.byType(SistrumMenuPreview).hitTestable();
         expect(preview, findsOneWidget);
         // The bar is up as that card, so it is not drawn under it.
         double barOpacity() => tester
             .widget<Opacity>(
               find
                   .ancestor(
-                    of: find.byType(MornyeGlassPress),
+                    of: find.byType(SistrumGlassPress),
                     matching: find.byType(Opacity),
                   )
                   .first,
@@ -682,7 +682,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    if (configuration.mornye) {
+    if (configuration.sistrum) {
       testWidgets('${configuration.name}: a drag up lifts the cover off toward '
           'where the player draws it', (tester) async {
         addTearDown(() => NowPlayingRoute.debugRestingCover = null);

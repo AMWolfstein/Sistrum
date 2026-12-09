@@ -3,30 +3,30 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoIcons, CupertinoTextField;
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_text_field.dart';
-import 'package:mornye/widgets/app_switch.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_text_field.dart';
+import 'package:sistrum/widgets/app_switch.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/repo_provider.dart';
-import 'package:mornye/controllers/extension_action_forms.dart';
-import 'package:mornye/controllers/extension_auth_launcher.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/utils/extension_country_name.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/extension_health.dart';
-import 'package:mornye/widgets/sliver_layout_info_builder.dart';
-import 'package:mornye/widgets/extension_icon_image.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/repo_provider.dart';
+import 'package:sistrum/controllers/extension_action_forms.dart';
+import 'package:sistrum/controllers/extension_auth_launcher.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/utils/extension_country_name.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/extension_health.dart';
+import 'package:sistrum/widgets/sliver_layout_info_builder.dart';
+import 'package:sistrum/widgets/extension_icon_image.dart';
 
 part 'extension_detail_page_widgets.dart';
 
@@ -104,7 +104,7 @@ class _ExtensionDetailPageState extends ConsumerState<ExtensionDetailPage> {
     final hasError = extension.status == 'error';
     final healthStatus = extState.healthStatuses[extension.id];
 
-    return MornyeSettingsTheme(
+    return SistrumSettingsTheme(
       child: PopScope(
         canPop: true,
         child: Scaffold(
@@ -131,8 +131,8 @@ class _ExtensionDetailPageState extends ConsumerState<ExtensionDetailPage> {
                                 width: 56,
                                 height: 56,
                                 decoration: BoxDecoration(
-                                  color: context.isMornye
-                                      ? MornyeTheme.controlFill(context)
+                                  color: context.isSistrum
+                                      ? SistrumTheme.controlFill(context)
                                       : hasError
                                       ? colorScheme.errorContainer
                                       : colorScheme.primaryContainer,
@@ -164,7 +164,7 @@ class _ExtensionDetailPageState extends ConsumerState<ExtensionDetailPage> {
                                                 error,
                                                 stackTrace,
                                               ) => AppIcon(
-                                                context.isMornye
+                                                context.isSistrum
                                                     ? (hasError
                                                           ? CupertinoIcons
                                                                 .exclamationmark_circle
@@ -182,7 +182,7 @@ class _ExtensionDetailPageState extends ConsumerState<ExtensionDetailPage> {
                                         ),
                                       )
                                     : AppIcon(
-                                        context.isMornye
+                                        context.isSistrum
                                             ? (hasError
                                                   ? CupertinoIcons
                                                         .exclamationmark_circle
@@ -248,15 +248,15 @@ class _ExtensionDetailPageState extends ConsumerState<ExtensionDetailPage> {
                             ),
                           ],
                           const SizedBox(height: 16),
-                          if (context.isMornye)
+                          if (context.isSistrum)
                             Divider(
-                              color: MornyeTheme.metadataDividerColor(context),
+                              color: SistrumTheme.metadataDividerColor(context),
                             ),
                           _InfoRow(
                             label: context.l10n.extensionId,
                             value: extension.id,
                           ),
-                          if (!context.isMornye)
+                          if (!context.isSistrum)
                             _InfoRow(
                               label: context.l10n.extensionsVersion(
                                 extension.version,
@@ -489,7 +489,7 @@ class _ExtensionDetailPageState extends ConsumerState<ExtensionDetailPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         AppIcon(
-                          context.isMornye
+                          context.isSistrum
                               ? CupertinoIcons.trash
                               : Icons.delete_outline,
                         ),

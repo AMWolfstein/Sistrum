@@ -2,50 +2,45 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
-import 'package:mornye/constants/app_info.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/profile_overview_provider.dart'
+import 'package:sistrum/constants/app_info.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/profile_overview_provider.dart'
     show profileTraitsProvider;
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/user_profile_provider.dart';
-import 'package:mornye/screens/settings/profile_settings_page.dart';
-import 'package:mornye/screens/settings/profile_share_screen.dart'
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/user_profile_provider.dart';
+import 'package:sistrum/screens/settings/profile_settings_page.dart';
+import 'package:sistrum/screens/settings/profile_share_screen.dart'
     show profileTraitLine;
-import 'package:mornye/screens/settings/about_page.dart';
-import 'package:mornye/screens/settings/app_settings_page.dart';
-import 'package:mornye/screens/settings/appearance_settings_page.dart';
-import 'package:mornye/screens/settings/backup_restore_page.dart';
-import 'package:mornye/screens/settings/cache_management_page.dart';
-import 'package:mornye/screens/settings/donate_page.dart';
-import 'package:mornye/screens/settings/download_settings_page.dart';
-import 'package:mornye/screens/settings/extensions_page.dart';
-import 'package:mornye/screens/settings/files_settings_page.dart';
-import 'package:mornye/screens/settings/library_settings_page.dart';
-import 'package:mornye/screens/settings/log_screen.dart';
-import 'package:mornye/screens/settings/lyrics_settings_page.dart';
-import 'package:mornye/screens/settings/podcasts_settings_page.dart';
-import 'package:mornye/screens/settings/metadata_settings_page.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/services/app_remote_config_service.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/mornye_page_sheet.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/profile_avatar.dart';
+import 'package:sistrum/screens/settings/about_page.dart';
+import 'package:sistrum/screens/settings/app_settings_page.dart';
+import 'package:sistrum/screens/settings/appearance_settings_page.dart';
+import 'package:sistrum/screens/settings/backup_restore_page.dart';
+import 'package:sistrum/screens/settings/cache_management_page.dart';
+import 'package:sistrum/screens/settings/download_settings_page.dart';
+import 'package:sistrum/screens/settings/extensions_page.dart';
+import 'package:sistrum/screens/settings/files_settings_page.dart';
+import 'package:sistrum/screens/settings/library_settings_page.dart';
+import 'package:sistrum/screens/settings/log_screen.dart';
+import 'package:sistrum/screens/settings/lyrics_settings_page.dart';
+import 'package:sistrum/screens/settings/podcasts_settings_page.dart';
+import 'package:sistrum/screens/settings/metadata_settings_page.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/utils/settings_search_catalog.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_search_field.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/sistrum_page_sheet.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/profile_avatar.dart';
 
 /// Names a Settings page, so the open one stays open when the list changes.
 enum _Page {
-  donate,
   appearance,
   playback,
   lyrics,
@@ -72,7 +67,6 @@ class _Destination {
     required this.pageBuilder,
     this.keywords = const [],
     this.searchEntries = const [],
-    this.showDonationProgress = false,
   });
 
   final _Page id;
@@ -81,7 +75,6 @@ class _Destination {
   final String title;
   final String subtitle;
   final Widget Function() pageBuilder;
-  final bool showDonationProgress;
 
   /// Marks the entry with a Beta tag in the phone list. The wide category
   /// column is too narrow for it, so those pages show the tag themselves.
@@ -110,22 +103,17 @@ class _Group {
   final List<_Destination> destinations;
 }
 
-/// Opens Settings as a page sheet, as Mornye phones and tablets show it.
-Future<void> showSettingsSheet(
-  BuildContext context, {
-  AppRemoteConfigService? remoteConfigService,
-}) => showMornyePageSheet<void>(
-  context: context,
-  builder: (_) => Scaffold(
-    body: SettingsTab(asPage: true, remoteConfigService: remoteConfigService),
-  ),
-);
+/// Opens Settings as a page sheet, as Sistrum phones and tablets show it.
+Future<void> showSettingsSheet(BuildContext context) =>
+    showSistrumPageSheet<void>(
+      context: context,
+      builder: (_) => Scaffold(body: const SettingsTab(asPage: true)),
+    );
 
 class SettingsTab extends ConsumerStatefulWidget {
-  const SettingsTab({super.key, this.asPage = false, this.remoteConfigService});
+  const SettingsTab({super.key, this.asPage = false});
 
   final bool asPage;
-  final AppRemoteConfigService? remoteConfigService;
 
   @override
   ConsumerState<SettingsTab> createState() => _SettingsTabState();
@@ -139,44 +127,10 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   bool? _cachedShowsRadioTab;
   List<_Group>? _cachedGroups;
   String _query = '';
-  bool _hasRequestedDonationGoal = false;
-  MonthlyDonationGoal? _monthlyGoal;
-  String? _activeDonationJson;
-  late final AppRemoteConfigService _remoteConfigService =
-      widget.remoteConfigService ?? AppRemoteConfigService();
 
   @override
   void initState() {
     super.initState();
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_hasRequestedDonationGoal) return;
-    _hasRequestedDonationGoal = true;
-    unawaited(_loadDonationGoal());
-  }
-
-  Future<void> _loadDonationGoal({bool refresh = true}) async {
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final cached = await _remoteConfigService.readCachedConfig();
-    if (!mounted) return;
-    if (cached != null) _applyDonationGoal(cached);
-    if (!refresh) return;
-    final refreshed = await _remoteConfigService.fetchConfigSnapshot(
-      locale: locale,
-    );
-    if (!mounted || refreshed == null) return;
-    _applyDonationGoal(refreshed);
-  }
-
-  void _applyDonationGoal(RemoteConfigSnapshot snapshot) {
-    if (_activeDonationJson == snapshot.rawJson) return;
-    setState(() {
-      _activeDonationJson = snapshot.rawJson;
-      _monthlyGoal = snapshot.config.donate.monthlyGoal;
-    });
   }
 
   @override
@@ -203,16 +157,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       l10n,
       builtInPlayer: builtInPlayer,
       showsRadioTab: settings.showsRadioTab,
-    );
-    final donate = _Destination(
-      id: _Page.donate,
-      icon: Icons.favorite_outline,
-      iconColor: Colors.pink,
-      title: l10n.settingsDonate,
-      subtitle: l10n.settingsDonateSubtitle,
-      keywords: const ['support', 'ko-fi', 'sponsor'],
-      pageBuilder: () => DonatePage(remoteConfigService: _remoteConfigService),
-      showDonationProgress: true,
     );
     final appearance = _Destination(
       id: _Page.appearance,
@@ -384,8 +328,6 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     );
     final sources = _Group(destinations: [library]);
     final groups = [
-      // On its own at the top, so its progress reads as the app's status.
-      _Group(destinations: [donate]),
       if (builtInPlayer) ...[
         _Group(destinations: [appearance, playback, lyrics, spoken]),
         sources,
@@ -449,14 +391,10 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     final destination = targetLabel == null
         ? page
         : SettingsSearchHighlightScope(targetLabel: targetLabel, child: page);
-    await Navigator.of(
-      context,
-    ).push(slidePageRoute<void>(page: MornyeSettingsTheme(child: destination)));
+    await Navigator.of(context).push(
+      slidePageRoute<void>(page: SistrumSettingsTheme(child: destination)),
+    );
     if (!mounted) return;
-
-    if (page is DonatePage) {
-      unawaited(_loadDonationGoal(refresh: false));
-    }
 
     // A route's focus scope remembers its previously focused child. Keep the
     // search field out of that restoration cycle while the child page is open,
@@ -469,7 +407,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
     });
   }
 
-  Color _iconColorFor(_Destination destination) => context.isMornye
+  Color _iconColorFor(_Destination destination) => context.isSistrum
       ? destination.iconColor[Theme.of(context).brightness == Brightness.dark
             ? 300
             : 800]!
@@ -481,23 +419,19 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
         key: const ValueKey('settings-player-choice'),
         icon: destination.icon,
         iconColor: _iconColorFor(destination),
-        showIconInMornye: true,
+        showIconInSistrum: true,
         title: context.l10n.sectionPlayer,
         subtitle: context.l10n.libraryExternalPlayer,
         showDivider: showDivider,
         onTap: _choosePlayer,
       );
     }
-    final goal = _monthlyGoal;
     return SettingsItem(
       icon: destination.icon,
       iconColor: _iconColorFor(destination),
-      showIconInMornye: true,
+      showIconInSistrum: true,
       title: destination.title,
-      subtitle: context.isMornye ? null : destination.subtitle,
-      footer: destination.showDonationProgress && goal?.isVisible == true
-          ? _DonationGoalProgress(goal: goal!)
-          : null,
+      subtitle: context.isSistrum ? null : destination.subtitle,
       showDivider: showDivider,
       onTap: () => _navigateTo(context, destination.pageBuilder()),
     );
@@ -515,7 +449,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
       ),
       icon: entry.icon,
       iconColor: _iconColorFor(result.destination),
-      showIconInMornye: true,
+      showIconInSistrum: true,
       title: entry.title,
       subtitle: result.destination.title,
       showDivider: showDivider,
@@ -546,9 +480,9 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
 
     final margin = EdgeInsets.fromLTRB(
       tokens.gapLg + wideInset,
-      context.isMornye ? 12 : tokens.gapSm,
+      context.isSistrum ? 12 : tokens.gapSm,
       tokens.gapLg + wideInset,
-      context.isMornye ? 12 : tokens.gapSm,
+      context.isSistrum ? 12 : tokens.gapSm,
     );
 
     final List<Widget> body;
@@ -604,7 +538,7 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
             ];
     }
 
-    return MornyeSettingsTheme(
+    return SistrumSettingsTheme(
       child: CustomScrollView(
         slivers: [
           if (widget.asPage)
@@ -694,48 +628,8 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   }
 }
 
-class _DonationGoalProgress extends StatelessWidget {
-  const _DonationGoalProgress({required this.goal});
-
-  final MonthlyDonationGoal goal;
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = Localizations.localeOf(context).toLanguageTag();
-    final percentage =
-        '${NumberFormat('0.#', locale).format(goal.progressPercent)}%';
-    return Row(
-      children: [
-        Expanded(
-          child: AppProgressIndicator.linear(
-            wavy: false,
-            value: goal.progressRatio,
-            minHeight: 4,
-            borderRadius: BorderRadius.circular(2),
-            semanticsLabel: goal.title,
-            semanticsValue: goal.showPercentage ? percentage : null,
-          ),
-        ),
-        if (goal.showPercentage) ...[
-          const SizedBox(width: 8),
-          // The progress bar already reads the percentage as its value.
-          ExcludeSemantics(
-            child: Text(
-              percentage,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
 /// A category in the wide settings list. Material lays each group out as
 /// an expressive connected list, like the settings pages beside it, and
 /// marks the selected row with a fully rounded `secondaryContainer` tile;
-/// Mornye fills it with a quiet gray like the System Settings sidebar.
-/// One tab of the Mornye Settings band.
+/// Sistrum fills it with a quiet gray like the System Settings sidebar.
+/// One tab of the Sistrum Settings band.

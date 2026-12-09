@@ -1,14 +1,14 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/player_underlay.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/player_underlay.dart';
 
 /// Dialog presentation follows the selected design, including on Android.
 Future<T?> showAppDialog<T>({
@@ -17,11 +17,11 @@ Future<T?> showAppDialog<T>({
   bool barrierDismissible = true,
   bool useRootNavigator = true,
 }) {
-  if (context.isMornye) {
+  if (context.isSistrum) {
     final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
     final themes = InheritedTheme.capture(from: context, to: navigator.context);
     return navigator.push<T>(
-      _MornyeDialogRoute<T>(
+      _SistrumDialogRoute<T>(
         context: context,
         builder: (context) => themes.wrap(Builder(builder: builder)),
         barrierDismissible: barrierDismissible,
@@ -114,11 +114,11 @@ class AppDialogSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     return Dialog(
-      backgroundColor: mornye ? Colors.transparent : backgroundColor,
-      surfaceTintColor: mornye ? Colors.transparent : null,
-      elevation: mornye ? 0 : null,
+      backgroundColor: sistrum ? Colors.transparent : backgroundColor,
+      surfaceTintColor: sistrum ? Colors.transparent : null,
+      elevation: sistrum ? 0 : null,
       shape: shape,
       insetPadding: EdgeInsets.symmetric(
         horizontal: context.tokens.dialogInsetH,
@@ -126,8 +126,8 @@ class AppDialogSurface extends StatelessWidget {
       ),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
-        child: mornye
-            ? MornyeGlassPanel.overlay(
+        child: sistrum
+            ? SistrumGlassPanel.overlay(
                 child: SingleChildScrollView(child: child),
               )
             : child,
@@ -213,9 +213,9 @@ class _MaterialDialogRoute<T> extends RawDialogRoute<T> {
   }
 }
 
-class _MornyeDialogRoute<T> extends RawDialogRoute<T>
+class _SistrumDialogRoute<T> extends RawDialogRoute<T>
     with OverlayUnderlayRoute<T> {
-  _MornyeDialogRoute({
+  _SistrumDialogRoute({
     required BuildContext context,
     required WidgetBuilder builder,
     required super.barrierDismissible,
@@ -231,7 +231,7 @@ class _MornyeDialogRoute<T> extends RawDialogRoute<T>
          ).modalBarrierDismissLabel,
          transitionDuration: MediaQuery.disableAnimationsOf(context)
              ? Duration.zero
-             : MornyeMotion.fast.duration,
+             : SistrumMotion.fast.duration,
        );
 
   // Use a short timed exit instead of the entrance's settling spring.
@@ -241,7 +241,7 @@ class _MornyeDialogRoute<T> extends RawDialogRoute<T>
       : MotionPace.duration(const Duration(milliseconds: 160));
 
   CurvedAnimation? _scaleAnimation;
-  Animation<double>? _mornyeScale;
+  Animation<double>? _sistrumScale;
 
   @override
   Widget buildTransitions(
@@ -257,10 +257,10 @@ class _MornyeDialogRoute<T> extends RawDialogRoute<T>
     // spring's leaving curve.
     final scaleAnimation = _scaleAnimation ??= CurvedAnimation(
       parent: animation,
-      curve: MornyeMotion.fast.curve,
-      reverseCurve: MornyeMotion.fast.leaving,
+      curve: SistrumMotion.fast.curve,
+      reverseCurve: SistrumMotion.fast.leaving,
     );
-    final scale = _mornyeScale ??= scaleAnimation.drive(
+    final scale = _sistrumScale ??= scaleAnimation.drive(
       Tween<double>(begin: 0.96, end: 1),
     );
     return ScaleTransition(scale: scale, child: child);
@@ -268,7 +268,7 @@ class _MornyeDialogRoute<T> extends RawDialogRoute<T>
 
   @override
   void dispose() {
-    _mornyeScale = null;
+    _sistrumScale = null;
     _scaleAnimation?.dispose();
     super.dispose();
   }
@@ -294,7 +294,7 @@ class AppAlertDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return AlertDialog(
         // M3 basic dialogs are 280 to 560dp wide; without a cap, a long
         // message stretches the dialog across a wide window. Wide starts
@@ -330,7 +330,7 @@ class AppAlertDialog extends StatelessWidget {
       insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 320),
-        child: MornyeGlassPanel.overlay(
+        child: SistrumGlassPanel.overlay(
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -410,7 +410,7 @@ class AppDialogAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       final theme = Theme.of(context);
       final scheme = theme.colorScheme;
       final destructiveColor = theme.brightness == Brightness.dark
@@ -426,8 +426,8 @@ class AppDialogAction extends StatelessWidget {
           : scheme.onSurface;
       return CupertinoButton(
         onPressed: onPressed,
-        color: emphasized ? scheme.primary : MornyeTheme.controlFill(context),
-        disabledColor: MornyeTheme.controlFill(context, enabled: false),
+        color: emphasized ? scheme.primary : SistrumTheme.controlFill(context),
+        disabledColor: SistrumTheme.controlFill(context, enabled: false),
         borderRadius: BorderRadius.circular(28),
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         child: DefaultTextStyle(

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// Pads a priority list's rows with the phone's side margins.
 class SliverPriorityPadding extends StatelessWidget {
@@ -17,19 +17,19 @@ class SliverPriorityPadding extends StatelessWidget {
 }
 
 /// Corners of row [first] to [last] of a priority list: Material joins the
-/// rows into one connected list, Mornye keeps separate rounded rows.
+/// rows into one connected list, Sistrum keeps separate rounded rows.
 BorderRadius priorityRowRadius(
   BuildContext context, {
   required bool first,
   required bool last,
-}) => context.isMornye
+}) => context.isSistrum
     ? BorderRadius.circular(16)
     : connectedRowRadius(context, first: first, last: last);
 
 /// Space under a priority list row: the connected gap between Material rows,
-/// the list's own spacing after its last row and between Mornye rows.
+/// the list's own spacing after its last row and between Sistrum rows.
 double priorityRowGap(BuildContext context, {required bool last}) =>
-    context.isMornye || last ? 8 : 2;
+    context.isSistrum || last ? 8 : 2;
 
 /// Shared numbered, draggable row used by provider-priority reorder lists.
 class ReorderablePriorityItem extends StatelessWidget {

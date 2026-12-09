@@ -176,7 +176,7 @@ pub fn source_uses_proxy(source: &str) -> bool {
         && ![
             "lrclib",
             "zarz-lrc",
-            "mornye lyrics",
+            "sistrum lyrics",
             "kugou direct",
             "qq music direct",
             "genius direct",
@@ -258,9 +258,9 @@ pub fn with_metadata(lyrics: &LyricsResponse, track: &str, artist: &str) -> Stri
         lyrics.source.trim()
     };
     let credit = if source_uses_proxy(source) {
-        "Mornye via Paxsenix API"
+        "Sistrum via Paxsenix API"
     } else {
-        "Mornye"
+        "Sistrum"
     };
     let mut output = format!("[ti:{track}]\n[ar:{artist}]\n[by:{credit}");
     if !source.is_empty() {
@@ -320,12 +320,12 @@ mod tests {
         for source in [
             "Zarz-LRC",
             "Zarz-LRC (cached)",
-            "Mornye Lyrics",
-            "Mornye Lyrics (cached)",
+            "Sistrum Lyrics",
+            "Sistrum Lyrics (cached)",
         ] {
             let lyrics = LyricsResponse::from_text("[00:01.00]Example", source, source);
             let saved = with_metadata(&lyrics, "Track", "Artist");
-            assert!(saved.contains("[by:Mornye (source: "));
+            assert!(saved.contains("[by:Sistrum (source: "));
             assert!(!saved.contains("Paxsenix"));
             assert_eq!(extract_source(&saved), source);
         }

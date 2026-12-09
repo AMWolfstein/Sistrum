@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/theme/material_expressive.dart';
+import 'package:sistrum/theme/material_expressive.dart';
 
 /// Task progress (downloads, scans, updates), determinate or not.
 ///
-/// The Material theme draws the expressive wavy indicators. Mornye and
+/// The Material theme draws the expressive wavy indicators. Sistrum and
 /// reduced motion keep Flutter's flat indicators with the same parameters.
 class AppProgressIndicator extends StatelessWidget {
   const AppProgressIndicator.linear({

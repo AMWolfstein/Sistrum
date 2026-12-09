@@ -4,19 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/album_track_time.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/library_settings_page.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/song_row_tap.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/album_track_time.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/library_settings_page.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/settings_search_catalog.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/song_row_tap.dart';
 
 const _title = 'Tapping a song';
 const _playDescription =
@@ -36,7 +36,7 @@ class _Extensions extends ExtensionNotifier {
 
 Future<ProviderContainer> _pumpPage(
   WidgetTester tester, {
-  bool mornye = false,
+  bool sistrum = false,
   AppSettings settings = const AppSettings(),
   String target = _title,
 }) async {
@@ -57,7 +57,7 @@ Future<ProviderContainer> _pumpPage(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light(),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const LibrarySettingsPage(),
@@ -79,58 +79,67 @@ Future<ProviderContainer> _pumpPage(
 Finder _option(String label) => find.text(label).first;
 
 void main() {
-  for (final mornye in [false, true]) {
-    testWidgets('album duration choices apply in place and persist ($mornye)', (
-      tester,
-    ) async {
-      const title = 'Track duration in albums';
-      final container = await _pumpPage(tester, mornye: mornye, target: title);
-      final row = find.byWidgetPredicate(
-        (w) => w is SettingsSegmentedRow && w.title == title,
-      );
-      expect(
-        find.descendant(
-          of: row,
-          matching: mornye
-              ? find.byType(MornyeSegmentedControl)
-              : find.byType(SettingsSegmentedChoice<String>),
-        ),
-        findsOneWidget,
-      );
-      final l10n = tester.element(row).l10n;
-      expect(
-        SettingsSearchCatalog(l10n).library
-            .singleWhere((e) => e.title == title)
-            .matches(SettingsSearchQuery('duration')),
-        isTrue,
-      );
-      for (final mode in [
-        AlbumTrackTime.padded,
-        AlbumTrackTime.hidden,
-        AlbumTrackTime.compact,
-      ]) {
-        final label = mode.label(226) ?? l10n.audioInfoOff;
-        final option = find
-            .descendant(of: row, matching: find.text(label))
-            .first;
-        await tester.ensureVisible(option);
-        await tester.tap(option);
-        await tester.pumpAndSettle();
-        expect(container.read(settingsProvider).albumTrackTime, mode);
-        expect(tester.widget<SettingsSegmentedRow>(row).selected, mode.name);
-        final prefs = await SharedPreferences.getInstance();
-        expect(
-          jsonDecode(prefs.getString('app_settings')!),
-          containsPair('albumTrackTime', mode.name),
+  for (final sistrum in [false, true]) {
+    testWidgets(
+      'album duration choices apply in place and persist ($sistrum)',
+      (tester) async {
+        const title = 'Track duration in albums';
+        final container = await _pumpPage(
+          tester,
+          sistrum: sistrum,
+          target: title,
         );
-      }
-    });
+        final row = find.byWidgetPredicate(
+          (w) => w is SettingsSegmentedRow && w.title == title,
+        );
+        expect(
+          find.descendant(
+            of: row,
+            matching: sistrum
+                ? find.byType(SistrumSegmentedControl)
+                : find.byType(SettingsSegmentedChoice<String>),
+          ),
+          findsOneWidget,
+        );
+        final l10n = tester.element(row).l10n;
+        expect(
+          SettingsSearchCatalog(l10n).library
+              .singleWhere((e) => e.title == title)
+              .matches(SettingsSearchQuery('duration')),
+          isTrue,
+        );
+        for (final mode in [
+          AlbumTrackTime.padded,
+          AlbumTrackTime.hidden,
+          AlbumTrackTime.compact,
+        ]) {
+          final label = mode.label(226) ?? l10n.audioInfoOff;
+          final option = find
+              .descendant(of: row, matching: find.text(label))
+              .first;
+          await tester.ensureVisible(option);
+          await tester.tap(option);
+          await tester.pumpAndSettle();
+          expect(container.read(settingsProvider).albumTrackTime, mode);
+          expect(tester.widget<SettingsSegmentedRow>(row).selected, mode.name);
+          final prefs = await SharedPreferences.getInstance();
+          expect(
+            jsonDecode(prefs.getString('app_settings')!),
+            containsPair('albumTrackTime', mode.name),
+          );
+        }
+      },
+    );
 
-    testWidgets('the album file format switch saves its value ($mornye)', (
+    testWidgets('the album file format switch saves its value ($sistrum)', (
       tester,
     ) async {
       const title = 'Show file format in albums';
-      final container = await _pumpPage(tester, mornye: mornye, target: title);
+      final container = await _pumpPage(
+        tester,
+        sistrum: sistrum,
+        target: title,
+      );
       final row = find.byWidgetPredicate(
         (w) => w is SettingsSwitchItem && w.title == title,
       );
@@ -147,9 +156,13 @@ void main() {
     });
 
     testWidgets('the artist pictures switch is off, saves on and is found '
-        'by search ($mornye)', (tester) async {
+        'by search ($sistrum)', (tester) async {
       const title = 'Find artist pictures';
-      final container = await _pumpPage(tester, mornye: mornye, target: title);
+      final container = await _pumpPage(
+        tester,
+        sistrum: sistrum,
+        target: title,
+      );
       final row = find.byWidgetPredicate(
         (w) => w is SettingsSwitchItem && w.title == title,
       );
@@ -176,18 +189,18 @@ void main() {
       );
     });
 
-    testWidgets('a two-way choice that opens details by default ($mornye)', (
+    testWidgets('a two-way choice that opens details by default ($sistrum)', (
       tester,
     ) async {
-      final container = await _pumpPage(tester, mornye: mornye);
+      final container = await _pumpPage(tester, sistrum: sistrum);
       final row = find.byWidgetPredicate(
         (w) => w is SettingsSearchTarget && w.label == _title,
       );
       expect(
         find.descendant(
           of: row,
-          matching: mornye
-              ? find.byType(MornyeSegmentedControl)
+          matching: sistrum
+              ? find.byType(SistrumSegmentedControl)
               : find.byType(SettingsSegmentedChoice<String>),
         ),
         findsOneWidget,

@@ -2,15 +2,15 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/radio_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/radio/radio_browse_screen.dart';
-import 'package:mornye/screens/radio/radio_screen.dart';
-import 'package:mornye/screens/radio/radio_station_list_screen.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/radio_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/radio/radio_browse_screen.dart';
+import 'package:sistrum/screens/radio/radio_screen.dart';
+import 'package:sistrum/screens/radio/radio_station_list_screen.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -99,7 +99,7 @@ class _Directory extends RadioDirectory {
 Future<void> _pump(
   WidgetTester tester,
   Widget home, {
-  required bool mornye,
+  required bool sistrum,
   required _Radio radio,
   required _Directory directory,
 }) async {
@@ -119,7 +119,7 @@ Future<void> _pump(
         ),
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
@@ -134,8 +134,8 @@ Future<void> _pump(
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    group(mornye ? 'Mornye' : 'Material', () {
+  for (final sistrum in [false, true]) {
+    group(sistrum ? 'Sistrum' : 'Material', () {
       testWidgets('a station list loads the next page near its end', (
         tester,
       ) async {
@@ -147,7 +147,7 @@ void main() {
             title: 'Jazz',
             query: RadioStationQuery(tag: 'jazz'),
           ),
-          mornye: mornye,
+          sistrum: sistrum,
           radio: radio,
           directory: directory,
         );
@@ -176,7 +176,7 @@ void main() {
         await _pump(
           tester,
           const RadioGenresScreen(),
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(),
           directory: directory,
         );
@@ -198,7 +198,7 @@ void main() {
         await _pump(
           tester,
           const RadioCountriesScreen(),
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(),
           directory: directory,
         );
@@ -215,7 +215,7 @@ void main() {
         await _pump(
           tester,
           const RadioScreen(),
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(),
           directory: directory,
         );
@@ -238,7 +238,7 @@ void main() {
         await _pump(
           tester,
           const RadioScreen(),
-          mornye: mornye,
+          sistrum: sistrum,
           radio: radio,
           directory: _Directory(total: 0),
         );

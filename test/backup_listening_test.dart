@@ -6,11 +6,11 @@ import 'package:archive/archive_io.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/providers/audiobook_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/providers/radio_provider.dart';
-import 'package:mornye/screens/settings/backup_restore_page.dart';
-import 'package:mornye/services/backup_service.dart';
+import 'package:sistrum/providers/audiobook_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/providers/radio_provider.dart';
+import 'package:sistrum/screens/settings/backup_restore_page.dart';
+import 'package:sistrum/services/backup_service.dart';
 
 import 'support/native_backup_fixture.dart';
 
@@ -124,7 +124,7 @@ Map<String, dynamic> _dataOf(File file) {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.zarz.mornye/backend');
+  const channel = MethodChannel('com.amwolfstein.sistrum/backend');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   setUp(() {

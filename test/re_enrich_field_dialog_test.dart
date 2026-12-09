@@ -2,21 +2,21 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/services/batch_metadata_re_enrich.dart';
-import 'package:mornye/services/cover_image_picker.dart';
-import 'package:mornye/services/metadata_cover_resources.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/re_enrich_field_dialog.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/services/batch_metadata_re_enrich.dart';
+import 'package:sistrum/services/cover_image_picker.dart';
+import 'package:sistrum/services/metadata_cover_resources.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_action_button.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/re_enrich_field_dialog.dart';
 
 const _coverPath = '/picked/cover.png';
 
-Widget _app(Widget child, {required bool mornye}) => ProviderScope(
+Widget _app(Widget child, {required bool sistrum}) => ProviderScope(
   child: MaterialApp(
-    theme: mornye ? MornyeTheme.build(Brightness.dark) : null,
+    theme: sistrum ? SistrumTheme.build(Brightness.dark) : null,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(body: child),
@@ -31,8 +31,8 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('$style Set common values picks, shows and returns a cover', (
       tester,
@@ -44,7 +44,7 @@ void main() {
       ReEnrichFieldSelection? result;
       await tester.pumpWidget(
         _app(
-          mornye: mornye,
+          sistrum: sistrum,
           Builder(
             builder: (context) => CupertinoButton(
               onPressed: () async {
@@ -92,7 +92,7 @@ void main() {
       // Clearing takes the cover back out, and nothing is left to apply.
       await _tap(
         tester,
-        mornye
+        sistrum
             ? find.byIcon(CupertinoIcons.xmark_circle_fill)
             : find.byWidgetPredicate(
                 (widget) =>
@@ -120,7 +120,7 @@ void main() {
       var fail = true;
       await tester.pumpWidget(
         _app(
-          mornye: mornye,
+          sistrum: sistrum,
           Builder(
             builder: (context) => CupertinoButton(
               onPressed: () => showReEnrichFieldDialog(
@@ -157,7 +157,7 @@ void main() {
 
       fail = false;
       // The Material row shows the reason in place of its "Pick Cover" line.
-      await _tap(tester, find.text(mornye ? 'Pick Cover' : 'Cover Art'));
+      await _tap(tester, find.text(sistrum ? 'Pick Cover' : 'Cover Art'));
       expect(notice, findsNothing);
       expect(find.text('front.png'), findsOneWidget);
     });
@@ -170,7 +170,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       _app(
-        mornye: false,
+        sistrum: false,
         Builder(
           builder: (context) => CupertinoButton(
             onPressed: () => showReEnrichFieldDialog(context, selectedCount: 2),
@@ -197,7 +197,7 @@ void main() {
     );
     await tester.pumpWidget(
       _app(
-        mornye: false,
+        sistrum: false,
         Builder(
           builder: (context) => CupertinoButton(
             onPressed: () async {

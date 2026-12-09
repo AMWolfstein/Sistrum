@@ -4,19 +4,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/utils/settings_search_catalog.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 void main() {
-  for (final mornye in [false, true]) {
-    testWidgets('automatic controls persist in both themes ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('automatic controls persist in both themes ($sistrum)', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -35,8 +35,11 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+            theme: sistrum
+                ? SistrumTheme.build(
+                    Brightness.dark,
+                    accent: SistrumAccent.blue,
+                  )
                 : AppTheme.light(),
             locale: const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -141,7 +144,9 @@ void main() {
       );
     });
 
-    testWidgets('Gapless playback yields to AutoMix ($mornye)', (tester) async {
+    testWidgets('Gapless playback yields to AutoMix ($sistrum)', (
+      tester,
+    ) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -156,8 +161,11 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+            theme: sistrum
+                ? SistrumTheme.build(
+                    Brightness.dark,
+                    accent: SistrumAccent.blue,
+                  )
                 : AppTheme.light(),
             locale: const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -203,7 +211,7 @@ void main() {
       );
     });
 
-    testWidgets('Compact player is a Material option ($mornye)', (
+    testWidgets('Compact player is a Material option ($sistrum)', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -220,8 +228,11 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+            theme: sistrum
+                ? SistrumTheme.build(
+                    Brightness.dark,
+                    accent: SistrumAccent.blue,
+                  )
                 : AppTheme.light(),
             locale: const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -244,8 +255,8 @@ void main() {
         ),
       );
       expect(item.value, isFalse);
-      expect(item.enabled, !mornye);
-      if (!mornye) {
+      expect(item.enabled, !sistrum);
+      if (!sistrum) {
         await tester.tap(compact);
         await tester.pumpAndSettle();
         expect(container.read(settingsProvider).compactPlayer, isTrue);

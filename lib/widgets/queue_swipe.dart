@@ -8,17 +8,17 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/playable_media.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/swipe_progress_haptic.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/playable_media.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/swipe_progress_haptic.dart';
 
 /// What a sideways swipe on a song row queues.
 ///
@@ -168,7 +168,7 @@ class QueueSwipe extends StatefulWidget {
 class _QueueSwipeState extends State<QueueSwipe>
     with SingleTickerProviderStateMixin {
   /// Critically damped, so the row never passes its rest position and
-  /// flashes the other action. Mornye returns on its standard spring, which
+  /// flashes the other action. Sistrum returns on its standard spring, which
   /// has no bounce either.
   static final _returnSpring = SpringDescription.withDampingRatio(
     mass: 1,
@@ -313,8 +313,8 @@ class _QueueSwipeState extends State<QueueSwipe>
       _offset.value = 0;
       return;
     }
-    final spring = context.isMornye
-        ? MornyeMotion.standardSpring
+    final spring = context.isSistrum
+        ? SistrumMotion.standardSpring
         : MotionPace.spring(_returnSpring);
     final offset = _offset.value;
     final limit = math.sqrt(spring.stiffness / spring.mass) * offset.abs();
@@ -419,8 +419,8 @@ class _QueueSwipeState extends State<QueueSwipe>
     final icon = playNext ? Icons.playlist_play : Icons.queue_music;
     final align = fromLeft ? Alignment.centerLeft : Alignment.centerRight;
 
-    if (context.isMornye) {
-      // Mornye follows the iOS row actions: a full-height system colour
+    if (context.isSistrum) {
+      // Sistrum follows the iOS row actions: a full-height system colour
       // with a white symbol over its title.
       final color = CupertinoDynamicColor.resolve(
         playNext ? CupertinoColors.systemIndigo : CupertinoColors.systemOrange,

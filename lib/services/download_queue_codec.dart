@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 
-import 'package:mornye/models/download_item.dart';
+import 'package:sistrum/models/download_item.dart';
 
 typedef DownloadQueueSavedItem = ({DownloadItem? item, String? payload});
 

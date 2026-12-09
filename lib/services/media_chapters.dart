@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
-import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/services/playable_media.dart';
+import 'package:sistrum/services/media_kind.dart';
+import 'package:sistrum/services/playable_media.dart';
 
 /// One chapter inside a queue item.
 @immutable

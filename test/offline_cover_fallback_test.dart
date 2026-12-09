@@ -6,16 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/providers/library_browse_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/mornye_library_screen.dart';
-import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/player_artwork.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/providers/library_browse_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/sistrum_library_screen.dart';
+import 'package:sistrum/services/downloaded_embedded_cover_resolver.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/player_artwork.dart';
 
 import 'support/fixed_settings.dart';
 
@@ -28,7 +28,7 @@ class _History extends DownloadHistoryNotifier {
 // test binding answers every HTTP request with an error status.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const backend = MethodChannel('com.zarz.mornye/backend');
+  const backend = MethodChannel('com.amwolfstein.sistrum/backend');
   const paths = MethodChannel('plugins.flutter.io/path_provider');
   const url = 'https://example.com/covers/album.jpg';
   final messenger =
@@ -216,7 +216,9 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('Mornye album grid shows a download art offline', (tester) async {
+  testWidgets('Sistrum album grid shows a download art offline', (
+    tester,
+  ) async {
     await readSongArt(tester);
     await tester.runAsync(() async {
       await tester.pumpWidget(
@@ -243,12 +245,12 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: MornyeTheme.build(Brightness.light),
+            theme: SistrumTheme.build(Brightness.light),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
-              body: MornyeLibraryScreen(
-                page: MornyeLibraryPage.albums,
+              body: SistrumLibraryScreen(
+                page: SistrumLibraryPage.albums,
                 onOpenSection: (_) {},
               ),
             ),

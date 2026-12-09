@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/shelf_tile_ink.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/shelf_tile_ink.dart';
 
 Future<InkWell> _ink(WidgetTester tester, {required bool desktop}) async {
   await tester.pumpWidget(
     MaterialApp(
-      theme: MornyeTheme.build(Brightness.dark),
+      theme: SistrumTheme.build(Brightness.dark),
       home: Scaffold(
         body: Center(
           child: ShelfTileInk(

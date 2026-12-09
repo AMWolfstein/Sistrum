@@ -1,23 +1,23 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/screens/artist_screen.dart';
-import 'package:mornye/screens/weekly_releases_screen.dart';
-import 'package:mornye/services/cover_cache_manager.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_shape.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/screens/artist_screen.dart';
+import 'package:sistrum/screens/weekly_releases_screen.dart';
+import 'package:sistrum/services/cover_cache_manager.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_shape.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 class FavoriteArtistsScreen extends ConsumerWidget {
   const FavoriteArtistsScreen({super.key});
@@ -35,7 +35,7 @@ class FavoriteArtistsScreen extends ConsumerWidget {
         extension.id: extension.displayName,
     };
     final colorScheme = Theme.of(context).colorScheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
 
     return Scaffold(
       body: CustomScrollView(
@@ -46,7 +46,7 @@ class FavoriteArtistsScreen extends ConsumerWidget {
               children: [
                 SettingsItem(
                   icon: Icons.new_releases_outlined,
-                  showIconInMornye: true,
+                  showIconInSistrum: true,
                   title: context.l10n.weeklyReleases,
                   subtitle: context.l10n.weeklyReleasesDescription,
                   showDivider: false,
@@ -69,11 +69,11 @@ class FavoriteArtistsScreen extends ConsumerWidget {
           else
             SliverPadding(
               padding: EdgeInsets.symmetric(
-                horizontal: wideListInset(context) + (mornye ? 0 : 16),
+                horizontal: wideListInset(context) + (sistrum ? 0 : 16),
               ),
               sliver: SliverList.separated(
                 itemCount: artists.length,
-                separatorBuilder: (_, _) => mornye
+                separatorBuilder: (_, _) => sistrum
                     ? const Divider(height: 1)
                     : const SizedBox(height: 2),
                 itemBuilder: (context, index) {
@@ -133,7 +133,7 @@ class FavoriteArtistsScreen extends ConsumerWidget {
                       );
                     },
                   );
-                  if (mornye) return tile;
+                  if (sistrum) return tile;
                   return Material(
                     color: settingsGroupColor(context),
                     clipBehavior: Clip.antiAlias,

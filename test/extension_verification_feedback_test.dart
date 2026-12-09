@@ -4,12 +4,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/controllers/extension_auth_launcher.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/services/app_navigation_service.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
+import 'package:sistrum/controllers/extension_auth_launcher.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/services/app_navigation_service.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
 
 class _NamedExtensions extends ExtensionNotifier {
   @override
@@ -29,7 +29,7 @@ class _NamedExtensions extends ExtensionNotifier {
 }
 
 void main() {
-  const channel = MethodChannel('com.zarz.mornye/backend');
+  const channel = MethodChannel('com.amwolfstein.sistrum/backend');
   const browser = MethodChannel('plugins.flutter.io/url_launcher');
 
   tearDown(() {

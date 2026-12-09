@@ -5,27 +5,27 @@ import 'dart:math' as math;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:mornye/controllers/player_metadata_controller.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/equalizer_settings.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/services/audio_route_info.dart';
-import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/playback_deck.dart';
-import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/playback_equalizer.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/int_utils.dart';
-import 'package:mornye/utils/string_utils.dart';
-import 'package:mornye/utils/usb_output_status_label.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/audio_analysis_widget.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/hires_check_card.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/controllers/player_metadata_controller.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/equalizer_settings.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/services/audio_route_info.dart';
+import 'package:sistrum/services/music_playback_deck.dart';
+import 'package:sistrum/services/playback_deck.dart';
+import 'package:sistrum/services/music_player_service.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/services/playback_equalizer.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/int_utils.dart';
+import 'package:sistrum/utils/string_utils.dart';
+import 'package:sistrum/utils/usb_output_status_label.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/audio_analysis_widget.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/hires_check_card.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// Technical details of the playing track, from the file through the
 /// processing chain to the output device.
@@ -246,7 +246,7 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
               ),
             ],
             SizedBox(height: context.tokens.gapLg),
-            if (context.isMornye)
+            if (context.isSistrum)
               _FactGroup(
                 children: [
                   CupertinoButton(
@@ -302,10 +302,10 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
   }
 }
 
-/// How far a group stands from the sheet's sides. A Mornye group shares its
+/// How far a group stands from the sheet's sides. A Sistrum group shares its
 /// edge with the sheet's title; Material groups keep the settings inset.
 double _groupInset(BuildContext context) =>
-    context.isMornye ? context.tokens.gapXl : context.tokens.gapLg;
+    context.isSistrum ? context.tokens.gapXl : context.tokens.gapLg;
 
 /// A section's header, on the row text of the group under it.
 class _SectionHeader extends StatelessWidget {
@@ -322,7 +322,7 @@ class _SectionHeader extends StatelessWidget {
   );
 }
 
-/// Mornye sheets are glass, so a settings cell color would vanish into them;
+/// Sistrum sheets are glass, so a settings cell color would vanish into them;
 /// rows use the translucent control fill, like the track details page.
 class _FactGroup extends StatelessWidget {
   const _FactGroup({required this.children});
@@ -331,7 +331,7 @@ class _FactGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return SettingsGroup(connected: true, children: children);
     }
     return Padding(
@@ -340,7 +340,7 @@ class _FactGroup extends StatelessWidget {
         vertical: 4,
       ),
       child: Material(
-        color: MornyeTheme.controlFill(context),
+        color: SistrumTheme.controlFill(context),
         borderRadius: BorderRadius.circular(28),
         clipBehavior: Clip.antiAlias,
         child: Column(mainAxisSize: MainAxisSize.min, children: children),
@@ -383,11 +383,11 @@ class _FactRow extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final tokens = context.tokens;
-    final mornye = context.isMornye;
-    // Mornye rows line up with the section header, as in iOS inset lists.
-    final inset = mornye ? 16.0 : tokens.rowPaddingH;
+    final sistrum = context.isSistrum;
+    // Sistrum rows line up with the section header, as in iOS inset lists.
+    final inset = sistrum ? 16.0 : tokens.rowPaddingH;
     final valueStyle =
-        (mornye ? theme.textTheme.bodyLarge : theme.textTheme.bodyMedium)
+        (sistrum ? theme.textTheme.bodyLarge : theme.textTheme.bodyMedium)
             ?.copyWith(
               color: fact.emphasis ? colors.primary : colors.onSurfaceVariant,
               fontWeight: fact.emphasis ? FontWeight.w600 : null,
@@ -443,9 +443,9 @@ class _FactRow extends StatelessWidget {
             Divider(
               height: 1,
               indent: inset,
-              endIndent: mornye ? 0 : inset,
-              color: mornye
-                  ? MornyeTheme.metadataDividerColor(context)
+              endIndent: sistrum ? 0 : inset,
+              color: sistrum
+                  ? SistrumTheme.metadataDividerColor(context)
                   : colors.outlineVariant.withValues(alpha: 0.3),
             ),
         ],

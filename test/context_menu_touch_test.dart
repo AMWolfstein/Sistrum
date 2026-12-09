@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
 
 void main() {
   Future<List<Offset>> pumpRegion(

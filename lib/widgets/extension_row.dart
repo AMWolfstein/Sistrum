@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// Square extension icon with a tinted fallback.
 class ExtensionAvatar extends StatelessWidget {

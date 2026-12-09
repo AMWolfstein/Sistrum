@@ -3,17 +3,17 @@ import 'dart:math' as math;
 import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/header_toolbar_actions.dart';
-import 'package:mornye/widgets/mornye_page_sheet.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/app_bar_layout.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/header_toolbar_actions.dart';
+import 'package:sistrum/widgets/sistrum_page_sheet.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/app_bar_layout.dart';
 
-/// The fade a Mornye phone tab root lays over the status bar's band.
+/// The fade a Sistrum phone tab root lays over the status bar's band.
 const statusBarFadeKey = ValueKey('app-sliver-header-status-bar-fade');
 
 /// The collapsing header used by every top-level tab and every settings-style
@@ -84,7 +84,7 @@ class AppSliverHeader extends StatelessWidget {
   /// Square slot for [titleTrailing]: a 44pt avatar in a 56pt touch target.
   static const double _titleTrailingExtent = 56;
 
-  /// Air between the status bar and a Mornye tab root's large title.
+  /// Air between the status bar and a Sistrum tab root's large title.
   static const double _tabRootTopGap = 6;
 
   static final _titleLineHeightCache = <Object, double>{};
@@ -119,9 +119,9 @@ class AppSliverHeader extends StatelessWidget {
     return height;
   }
 
-  /// A glass toolbar button's size on a Mornye phone. Android's accessibility
+  /// A glass toolbar button's size on a Sistrum phone. Android's accessibility
   /// target is 48; the reference phone's 44 is too small here.
-  static const double _barButton = mornyeToolbarButtonSize;
+  static const double _barButton = sistrumToolbarButtonSize;
 
   /// [child] on a round glass disc when [glass].
   static Widget _onBarGlass(bool glass, Widget child) =>
@@ -145,9 +145,9 @@ class AppSliverHeader extends StatelessWidget {
     return [_BarGlass(children: actions)];
   }
 
-  /// The width of a Mornye header control at its 48 pt Android target.
+  /// The width of a Sistrum header control at its 48 pt Android target.
   static double _capsuleWidth(int count, double inset) =>
-      count * mornyeToolbarButtonSize + 2 * inset;
+      count * sistrumToolbarButtonSize + 2 * inset;
 
   /// A toolbar action's width, from the known glass controls' sizes.
   static double _actionWidth(Widget action) {
@@ -162,16 +162,16 @@ class AppSliverHeader extends StatelessWidget {
     }
     if (action is HeaderShareMore) return _capsuleWidth(2, 2);
     if (action is HeaderCircleButton) {
-      return action.buttonSize ?? mornyeToolbarButtonSize;
+      return action.buttonSize ?? sistrumToolbarButtonSize;
     }
-    if (action is HeaderMoreButton) return mornyeToolbarButtonSize;
-    if (action is MornyeActionCapsule) {
+    if (action is HeaderMoreButton) return sistrumToolbarButtonSize;
+    if (action is SistrumActionCapsule) {
       final children = action.children;
       if (children.isEmpty) return 0;
       if (children.length == 1) return _actionWidth(children.single);
       return _capsuleWidth(children.length, action.inset);
     }
-    return mornyeToolbarButtonSize;
+    return sistrumToolbarButtonSize;
   }
 
   /// The width the actions take before their end padding, measuring the
@@ -186,7 +186,7 @@ class AppSliverHeader extends StatelessWidget {
             action is HeaderCircleButton ||
             action is HeaderMoreButton ||
             action is HeaderShareMore ||
-            action is MornyeActionCapsule,
+            action is SistrumActionCapsule,
       );
       if (!carriesGlass) {
         return _capsuleWidth(actions.length, actions.length > 1 ? 2 : 0);
@@ -206,8 +206,8 @@ class AppSliverHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     // Pages inside a page sheet take its fixed header. A custom [leading]
     // gives way to the sheet's Back, which still runs the page's PopScope.
-    if (_showLeading && MornyePageSheetScope.maybeOf(context) != null) {
-      return MornyePageSheetHeader(
+    if (_showLeading && SistrumPageSheetScope.maybeOf(context) != null) {
+      return SistrumPageSheetHeader(
         title: title,
         actions: actions,
         alignToContent: alignToContent,
@@ -233,14 +233,14 @@ class AppSliverHeader extends StatelessWidget {
     final expandedTitleStyle = TextStyle(
       fontSize: tokens.headerExpandedTitleSize,
       fontWeight: FontWeight.bold,
-      // A Mornye wide layout spaces the title as the reference app's (+0.4pt).
-      letterSpacing: !context.isMornye ? null : (-0.7),
+      // A Sistrum wide layout spaces the title as the reference app's (+0.4pt).
+      letterSpacing: !context.isSistrum ? null : (-0.7),
       color: colorScheme.onSurface,
     );
-    // A Mornye tab root on a phone has nothing in its toolbar row, so the
+    // A Sistrum tab root on a phone has nothing in its toolbar row, so the
     // large title starts right under the status bar, as on iOS.
     final titleLed =
-        context.isMornye && !_showLeading && (actions?.isEmpty ?? true);
+        context.isSistrum && !_showLeading && (actions?.isEmpty ?? true);
     late final lineHeight = _titleLineHeight(
       context,
       title,
@@ -254,21 +254,21 @@ class AppSliverHeader extends StatelessWidget {
         ? math.max(shortened, AppTokens.standard.headerExpandedHeight)
         : shortened;
     final maxHeight = expandedHeight + (titleLed ? 0 : topPadding);
-    // A Mornye wide layout's tab root keeps no bar either: its title leaves
+    // A Sistrum wide layout's tab root keeps no bar either: its title leaves
     // with the page, as on the reference app's Home and Radio.
 
     // That title is part of its page: it keeps its size and leaves with the
     // page, and only the status bar's band stays.
     final scrollsAway = (titleLed) && !isShortWindow(screenSize);
     final edgeInset = detailHeaderEdgeInset(context);
-    // A Mornye page's controls float on glass with plain glyphs, as the
+    // A Sistrum page's controls float on glass with plain glyphs, as the
     // system's toolbar buttons do.
-    final barGlass = _showLeading && context.isMornye;
+    final barGlass = _showLeading && context.isSistrum;
     final contentOffset = alignToContent
         ? contentInset ?? wideListInset(context)
         : 0.0;
     final contentMargin =
-        (context.isMornye ? mornyePageMargin() : _contentMargin) +
+        (context.isSistrum ? sistrumPageMargin() : _contentMargin) +
         contentOffset;
     final trailingInset = edgeInset + contentOffset;
     final trailingEnd = titleTrailing == null
@@ -279,7 +279,7 @@ class AppSliverHeader extends StatelessWidget {
     // A page title ends before the actions on the right. Their glass groups
     // have measured widths; the old fixed 16 pt was inside the buttons.
     final actionsWidth = _actionsWidth(actions, glass: barGlass);
-    final actionsEnd = context.isMornye && actionsWidth > 0
+    final actionsEnd = context.isSistrum && actionsWidth > 0
         ? (barGlass ? tokens.gapLg : edgeInset) + actionsWidth + tokens.gapSm
         : 0.0;
     final titleEnd = math.max(tokens.gapLg, math.max(trailingEnd, actionsEnd));
@@ -396,7 +396,7 @@ class AppSliverHeader extends StatelessWidget {
               child: _onBarGlass(
                 barGlass,
                 leading ??
-                    (context.isMornye
+                    (context.isSistrum
                         ? AppIconButton(
                             tooltip: MaterialLocalizations.of(
                               context,
@@ -492,7 +492,7 @@ class AppSliverHeader extends StatelessWidget {
             final scale = fontSize / tokens.headerExpandedTitleSize;
             // Tracking eases out with the collapse, as drawn after the
             // scale, so the collapsed style takes over without a jump.
-            final scaledTitleStyle = context.isMornye && scale > 0
+            final scaledTitleStyle = context.isSistrum && scale > 0
                 ? expandedTitleStyle.copyWith(
                     letterSpacing: -0.7 * expandRatio / scale,
                   )
@@ -549,7 +549,7 @@ class AppSliverHeader extends StatelessWidget {
                     trailingButton(fontSize / tokens.headerExpandedTitleSize),
                   ],
                 );
-          if (context.isMornye) return bar;
+          if (context.isSistrum) return bar;
           // Collapsed expressive bars sit on a container tone, like a
           // scrolled-under app bar, and fade back to the surface on expand.
           return ColoredBox(
@@ -566,7 +566,7 @@ class AppSliverHeader extends StatelessWidget {
   }
 }
 
-/// Toolbar controls of a Mornye page on one glass shape, round for a single
+/// Toolbar controls of a Sistrum page on one glass shape, round for a single
 /// control, with their glyphs in the page's text color.
 class _BarGlass extends StatelessWidget {
   const _BarGlass({required this.children});
@@ -583,7 +583,7 @@ class _BarGlass extends StatelessWidget {
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ).merge(IconButtonTheme.of(context).style),
     ),
-    child: MornyeActionCapsule(
+    child: SistrumActionCapsule(
       extent: AppSliverHeader._barButton,
       inset: children.length > 1 ? 2 : 0,
       children: children,

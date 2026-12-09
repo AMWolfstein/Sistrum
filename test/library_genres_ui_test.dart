@@ -3,22 +3,22 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/library_database_models.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/library_browse_provider.dart';
-import 'package:mornye/providers/library_genres_provider.dart';
-import 'package:mornye/providers/library_song_reads.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/library_mix_screen.dart';
-import 'package:mornye/screens/mornye_library_screen.dart';
-import 'package:mornye/services/playable_media.dart' show PlayableMedia;
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/library_database_models.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/library_browse_provider.dart';
+import 'package:sistrum/providers/library_genres_provider.dart';
+import 'package:sistrum/providers/library_song_reads.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/library_mix_screen.dart';
+import 'package:sistrum/screens/sistrum_library_screen.dart';
+import 'package:sistrum/services/playable_media.dart' show PlayableMedia;
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 import 'support/fixed_settings.dart';
 import 'support/tooltip_finder.dart';
@@ -96,7 +96,7 @@ class _Player implements MusicPlayerController {
 Future<_Player> _pump(
   WidgetTester tester,
   Widget home, {
-  required bool mornye,
+  required bool sistrum,
   bool desktop = false,
   List<LibraryBrowseEntry> genres = const [_rock, _jazz],
   List<UnifiedLibraryItem> albumSongs = const [],
@@ -127,7 +127,7 @@ Future<_Player> _pump(
         musicPlayerControllerProvider.overrideWithValue(player),
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.dark(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
@@ -177,7 +177,7 @@ void main() {
       final player = await _pump(
         tester,
         const LibraryMixScreen.album(album: album),
-        mornye: true,
+        sistrum: true,
         albumSongs: items,
       );
       await _settle(tester);
@@ -199,7 +199,7 @@ void main() {
     await _pump(
       tester,
       const LibraryMixScreen.genre(genre: _rock),
-      mornye: true,
+      sistrum: true,
     );
     await _settle(tester);
     expect(find.text('Song old-a'), findsOneWidget);
@@ -219,12 +219,12 @@ void main() {
   });
 
   for (final desktop in [false]) {
-    testWidgets('the Mornye Library lists genres and opens one '
+    testWidgets('the Sistrum Library lists genres and opens one '
         '(desktop: $desktop)', (tester) async {
       await _pump(
         tester,
-        Scaffold(body: MornyeLibraryScreen(onOpenSection: (_) {})),
-        mornye: true,
+        Scaffold(body: SistrumLibraryScreen(onOpenSection: (_) {})),
+        sistrum: true,
         desktop: desktop,
       );
       final row = find.widgetWithText(ListTile, 'Genres');
@@ -251,18 +251,18 @@ void main() {
     });
   }
 
-  testWidgets('the Mornye Genres page explains an empty Library', (
+  testWidgets('the Sistrum Genres page explains an empty Library', (
     tester,
   ) async {
     await _pump(
       tester,
       Scaffold(
-        body: MornyeLibraryScreen(
-          page: MornyeLibraryPage.genres,
+        body: SistrumLibraryScreen(
+          page: SistrumLibraryPage.genres,
           onOpenSection: (_) {},
         ),
       ),
-      mornye: true,
+      sistrum: true,
       genres: const [],
     );
     await _settle(tester);
@@ -271,13 +271,13 @@ void main() {
   });
 
   for (final desktop in [false]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       testWidgets('a genre lists exactly its songs, and Play and Shuffle '
-          'queue them (desktop: $desktop, Mornye: $mornye)', (tester) async {
+          'queue them (desktop: $desktop, Sistrum: $sistrum)', (tester) async {
         final player = await _pump(
           tester,
           const LibraryMixScreen.genre(genre: _rock),
-          mornye: mornye,
+          sistrum: sistrum,
           desktop: desktop,
         );
         await _settle(tester);

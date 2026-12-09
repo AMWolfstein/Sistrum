@@ -5,20 +5,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/equalizer_settings.dart';
-import 'package:mornye/providers/equalizer_provider.dart';
-import 'package:mornye/screens/equalizer_screen.dart';
-import 'package:mornye/services/playback_equalizer.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_menu_button.dart';
-import 'package:mornye/widgets/app_slider.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/expressive_icon_button.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/mornye_level_slider.dart';
-import 'package:mornye/widgets/slider_value_header.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/equalizer_settings.dart';
+import 'package:sistrum/providers/equalizer_provider.dart';
+import 'package:sistrum/screens/equalizer_screen.dart';
+import 'package:sistrum/services/playback_equalizer.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_menu_button.dart';
+import 'package:sistrum/widgets/app_slider.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/expressive_icon_button.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/sistrum_level_slider.dart';
+import 'package:sistrum/widgets/slider_value_header.dart';
 
 import 'support/tooltip_finder.dart';
 
@@ -41,7 +41,7 @@ void main() {
     playbackEqualizerError.value = null;
   });
 
-  testWidgets('Mornye equalizer messages use the app glass', (tester) async {
+  testWidgets('Sistrum equalizer messages use the app glass', (tester) async {
     tester.view.physicalSize = const Size(1200, 3000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -51,7 +51,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          theme: MornyeTheme.build(Brightness.dark),
+          theme: SistrumTheme.build(Brightness.dark),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const EqualizerScreen(),
@@ -67,7 +67,7 @@ void main() {
     expect(
       find.ancestor(
         of: find.text('Preset saved'),
-        matching: find.byType(MornyeGlassPanel),
+        matching: find.byType(SistrumGlassPanel),
       ),
       findsOneWidget,
     );
@@ -109,9 +109,9 @@ void main() {
     expect(savedPreamp(), -5);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      'EQ drags retain unrelated controls and current edits ($mornye)',
+      'EQ drags retain unrelated controls and current edits ($sistrum)',
       (tester) async {
         tester.view.physicalSize = const Size(1200, 3000);
         tester.view.devicePixelRatio = 1;
@@ -122,8 +122,8 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.dark)
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
                   : AppTheme.light(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -140,20 +140,24 @@ void main() {
         final page = tester.widget<Scaffold>(find.byType(Scaffold));
         // The band count, under the Graphic or Parametric choice.
         final picker = find
-            .byType(mornye ? MornyeSegmentedControl : M3EButtonGroup)
+            .byType(sistrum ? SistrumSegmentedControl : M3EButtonGroup)
             .last;
         final bandPicker = tester.widget(picker);
-        Widget bass() => mornye
+        Widget bass() => sistrum
             ? tester
-                  .widgetList<MornyeLevelSlider>(find.byType(MornyeLevelSlider))
+                  .widgetList<SistrumLevelSlider>(
+                    find.byType(SistrumLevelSlider),
+                  )
                   .firstWhere((slider) => slider.semanticLabel == 'Bass')
             : tester
                   .widgetList<AppSlider>(find.byType(AppSlider))
                   .firstWhere((slider) => slider.semanticLabel == 'Bass');
         final bassSlider = bass();
-        final gainSlider = mornye
+        final gainSlider = sistrum
             ? tester
-                  .widgetList<MornyeLevelSlider>(find.byType(MornyeLevelSlider))
+                  .widgetList<SistrumLevelSlider>(
+                    find.byType(SistrumLevelSlider),
+                  )
                   .first
             : tester.widgetList<AppSlider>(find.byType(AppSlider)).first;
         for (var i = 1; i <= 20; i++) {
@@ -165,13 +169,13 @@ void main() {
           expect(tester.widget(picker), same(bandPicker));
           expect(bass(), same(bassSlider));
         }
-        if (gainSlider is MornyeLevelSlider) {
+        if (gainSlider is SistrumLevelSlider) {
           gainSlider.onChanged!(5);
         } else {
           (gainSlider as AppSlider).onChanged!(5);
         }
         await tester.pump();
-        if (bassSlider is MornyeLevelSlider) {
+        if (bassSlider is SistrumLevelSlider) {
           bassSlider.onChanged!(3);
         } else {
           (bassSlider as AppSlider).onChanged!(3);
@@ -186,7 +190,7 @@ void main() {
         await tester.pumpAndSettle();
         notifier.importPreset(
           jsonEncode({
-            'format': 'mornye-equalizer',
+            'format': 'sistrum-equalizer',
             'version': 1,
             'name': 'Signed zero',
             'settings': EqualizerSettings(
@@ -227,9 +231,11 @@ void main() {
           container.read(equalizerProvider).settings.copyWith(balance: -0.0),
         );
         await tester.pump();
-        final bandValue = mornye
+        final bandValue = sistrum
             ? tester
-                  .widgetList<MornyeLevelSlider>(find.byType(MornyeLevelSlider))
+                  .widgetList<SistrumLevelSlider>(
+                    find.byType(SistrumLevelSlider),
+                  )
                   .first
                   .value
             : tester.widgetList<AppSlider>(find.byType(AppSlider)).first.value;
@@ -371,12 +377,12 @@ void main() {
     final export = notifier.exportPreset('Portable');
     expect(
       (jsonDecode(export) as Map<String, dynamic>)['format'],
-      'mornye-equalizer',
+      'sistrum-equalizer',
     );
     notifier.importPreset(export);
     expect(
       () => notifier.importPreset(
-        export.replaceFirst('mornye-equalizer', 'spotiflac-equalizer'),
+        export.replaceFirst('sistrum-equalizer', 'spotiflac-equalizer'),
       ),
       throwsFormatException,
     );
@@ -538,9 +544,9 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      'EQ editing and dialogs fit a narrow screen with large text ($mornye)',
+      'EQ editing and dialogs fit a narrow screen with large text ($sistrum)',
       (tester) async {
         tester.view.physicalSize = const Size(320, 720);
         tester.view.devicePixelRatio = 1;
@@ -551,8 +557,8 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.dark)
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
                   : AppTheme.light(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -569,8 +575,8 @@ void main() {
         await tester.pumpAndSettle();
         // The band count, not the Graphic or Parametric choice above it.
         final picker = find.byWidgetPredicate(
-          (widget) => mornye
-              ? widget is MornyeSegmentedControl && widget.labels.length == 4
+          (widget) => sistrum
+              ? widget is SistrumSegmentedControl && widget.labels.length == 4
               : widget is M3EButtonGroup && widget.actions.length == 4,
         );
         await tester.scrollUntilVisible(
@@ -591,9 +597,11 @@ void main() {
         expect(container.read(equalizerProvider).settings.gains.length, 31);
         expect(tester.takeException(), isNull);
         // The first slider on the page is the lowest band's fader.
-        final onChanged = mornye
+        final onChanged = sistrum
             ? tester
-                  .widgetList<MornyeLevelSlider>(find.byType(MornyeLevelSlider))
+                  .widgetList<SistrumLevelSlider>(
+                    find.byType(SistrumLevelSlider),
+                  )
                   .first
                   .onChanged
             : tester

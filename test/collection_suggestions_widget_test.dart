@@ -1,17 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/collection_suggestions_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/collection_suggestions.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/collection_suggestions_section.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/collection_suggestions_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/collection_suggestions.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/collection_suggestions_section.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
 
 import 'support/fixed_settings.dart';
 import 'support/tooltip_finder.dart';
@@ -50,11 +50,11 @@ class _Collections extends LibraryCollectionsNotifier {
 Widget _app(
   ProviderContainer container,
   Widget child, {
-  required bool mornye,
+  required bool sistrum,
 }) => UncontrolledProviderScope(
   container: container,
   child: MaterialApp(
-    theme: mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light(),
+    theme: sistrum ? SistrumTheme.build(Brightness.light) : AppTheme.light(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(body: child),
@@ -92,7 +92,7 @@ void main() {
             ),
           ],
         ),
-        mornye: false,
+        sistrum: false,
       ),
     );
     await tester.pumpAndSettle();
@@ -107,7 +107,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('adding a suggestion answers in the Mornye message style', (
+  testWidgets('adding a suggestion answers in the Sistrum message style', (
     tester,
   ) async {
     final collections = _KeptCollections();
@@ -137,7 +137,7 @@ void main() {
             ),
           ],
         ),
-        mornye: true,
+        sistrum: true,
       ),
     );
     collections.publish([]);
@@ -145,7 +145,7 @@ void main() {
     await tester.tap(findByTooltip('Add to this playlist'));
     await tester.pumpAndSettle();
     expect(find.text('Already in "Example playlist"'), findsOneWidget);
-    expect(find.byType(MornyeGlassPanel), findsOneWidget);
+    expect(find.byType(SistrumGlassPanel), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox());
   });

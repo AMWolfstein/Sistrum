@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/android_keyboard_lifecycle.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/android_keyboard_lifecycle.dart';
 
 void _setLifecycle(AppLifecycleState state) {
   final binding = TestWidgetsFlutterBinding.instance;
@@ -28,9 +28,9 @@ void _setLifecycle(AppLifecycleState state) {
 void main() {
   tearDown(() {});
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      'background ends editing without losing text, Mornye: $mornye',
+      'background ends editing without losing text, Sistrum: $sistrum',
       (tester) async {
         final focus = FocusNode();
         final controller = TextEditingController();
@@ -39,8 +39,8 @@ void main() {
         _setLifecycle(AppLifecycleState.resumed);
         await tester.pumpWidget(
           MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.light)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.light)
                 : AppTheme.light(),
             builder: (_, child) => AndroidKeyboardLifecycle(child: child!),
             home: Scaffold(

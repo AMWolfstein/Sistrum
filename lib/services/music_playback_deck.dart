@@ -4,10 +4,10 @@ import 'dart:math' as math;
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/services/direct_usb_handover.dart';
-import 'package:mornye/services/playback_deck.dart';
-import 'package:mornye/services/playback_equalizer.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/services/direct_usb_handover.dart';
+import 'package:sistrum/services/playback_deck.dart';
+import 'package:sistrum/services/playback_equalizer.dart';
 
 final _log = AppLogger('AudioOutput');
 
@@ -257,8 +257,8 @@ class AudioplayersPlaybackDeck implements PlaybackDeck {
   @visibleForTesting
   static bool? debugChainsPlayers;
 
-  static const _channel = MethodChannel('com.zarz.mornye/usb_pcm');
-  static const _events = EventChannel('com.zarz.mornye/usb_pcm/events');
+  static const _channel = MethodChannel('com.amwolfstein.sistrum/usb_pcm');
+  static const _events = EventChannel('com.amwolfstein.sistrum/usb_pcm/events');
 
   /// Lets the next Direct USB song ask for USB access again after the user
   /// declined it this session.

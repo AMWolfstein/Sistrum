@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/utils/artist_utils.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/utils/artist_utils.dart';
 
 void main() {
   test('startup tab round-trips and falls back to Home for old settings', () {
@@ -273,7 +273,7 @@ void main() {
       expect(settings.lyricsProviders, [
         'apple_music',
         'lrcred',
-        'mornye_lyrics',
+        'sistrum_lyrics',
         'lyricsplus',
         'lrclib',
       ]);
@@ -410,8 +410,8 @@ void main() {
         useDynamicColor: false,
         seedColorValue: 0xff123456,
         useAmoled: true,
-        style: AppThemeStyle.mornye,
-        mornyeAccent: MornyeAccent.blue,
+        style: AppThemeStyle.sistrum,
+        sistrumAccent: SistrumAccent.blue,
         useSystemFont: true,
       );
 
@@ -423,20 +423,20 @@ void main() {
       expect(decoded.seedColor, const Color(0xff123456));
       expect(copied.themeMode, ThemeMode.light);
       expect(copied.useAmoled, isTrue);
-      expect(decoded.style, AppThemeStyle.mornye);
-      expect(decoded.mornyeAccent, MornyeAccent.blue);
-      expect(copied.mornyeAccent, MornyeAccent.blue);
+      expect(decoded.style, AppThemeStyle.sistrum);
+      expect(decoded.sistrumAccent, SistrumAccent.blue);
+      expect(copied.sistrumAccent, SistrumAccent.blue);
       expect(decoded.useSystemFont, isTrue);
       expect(copied.useSystemFont, isTrue);
       expect(ThemeSettings.fromJson({}).useSystemFont, isFalse);
-      expect(ThemeSettings.fromJson({}).mornyeAccent, MornyeAccent.blue);
+      expect(ThemeSettings.fromJson({}).sistrumAccent, SistrumAccent.blue);
       expect(
-        ThemeSettings.fromJson({kMornyeAccentKey: 'unknown'}).mornyeAccent,
-        MornyeAccent.blue,
+        ThemeSettings.fromJson({kSistrumAccentKey: 'unknown'}).sistrumAccent,
+        SistrumAccent.blue,
       );
       expect(
-        ThemeSettings.fromJson({kMornyeAccentKey: 'red'}).mornyeAccent,
-        MornyeAccent.red,
+        ThemeSettings.fromJson({kSistrumAccentKey: 'red'}).sistrumAccent,
+        SistrumAccent.red,
         reason: 'a saved choice stays',
       );
       expect(

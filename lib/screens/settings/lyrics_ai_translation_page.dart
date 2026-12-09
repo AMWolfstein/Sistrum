@@ -2,25 +2,25 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/lyrics_translation_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/lyrics_ai_client.dart';
-import 'package:mornye/services/lyrics_translation_languages.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/app_text_field.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/lyrics_options_button.dart';
-import 'package:mornye/widgets/settings_choice_item.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/lyrics_translation_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/lyrics_ai_client.dart';
+import 'package:sistrum/services/lyrics_translation_languages.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/app_text_field.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/lyrics_options_button.dart';
+import 'package:sistrum/widgets/settings_choice_item.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 class LyricsAiTranslationPage extends ConsumerStatefulWidget {
   const LyricsAiTranslationPage({super.key});
@@ -83,7 +83,7 @@ class _LyricsAiTranslationPageState
         ? l10n.lyricsAiTestNeedsKey
         : l10n.lyricsAiTestNeedsModel;
 
-    return MornyeSettingsTheme(
+    return SistrumSettingsTheme(
       child: Scaffold(
         body: CustomScrollView(
           slivers: [
@@ -584,7 +584,7 @@ class _TextSheetBodyState extends State<_TextSheetBody> {
             onPressed: _paste,
           )
         : null;
-    final field = context.isMornye
+    final field = context.isSistrum
         ? CupertinoTextField(
             controller: _controller,
             autofocus: true,
@@ -600,7 +600,7 @@ class _TextSheetBodyState extends State<_TextSheetBody> {
             placeholder: widget.hint,
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: MornyeTheme.controlFill(context),
+              color: SistrumTheme.controlFill(context),
               borderRadius: BorderRadius.circular(12),
             ),
             style: theme.textTheme.bodyLarge,
@@ -663,7 +663,7 @@ class _TextSheetBodyState extends State<_TextSheetBody> {
         children: [
           field,
           // Material fields show the error themselves.
-          if (_error != null && context.isMornye)
+          if (_error != null && context.isSistrum)
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 4, top: 6),
               child: Text(
@@ -810,7 +810,7 @@ class _ModelSheetState extends State<_ModelSheet> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
-            child: context.isMornye
+            child: context.isSistrum
                 ? CupertinoTextField(
                     controller: _controller,
                     autocorrect: false,
@@ -818,7 +818,7 @@ class _ModelSheetState extends State<_ModelSheet> {
                     placeholder: widget.defaultModel ?? l10n.lyricsAiModelHint,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: MornyeTheme.controlFill(context),
+                      color: SistrumTheme.controlFill(context),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     style: theme.textTheme.bodyLarge,

@@ -8,12 +8,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart'
     show FlutterSecureStorage;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/library_database_models.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/screens/track_metadata_screen.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/library_database_models.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/screens/track_metadata_screen.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/app_icon_finder.dart';
@@ -58,10 +58,10 @@ void main() {
   );
 
   for (final scenario in [
-    for (final mornye in [false, true])
-      (mornye: mornye, saf: false, cached: false),
-    for (final mornye in [false, true])
-      (mornye: mornye, saf: true, cached: false),
+    for (final sistrum in [false, true])
+      (sistrum: sistrum, saf: false, cached: false),
+    for (final sistrum in [false, true])
+      (sistrum: sistrum, saf: true, cached: false),
   ]) {
     testWidgets('imported file exports JPG and LRC: $scenario', (tester) async {
       final (directory, source) = (await tester.runAsync(() async {
@@ -126,7 +126,7 @@ void main() {
 
       SharedPreferences.setMockInitialValues({});
       FlutterSecureStorage.setMockInitialValues({});
-      const channel = MethodChannel('com.zarz.mornye/backend');
+      const channel = MethodChannel('com.amwolfstein.sistrum/backend');
       const paths = MethodChannel('plugins.flutter.io/path_provider');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -144,8 +144,8 @@ void main() {
         ProviderScope(
           overrides: [extensionProvider.overrideWith(_Extensions.new)],
           child: MaterialApp(
-            theme: scenario.mornye
-                ? MornyeTheme.build(Brightness.light)
+            theme: scenario.sistrum
+                ? SistrumTheme.build(Brightness.light)
                 : AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -172,7 +172,7 @@ void main() {
         ('Save Lyrics (.lrc)', 'lrc'),
       ]) {
         await tester.tap(
-          scenario.mornye
+          scenario.sistrum
               ? findByTooltip('Show menu')
               : findAppIcon(Icons.more_vert),
         );
@@ -264,7 +264,7 @@ void main() {
       FilePickerPlatform.instance = _FolderPicker(
         scenario.picks ? chosen.path : null,
       );
-      const channel = MethodChannel('com.zarz.mornye/backend');
+      const channel = MethodChannel('com.amwolfstein.sistrum/backend');
       const paths = MethodChannel('plugins.flutter.io/path_provider');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;

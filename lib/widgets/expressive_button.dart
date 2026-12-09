@@ -1,21 +1,21 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon.dart';
 
-/// Under this, a Mornye page draws the shared button as an accent text
+/// Under this, a Sistrum page draws the shared button as an accent text
 /// action, as the reference app's empty pages offer their next step.
-class MornyePlainActionScope extends InheritedWidget {
-  const MornyePlainActionScope({super.key, required super.child});
+class SistrumPlainActionScope extends InheritedWidget {
+  const SistrumPlainActionScope({super.key, required super.child});
 
   static bool of(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<MornyePlainActionScope>() != null;
+      context.getInheritedWidgetOfExactType<SistrumPlainActionScope>() != null;
 
   @override
-  bool updateShouldNotify(MornyePlainActionScope oldWidget) => false;
+  bool updateShouldNotify(SistrumPlainActionScope oldWidget) => false;
 }
 
 /// Expressive actions retain caller colors, disabled states and flexible labels.
@@ -61,13 +61,13 @@ class ExpressiveButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon = this.icon == null ? null : symbolIconWidget(this.icon!);
     final style = _inThemeFont(context, this.style);
-    if (context.isMornye) {
-      if (MornyePlainActionScope.of(context) &&
+    if (context.isSistrum) {
+      if (SistrumPlainActionScope.of(context) &&
           style?.backgroundColor == null &&
           style?.foregroundColor == null) {
-        return _buildMornyePlain(context);
+        return _buildSistrumPlain(context);
       }
-      return _buildMornye(context, icon: icon, style: style);
+      return _buildSistrum(context, icon: icon, style: style);
     }
     if (!materialExpressiveEnabled(context)) {
       if (icon != null) {
@@ -155,7 +155,7 @@ class ExpressiveButton extends StatelessWidget {
     );
   }
 
-  Widget _buildMornyePlain(BuildContext context) {
+  Widget _buildSistrumPlain(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return CupertinoButton(
@@ -175,7 +175,7 @@ class ExpressiveButton extends StatelessWidget {
     );
   }
 
-  Widget _buildMornye(
+  Widget _buildSistrum(
     BuildContext context, {
     required Widget? icon,
     required ButtonStyle? style,
@@ -204,7 +204,7 @@ class ExpressiveButton extends StatelessWidget {
     } else if (tonal) {
       background =
           customBg ??
-          MornyeTheme.controlFill(context, enabled: onPressed != null);
+          SistrumTheme.controlFill(context, enabled: onPressed != null);
       foreground =
           customFg ??
           (onPressed == null
@@ -214,7 +214,7 @@ class ExpressiveButton extends StatelessWidget {
       background =
           customBg ??
           (onPressed == null
-              ? MornyeTheme.controlFill(context, enabled: false)
+              ? SistrumTheme.controlFill(context, enabled: false)
               : scheme.primary);
       foreground =
           customFg ??
@@ -243,7 +243,7 @@ class ExpressiveButton extends StatelessWidget {
       color: background == Colors.transparent ? null : background,
       disabledColor: text || outlined
           ? Colors.transparent
-          : MornyeTheme.controlFill(context, enabled: false),
+          : SistrumTheme.controlFill(context, enabled: false),
       padding: padding,
       borderRadius: BorderRadius.circular(radius),
       minimumSize: minSize == null || minSize == Size.zero

@@ -8,9 +8,9 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus, XFile;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/profile_overview_provider.dart';
-import 'package:mornye/screens/lyrics_share_screen.dart'
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/profile_overview_provider.dart';
+import 'package:sistrum/screens/lyrics_share_screen.dart'
     show
         LyricsCardBackground,
         LyricsCardSaver,
@@ -19,20 +19,20 @@ import 'package:mornye/screens/lyrics_share_screen.dart'
         ShareCardBackgroundPicker,
         ShareCardBrand,
         saveShareCardWithSystemDialog;
-import 'package:mornye/services/user_profile_store.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/cover_palette.dart';
-import 'package:mornye/theme/page_transitions.dart';
-import 'package:mornye/utils/widget_capture.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_shape.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/hires_report_view.dart' show HiResSongColors;
-import 'package:mornye/widgets/player_artwork.dart';
-import 'package:mornye/widgets/profile_avatar.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/services/user_profile_store.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/cover_palette.dart';
+import 'package:sistrum/theme/page_transitions.dart';
+import 'package:sistrum/utils/widget_capture.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_shape.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/hires_report_view.dart' show HiResSongColors;
+import 'package:sistrum/widgets/player_artwork.dart';
+import 'package:sistrum/widgets/profile_avatar.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// Minutes under an hour, hours above: one decimal under ten hours.
 String profileDuration(BuildContext context, int milliseconds) {
@@ -352,7 +352,7 @@ class _ProfileShareScreenState extends State<ProfileShareScreen> {
     final file = await captureBoundaryToPngFile(
       _cardKey,
       pixelRatio: _style.shape.pixelRatio,
-      fileName: 'mornye_profile.png',
+      fileName: 'sistrum_profile.png',
       opaque: true,
     );
     if (file == null) throw StateError('Card could not be captured');

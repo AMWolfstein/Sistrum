@@ -1,36 +1,36 @@
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:mornye/widgets/app_text_field.dart';
-import 'package:mornye/widgets/app_refresh_indicator.dart';
-import 'package:mornye/widgets/extension_row.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/album_detail_header.dart'
+import 'package:sistrum/widgets/app_text_field.dart';
+import 'package:sistrum/widgets/app_refresh_indicator.dart';
+import 'package:sistrum/widgets/extension_row.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/widgets/app_search_field.dart';
+import 'package:sistrum/widgets/album_detail_header.dart'
     show HeaderCircleButton;
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/profile_avatar.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/profile_avatar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/repo_provider.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/screens/repo/extension_details_screen.dart';
-import 'package:mornye/screens/repo/repositories_screen.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/app_choice_chip.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/repo_provider.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/screens/repo/extension_details_screen.dart';
+import 'package:sistrum/screens/repo/repositories_screen.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/app_choice_chip.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
 
 class RepoTab extends ConsumerStatefulWidget {
   const RepoTab({super.key});
@@ -150,7 +150,7 @@ class _RepoTabState extends ConsumerState<RepoTab> {
 
     final repositories = hasRegistryUrl
         ? AppIconButton(
-            icon: Icon(context.isMornye ? CupertinoIcons.link : Icons.link),
+            icon: Icon(context.isSistrum ? CupertinoIcons.link : Icons.link),
             tooltip: context.l10n.storeRepositoriesTitle,
             onPressed: () => pushPage<void>(
               context,
@@ -158,8 +158,8 @@ class _RepoTabState extends ConsumerState<RepoTab> {
             ),
           )
         : null;
-    final onTitleLine = context.isMornye;
-    // The profile ends the title's line on every Mornye tab, so it is found
+    final onTitleLine = context.isSistrum;
+    // The profile ends the title's line on every Sistrum tab, so it is found
     // in the same place whichever tab is open.
     final titleTrailing = !onTitleLine
         ? null
@@ -189,7 +189,7 @@ class _RepoTabState extends ConsumerState<RepoTab> {
             AppSliverHeader.tabRoot(
               alignToContent: true,
               title: context.l10n.storeTitle,
-              // On a Mornye phone the buttons end the title's line, so the
+              // On a Sistrum phone the buttons end the title's line, so the
               // title needs no toolbar row above it.
               titleTrailing: titleTrailing,
               // A 48 pt button, a 6 pt gap and the 56 pt avatar.
@@ -318,7 +318,7 @@ class _RepoTabState extends ConsumerState<RepoTab> {
       );
     }
 
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return SliverPadding(
         padding: EdgeInsets.symmetric(horizontal: edge - context.tokens.gapLg),
         sliver: SliverList.builder(
@@ -384,8 +384,8 @@ class _RepoTabState extends ConsumerState<RepoTab> {
                 decoration: InputDecoration(
                   hintText: context.l10n.storeRepoUrlHint,
                   labelText: context.l10n.storeRepoUrlLabel,
-                  // Mornye draws no outline for a raised label to sit on.
-                  floatingLabelBehavior: context.isMornye
+                  // Sistrum draws no outline for a raised label to sit on.
+                  floatingLabelBehavior: context.isSistrum
                       ? FloatingLabelBehavior.never
                       : null,
                   prefixIcon: const Icon(Icons.link),
@@ -677,9 +677,13 @@ class _CategoryChip extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (context.isMornye) {
-      // Label only, as the filter rows of the other Mornye pages.
-      return MornyeFilterChip(label: label, selected: isSelected, onTap: onTap);
+    if (context.isSistrum) {
+      // Label only, as the filter rows of the other Sistrum pages.
+      return SistrumFilterChip(
+        label: label,
+        selected: isSelected,
+        onTap: onTap,
+      );
     }
     return AppChoiceChip(
       label: Text(label),
@@ -705,7 +709,7 @@ class _RepoListSkeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     // Placeholders keep their contrast on the Material group surface.
-    final surface = context.isMornye ? null : settingsGroupColor(context);
+    final surface = context.isSistrum ? null : settingsGroupColor(context);
     final buttonWidth = _storeButtonWidth(context);
     final rows = [
       for (var index = 0; index < _count; index++)
@@ -772,7 +776,7 @@ class _RepoListSkeleton extends StatelessWidget {
           ),
         ),
     ];
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return Padding(
         padding: EdgeInsets.fromLTRB(
           edge - tokens.gapLg,
@@ -897,8 +901,8 @@ class _ExtensionItem extends StatelessWidget {
       onTap: onTap,
       avatar: ExtensionAvatar(
         imageUrl: extension.iconUrl,
-        fallbackIcon: context.isMornye
-            ? mornyeIconFor(_getCategoryIcon(extension.category))
+        fallbackIcon: context.isSistrum
+            ? sistrumIconFor(_getCategoryIcon(extension.category))
             : _getCategoryIcon(extension.category),
         background: extension.isInstalled
             ? colorScheme.primaryContainer
@@ -910,8 +914,8 @@ class _ExtensionItem extends StatelessWidget {
       title: Row(
         children: [
           Expanded(child: Text(extension.displayName)),
-          // Mornye sets the version under the row's button.
-          if (!context.isMornye)
+          // Sistrum sets the version under the row's button.
+          if (!context.isSistrum)
             Container(
               padding: tokens.badgePadding,
               decoration: BoxDecoration(
@@ -969,7 +973,7 @@ class _ExtensionItem extends StatelessWidget {
       trailingWidth: trailingWidth ?? _storeButtonWidth(context),
       trailing: isDownloading
           ? const AppLoadingIndicator(size: 24)
-          : !context.isMornye
+          : !context.isSistrum
           ? ExpressiveButton(
               onPressed: extension.hasUpdate
                   ? onUpdate
@@ -992,13 +996,13 @@ class _ExtensionItem extends StatelessWidget {
                     : context.l10n.storeInstall,
               ),
             )
-          : _mornyeAction(context),
+          : _sistrumAction(context),
     );
   }
 
-  /// Mornye's end of a row: a small capsule that installs or updates, or a
+  /// Sistrum's end of a row: a small capsule that installs or updates, or a
   /// quiet Installed, and the version as a caption under it.
-  Widget _mornyeAction(BuildContext context) {
+  Widget _sistrumAction(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = context.l10n;
@@ -1029,7 +1033,7 @@ class _ExtensionItem extends StatelessWidget {
             onPressed: extension.hasUpdate ? onUpdate : onInstall,
             style: FilledButton.styleFrom(
               shape: const StadiumBorder(),
-              backgroundColor: MornyeTheme.controlFill(context),
+              backgroundColor: SistrumTheme.controlFill(context),
               foregroundColor: colorScheme.primary,
               padding: const EdgeInsets.symmetric(horizontal: 16),
               minimumSize: const Size(72, 30),

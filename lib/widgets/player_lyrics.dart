@@ -13,40 +13,40 @@ import 'package:flutter/rendering.dart'
         RenderAbstractViewport,
         ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/providers/song_lyrics_offset_provider.dart';
-import 'package:mornye/providers/theme_provider.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:mornye/utils/lyrics_timeline.dart';
-import 'package:mornye/utils/synced_lyrics_scroll.dart';
-import 'package:mornye/utils/text_direction.dart';
-import 'package:mornye/utils/view_display.dart';
-import 'package:mornye/widgets/aligned_lyric_pronunciation.dart';
-import 'package:mornye/widgets/lyric_blur.dart';
-import 'package:mornye/widgets/lyric_supplement_transition.dart';
-import 'package:mornye/widgets/lyric_scroll_motion.dart';
-import 'package:mornye/widgets/lyric_gap_indicator.dart';
-import 'package:mornye/widgets/mornye_player_slider.dart';
-import 'package:mornye/widgets/lyrics_text_scale.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/providers/song_lyrics_offset_provider.dart';
+import 'package:sistrum/providers/theme_provider.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
+import 'package:sistrum/utils/lyrics_timeline.dart';
+import 'package:sistrum/utils/synced_lyrics_scroll.dart';
+import 'package:sistrum/utils/text_direction.dart';
+import 'package:sistrum/utils/view_display.dart';
+import 'package:sistrum/widgets/aligned_lyric_pronunciation.dart';
+import 'package:sistrum/widgets/lyric_blur.dart';
+import 'package:sistrum/widgets/lyric_supplement_transition.dart';
+import 'package:sistrum/widgets/lyric_scroll_motion.dart';
+import 'package:sistrum/widgets/lyric_gap_indicator.dart';
+import 'package:sistrum/widgets/sistrum_player_slider.dart';
+import 'package:sistrum/widgets/lyrics_text_scale.dart';
 
 part 'player_lyrics_line_style.dart';
 part 'player_lyrics_word_sweep.dart';
 
-const _mornyeLyricFontSize = 34.0;
+const _sistrumLyricFontSize = 34.0;
 
 /// Material lyric sizes on wide, where the lyrics panel is far wider than
 /// a phone. Null keeps the text theme's size (phones and tablets).
 double? get _materialLyricFontSize => null;
 double get _materialBackgroundLyricFontSize => 18;
-const mornyeLyricsContentInset = 28.0 + MornyePlayerSlider.horizontalInset;
+const sistrumLyricsContentInset = 28.0 + SistrumPlayerSlider.horizontalInset;
 
 /// How much of the lyrics area's bottom the player's controls cover. The
-/// Mornye phone player lays lyrics out under its controls so they can grow
+/// Sistrum phone player lays lyrics out under its controls so they can grow
 /// when the controls hide; content that is not a scrolling lyric list keeps
 /// clear of this part.
 class LyricsCoveredBottom extends InheritedWidget {
@@ -94,9 +94,9 @@ class _LyricsMaskEdgeClipper extends CustomClipper<Rect> {
   bool shouldReclip(_LyricsMaskEdgeClipper oldClipper) => false;
 }
 
-/// Mornye's lyric ink: white over the player, the surface's own ink in a
+/// Sistrum's lyric ink: white over the player, the surface's own ink in a
 /// light side panel.
-Color _mornyeLyricInk(ColorScheme colorScheme) =>
+Color _sistrumLyricInk(ColorScheme colorScheme) =>
     colorScheme.brightness == Brightness.light
     ? colorScheme.onSurface
     : Colors.white;
@@ -593,7 +593,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
     if (widget.seekPreview.value != null) {
       return LyricsParser.activeIndex(_lines, position);
     }
-    if (context.isMornye) {
+    if (context.isSistrum) {
       // Read one transport snapshot: playing/loading derived providers can
       // notify separately during the same playback event.
       final playback = ref.read(playbackStateProvider).value;
@@ -743,7 +743,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
     super.dispose();
   }
 
-  void _measureMornyeLines(BuildContext context, double width) {
+  void _measureSistrumLines(BuildContext context, double width) {
     final style = _primaryLyricStyle(context);
     final scaler = MediaQuery.textScalerOf(context);
     final direction = Directionality.of(context);
@@ -968,7 +968,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
     final curve = seeking ? Curves.easeOutCubic : LyricScrollMotion.scrollCurve;
     if (duration == Duration.zero) _stopScrollMotion();
     final extents = _targetLineExtents;
-    if (context.isMornye && extents != null && row < extents.length) {
+    if (context.isSistrum && extents != null && row < extents.length) {
       final position = _scroll.position;
       final target = extents.offsetForRow(row);
       final offset = target.clamp(
@@ -1054,24 +1054,24 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
     final loading = _visible
         ? ref.watch(playbackLoadingProvider)
         : ref.read(playbackLoadingProvider);
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final highContrast = MediaQuery.highContrastOf(context);
     final blurStrength = ref.watch(
       themeProvider.select((theme) => theme.lyricsBlur),
     );
     final blurLyrics =
-        mornye &&
+        sistrum &&
         !highContrast &&
         blurStrength > 0 &&
         // Defocused lines are filtered on every frame while their focus eases.
-        ref.watch(mornyeLiquidGlassProvider);
+        ref.watch(sistrumLiquidGlassProvider);
     // Turning pronunciation or translation on resizes every line, so the
     // lines below move: Material's slow spatial spring stops at the new
-    // size, and Mornye moves them as content, on its standard spring.
+    // size, and Sistrum moves them as content, on its standard spring.
     final supplements = AppMotion.spatialSlow(
       context,
       const AppMotionSpec(Duration.zero, Curves.linear),
-      mornye: MornyeMotion.standard,
+      sistrum: SistrumMotion.standard,
     );
     return LyricsTextScale(
       child: TweenAnimationBuilder<Offset>(
@@ -1087,7 +1087,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
           context,
           visibility,
           loading: loading,
-          mornye: mornye,
+          sistrum: sistrum,
           highContrast: highContrast,
           blurStrength: blurStrength,
           blurLyrics: blurLyrics,
@@ -1100,7 +1100,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
     BuildContext context,
     Offset visibility, {
     required bool loading,
-    required bool mornye,
+    required bool sistrum,
     required bool highContrast,
     required double blurStrength,
     required bool blurLyrics,
@@ -1144,7 +1144,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final inset = mornye ? mornyeLyricsContentInset : 24.0;
+          final inset = sistrum ? sistrumLyricsContentInset : 24.0;
           final contentWidth = (constraints.maxWidth - inset * 2).clamp(
             0.0,
             double.infinity,
@@ -1156,10 +1156,10 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
             0.0,
             double.infinity,
           );
-          final lyricScale = mornye && layoutWidth > 0
+          final lyricScale = sistrum && layoutWidth > 0
               ? contentWidth / layoutWidth
               : 1.0;
-          if (mornye) {
+          if (sistrum) {
             final previousExtents = _lineExtents;
             final previousScrollAnchor =
                 previousExtents != null && _scroll.hasClients
@@ -1172,7 +1172,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                 previousExtents?.offsetForRow(previousScrollAnchor) ?? 0;
             final previousFocusOffset =
                 previousExtents?.offsetForRow(focusAnchor) ?? 0;
-            _measureMornyeLines(context, layoutWidth);
+            _measureSistrumLines(context, layoutWidth);
             // Reuse text measurements; only interpolate row heights as the
             // supplements fade. Scrolling follows the same animation clock.
             final geometryKey = (
@@ -1239,7 +1239,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
               }
             });
           }
-          final topPadding = mornye
+          final topPadding = sistrum
               ? _focusInset
               : syncedLyricsCenterPadding(
                   viewportDimension: constraints.maxHeight,
@@ -1247,7 +1247,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                 );
           // Leave enough trailing space for the final line to reach the same
           // upper focus position as every other line.
-          final bottomPadding = mornye && _lineExtents!.isNotEmpty
+          final bottomPadding = sistrum && _lineExtents!.isNotEmpty
               ? (constraints.maxHeight - _lineExtents!.last - topPadding).clamp(
                   topPadding,
                   double.infinity,
@@ -1257,7 +1257,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
           final rowInputs = (
             visibility,
             loading,
-            mornye,
+            sistrum,
             highContrast,
             blurStrength,
             blurLyrics,
@@ -1274,13 +1274,13 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
             _rowInputs = rowInputs;
             _rowsRevision++;
           }
-          final creditsHeight = mornye && widget.credits != null
+          final creditsHeight = sistrum && widget.credits != null
               ? widget.credits!.heightFor(context, contentWidth)
               : null;
           final list = _lyricList(
             revision: _rowsRevision,
             controller: _scroll,
-            itemExtentBuilder: mornye
+            itemExtentBuilder: sistrum
                 ? (index, _) => index < lines.length
                       ? _lineExtents![index]
                       : creditsHeight!
@@ -1310,8 +1310,8 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
               final isActive = _activeLines.contains(index);
               final isPast = index < active;
 
-              final color = mornye
-                  ? _mornyeLyricInk(widget.colorScheme)
+              final color = sistrum
+                  ? _sistrumLyricInk(widget.colorScheme)
                   : isActive
                   ? widget.colorScheme.onSurface
                   : isPast
@@ -1365,7 +1365,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                   initialPosition: _activeTransitionPosition,
                   seekPreview: widget.seekPreview,
                   supplementVisibility: visibility,
-                  pronunciationLayout: mornye
+                  pronunciationLayout: sistrum
                       ? _pronunciationLayouts[index]
                       : null,
                   textAlign: textAlign,
@@ -1386,7 +1386,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                   color,
                   direction: lineDirection,
                   visibility: visibility,
-                  pronunciationLayout: mornye
+                  pronunciationLayout: sistrum
                       ? _pronunciationLayouts[index]
                       : null,
                   textAlign: textAlign,
@@ -1399,7 +1399,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                 reverseDuration: const Duration(milliseconds: 260),
                 switchInCurve: Curves.easeOutCubic,
                 switchOutCurve: Curves.easeOutCubic.flipped,
-                transitionBuilder: mornye
+                transitionBuilder: sistrum
                     ? LyricBlur.fadeTransition
                     : AnimatedSwitcher.defaultTransitionBuilder,
                 child: KeyedSubtree(
@@ -1407,7 +1407,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                   child: SizedBox(width: double.infinity, child: content),
                 ),
               );
-              if (mornye) {
+              if (sistrum) {
                 final activeLead = active < 0 ? -1 : _focus;
                 final distance = activeLead < 0
                     ? row + 1
@@ -1493,7 +1493,7 @@ class _SyncedLyricsViewState extends ConsumerState<SyncedLyricsView>
                       // The fade sits above the scroll motion, whose shape
                       // changes as focus moves, so the fade keeps its state.
                       child: AnimatedOpacity(
-                        opacity: mornye
+                        opacity: sistrum
                             ? (isActive || highContrast ? 1 : 0.48)
                             : (isActive ? 1.0 : (isPast ? 0.55 : 0.85)),
                         duration: motion,
@@ -1820,7 +1820,7 @@ class LyricsCredits extends StatelessWidget {
 
   TextStyle _style(BuildContext context) =>
       Theme.of(context).textTheme.bodyMedium!.copyWith(
-        fontSize: context.isMornye ? 17 : 14,
+        fontSize: context.isSistrum ? 17 : 14,
         fontWeight: FontWeight.w600,
         height: 1.4,
         color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.48),

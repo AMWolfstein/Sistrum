@@ -2,12 +2,12 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/mornye_slider.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/sistrum_slider.dart';
 
 /// Settings slider with the Material 3 Expressive track and handle.
-/// Mornye draws its iOS slider ([MornyeSlider]); Material under reduced
+/// Sistrum draws its iOS slider ([SistrumSlider]); Material under reduced
 /// motion keeps [Slider].
 class AppSlider extends StatelessWidget {
   const AppSlider({
@@ -70,8 +70,8 @@ class AppSlider extends StatelessWidget {
   }
 
   Widget _buildSlider(BuildContext context) {
-    if (context.isMornye) {
-      return MornyeSlider(
+    if (context.isSistrum) {
+      return SistrumSlider(
         value: value,
         min: min,
         max: max,

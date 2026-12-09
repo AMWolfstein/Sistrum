@@ -5,19 +5,19 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/controllers/player_metadata_controller.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:mornye/utils/playback_seek_preview.dart';
-import 'package:mornye/widgets/lossless_mark.dart';
-import 'package:mornye/widgets/mornye_playback_time.dart';
-import 'package:mornye/widgets/mornye_player_slider.dart';
-import 'package:mornye/widgets/player_playback_controls.dart';
+import 'package:sistrum/controllers/player_metadata_controller.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
+import 'package:sistrum/utils/playback_seek_preview.dart';
+import 'package:sistrum/widgets/lossless_mark.dart';
+import 'package:sistrum/widgets/sistrum_playback_time.dart';
+import 'package:sistrum/widgets/sistrum_player_slider.dart';
+import 'package:sistrum/widgets/player_playback_controls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/empty_lyrics_sidecar.dart';
@@ -28,7 +28,7 @@ void main() {
     WidgetTester tester, {
     required Map<String, dynamic> file,
     required String mode,
-    required bool mornye,
+    required bool sistrum,
   }) async {
     SharedPreferences.setMockInitialValues({});
     final metadata = PlayerMetadataController(
@@ -47,7 +47,9 @@ void main() {
     );
     final preview = PlaybackSeekPreview();
     addTearDown(preview.dispose);
-    final theme = mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark();
+    final theme = sistrum
+        ? SistrumTheme.build(Brightness.dark)
+        : AppTheme.dark();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -81,7 +83,7 @@ void main() {
   const cd = {'format': 'flac', 'bit_depth': 16, 'sample_rate': 44100};
   const hiRes = {'format': 'flac', 'bit_depth': 24, 'sample_rate': 96000};
 
-  testWidgets('Mornye names a lossless tier in a plate, whatever the label '
+  testWidgets('Sistrum names a lossless tier in a plate, whatever the label '
       'mode', (tester) async {
     for (final (file, label) in const [
       (cd, 'Lossless'),
@@ -91,7 +93,7 @@ void main() {
         tester,
         file: file,
         mode: AppSettings.libraryQualityLabelBitDepthOnly,
-        mornye: true,
+        sistrum: true,
       );
       expect(find.text(label), findsOneWidget, reason: '$file');
       expect(find.textContaining('kHz'), findsNothing);
@@ -117,15 +119,15 @@ void main() {
     }
   });
 
-  testWidgets('only a lossless tier in Mornye carries the mark', (
+  testWidgets('only a lossless tier in Sistrum carries the mark', (
     tester,
   ) async {
-    for (final (file, mornye) in const [(opus, true), (hiRes, false)]) {
+    for (final (file, sistrum) in const [(opus, true), (hiRes, false)]) {
       await pumpControls(
         tester,
         file: file,
         mode: AppSettings.libraryQualityLabelBitDepthOnly,
-        mornye: mornye,
+        sistrum: sistrum,
       );
       expect(find.byType(LosslessMark), findsNothing, reason: '$file');
       await tester.pumpWidget(const SizedBox());
@@ -144,16 +146,16 @@ void main() {
     picture.dispose();
   });
 
-  testWidgets('Mornye sets the times and the plate close under the track', (
+  testWidgets('Sistrum sets the times and the plate close under the track', (
     tester,
   ) async {
     await pumpControls(
       tester,
       file: cd,
       mode: AppSettings.libraryQualityLabelBitDepthOnly,
-      mornye: true,
+      sistrum: true,
     );
-    final track = tester.getRect(find.byType(MornyePlayerSlider)).center.dy;
+    final track = tester.getRect(find.byType(SistrumPlayerSlider)).center.dy;
     final plate = tester.getRect(
       find.ancestor(
         of: find.text('Lossless'),
@@ -163,7 +165,7 @@ void main() {
     // About 21 points from the middle of the track to the middle of the line.
     expect(plate.center.dy - track, closeTo(21.5, 1));
     // The times stand on the plate's line.
-    for (final time in tester.widgetList(find.byType(MornyePlaybackTime))) {
+    for (final time in tester.widgetList(find.byType(SistrumPlaybackTime))) {
       expect(
         tester.getRect(find.byWidget(time)).center.dy,
         closeTo(plate.center.dy, 0.5),
@@ -188,7 +190,7 @@ void main() {
       tester,
       file: cd,
       mode: AppSettings.libraryQualityLabelBitDepthOnly,
-      mornye: false,
+      sistrum: false,
     );
     final pill = find.ancestor(
       of: find.textContaining('FLAC'),
@@ -208,38 +210,38 @@ void main() {
       tester,
       file: hiRes,
       mode: AppSettings.libraryQualityLabelBitDepthOnly,
-      mornye: false,
+      sistrum: false,
     );
     expect(find.text('FLAC  ·  24-bit  ·  96 kHz'), findsOneWidget);
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('the format line keeps its figures (Mornye: $mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('the format line keeps its figures (Sistrum: $sistrum)', (
       tester,
     ) async {
       await pumpControls(
         tester,
         file: opus,
         mode: AppSettings.libraryQualityLabelBitDepthOnly,
-        mornye: mornye,
+        sistrum: sistrum,
       );
       expect(find.text('OPUS  ·  48 kHz  ·  375 kbps'), findsOneWidget);
     });
 
-    testWidgets('the Simple label mode shortens it (Mornye: $mornye)', (
+    testWidgets('the Simple label mode shortens it (Sistrum: $sistrum)', (
       tester,
     ) async {
       for (final (file, label) in [
         (opus, 'OPUS'),
         (cd, 'Lossless'),
-        (hiRes, mornye ? 'Hi-Res Lossless' : 'Hi-Res'),
+        (hiRes, sistrum ? 'Hi-Res Lossless' : 'Hi-Res'),
         ({'format': 'm4a', 'audio_codec': 'eac3', 'bitrate': 768}, 'Dolby'),
       ]) {
         await pumpControls(
           tester,
           file: file,
           mode: AppSettings.libraryQualityLabelSimple,
-          mornye: mornye,
+          sistrum: sistrum,
         );
         expect(find.text(label), findsOneWidget, reason: '$file');
         expect(find.textContaining('kHz'), findsNothing);

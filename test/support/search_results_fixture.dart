@@ -2,19 +2,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/recent_access_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/track_provider.dart';
-import 'package:mornye/screens/home_tab.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/explore_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/recent_access_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/track_provider.dart';
+import 'package:sistrum/screens/home_tab.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fixed_settings.dart';
@@ -159,7 +159,7 @@ class SearchFixtureResults extends TrackNotifier {
 Future<void> pumpSearchFixture(
   WidgetTester tester, {
   required Size size,
-  required bool mornye,
+  required bool sistrum,
   bool desktop = false,
   Brightness brightness = Brightness.dark,
   SearchFixtureResults? results,
@@ -203,8 +203,8 @@ Future<void> pumpSearchFixture(
         ...overrides,
       ],
       child: MaterialApp(
-        theme: mornye
-            ? MornyeTheme.build(brightness)
+        theme: sistrum
+            ? SistrumTheme.build(brightness)
             : (brightness == Brightness.dark
                   ? AppTheme.dark()
                   : AppTheme.light()),

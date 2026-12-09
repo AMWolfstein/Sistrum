@@ -1,21 +1,21 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/radio_provider.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/radio_provider.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 /// The start inset of a Live radio heading, in line with the row titles.
 double radioHeadingInset(BuildContext context) =>
     connectedRunTitleInset + radioPageInset(context);
 
-/// How far a Mornye wide layout moves the Radio tab's pages in, lining them up
+/// How far a Sistrum wide layout moves the Radio tab's pages in, lining them up
 /// with Home's columns as the reference app does.
 double radioDesktopShift(BuildContext context) => 0;
 
@@ -24,7 +24,7 @@ double radioPageInset(BuildContext context) =>
     wideListInset(context) + radioDesktopShift(context);
 
 /// A section title of the Radio tab's pages. A link to the whole list is the
-/// Show all button in Material and a chevron after the title in Mornye, as
+/// Show all button in Material and a chevron after the title in Sistrum, as
 /// on the album pages' shelves. [trailing] sits at the end of the row.
 class RadioSectionHeading extends StatelessWidget {
   const RadioSectionHeading({
@@ -46,14 +46,14 @@ class RadioSectionHeading extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final inset = this.inset ?? radioHeadingInset(context);
     final heading = Text(
       title,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
-      // Mornye sets these as Home sets its section titles.
-      style: mornye
+      // Sistrum sets these as Home sets its section titles.
+      style: sistrum
           ? theme.textTheme.titleMedium?.copyWith(
               color: colors.onSurface,
               fontSize: null,
@@ -67,7 +67,7 @@ class RadioSectionHeading extends StatelessWidget {
     final onShowAll = this.onShowAll;
     Widget lead = Semantics(header: true, child: heading);
     Widget? end = trailing;
-    if (onShowAll != null && mornye) {
+    if (onShowAll != null && sistrum) {
       lead = Semantics(
         button: true,
         header: true,
@@ -232,8 +232,8 @@ class RadioStationSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tokens = context.tokens;
-    final mornye = context.isMornye;
-    final fill = mornye
+    final sistrum = context.isSistrum;
+    final fill = sistrum
         ? Theme.of(context).scaffoldBackgroundColor
         : settingsGroupColor(context);
     final row = ShimmerLoading(
@@ -282,7 +282,7 @@ class RadioStationSkeleton extends StatelessWidget {
         ],
       ),
     );
-    if (mornye) {
+    if (sistrum) {
       return Padding(
         padding: EdgeInsets.symmetric(horizontal: tokens.gapSm, vertical: 2),
         child: Column(

@@ -6,16 +6,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/l10n/l10n.dart' show appLocalizationsDelegates;
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/extension_detail_page.dart';
-import 'package:mornye/screens/settings/extensions_page.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/extension_icon_image.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/l10n/l10n.dart' show appLocalizationsDelegates;
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/extension_detail_page.dart';
+import 'package:sistrum/screens/settings/extensions_page.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/extension_icon_image.dart';
 
 import 'support/fixed_settings.dart';
 
@@ -89,7 +89,7 @@ class _PermissionExtensions extends _Extensions {
 }
 
 void main() {
-  const channel = MethodChannel('com.zarz.mornye/backend');
+  const channel = MethodChannel('com.amwolfstein.sistrum/backend');
   setUp(() => SharedPreferences.setMockInitialValues({}));
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -132,9 +132,9 @@ void main() {
     }
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      'account settings work at narrow width and large text ($mornye)',
+      'account settings work at narrow width and large text ($sistrum)',
       (tester) async {
         tester.view.physicalSize = const Size(320, 800);
         tester.view.devicePixelRatio = 1;
@@ -180,7 +180,9 @@ void main() {
               extensionProvider.overrideWith(_Extensions.new),
             ],
             child: MaterialApp(
-              theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
+                  : ThemeData(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               builder: (context, child) => MediaQuery(
@@ -222,7 +224,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         expect(find.text('Account login'), findsOneWidget);
         expect(
-          find.byType(mornye ? CupertinoTextField : TextFormField),
+          find.byType(sistrum ? CupertinoTextField : TextFormField),
           findsOneWidget,
         );
         expect(
@@ -292,7 +294,7 @@ void main() {
           extensionProvider.overrideWith(_PermissionExtensions.new),
         ],
         child: const MaterialApp(
-          locale: Locale('id'),
+          locale: Locale('en'),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: ExtensionDetailPage(extensionId: 'example.account'),
@@ -300,11 +302,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Akses jaringan ke semua domain'), findsOneWidget);
-    expect(find.text('Koneksi HTTP tanpa enkripsi diizinkan'), findsOneWidget);
-    expect(find.text('Akses jaringan ke example.com'), findsOneWidget);
-    expect(find.text('Akses penyimpanan: cache'), findsOneWidget);
-    expect(find.textContaining('Network access'), findsNothing);
+    expect(find.text('Network access to all domains'), findsOneWidget);
+    expect(find.text('Unencrypted HTTP connections allowed'), findsOneWidget);
+    expect(find.text('Network access to example.com'), findsOneWidget);
+    expect(find.text('Storage access: cache'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -331,7 +332,7 @@ void main() {
             extensionProvider.overrideWith(_Extensions.new),
           ],
           child: MaterialApp(
-            theme: MornyeTheme.build(Brightness.dark),
+            theme: SistrumTheme.build(Brightness.dark),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: page,
@@ -345,10 +346,10 @@ void main() {
               ? 'Install Extension'
               : 'Music with optional personal account access.',
         ),
-        matching: find.byType(MornyeGlass),
+        matching: find.byType(SistrumGlass),
       );
       expect(glass, findsOneWidget);
-      expect(tester.widget<MornyeGlass>(glass).samplesBackdrop, isFalse);
+      expect(tester.widget<SistrumGlass>(glass).samplesBackdrop, isFalse);
       expect(
         find.descendant(of: glass, matching: find.byType(BackdropFilter)),
         findsNothing,

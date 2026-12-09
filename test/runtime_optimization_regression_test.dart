@@ -3,12 +3,12 @@ import 'package:audio_service/audio_service.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/services/lastfm/lastfm_service.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/romanization/text_romanizer.dart';
-import 'package:mornye/services/weekly_releases.dart';
-import 'package:mornye/widgets/mornye_squircle_border.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/services/lastfm/lastfm_service.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/services/romanization/text_romanizer.dart';
+import 'package:sistrum/services/weekly_releases.dart';
+import 'package:sistrum/widgets/sistrum_squircle_border.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/lastfm_fakes.dart';
@@ -18,26 +18,29 @@ void main() {
 
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  test('MornyeSquircleBorder path cache returns independent mutable paths', () {
-    const border = MornyeSquircleBorder(18);
-    const originRect = Rect.fromLTWH(0, 0, 120, 48);
-    final first = border.getOuterPath(originRect);
-    expect(first.getBounds().width, closeTo(120, 0.5));
-    expect(first.getBounds().height, closeTo(48, 0.5));
+  test(
+    'SistrumSquircleBorder path cache returns independent mutable paths',
+    () {
+      const border = SistrumSquircleBorder(18);
+      const originRect = Rect.fromLTWH(0, 0, 120, 48);
+      final first = border.getOuterPath(originRect);
+      expect(first.getBounds().width, closeTo(120, 0.5));
+      expect(first.getBounds().height, closeTo(48, 0.5));
 
-    // Mutating a returned Path must never corrupt subsequent cached lookups.
-    first.reset();
-    expect(first.getBounds(), Rect.zero);
+      // Mutating a returned Path must never corrupt subsequent cached lookups.
+      first.reset();
+      expect(first.getBounds(), Rect.zero);
 
-    final second = border.getOuterPath(originRect);
-    expect(second.getBounds().width, closeTo(120, 0.5));
-    expect(second.getBounds().height, closeTo(48, 0.5));
+      final second = border.getOuterPath(originRect);
+      expect(second.getBounds().width, closeTo(120, 0.5));
+      expect(second.getBounds().height, closeTo(48, 0.5));
 
-    const shiftedRect = Rect.fromLTWH(16, 24, 120, 48);
-    final shifted = border.getOuterPath(shiftedRect);
-    expect(shifted.getBounds().left, closeTo(16, 0.5));
-    expect(shifted.getBounds().top, closeTo(24, 0.5));
-  });
+      const shiftedRect = Rect.fromLTWH(16, 24, 120, 48);
+      final shifted = border.getOuterPath(shiftedRect);
+      expect(shifted.getBounds().left, closeTo(16, 0.5));
+      expect(shifted.getBounds().top, closeTo(24, 0.5));
+    },
+  );
 
   test(
     'WeeklyReleaseService.savedAsync matches saved across isolate decode',
@@ -167,7 +170,7 @@ void main() {
   test(
     'PlatformBridge.runNativeDataJob forwards operation hint cleanly',
     () async {
-      const channel = MethodChannel('com.zarz.mornye/backend');
+      const channel = MethodChannel('com.amwolfstein.sistrum/backend');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       Map<Object?, Object?>? seenArgs;

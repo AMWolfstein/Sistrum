@@ -4,14 +4,14 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/providers/audiobook_provider.dart';
-import 'package:mornye/services/audiobooks/audiobook_database.dart';
-import 'package:mornye/services/audiobooks/audiobook_listing.dart';
-import 'package:mornye/services/audiobooks/audiobook_probe.dart';
-import 'package:mornye/services/audiobooks/audiobook_scanner.dart';
-import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/services/media_progress.dart';
-import 'package:mornye/services/playable_media.dart';
+import 'package:sistrum/providers/audiobook_provider.dart';
+import 'package:sistrum/services/audiobooks/audiobook_database.dart';
+import 'package:sistrum/services/audiobooks/audiobook_listing.dart';
+import 'package:sistrum/services/audiobooks/audiobook_probe.dart';
+import 'package:sistrum/services/audiobooks/audiobook_scanner.dart';
+import 'package:sistrum/services/media_kind.dart';
+import 'package:sistrum/services/media_progress.dart';
+import 'package:sistrum/services/playable_media.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 /// Folders held in memory: location to its files, each `name: size`.

@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:archive/archive_io.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/history_schema.dart';
+import 'package:sistrum/services/history_database.dart';
+import 'package:sistrum/services/history_schema.dart';
 import 'package:path/path.dart' as p;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 

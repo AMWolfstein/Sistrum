@@ -3,16 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/podcasts/podcast_common.dart';
-import 'package:mornye/widgets/selection_bottom_bar.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/podcasts/podcast_show_screen.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/podcasts/podcast_common.dart';
+import 'package:sistrum/widgets/selection_bottom_bar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -158,7 +158,7 @@ _World _followedWorld() {
 Future<void> _pump(
   WidgetTester tester,
   _World world, {
-  required bool mornye,
+  required bool sistrum,
   required int show,
   // Tall, so the selection toolbar leaves every row free to tap.
   Size size = const Size(390, 1600),
@@ -171,7 +171,7 @@ Future<void> _pump(
     ProviderScope(
       overrides: world.overrides,
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: PodcastShowScreen(feedUrl: _feed(show)),
@@ -202,13 +202,13 @@ String _id(int show, int n) =>
     podcastEpisodeId(podcastShowId(_feed(show)), 'guid-$n');
 
 void main() {
-  for (final mornye in [false, true]) {
-    group(mornye ? 'Mornye' : 'Material', () {
+  for (final sistrum in [false, true]) {
+    group(sistrum ? 'Sistrum' : 'Material', () {
       testWidgets('Download queues the selected episodes not downloaded yet', (
         tester,
       ) async {
         final world = _followedWorld();
-        await _pump(tester, world, mornye: mornye, show: 1);
+        await _pump(tester, world, sistrum: sistrum, show: 1);
         expect(find.byType(SelectionBottomBar), findsNothing);
 
         await _selectFromMenu(tester, 'Episode 2');
@@ -242,7 +242,7 @@ void main() {
         tester,
       ) async {
         final world = _followedWorld();
-        await _pump(tester, world, mornye: mornye, show: 1);
+        await _pump(tester, world, sistrum: sistrum, show: 1);
 
         await tester.tap(findByTooltip('Show menu').last);
         await tester.pumpAndSettle();
@@ -275,7 +275,7 @@ void main() {
             episodes: [_episode(show, 2), _episode(show, 1)],
           ),
         );
-        await _pump(tester, world, mornye: mornye, show: 5);
+        await _pump(tester, world, sistrum: sistrum, show: 5);
 
         await _selectFromMenu(tester, 'Episode 2');
         await tester.tap(_row('Episode 1'));

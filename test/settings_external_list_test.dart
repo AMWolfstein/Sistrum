@@ -1,17 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:http/http.dart' as http;
-import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/screens/settings/settings_tab.dart';
-import 'package:mornye/services/app_remote_config_service.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/screens/settings/settings_tab.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _external = AppSettings(playerMode: 'external');
@@ -20,7 +17,7 @@ const _playerRow = ValueKey('settings-player-choice');
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
   required AppSettings settings,
-  bool mornye = false,
+  bool sistrum = false,
   bool asPage = false,
   Size size = const Size(400, 2400),
 }) async {
@@ -36,20 +33,13 @@ Future<ProviderContainer> _pump(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        theme: mornye
-            ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+        theme: sistrum
+            ? SistrumTheme.build(Brightness.dark, accent: SistrumAccent.blue)
             : AppTheme.light(),
         locale: const Locale('en'),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(
-          body: SettingsTab(
-            asPage: asPage,
-            remoteConfigService: AppRemoteConfigService(
-              client: MockClient((_) async => http.Response('{}', 200)),
-            ),
-          ),
-        ),
+        home: Scaffold(body: SettingsTab(asPage: asPage)),
       ),
     ),
   );
@@ -64,12 +54,12 @@ double _top(WidgetTester tester, String title) =>
     tester.getTopLeft(find.text(title)).dy;
 
 void main() {
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('$style: another app puts the download pages first and the '
         'player choice in the list', (tester) async {
-      await _pump(tester, settings: _external, mornye: mornye);
+      await _pump(tester, settings: _external, sistrum: sistrum);
       final l10n = _l10n(tester);
 
       expect(
@@ -93,7 +83,7 @@ void main() {
     testWidgets('$style: the built-in player keeps the usual list', (
       tester,
     ) async {
-      await _pump(tester, settings: const AppSettings(), mornye: mornye);
+      await _pump(tester, settings: const AppSettings(), sistrum: sistrum);
       final l10n = _l10n(tester);
 
       expect(
@@ -110,7 +100,7 @@ void main() {
       final container = await _pump(
         tester,
         settings: _external,
-        mornye: mornye,
+        sistrum: sistrum,
       );
       final l10n = _l10n(tester);
 

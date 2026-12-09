@@ -10,26 +10,26 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:mornye/controllers/player_metadata_controller.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/lyrics_translation_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/lyrics_ai_translation_page.dart';
-import 'package:mornye/services/lyrics_ai_client.dart';
-import 'package:mornye/services/lyrics_sidecar.dart';
-import 'package:mornye/services/lyrics_translation.dart';
-import 'package:mornye/services/source_metadata_events.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:mornye/utils/playback_seek_preview.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/lyrics_options_button.dart';
-import 'package:mornye/widgets/lyrics_options_activity.dart';
-import 'package:mornye/widgets/player_lyrics_section.dart';
+import 'package:sistrum/controllers/player_metadata_controller.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/providers/lyrics_translation_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/lyrics_ai_translation_page.dart';
+import 'package:sistrum/services/lyrics_ai_client.dart';
+import 'package:sistrum/services/lyrics_sidecar.dart';
+import 'package:sistrum/services/lyrics_translation.dart';
+import 'package:sistrum/services/source_metadata_events.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
+import 'package:sistrum/utils/playback_seek_preview.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/lyrics_options_button.dart';
+import 'package:sistrum/widgets/lyrics_options_activity.dart';
+import 'package:sistrum/widgets/player_lyrics_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'lyrics_translation_provider_test.dart' show MemoryLyricsAiKeyStore;
@@ -133,14 +133,14 @@ http.Response _translated(http.Request request, String prefix) {
 }
 
 Widget _app({
-  required bool mornye,
+  required bool sistrum,
   required List<Override> overrides,
   required Widget home,
 }) => ProviderScope(
   overrides: overrides,
   child: MaterialApp(
-    theme: mornye
-        ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+    theme: sistrum
+        ? SistrumTheme.build(Brightness.dark, accent: SistrumAccent.blue)
         : AppTheme.dark(),
     locale: const Locale('en'),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -151,7 +151,7 @@ Widget _app({
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.zarz.mornye/backend');
+  const channel = MethodChannel('com.amwolfstein.sistrum/backend');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   var parsedReplies = 0;
@@ -191,15 +191,15 @@ void main() {
   tearDown(() => messenger.setMockMethodCallHandler(channel, null));
 
   for (final desktop in [false, true]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       testWidgets('translation mode applies on tap '
-          '(desktop=$desktop, mornye=$mornye)', (tester) async {
+          '(desktop=$desktop, sistrum=$sistrum)', (tester) async {
         tester.view.physicalSize = Size(desktop ? 1200 : 390, 800);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         await tester.pumpWidget(
           _app(
-            mornye: mornye,
+            sistrum: sistrum,
             overrides: [
               initialSettingsProvider.overrideWithValue(const AppSettings()),
               lyricsAiKeyStoreProvider.overrideWithValue(
@@ -239,61 +239,64 @@ void main() {
     }
   }
 
-  for (final mornye in [false, true]) {
-    testWidgets('lyrics options honor accessible navigation opt-in ($mornye)', (
-      tester,
-    ) async {
-      final metadata = _Lyrics(_lyrics);
-      addTearDown(metadata.dispose);
-      await tester.pumpWidget(
-        _app(
-          mornye: mornye,
-          overrides: [
-            initialSettingsProvider.overrideWithValue(
-              const AppSettings(lyricsAiModel: 'gpt-4.1-mini'),
-            ),
-            lyricsAiKeyStoreProvider.overrideWithValue(
-              MemoryLyricsAiKeyStore({'openai': 'sk-test-1234'}),
-            ),
-            lyricsTranslationCacheProvider.overrideWithValue(_MemoryCache()),
-          ],
-          home: Builder(
-            builder: (context) => MediaQuery(
-              data: MediaQuery.of(context).copyWith(accessibleNavigation: true),
-              child: LyricsOptionsActivity(
-                child: Scaffold(
-                  body: Center(
-                    child: LyricsOptionsButton(
-                      metadata: metadata,
-                      colorScheme: const ColorScheme.dark(),
+  for (final sistrum in [false, true]) {
+    testWidgets(
+      'lyrics options honor accessible navigation opt-in ($sistrum)',
+      (tester) async {
+        final metadata = _Lyrics(_lyrics);
+        addTearDown(metadata.dispose);
+        await tester.pumpWidget(
+          _app(
+            sistrum: sistrum,
+            overrides: [
+              initialSettingsProvider.overrideWithValue(
+                const AppSettings(lyricsAiModel: 'gpt-4.1-mini'),
+              ),
+              lyricsAiKeyStoreProvider.overrideWithValue(
+                MemoryLyricsAiKeyStore({'openai': 'sk-test-1234'}),
+              ),
+              lyricsTranslationCacheProvider.overrideWithValue(_MemoryCache()),
+            ],
+            home: Builder(
+              builder: (context) => MediaQuery(
+                data: MediaQuery.of(
+                  context,
+                ).copyWith(accessibleNavigation: true),
+                child: LyricsOptionsActivity(
+                  child: Scaffold(
+                    body: Center(
+                      child: LyricsOptionsButton(
+                        metadata: metadata,
+                        colorScheme: const ColorScheme.dark(),
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final options = find.byKey(const ValueKey('lyrics-language-options'));
-      await tester.pump(const Duration(seconds: 6));
-      expect(options.hitTestable(), findsOneWidget);
-      final settings = ProviderScope.containerOf(
-        tester.element(find.byType(LyricsOptionsButton)),
-      ).read(settingsProvider.notifier);
-      settings.setAutoHideLyricsControls(true);
-      await tester.pump();
-      await tester.pump(const Duration(seconds: 5));
-      await tester.pumpAndSettle();
-      expect(options.hitTestable(), findsNothing);
-      settings.setAutoHideLyricsControls(false);
-      await tester.pumpAndSettle();
-      expect(options.hitTestable(), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
+        );
+        await tester.pumpAndSettle();
+        final options = find.byKey(const ValueKey('lyrics-language-options'));
+        await tester.pump(const Duration(seconds: 6));
+        expect(options.hitTestable(), findsOneWidget);
+        final settings = ProviderScope.containerOf(
+          tester.element(find.byType(LyricsOptionsButton)),
+        ).read(settingsProvider.notifier);
+        settings.setAutoHideLyricsControls(true);
+        await tester.pump();
+        await tester.pump(const Duration(seconds: 5));
+        await tester.pumpAndSettle();
+        expect(options.hitTestable(), findsNothing);
+        settings.setAutoHideLyricsControls(false);
+        await tester.pumpAndSettle();
+        expect(options.hitTestable(), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('lyrics options sit at the end and fade with fullscreen lyrics '
-        'off ($mornye)', (tester) async {
+        'off ($sistrum)', (tester) async {
       tester.view.physicalSize = const Size(420, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -303,7 +306,7 @@ void main() {
       addTearDown(preview.dispose);
       await tester.pumpWidget(
         _app(
-          mornye: mornye,
+          sistrum: sistrum,
           overrides: [
             initialSettingsProvider.overrideWithValue(
               const AppSettings(
@@ -353,7 +356,7 @@ void main() {
 
     for (final desktop in [false, true]) {
       testWidgets('lyrics options fade and reveal without interrupting a menu '
-          '(desktop=$desktop, mornye=$mornye)', (tester) async {
+          '(desktop=$desktop, sistrum=$sistrum)', (tester) async {
         tester.view.physicalSize = Size(desktop ? 1200 : 420, 900);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -363,7 +366,7 @@ void main() {
         addTearDown(preview.dispose);
         await tester.pumpWidget(
           _app(
-            mornye: mornye,
+            sistrum: sistrum,
             overrides: [
               initialSettingsProvider.overrideWithValue(
                 const AppSettings(lyricsAiModel: 'gpt-4.1-mini'),
@@ -470,7 +473,7 @@ void main() {
 
     for (final pick in [false, true]) {
       testWidgets('the lyrics menu translates into '
-          '${pick ? 'a picked' : 'the settings'} language ($mornye)', (
+          '${pick ? 'a picked' : 'the settings'} language ($sistrum)', (
         tester,
       ) async {
         tester.view.physicalSize = const Size(420, 900);
@@ -485,7 +488,7 @@ void main() {
         final requests = <http.Request>[];
         await tester.pumpWidget(
           _app(
-            mornye: mornye,
+            sistrum: sistrum,
             overrides: [
               initialSettingsProvider.overrideWithValue(
                 AppSettings(
@@ -583,115 +586,120 @@ void main() {
     }
   }
 
-  for (final mornye in [false, true]) {
-    testWidgets('the lyrics menu saves the translation to the file ($mornye)', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(420, 900);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final playback = StreamController<PlaybackState>.broadcast();
-      addTearDown(playback.close);
-      final saved = <(String, String)>[];
-      final events = _Events();
-      final metadata = PlayerMetadataController(
-        readMetadata: (path) async => {
-          'lyrics': '[00:00.00]Hello there\n[00:03.00]Second line',
-        },
-        parseLyrics: (raw) async => LyricsParser.parse(raw),
-        saveOnlineLyrics: (source, raw) async => saved.add((source, raw)),
-        metadataEvents: events,
-      );
-      final preview = PlaybackSeekPreview();
-      addTearDown(metadata.dispose);
-      addTearDown(preview.dispose);
-      await metadata.load(
-        const MediaItem(
-          id: '/music/Album/song.flac',
-          title: 'Song',
-          artist: 'Artist',
-          extras: {'source': '/music/Album/song.flac'},
-        ),
-      );
-      await tester.pumpWidget(
-        _app(
-          mornye: mornye,
-          overrides: [
-            initialSettingsProvider.overrideWithValue(
-              const AppSettings(
-                lyricsAiModel: 'gpt-4.1-mini',
-                lyricsTranslationLanguage: 'de',
+  for (final sistrum in [false, true]) {
+    testWidgets(
+      'the lyrics menu saves the translation to the file ($sistrum)',
+      (tester) async {
+        tester.view.physicalSize = const Size(420, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final playback = StreamController<PlaybackState>.broadcast();
+        addTearDown(playback.close);
+        final saved = <(String, String)>[];
+        final events = _Events();
+        final metadata = PlayerMetadataController(
+          readMetadata: (path) async => {
+            'lyrics': '[00:00.00]Hello there\n[00:03.00]Second line',
+          },
+          parseLyrics: (raw) async => LyricsParser.parse(raw),
+          saveOnlineLyrics: (source, raw) async => saved.add((source, raw)),
+          metadataEvents: events,
+        );
+        final preview = PlaybackSeekPreview();
+        addTearDown(metadata.dispose);
+        addTearDown(preview.dispose);
+        await metadata.load(
+          const MediaItem(
+            id: '/music/Album/song.flac',
+            title: 'Song',
+            artist: 'Artist',
+            extras: {'source': '/music/Album/song.flac'},
+          ),
+        );
+        await tester.pumpWidget(
+          _app(
+            sistrum: sistrum,
+            overrides: [
+              initialSettingsProvider.overrideWithValue(
+                const AppSettings(
+                  lyricsAiModel: 'gpt-4.1-mini',
+                  lyricsTranslationLanguage: 'de',
+                ),
               ),
-            ),
-            playbackStateProvider.overrideWith((ref) => playback.stream),
-            musicPlayerControllerProvider.overrideWith(
-              (ref) => throw StateError('Unexpected audio access'),
-            ),
-            currentMediaItemProvider.overrideWith(_MediaItems.new),
-            lyricsAiKeyStoreProvider.overrideWithValue(
-              MemoryLyricsAiKeyStore({'openai': 'sk-test-1234'}),
-            ),
-            lyricsTranslationCacheProvider.overrideWithValue(_MemoryCache()),
-            lyricsAiHttpClientProvider.overrideWithValue(
-              () => MockClient((request) async => _translated(request, 'de:')),
-            ),
-          ],
-          home: Scaffold(
-            body: PlayerLyricsSection(
-              metadata: metadata,
-              seekPreview: preview,
-              colorScheme: const ColorScheme.dark(),
-              isActive: true,
-              options: LyricsOptionsButton(
+              playbackStateProvider.overrideWith((ref) => playback.stream),
+              musicPlayerControllerProvider.overrideWith(
+                (ref) => throw StateError('Unexpected audio access'),
+              ),
+              currentMediaItemProvider.overrideWith(_MediaItems.new),
+              lyricsAiKeyStoreProvider.overrideWithValue(
+                MemoryLyricsAiKeyStore({'openai': 'sk-test-1234'}),
+              ),
+              lyricsTranslationCacheProvider.overrideWithValue(_MemoryCache()),
+              lyricsAiHttpClientProvider.overrideWithValue(
+                () =>
+                    MockClient((request) async => _translated(request, 'de:')),
+              ),
+            ],
+            home: Scaffold(
+              body: PlayerLyricsSection(
                 metadata: metadata,
+                seekPreview: preview,
                 colorScheme: const ColorScheme.dark(),
+                isActive: true,
+                options: LyricsOptionsButton(
+                  metadata: metadata,
+                  colorScheme: const ColorScheme.dark(),
+                ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
-      final options = find.byKey(const ValueKey('lyrics-language-options'));
-      await tester.tap(options);
-      await tester.pumpAndSettle();
-      // Nothing is translated yet, so nothing can be saved.
-      expect(find.text('Save Translation to File'), findsNothing);
-      await tester.tap(find.text('Translate to Deutsch'));
-      await tester.pumpAndSettle();
+        final options = find.byKey(const ValueKey('lyrics-language-options'));
+        await tester.tap(options);
+        await tester.pumpAndSettle();
+        // Nothing is translated yet, so nothing can be saved.
+        expect(find.text('Save Translation to File'), findsNothing);
+        await tester.tap(find.text('Translate to Deutsch'));
+        await tester.pumpAndSettle();
 
-      await tester.tap(options);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Save Translation to File'));
-      await tester.pumpAndSettle();
+        await tester.tap(options);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Save Translation to File'));
+        await tester.pumpAndSettle();
 
-      String tag(int ms, String text) => '[x-translated:$ms:$text]';
-      expect(saved, [
-        (
-          '/music/Album/song.flac',
-          '[00:00.00]Hello there\n'
-              '${tag(0, 'de:Hello there')}\n'
-              '[00:03.00]Second line\n'
-              '${tag(3000, 'de:Second line')}',
-        ),
-      ]);
-      expect(find.text("Translation saved to the song's file"), findsOneWidget);
-      expect(events.published, ['/music/Album/song.flac']);
-      expect(metadata.lyrics.lines.map((line) => line.translation), [
-        'de:Hello there',
-        'de:Second line',
-      ]);
+        String tag(int ms, String text) => '[x-translated:$ms:$text]';
+        expect(saved, [
+          (
+            '/music/Album/song.flac',
+            '[00:00.00]Hello there\n'
+                '${tag(0, 'de:Hello there')}\n'
+                '[00:03.00]Second line\n'
+                '${tag(3000, 'de:Second line')}',
+          ),
+        ]);
+        expect(
+          find.text("Translation saved to the song's file"),
+          findsOneWidget,
+        );
+        expect(events.published, ['/music/Album/song.flac']);
+        expect(metadata.lyrics.lines.map((line) => line.translation), [
+          'de:Hello there',
+          'de:Second line',
+        ]);
 
-      // The file holds the translation now, so the action goes.
-      await tester.pump(const Duration(seconds: 4));
-      await tester.pumpAndSettle();
-      await tester.tap(options);
-      await tester.pumpAndSettle();
-      expect(find.text('Hide Translation'), findsOneWidget);
-      expect(find.text('Save Translation to File'), findsNothing);
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
+        // The file holds the translation now, so the action goes.
+        await tester.pump(const Duration(seconds: 4));
+        await tester.pumpAndSettle();
+        await tester.tap(options);
+        await tester.pumpAndSettle();
+        expect(find.text('Hide Translation'), findsOneWidget);
+        expect(find.text('Save Translation to File'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox.shrink());
+      },
+    );
   }
 
   String tag(int key, String text) => '[x-translated:$key:$text]';
@@ -705,7 +713,7 @@ void main() {
   >
   pumpSavedLyrics(
     WidgetTester tester, {
-    required bool mornye,
+    required bool sistrum,
     required String lyrics,
     required AppSettings settings,
     required List<String> saved,
@@ -736,7 +744,7 @@ void main() {
     );
     await tester.pumpWidget(
       _app(
-        mornye: mornye,
+        sistrum: sistrum,
         overrides: [
           initialSettingsProvider.overrideWithValue(settings),
           playbackStateProvider.overrideWith((ref) => playback.stream),
@@ -774,14 +782,14 @@ void main() {
     );
   }
 
-  for (final mornye in [false, true]) {
-    testWidgets('plain lyrics translate and save to a .mlrc file ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('plain lyrics translate and save to a .mlrc file ($sistrum)', (
       tester,
     ) async {
       final saved = <String>[];
       final (:metadata, :sidecar, :options) = await pumpSavedLyrics(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         lyrics: 'Hello there\nSecond line',
         settings: const AppSettings(
           lyricsAiModel: 'gpt-4.1-mini',
@@ -840,7 +848,7 @@ void main() {
     final saved = <String>[];
     final (:metadata, :sidecar, :options) = await pumpSavedLyrics(
       tester,
-      mornye: false,
+      sistrum: false,
       lyrics: '[00:00.00]Hello there\n[00:03.00]Second line',
       settings: const AppSettings(
         lyricsAiModel: 'gpt-4.1-mini',
@@ -913,7 +921,7 @@ void main() {
       addTearDown(preview.dispose);
       await tester.pumpWidget(
         _app(
-          mornye: false,
+          sistrum: false,
           overrides: [
             initialSettingsProvider.overrideWithValue(
               AppSettings(
@@ -972,7 +980,7 @@ void main() {
     addTearDown(preview.dispose);
     await tester.pumpWidget(
       _app(
-        mornye: false,
+        sistrum: false,
         overrides: [
           playbackStateProvider.overrideWith((ref) => playback.stream),
           musicPlayerControllerProvider.overrideWith(
@@ -1002,8 +1010,8 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('settings save the key and test the connection ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('settings save the key and test the connection ($sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(420, 1400);
@@ -1013,7 +1021,7 @@ void main() {
       var status = 200;
       await tester.pumpWidget(
         _app(
-          mornye: mornye,
+          sistrum: sistrum,
           overrides: [
             initialSettingsProvider.overrideWithValue(const AppSettings()),
             lyricsAiKeyStoreProvider.overrideWithValue(keys),
@@ -1086,13 +1094,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a greyed Add Romanization says why ($mornye)', (tester) async {
+    testWidgets('a greyed Add Romanization says why ($sistrum)', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(420, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         _app(
-          mornye: mornye,
+          sistrum: sistrum,
           overrides: [
             initialSettingsProvider.overrideWithValue(
               const AppSettings(lyricsRomanize: false),
@@ -1126,7 +1136,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the model sheet says why its list cannot load ($mornye)', (
+    testWidgets('the model sheet says why its list cannot load ($sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(420, 1400);
@@ -1134,7 +1144,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         _app(
-          mornye: mornye,
+          sistrum: sistrum,
           overrides: [
             initialSettingsProvider.overrideWithValue(const AppSettings()),
             lyricsAiKeyStoreProvider.overrideWithValue(
@@ -1160,13 +1170,13 @@ void main() {
     });
 
     testWidgets('the model sheet asks for a model it has no default for '
-        '($mornye)', (tester) async {
+        '($sistrum)', (tester) async {
       tester.view.physicalSize = const Size(420, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         _app(
-          mornye: mornye,
+          sistrum: sistrum,
           overrides: [
             initialSettingsProvider.overrideWithValue(
               const AppSettings(
@@ -1198,13 +1208,13 @@ void main() {
     });
 
     testWidgets('a rejected server address loses its error when edited '
-        '($mornye)', (tester) async {
+        '($sistrum)', (tester) async {
       tester.view.physicalSize = const Size(420, 1400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         _app(
-          mornye: mornye,
+          sistrum: sistrum,
           overrides: [
             initialSettingsProvider.overrideWithValue(
               const AppSettings(
@@ -1234,7 +1244,7 @@ void main() {
       expect(find.text(invalid), findsNothing);
     });
 
-    testWidgets('settings pick where translations are saved ($mornye)', (
+    testWidgets('settings pick where translations are saved ($sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(420, 2400);
@@ -1242,7 +1252,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         _app(
-          mornye: mornye,
+          sistrum: sistrum,
           overrides: [
             initialSettingsProvider.overrideWithValue(const AppSettings()),
             lyricsAiKeyStoreProvider.overrideWithValue(

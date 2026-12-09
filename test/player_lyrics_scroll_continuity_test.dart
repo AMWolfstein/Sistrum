@@ -4,13 +4,13 @@ import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:mornye/widgets/lyric_scroll_motion.dart';
-import 'package:mornye/widgets/player_lyrics.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
+import 'package:sistrum/widgets/lyric_scroll_motion.dart';
+import 'package:sistrum/widgets/player_lyrics.dart';
 
 void main() {
   test('the line scroll eases in, arrives on time and never steps back', () {
@@ -29,8 +29,8 @@ void main() {
     }
   });
 
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
     testWidgets(
       '$style desktop keeps upcoming rows continuous on fast phrases',
       (tester) async {
@@ -42,8 +42,8 @@ void main() {
         final preview = ValueNotifier<Duration?>(null);
         addTearDown(playback.close);
         addTearDown(preview.dispose);
-        final theme = mornye
-            ? MornyeTheme.build(Brightness.dark)
+        final theme = sistrum
+            ? SistrumTheme.build(Brightness.dark)
             : AppTheme.dark();
         final lyrics = ParsedLyrics(
           synced: true,
@@ -150,8 +150,8 @@ void main() {
       final preview = ValueNotifier<Duration?>(null);
       addTearDown(playback.close);
       addTearDown(preview.dispose);
-      final theme = mornye
-          ? MornyeTheme.build(Brightness.dark)
+      final theme = sistrum
+          ? SistrumTheme.build(Brightness.dark)
           : AppTheme.dark();
       const lyrics = ParsedLyrics(
         synced: true,
@@ -253,8 +253,8 @@ void main() {
       final preview = ValueNotifier<Duration?>(null);
       addTearDown(playback.close);
       addTearDown(preview.dispose);
-      final theme = mornye
-          ? MornyeTheme.build(Brightness.dark)
+      final theme = sistrum
+          ? SistrumTheme.build(Brightness.dark)
           : AppTheme.dark();
       var colorScheme = theme.colorScheme;
       var writers = 'Fixture writer';
@@ -360,7 +360,7 @@ void main() {
       );
       await tester.pump();
       expect(rebuiltRows(unchanged), texts.length);
-      if (!mornye) {
+      if (!sistrum) {
         expect(
           tester.widget<Text>(find.text('Fixture phrase 1')).style?.color,
           const Color(0xFF00FF00),
@@ -380,8 +380,8 @@ void main() {
     ) async {
       final preview = ValueNotifier<Duration?>(null);
       addTearDown(preview.dispose);
-      final theme = mornye
-          ? MornyeTheme.build(Brightness.dark)
+      final theme = sistrum
+          ? SistrumTheme.build(Brightness.dark)
           : AppTheme.dark();
       var direction = TextDirection.ltr;
       late StateSetter rebuildParent;

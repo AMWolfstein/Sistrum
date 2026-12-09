@@ -7,16 +7,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/mornye_liquid_backdrop.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/sistrum_liquid_backdrop.dart';
 
 /// One switch style for settings, extension controls and editing sheets.
-/// Mornye keeps its wide oval thumb even when glass or motion is disabled.
+/// Sistrum keeps its wide oval thumb even when glass or motion is disabled.
 class AppSwitch extends StatelessWidget {
   const AppSwitch({
     super.key,
@@ -43,11 +43,11 @@ class AppSwitch extends StatelessWidget {
         ),
       );
     }
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return Switch(value: value, onChanged: onChanged);
     }
 
-    return _MornyeSwitch(
+    return _SistrumSwitch(
       value: value,
       onChanged: onChanged,
       semanticLabel: semanticLabel,
@@ -55,8 +55,8 @@ class AppSwitch extends StatelessWidget {
   }
 }
 
-class _MornyeSwitch extends StatefulWidget {
-  const _MornyeSwitch({
+class _SistrumSwitch extends StatefulWidget {
+  const _SistrumSwitch({
     required this.value,
     required this.onChanged,
     required this.semanticLabel,
@@ -67,10 +67,10 @@ class _MornyeSwitch extends StatefulWidget {
   final String? semanticLabel;
 
   @override
-  State<_MornyeSwitch> createState() => _MornyeSwitchState();
+  State<_SistrumSwitch> createState() => _SistrumSwitchState();
 }
 
-class _MornyeSwitchState extends State<_MornyeSwitch>
+class _SistrumSwitchState extends State<_SistrumSwitch>
     with TickerProviderStateMixin {
   /// How far the thumb travels, from off to on.
   static const double _travel = 22;
@@ -110,7 +110,7 @@ class _MornyeSwitchState extends State<_MornyeSwitch>
   );
 
   @override
-  void didUpdateWidget(_MornyeSwitch oldWidget) {
+  void didUpdateWidget(_SistrumSwitch oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.onChanged == null) {
       _lift?.cancel();
@@ -132,7 +132,7 @@ class _MornyeSwitchState extends State<_MornyeSwitch>
     if (!held && _press.value == 0 && !_press.isAnimating) return;
     _press.animateWith(
       SpringSimulation(
-        held ? MornyeMotion.effectsFastSpring : MornyeMotion.fastSpring,
+        held ? SistrumMotion.effectsFastSpring : SistrumMotion.fastSpring,
         _press.value,
         held ? 1 : 0,
         _press.velocity,
@@ -158,7 +158,7 @@ class _MornyeSwitchState extends State<_MornyeSwitch>
     _thumbTarget = target;
     _thumb.animateWith(
       SpringSimulation(
-        MornyeMotion.snappySpring,
+        SistrumMotion.snappySpring,
         _thumb.value,
         target,
         velocity ?? _thumb.velocity,
@@ -179,21 +179,21 @@ class _MornyeSwitchState extends State<_MornyeSwitch>
   Widget build(BuildContext context) {
     // Only a device that draws shader lenses reads the glass settings.
     final lensPossible =
-        MornyeGlass.shaderFiltersSupported &&
+        SistrumGlass.shaderFiltersSupported &&
         !MediaQuery.disableAnimationsOf(context);
     if (!lensPossible) return _build(context, lens: false);
     return Consumer(
       builder: (context, ref, _) => _build(
         context,
-        // Where MornyeGlass would draw a lens: liquid level, clarity above
+        // Where SistrumGlass would draw a lens: liquid level, clarity above
         // its lens threshold, no contrast request.
         lens:
             widget.onChanged != null &&
-            ref.watch(mornyeLiquidGlassProvider) &&
-            ref.watch(mornyeBlurEnabledProvider) &&
-            MornyeTheme.glassClarityOf(context) > 0.2 &&
+            ref.watch(sistrumLiquidGlassProvider) &&
+            ref.watch(sistrumBlurEnabledProvider) &&
+            SistrumTheme.glassClarityOf(context) > 0.2 &&
             !ref.watch(
-              mornyeGlassContrastBlockedProvider(
+              sistrumGlassContrastBlockedProvider(
                 MediaQuery.highContrastOf(context),
               ),
             ),
@@ -216,7 +216,7 @@ class _MornyeSwitchState extends State<_MornyeSwitch>
         // A held lens lies over the track and reads it, even inside a group.
         child: GlassBackdropGroup(
           enabled: false,
-          child: MornyeLiquidBackdrop(
+          child: SistrumLiquidBackdrop(
             borderRadius: radius,
             interaction: true,
             progress: held,
@@ -246,7 +246,7 @@ class _MornyeSwitchState extends State<_MornyeSwitch>
     final enabled = onChanged != null;
     final fade = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero
-        : MornyeMotion.effectsFast.duration;
+        : SistrumMotion.effectsFast.duration;
     final inactive = scheme.brightness == Brightness.dark
         ? const Color(0xff39393d)
         : const Color(0xff8e8e93);
@@ -255,7 +255,7 @@ class _MornyeSwitchState extends State<_MornyeSwitch>
     final position = _dragPosition ?? (value ? 1.0 : 0.0);
     final control = AnimatedContainer(
       duration: fade,
-      curve: MornyeMotion.effectsFast.curve,
+      curve: SistrumMotion.effectsFast.curve,
       width: 63,
       height: 28,
       padding: const EdgeInsets.all(2),
@@ -402,7 +402,7 @@ class AppSwitchListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!context.isMornye && !materialExpressiveEnabled(context)) {
+    if (!context.isSistrum && !materialExpressiveEnabled(context)) {
       return SwitchListTile(
         value: value,
         onChanged: onChanged,

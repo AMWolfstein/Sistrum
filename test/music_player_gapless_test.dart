@@ -1,8 +1,8 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/services/music_playback_deck.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/services/music_playback_deck.dart';
 
 import 'support/music_player_automix_harness.dart';
 

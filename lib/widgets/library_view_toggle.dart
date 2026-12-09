@@ -6,12 +6,12 @@ import 'package:material_3_expressive/material_3_expressive.dart'
         M3EButtonSize,
         M3EButtonStyle;
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
 
 /// A switch between the views of a Library page, such as Albums | Singles:
-/// a connected button group on Material, a Mornye segmented control on Mornye,
+/// a connected button group on Material, a Sistrum segmented control on Sistrum,
 /// or a segmented button where Material expressive components are off.
 class LibraryViewToggle extends StatelessWidget {
   const LibraryViewToggle({
@@ -27,10 +27,10 @@ class LibraryViewToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return LayoutBuilder(
         builder: (context, constraints) {
-          final control = MornyeSegmentedControl(
+          final control = SistrumSegmentedControl(
             labels: labels,
             selectedIndex: selected,
             onChanged: onChanged,

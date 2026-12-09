@@ -3,14 +3,14 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/services/autoplay_history.dart';
-import 'package:mornye/services/autoplay_personalization.dart';
-import 'package:mornye/services/autoplay_ranker.dart';
-import 'package:mornye/services/autoplay_taste.dart';
-import 'package:mornye/services/learning_backup.dart';
-import 'package:mornye/services/listening_statistics.dart';
-import 'package:mornye/services/sqlite_helpers.dart';
-import 'package:mornye/services/suggestion_outcomes.dart';
+import 'package:sistrum/services/autoplay_history.dart';
+import 'package:sistrum/services/autoplay_personalization.dart';
+import 'package:sistrum/services/autoplay_ranker.dart';
+import 'package:sistrum/services/autoplay_taste.dart';
+import 'package:sistrum/services/learning_backup.dart';
+import 'package:sistrum/services/listening_statistics.dart';
+import 'package:sistrum/services/sqlite_helpers.dart';
+import 'package:sistrum/services/suggestion_outcomes.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 Future<Directory> _directory() async {

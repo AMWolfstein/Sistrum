@@ -36,7 +36,7 @@ class _HomeStatusLine extends ConsumerWidget {
         ),
     ];
     final inset =
-        (context.isMornye ? mornyePageMargin() : 24) +
+        (context.isSistrum ? sistrumPageMargin() : 24) +
         homeContentInset(context);
     return _HomeTabState._resizeSection(
       AppMotion.surface(context),
@@ -132,7 +132,7 @@ class _HomeStatusPart extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: style,
     );
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return CupertinoButton(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         minimumSize: const Size(0, 32),

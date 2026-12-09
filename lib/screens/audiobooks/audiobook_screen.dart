@@ -4,35 +4,35 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/controllers/collapsing_header_scroll_mixin.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/audiobook_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/services/media_progress.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/cover_palette.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/image_cache_utils.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/app_text_field.dart';
-import 'package:mornye/widgets/audiobooks/audiobook_view_data.dart';
-import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/collection_scaffold.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/mornye_artist_header.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/controllers/collapsing_header_scroll_mixin.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/audiobook_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/services/media_kind.dart';
+import 'package:sistrum/services/media_progress.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/cover_palette.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/image_cache_utils.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/app_text_field.dart';
+import 'package:sistrum/widgets/audiobooks/audiobook_view_data.dart';
+import 'package:sistrum/widgets/audiobooks/audiobook_widgets.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/collection_scaffold.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/sistrum_artist_header.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 /// One audiobook, built like an album page: cover, title, author, narrator,
 /// length and time left, one wide Start or Continue button, then the
@@ -167,7 +167,7 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
               hasScrollBody: false,
               child: loaded
                   ? EmptyState(
-                      icon: audiobookIcon(mornye: context.isMornye),
+                      icon: audiobookIcon(sistrum: context.isSistrum),
                       title: context.l10n.audiobookBookGone,
                     )
                   : const TrackListSkeleton(itemCount: 6),
@@ -177,8 +177,8 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
       );
     }
     final cover = book.coverPath;
-    if (!context.isMornye) return _buildPage(context, book);
-    return MornyeArtistSurface(
+    if (!context.isSistrum) return _buildPage(context, book);
+    return SistrumArtistSurface(
       imageSource: cover,
       neutralActions: true,
       child: Builder(builder: (context) => _buildPage(context, book)),
@@ -302,7 +302,7 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
       color: colorScheme.secondaryContainer,
       child: Center(
         child: AppIcon.adaptive(
-          audiobookIcon(mornye: context.isMornye),
+          audiobookIcon(sistrum: context.isSistrum),
           size: size,
           color: colorScheme.onSecondaryContainer,
         ),
@@ -312,7 +312,7 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
         ? placeholder(80)
         : LocalOrNetworkCoverImage(
             url: cover,
-            localCacheWidth: context.isMornye
+            localCacheWidth: context.isSistrum
                 ? cacheWidth
                 : metadataBackdropCacheExtent(context),
             placeholder: (_) => ColoredBox(color: colorScheme.surface),
@@ -347,7 +347,7 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
     List<List<ContextMenuAction>> menu() => _menu(book, progress);
     return AlbumDetailHeader(
       title: book.title,
-      immersive: context.isMornye,
+      immersive: context.isSistrum,
       expandedHeight: calculateExpandedHeight(context),
       showTitleInAppBar: false,
       showTitleListenable: showTitleNotifier,
@@ -375,11 +375,11 @@ class _AudiobookScreenState extends ConsumerState<AudiobookScreen>
                   fontFamily: Theme.of(
                     header,
                   ).textTheme.titleMedium?.fontFamily,
-                  color: context.isMornye
+                  color: context.isSistrum
                       ? colorScheme.primary
                       : HeaderPalette.of(header).onSurfaceVariant,
                   fontSize: context.tokens.headerSubtitleSize,
-                  fontWeight: context.isMornye
+                  fontWeight: context.isSistrum
                       ? FontWeight.w400
                       : FontWeight.w600,
                 ),
@@ -679,7 +679,7 @@ class _BookmarkList extends ConsumerWidget {
     final theme = Theme.of(context);
     if (bookmarks.isEmpty) {
       final inset = wideListInset(context);
-      final start = (context.isMornye ? 20.0 : context.tokens.gapLg + 4);
+      final start = (context.isSistrum ? 20.0 : context.tokens.gapLg + 4);
       return SliverToBoxAdapter(
         child: Padding(
           padding: EdgeInsets.fromLTRB(

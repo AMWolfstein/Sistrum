@@ -1,12 +1,12 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_text_field.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_text_field.dart';
 
 Color metadataEditorFieldFill(BuildContext context, ColorScheme cs) {
-  if (context.isMornye) return Colors.transparent;
+  if (context.isSistrum) return Colors.transparent;
   final isDark = Theme.of(context).brightness == Brightness.dark;
   return isDark
       ? Color.alphaBlend(Colors.white.withValues(alpha: 0.05), cs.surface)
@@ -67,7 +67,7 @@ class MetadataTextField extends StatelessWidget {
               ),
             ),
           ),
-          if (context.isMornye) ...[
+          if (context.isSistrum) ...[
             CupertinoTextField(
               controller: controller,
               keyboardType: keyboard,

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:mornye/utils/ordered_range_selection.dart';
-import 'package:mornye/widgets/shared/keyboard_selection.dart';
-import 'package:mornye/widgets/drag_select.dart';
-import 'package:mornye/widgets/selection_bottom_bar.dart';
+import 'package:sistrum/utils/ordered_range_selection.dart';
+import 'package:sistrum/widgets/shared/keyboard_selection.dart';
+import 'package:sistrum/widgets/drag_select.dart';
+import 'package:sistrum/widgets/selection_bottom_bar.dart';
 
 /// Shared multi-select state for list screens: enter/exit selection mode,
 /// toggle individual items, select all, and prune ids that fell out of the

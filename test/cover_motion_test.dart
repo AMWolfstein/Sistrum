@@ -5,17 +5,17 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
 
 const _url = 'https://covers.example.com/cover.jpg';
 const _placeholderKey = ValueKey('placeholder');
 
-Widget _app(Widget child, {bool mornye = false, bool reduced = false}) =>
+Widget _app(Widget child, {bool sistrum = false, bool reduced = false}) =>
     MaterialApp(
-      theme: mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light(),
+      theme: sistrum ? SistrumTheme.build(Brightness.light) : AppTheme.light(),
       home: Builder(
         builder: (context) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
@@ -142,12 +142,12 @@ void main() {
       expect(widget.fadeOutCurve, material.curve);
       expect(widget.fadeInDuration, Duration.zero);
 
-      await tester.pumpWidget(_app(_cover(), mornye: true));
-      // Let the app's theme animation reach the Mornye theme.
+      await tester.pumpWidget(_app(_cover(), sistrum: true));
+      // Let the app's theme animation reach the Sistrum theme.
       await tester.pump(const Duration(seconds: 1));
       widget = tester.widget(find.byType(CachedNetworkImage));
-      expect(widget.fadeOutDuration, MornyeMotion.effectsFast.duration);
-      expect(widget.fadeOutCurve, MornyeMotion.effectsFast.curve);
+      expect(widget.fadeOutDuration, SistrumMotion.effectsFast.duration);
+      expect(widget.fadeOutCurve, SistrumMotion.effectsFast.curve);
     });
 
     testWidgets('reduced motion and an explicit zero cut the cover in', (

@@ -7,39 +7,39 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart'
     show PipelineOwner, RenderProxySliver, RenderTransform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/cover_palette.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/mornye_context_menu.dart';
-import 'package:mornye/widgets/mornye_glass_press.dart';
-import 'package:mornye/widgets/mornye_bar_anchor.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/expressive_button_group.dart';
-import 'package:mornye/widgets/expressive_icon_button.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/separated_wrap.dart';
-import 'package:mornye/widgets/settled_blur.dart';
-import 'package:mornye/widgets/sliver_layout_info_builder.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/cover_palette.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/sistrum_context_menu.dart';
+import 'package:sistrum/widgets/sistrum_glass_press.dart';
+import 'package:sistrum/widgets/sistrum_bar_anchor.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/expressive_button_group.dart';
+import 'package:sistrum/widgets/expressive_icon_button.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/separated_wrap.dart';
+import 'package:sistrum/widgets/settled_blur.dart';
+import 'package:sistrum/widgets/sliver_layout_info_builder.dart';
 
 /// Corner of the sheet the list under a Material header rises as.
 const materialHeaderSheetEdge = 28.0;
 
-/// The side of a Mornye phone album's centered cover, 253 pt on a 390 pt
+/// The side of a Sistrum phone album's centered cover, 253 pt on a 390 pt
 /// screen as on the reference phone.
-double mornyeCenteredCoverSize(double width) => math.min(width * 0.65, 280);
+double sistrumCenteredCoverSize(double width) => math.min(width * 0.65, 280);
 
 /// How far a page with that cover scrolls before its title has left.
-double mornyeCenteredTitleOffset(BuildContext context) =>
-    mornyeCenteredCoverSize(MediaQuery.widthOf(context)) + 62;
+double sistrumCenteredTitleOffset(BuildContext context) =>
+    sistrumCenteredCoverSize(MediaQuery.widthOf(context)) + 62;
 
 /// Collapsing album-detail header shared by the album, local-album, and
 /// downloaded-album screens: full-bleed [background] (optionally blurred and
@@ -141,7 +141,7 @@ class AlbumDetailHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if ((context.isMornye && (coverBuilder != null || immersive))) {
+    if ((context.isSistrum && (coverBuilder != null || immersive))) {
       final scheme = Theme.of(context).colorScheme;
       return HeaderPalette(
         scheme: scheme,
@@ -160,7 +160,7 @@ class AlbumDetailHeader extends StatelessWidget {
   /// Keep the toolbar at the collection scroll-view level so it stays pinned
   /// after the dynamically sized artwork and metadata have scrolled away.
   List<Widget> buildSlivers(BuildContext context) {
-    if (!context.isMornye || (coverBuilder == null && !immersive)) {
+    if (!context.isSistrum || (coverBuilder == null && !immersive)) {
       return [this];
     }
     final scheme = Theme.of(context).colorScheme;
@@ -176,11 +176,11 @@ class AlbumDetailHeader extends StatelessWidget {
           : screenSize.width,
       math.max(240.0, screenSize.height * 0.55),
     );
-    final details = _buildMornyeDetails(context);
+    final details = _buildSistrumDetails(context);
     // Built once, so toolbar rebuilds keep the same glass button element.
     final back = Padding(
       padding: EdgeInsetsDirectional.only(start: edgeInset),
-      child: MornyeBarAnchor(
+      child: SistrumBarAnchor(
         child:
             leading ??
             HeaderCircleButton(
@@ -295,7 +295,7 @@ class AlbumDetailHeader extends StatelessWidget {
 
   // A centered cover's details sit as tight as the platform's and close with
   // a line over the first song.
-  Widget _buildMornyeDetails(BuildContext context) => Padding(
+  Widget _buildSistrumDetails(BuildContext context) => Padding(
     padding: EdgeInsets.fromLTRB(
       20,
       immersive ? 0 : 12,
@@ -307,7 +307,7 @@ class AlbumDetailHeader extends StatelessWidget {
         if (!immersive)
           ConstrainedBox(
             constraints: BoxConstraints(
-              maxWidth: mornyeCenteredCoverSize(MediaQuery.widthOf(context)),
+              maxWidth: sistrumCenteredCoverSize(MediaQuery.widthOf(context)),
             ),
             child: AspectRatio(
               aspectRatio: 1,
@@ -368,9 +368,9 @@ class AlbumDetailHeader extends StatelessWidget {
 
   Widget _buildAppBar(BuildContext context, ColorScheme headerScheme) {
     final tokens = context.tokens;
-    final plainArtworkHeader = context.isMornye && coverBuilder != null;
+    final plainArtworkHeader = context.isSistrum && coverBuilder != null;
     // Material: the list below comes forward as a sheet over the backdrop.
-    final sheetEdge = context.isMornye ? 0.0 : materialHeaderSheetEdge;
+    final sheetEdge = context.isSistrum ? 0.0 : materialHeaderSheetEdge;
     final contentBottom = sheetEdge == 0 ? 40.0 : sheetEdge + 24;
     final sheetColor = Theme.of(context).colorScheme.surface;
     // iOS does not add horizontal safe-area padding in portrait. Give toolbar
@@ -571,7 +571,7 @@ class AlbumDetailHeader extends StatelessWidget {
               child: AppIconButton.filledTonal(
                 tooltip: MaterialLocalizations.of(context).backButtonTooltip,
                 icon: AppIcon(
-                  context.isMornye ? Icons.chevron_left : Icons.arrow_back,
+                  context.isSistrum ? Icons.chevron_left : Icons.arrow_back,
                 ),
                 style: IconButton.styleFrom(
                   minimumSize: Size.square(tokens.minTouchTarget),
@@ -656,7 +656,7 @@ class _AlbumHeaderBodyState extends State<_AlbumHeaderBody> {
     if (cached != null) return cached;
     final tokens = context.tokens;
     // Material uses the expressive extra-large corner.
-    final coverRadius = context.isMornye ? tokens.radiusControl : 28.0;
+    final coverRadius = context.isSistrum ? tokens.radiusControl : 28.0;
     final built = Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
@@ -737,12 +737,12 @@ class HeaderActionGroup extends InheritedWidget {
       extent != oldWidget.extent;
 }
 
-/// A Mornye header control's Android tap target.
-const double mornyeToolbarButtonSize = 48;
+/// A Sistrum header control's Android tap target.
+const double sistrumToolbarButtonSize = 48;
 
-/// Mornye page actions grouped in one glass capsule.
-class MornyeActionCapsule extends ConsumerWidget {
-  const MornyeActionCapsule({
+/// Sistrum page actions grouped in one glass capsule.
+class SistrumActionCapsule extends ConsumerWidget {
+  const SistrumActionCapsule({
     super.key,
     this.extent,
     this.inset = 2,
@@ -760,19 +760,19 @@ class MornyeActionCapsule extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Level with the round back button beside it.
-    final radius = (extent ?? mornyeToolbarButtonSize) / 2;
+    final radius = (extent ?? sistrumToolbarButtonSize) / 2;
     return Center(
       widthFactor: 1,
       // Stays put while its page slides, as the system's bar does.
-      child: MornyeBarAnchor(
-        child: MornyeGlassPress(
+      child: SistrumBarAnchor(
+        child: SistrumGlassPress(
           radius: radius,
           enabled: true,
-          child: MornyeGlass.navigation(
+          child: SistrumGlass.navigation(
             radius: radius,
             tintColor: dark ? Colors.black : Colors.white,
             tintOpacity: dark ? 0.45 : 0.55,
-            blurEnabled: ref.watch(mornyeBlurEnabledProvider),
+            blurEnabled: ref.watch(sistrumBlurEnabledProvider),
             child: HeaderActionGroup(
               extent: extent,
               child: Padding(
@@ -783,7 +783,7 @@ class MornyeActionCapsule extends ConsumerWidget {
                     // The capsule is not round, so a button's menu has no
                     // round drop: it presses the glyph back instead.
                     for (final child in children)
-                      MornyeMenuReturn(child: child),
+                      SistrumMenuReturn(child: child),
                   ],
                 ),
               ),
@@ -930,7 +930,7 @@ class AlbumPlayActions extends StatelessWidget {
   final bool showShuffle;
   final bool isPlaying;
 
-  /// Mornye and wide: a round "+" after Play that adds the songs to a
+  /// Sistrum and wide: a round "+" after Play that adds the songs to a
   /// playlist.
   final VoidCallback? onAddToPlaylist;
   final VoidCallback? onDownload;
@@ -940,7 +940,7 @@ class AlbumPlayActions extends StatelessWidget {
     final tokens = context.tokens;
     final scheme = HeaderPalette.of(context);
 
-    if (context.isMornye) {
+    if (context.isSistrum) {
       // The reference phone's row: round buttons either side of a 160 pt
       // Play capsule.
       Widget round(IconData icon, String tooltip, VoidCallback onPressed) =>
@@ -1041,9 +1041,9 @@ class HeaderFilledButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final tokens = context.tokens;
     final scheme = HeaderPalette.of(context);
-    if (context.isMornye) {
-      return _MornyeHeaderButton(
-        icon: mornyeIconFor(icon),
+    if (context.isSistrum) {
+      return _SistrumHeaderButton(
+        icon: sistrumIconFor(icon),
         label: label,
         onPressed: onPressed,
         prominent: !tonal,
@@ -1124,7 +1124,7 @@ class HeaderCircleButton extends ConsumerWidget {
 
   /// Makes the Material button a toggle: it morphs its shape on the
   /// expressive toggle springs and crossfades a changed [icon]. Null keeps
-  /// a plain action. Mornye ignores it.
+  /// a plain action. Sistrum ignores it.
   final bool? selected;
 
   /// Uses the same translucent fill as the local album's Play/Shuffle pills.
@@ -1145,14 +1145,14 @@ class HeaderCircleButton extends ConsumerWidget {
     // Tonal circles stay level with the action pills beside them.
     final buttonSize = this.buttonSize;
     final iconSize = this.iconSize;
-    if (context.isMornye && HeaderActionGroup.of(context)) {
+    if (context.isSistrum && HeaderActionGroup.of(context)) {
       // A shorter capsule sizes its buttons and glyphs to match.
       final extent = HeaderActionGroup.extentOf(context);
       return IconButton(
         onPressed: onPressed,
         tooltip: tooltip,
         icon: AppIcon(
-          mornyeIconFor(icon),
+          sistrumIconFor(icon),
           size: extent != null && this.iconSize == 22 ? 18 : iconSize,
         ),
         style: (const ButtonStyle()).merge(
@@ -1161,7 +1161,7 @@ class HeaderCircleButton extends ConsumerWidget {
             // capsule.
             minimumSize: extent != null
                 ? Size.square(extent)
-                : Size.square(buttonSize ?? mornyeToolbarButtonSize),
+                : Size.square(buttonSize ?? sistrumToolbarButtonSize),
             padding: null,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             foregroundColor: iconColor ?? scheme.onSurface,
@@ -1169,7 +1169,7 @@ class HeaderCircleButton extends ConsumerWidget {
         ),
       );
     }
-    if (context.isMornye) {
+    if (context.isSistrum) {
       if (tonal) {
         final dark = scheme.brightness == Brightness.dark;
         // On a dark wide page a press lights the fill (42 to 60 on a 30
@@ -1177,7 +1177,7 @@ class HeaderCircleButton extends ConsumerWidget {
 
         Widget circle(bool pressed) => CupertinoButton(
           padding: EdgeInsets.zero,
-          minimumSize: Size.square(buttonSize ?? mornyeToolbarButtonSize),
+          minimumSize: Size.square(buttonSize ?? sistrumToolbarButtonSize),
           borderRadius: BorderRadius.circular((buttonSize ?? 48) / 2),
           pressedOpacity: 0.4,
           // Wide circles take a monochrome glyph; in the dark theme their
@@ -1185,7 +1185,7 @@ class HeaderCircleButton extends ConsumerWidget {
           color: scheme.onSurface.withValues(alpha: dark ? (0.10) : 0.06),
           onPressed: onPressed,
           child: AppIcon(
-            mornyeIconFor(icon),
+            sistrumIconFor(icon),
             size: iconSize,
             color: onPressed == null
                 ? scheme.onSurfaceVariant
@@ -1196,19 +1196,19 @@ class HeaderCircleButton extends ConsumerWidget {
         return Tooltip(
           message: tooltip,
           child: SizedBox.square(
-            dimension: buttonSize ?? mornyeToolbarButtonSize,
+            dimension: buttonSize ?? sistrumToolbarButtonSize,
             // The reference app's circle does not change under the pointer.
-            child: MornyeGlassPress(
-              radius: (buttonSize ?? mornyeToolbarButtonSize) / 2,
+            child: SistrumGlassPress(
+              radius: (buttonSize ?? sistrumToolbarButtonSize) / 2,
               enabled: onPressed != null,
               child: button,
             ),
           ),
         );
       }
-      final blurEnabled = ref.watch(mornyeBlurEnabledProvider);
+      final blurEnabled = ref.watch(sistrumBlurEnabledProvider);
       var style = IconButton.styleFrom(
-        minimumSize: Size.square(buttonSize ?? mornyeToolbarButtonSize),
+        minimumSize: Size.square(buttonSize ?? sistrumToolbarButtonSize),
         // Keep the glass circle at the button's size for the pointer.
         tapTargetSize: null,
         foregroundColor: iconColor ?? scheme.onSurface,
@@ -1217,15 +1217,15 @@ class HeaderCircleButton extends ConsumerWidget {
       final button = IconButton(
         onPressed: onPressed,
         tooltip: tooltip,
-        icon: AppIcon(mornyeIconFor(icon), size: iconSize),
+        icon: AppIcon(sistrumIconFor(icon), size: iconSize),
         style: style,
       );
       return Center(
         widthFactor: 1,
-        child: MornyeGlassPress(
+        child: SistrumGlassPress(
           radius: (buttonSize ?? 48) / 2,
           enabled: onPressed != null,
-          child: MornyeGlass.navigation(
+          child: SistrumGlass.navigation(
             radius: (buttonSize ?? 48) / 2,
             tintColor:
                 glassTintColor ??
@@ -1282,7 +1282,7 @@ class HeaderMoreButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => HeaderCircleButton(
-    icon: context.isMornye ? CupertinoIcons.ellipsis : Icons.more_horiz,
+    icon: context.isSistrum ? CupertinoIcons.ellipsis : Icons.more_horiz,
     tooltip: MaterialLocalizations.of(context).showMenuTooltip,
     onPressed: () => showContextMenu(
       context,
@@ -1298,8 +1298,8 @@ class HeaderMoreButton extends StatelessWidget {
   );
 }
 
-class _MornyeHeaderButton extends StatelessWidget {
-  const _MornyeHeaderButton({
+class _SistrumHeaderButton extends StatelessWidget {
+  const _SistrumHeaderButton({
     required this.icon,
     required this.label,
     required this.onPressed,
@@ -1326,7 +1326,7 @@ class _MornyeHeaderButton extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 50),
       // The reference app's wide pill neither dims nor swells under a
       // press.
-      child: MornyeGlassPress(
+      child: SistrumGlassPress(
         radius: 28,
         enabled: onPressed != null,
         child: CupertinoButton(
@@ -1380,7 +1380,7 @@ class HeaderMetaRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = HeaderPalette.of(context);
-    // Mornye wide layout joins its details with a middle dot.
+    // Sistrum wide layout joins its details with a middle dot.
 
     // No dot is left hanging where the details break onto a second line.
     return SeparatedWrap(
@@ -1413,9 +1413,9 @@ class HeaderMetaItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = HeaderPalette.of(context);
 
-    // A Mornye wide layout sets the details in 12pt, as the reference.
+    // A Sistrum wide layout sets the details in 12pt, as the reference.
     final textStyle = TextStyle(
-      color: context.isMornye ? scheme.onSurfaceVariant : scheme.onSurface,
+      color: context.isSistrum ? scheme.onSurfaceVariant : scheme.onSurface,
       fontSize: 13,
       fontWeight: FontWeight.w500,
     );

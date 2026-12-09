@@ -1,12 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
 
 /// The standard search field used by top-level app surfaces.
 ///
@@ -30,10 +30,10 @@ class AppSearchField extends StatelessWidget {
     this.besideToolbar = false,
   });
 
-  /// The height of a [compact] Mornye toolbar field.
+  /// The height of a [compact] Sistrum toolbar field.
   static const compactHeight = 36.0;
 
-  /// The height of a Mornye toolbar's glass buttons.
+  /// The height of a Sistrum toolbar's glass buttons.
   static const toolbarHeight = 44.0;
 
   final TextEditingController controller;
@@ -47,26 +47,26 @@ class AppSearchField extends StatelessWidget {
   final FocusNode? focusNode;
   final bool autofocus;
 
-  /// See [MornyeGlass.samplesBackdrop]: false where the field scrolls over
+  /// See [SistrumGlass.samplesBackdrop]: false where the field scrolls over
   /// the plain page background.
   final bool samplesBackdrop;
 
   /// A pointer-sized field for a wide toolbar.
   final bool compact;
 
-  /// The field shares its row with a toolbar's glass buttons: in Mornye it
+  /// The field shares its row with a toolbar's glass buttons: in Sistrum it
   /// is as tall as they are ([toolbarHeight]). Material keeps its height.
   final bool besideToolbar;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final mornye = context.isMornye;
-    final level = !compact && mornye && besideToolbar;
+    final sistrum = context.isSistrum;
+    final level = !compact && sistrum && besideToolbar;
     final fixed = compact || level;
-    // A Mornye toolbar field's placeholder and glass, which render as the
+    // A Sistrum toolbar field's placeholder and glass, which render as the
     // reference's #afafaf and #b8b8b8 in a dark window.
-    final toolbar = compact && mornye;
+    final toolbar = compact && sistrum;
     final darkToolbar = toolbar && colorScheme.brightness == Brightness.dark;
     final hintColor = darkToolbar
         ? const Color(0xff9e9e9e)
@@ -79,7 +79,7 @@ class AppSearchField extends StatelessWidget {
     ).scale(compact ? compactHeight : toolbarHeight);
     final glassRadius = fixed ? height / 2 : 28.0;
     final radius = BorderRadius.circular(
-      mornye ? glassRadius : context.tokens.radiusSheet,
+      sistrum ? glassRadius : context.tokens.radiusSheet,
     );
 
     final field = ValueListenableBuilder<TextEditingValue>(
@@ -92,15 +92,15 @@ class AppSearchField extends StatelessWidget {
         style: compact
             ? Theme.of(
                 context,
-              ).textTheme.bodyMedium?.copyWith(fontSize: mornye ? 13 : 14)
+              ).textTheme.bodyMedium?.copyWith(fontSize: sistrum ? 13 : 14)
             : null,
         decoration: InputDecoration(
           hintText: hintText,
-          // A Mornye toolbar sets its placeholder in semibold, as the
+          // A Sistrum toolbar sets its placeholder in semibold, as the
           // reference's toolbar fields.
           hintStyle: compact
               ? Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  fontSize: mornye ? 13 : 14,
+                  fontSize: sistrum ? 13 : 14,
                   fontWeight: toolbar ? FontWeight.w600 : null,
                   color: hintColor,
                 )
@@ -119,7 +119,7 @@ class AppSearchField extends StatelessWidget {
               : null,
           prefixIcon:
               prefixIcon ??
-              (compact && mornye
+              (compact && sistrum
                   ? Padding(
                       padding: EdgeInsetsDirectional.only(start: 10, end: 3),
                       child: AppIcon(
@@ -128,7 +128,7 @@ class AppSearchField extends StatelessWidget {
                         color: glassColor,
                       ),
                     )
-                  : AppIcon(mornye ? CupertinoIcons.search : Icons.search)),
+                  : AppIcon(sistrum ? CupertinoIcons.search : Icons.search)),
           suffixIcon:
               suffixIcon ??
               (value.text.isEmpty
@@ -136,7 +136,7 @@ class AppSearchField extends StatelessWidget {
                   : AppIconButton(
                       tooltip: clearTooltip,
                       icon: AppIcon(
-                        mornye
+                        sistrum
                             ? CupertinoIcons.clear_circled_solid
                             : Icons.clear,
                       ),
@@ -157,12 +157,12 @@ class AppSearchField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: radius,
-            borderSide: mornye
+            borderSide: sistrum
                 ? BorderSide.none
                 : BorderSide(color: colorScheme.primary, width: 2),
           ),
           filled: true,
-          fillColor: mornye
+          fillColor: sistrum
               ? Colors.transparent
               : colorScheme.surfaceContainerHigh,
           contentPadding: compact
@@ -176,16 +176,16 @@ class AppSearchField extends StatelessWidget {
         onTapOutside: (_) => FocusScope.of(context).unfocus(),
       ),
     );
-    if (!mornye) return field;
+    if (!sistrum) return field;
     if (compact) {
       return _CompactFieldFrame(
         child: SizedBox(height: height, child: field),
       );
     }
     return Consumer(
-      builder: (context, ref, child) => MornyeGlass.navigation(
+      builder: (context, ref, child) => SistrumGlass.navigation(
         radius: glassRadius,
-        blurEnabled: ref.watch(mornyeBlurEnabledProvider),
+        blurEnabled: ref.watch(sistrumBlurEnabledProvider),
         samplesBackdrop: samplesBackdrop,
         child: child!,
       ),
@@ -194,7 +194,7 @@ class AppSearchField extends StatelessWidget {
   }
 }
 
-/// A Mornye toolbar field: a filled capsule like the toolbar's discs, with
+/// A Sistrum toolbar field: a filled capsule like the toolbar's discs, with
 /// a focus ring that closes in on it from a wider, faint ring.
 class _CompactFieldFrame extends StatefulWidget {
   const _CompactFieldFrame({required this.child});

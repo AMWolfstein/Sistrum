@@ -2,22 +2,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/widgets/beta_badge.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/settings_search_catalog.dart';
+import 'package:sistrum/widgets/beta_badge.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 const _title = 'New playback engine';
 
 Future<ProviderContainer> _pumpPage(
   WidgetTester tester, {
-  required bool mornye,
+  required bool sistrum,
   AppSettings settings = const AppSettings(),
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -32,8 +32,8 @@ Future<ProviderContainer> _pumpPage(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        theme: mornye
-            ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+        theme: sistrum
+            ? SistrumTheme.build(Brightness.dark, accent: SistrumAccent.blue)
             : AppTheme.light(),
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -64,11 +64,11 @@ void main() {
     );
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('Android offers the engine as a beta switch ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('Android offers the engine as a beta switch ($sistrum)', (
       tester,
     ) async {
-      final container = await _pumpPage(tester, mornye: mornye);
+      final container = await _pumpPage(tester, sistrum: sistrum);
       await tester.scrollUntilVisible(
         _switchFinder,
         300,
@@ -126,13 +126,13 @@ void main() {
     (widget) => widget is SettingsSwitchItem && widget.title == 'Skip silence',
   );
 
-  for (final mornye in [false, true]) {
-    testWidgets('skip silence sits under the engine and needs it ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('skip silence sits under the engine and needs it ($sistrum)', (
       tester,
     ) async {
       final container = await _pumpPage(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         settings: const AppSettings(media3Engine: true),
       );
       await tester.scrollUntilVisible(
@@ -162,7 +162,7 @@ void main() {
   testWidgets('skip silence says AutoMix suspends it', (tester) async {
     await _pumpPage(
       tester,
-      mornye: false,
+      sistrum: false,
       settings: const AppSettings(
         media3Engine: true,
         autoMix: true,
@@ -182,7 +182,7 @@ void main() {
   testWidgets('greyed playback switches say why', (tester) async {
     await _pumpPage(
       tester,
-      mornye: true,
+      sistrum: true,
       settings: const AppSettings(
         usbBitPerfect: true,
         playbackNormalization: true,
@@ -216,7 +216,7 @@ void main() {
     }
     final compact = await item('Compact player');
     expect(compact.enabled, isFalse);
-    expect(compact.subtitle, endsWith('\n\nNot used by the Mornye style.'));
+    expect(compact.subtitle, endsWith('\n\nNot used by the Sistrum style.'));
     expect(tester.takeException(), isNull);
   });
 }

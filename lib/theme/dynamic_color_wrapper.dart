@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/providers/theme_provider.dart';
-import 'package:mornye/providers/custom_font_provider.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/providers/theme_provider.dart';
+import 'package:sistrum/providers/custom_font_provider.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 
 class DynamicColorWrapper extends ConsumerWidget {
   final Widget Function(ThemeData light, ThemeData dark, ThemeMode mode)
@@ -91,10 +91,10 @@ class DynamicColorWrapper extends ConsumerWidget {
           useDynamicColor: s.useDynamicColor,
           seedColor: s.seedColor,
           useAmoled: s.useAmoled,
-          mornyeAccent: s.mornyeAccent,
+          sistrumAccent: s.sistrumAccent,
           useSystemFont: s.useSystemFont,
-          mornyeGlassClarity: s.mornyeGlassClarity,
-          mornyeGlassOutlines: s.mornyeGlassOutlines,
+          sistrumGlassClarity: s.sistrumGlassClarity,
+          sistrumGlassOutlines: s.sistrumGlassOutlines,
         ),
       ),
     );
@@ -109,23 +109,23 @@ class DynamicColorWrapper extends ConsumerWidget {
     return _DynamicColorBuilder(
       colors: ref.watch(initialDynamicColorsProvider),
       builder: (lightDynamic, darkDynamic) {
-        if (themeSettings.style == AppThemeStyle.mornye) {
+        if (themeSettings.style == AppThemeStyle.sistrum) {
           return builder(
-            MornyeTheme.build(
+            SistrumTheme.build(
               Brightness.light,
-              accent: themeSettings.mornyeAccent,
+              accent: themeSettings.sistrumAccent,
               useSystemFont: themeSettings.useSystemFont,
               fontFamily: fontFamily,
-              glassClarity: themeSettings.mornyeGlassClarity,
-              glassOutlines: themeSettings.mornyeGlassOutlines,
+              glassClarity: themeSettings.sistrumGlassClarity,
+              glassOutlines: themeSettings.sistrumGlassOutlines,
             ),
-            MornyeTheme.build(
+            SistrumTheme.build(
               Brightness.dark,
-              accent: themeSettings.mornyeAccent,
+              accent: themeSettings.sistrumAccent,
               useSystemFont: themeSettings.useSystemFont,
               fontFamily: fontFamily,
-              glassClarity: themeSettings.mornyeGlassClarity,
-              glassOutlines: themeSettings.mornyeGlassOutlines,
+              glassClarity: themeSettings.sistrumGlassClarity,
+              glassOutlines: themeSettings.sistrumGlassOutlines,
             ),
             themeSettings.themeMode,
           );

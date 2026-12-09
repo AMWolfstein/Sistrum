@@ -1,6 +1,5 @@
-import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
 
 void main() {
   group('setup and tutorial copy', () {
@@ -12,10 +11,10 @@ void main() {
 
         expect(
           strings.tutorialWelcomeTitle,
-          contains('Mornye'),
+          contains('Sistrum'),
           reason: 'Unexpected app name for $locale',
         );
-        expect(strings.appName, 'Mornye', reason: 'App name for $locale');
+        expect(strings.appName, 'Sistrum', reason: 'App name for $locale');
         expect(
           setupTagline,
           isNot(contains('spotify')),
@@ -27,16 +26,6 @@ void main() {
           reason: 'Provider-specific tutorial tip for $locale',
         );
       }
-    });
-
-    test('English and Indonesian describe the current feature set', () {
-      final english = lookupAppLocalizations(const Locale('en'));
-      final indonesian = lookupAppLocalizations(const Locale('id'));
-
-      expect(english.tutorialWelcomeDesc, contains('extensions'));
-      expect(english.tutorialLibraryTip2, contains('built-in player'));
-      expect(indonesian.tutorialWelcomeDesc, contains('ekstensi'));
-      expect(indonesian.tutorialLibraryTip2, contains('pemutar bawaan'));
     });
   });
 }

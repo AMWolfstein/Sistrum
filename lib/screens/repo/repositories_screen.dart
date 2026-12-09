@@ -2,16 +2,16 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoIcons, CupertinoTextField;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/repo_provider.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/app_text_field.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/repo_provider.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/app_text_field.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// Why a repository was not added: plain words for text that is not an
 /// address the store can open, the reported reason otherwise.
@@ -45,7 +45,7 @@ class RepositoriesScreen extends ConsumerWidget {
       return null;
     }
 
-    return MornyeSettingsTheme(
+    return SistrumSettingsTheme(
       child: Scaffold(
         body: CustomScrollView(
           slivers: [
@@ -82,7 +82,7 @@ class RepositoriesScreen extends ConsumerWidget {
                             trailing: AppIconButton(
                               tooltip: l10n.storeRemoveRepoTooltip,
                               icon: Icon(
-                                context.isMornye
+                                context.isSistrum
                                     ? CupertinoIcons.minus_circle
                                     : Icons.remove_circle_outline,
                                 color: colorScheme.error,
@@ -102,7 +102,7 @@ class RepositoriesScreen extends ConsumerWidget {
                   SettingsItem(
                     key: const ValueKey('repository-add'),
                     icon: Icons.add,
-                    showIconInMornye: true,
+                    showIconInSistrum: true,
                     iconColor: colorScheme.primary,
                     title: l10n.storeAddRepoButton,
                     trailing: const SizedBox.shrink(),
@@ -203,7 +203,7 @@ class _AddRepositoryDialogState extends ConsumerState<_AddRepositoryDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (context.isMornye) ...[
+          if (context.isSistrum) ...[
             CupertinoTextField(
               key: const ValueKey('repository-url-field'),
               controller: _controller,

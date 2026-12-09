@@ -2,19 +2,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/download_item.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/queue_tab.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/shared/library_track_menu.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/download_item.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/queue_tab.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/shared/library_track_menu.dart';
 
 import 'support/fixed_settings.dart';
 
@@ -59,7 +59,7 @@ DownloadItem _download(
 Future<AppLocalizations> _pumpQueue(
   WidgetTester tester,
   DownloadItem item, {
-  required bool mornye,
+  required bool sistrum,
   bool settle = true,
   List<DownloadItem> others = const [],
 }) async {
@@ -74,7 +74,7 @@ Future<AppLocalizations> _pumpQueue(
         downloadQueueProvider.overrideWith(() => _Queue([item, ...others])),
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.dark(),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(body: QueueTab(librarySection: 'downloads')),
@@ -111,14 +111,14 @@ List<String> _mockClipboard(WidgetTester tester) {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('a queued row adds album and copy to its menu '
-        '(Mornye: $mornye)', (tester) async {
+        '(Sistrum: $sistrum)', (tester) async {
       final copied = _mockClipboard(tester);
       final l10n = await _pumpQueue(
         tester,
         _download(DownloadStatus.queued),
-        mornye: mornye,
+        sistrum: sistrum,
       );
 
       // The only waiting download is next and has nowhere to move.
@@ -148,7 +148,7 @@ void main() {
     });
 
     testWidgets('only the download next in line drops Download next '
-        '(Mornye: $mornye)', (tester) async {
+        '(Sistrum: $sistrum)', (tester) async {
       final l10n = await _pumpQueue(
         tester,
         _download(DownloadStatus.queued),
@@ -156,7 +156,7 @@ void main() {
           _download(DownloadStatus.queued, name: 'Later'),
           _download(DownloadStatus.queued, name: 'Last'),
         ],
-        mornye: mornye,
+        sistrum: sistrum,
       );
 
       expect(_rowButton(l10n.queueDownloadNext), findsNWidgets(2));
@@ -175,12 +175,12 @@ void main() {
     });
 
     testWidgets('a failed row gets album and copy and keeps its dialog '
-        '(Mornye: $mornye)', (tester) async {
+        '(Sistrum: $sistrum)', (tester) async {
       final copied = _mockClipboard(tester);
       final l10n = await _pumpQueue(
         tester,
         _download(DownloadStatus.failed),
-        mornye: mornye,
+        sistrum: sistrum,
       );
 
       await tester.tap(find.text('Song'));

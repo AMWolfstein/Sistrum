@@ -4,35 +4,35 @@ import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/home_layout.dart';
-import 'package:mornye/models/library_database_models.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/home_recommendations_provider.dart';
-import 'package:mornye/providers/home_top_picks_provider.dart';
-import 'package:mornye/providers/home_unfinished_provider.dart';
-import 'package:mornye/providers/library_browse_provider.dart';
-import 'package:mornye/providers/library_mixes_provider.dart';
-import 'package:mornye/providers/audiobook_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/providers/radio_provider.dart';
-import 'package:mornye/providers/recent_access_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/weekly_releases_provider.dart';
-import 'package:mornye/screens/home_tab.dart';
-import 'package:mornye/services/shell_navigation_service.dart';
-import 'package:mornye/services/weekly_releases.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/preview_button.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/home_layout.dart';
+import 'package:sistrum/models/library_database_models.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/providers/explore_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/home_recommendations_provider.dart';
+import 'package:sistrum/providers/home_top_picks_provider.dart';
+import 'package:sistrum/providers/home_unfinished_provider.dart';
+import 'package:sistrum/providers/library_browse_provider.dart';
+import 'package:sistrum/providers/library_mixes_provider.dart';
+import 'package:sistrum/providers/audiobook_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/providers/radio_provider.dart';
+import 'package:sistrum/providers/recent_access_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/weekly_releases_provider.dart';
+import 'package:sistrum/screens/home_tab.dart';
+import 'package:sistrum/services/shell_navigation_service.dart';
+import 'package:sistrum/services/weekly_releases.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/preview_button.dart';
 
 import 'support/fixed_settings.dart';
 
@@ -51,7 +51,7 @@ const _album = LibraryBrowseEntry(
 /// its Recently added shelf and [recommended] as its recommendations. Each
 /// other shelf notes its name in [reads] when it loads.
 Widget _home({
-  required bool mornye,
+  required bool sistrum,
   List<UnifiedLibraryItem> added = const [],
   List<Track> recommended = const [],
   AppSettings settings = const AppSettings(
@@ -115,7 +115,7 @@ Widget _home({
     playbackResumeProvider.overrideWith((ref) async => null),
   ],
   child: MaterialApp(
-    theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+    theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.dark(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: const HomeTab(mode: HomeTabMode.browse),
@@ -133,8 +133,8 @@ Future<void> _open(WidgetTester tester, Widget home) async {
 }
 
 void main() {
-  testWidgets('the Mornye Home with nothing to show says so', (tester) async {
-    await _open(tester, _home(mornye: true));
+  testWidgets('the Sistrum Home with nothing to show says so', (tester) async {
+    await _open(tester, _home(sistrum: true));
     expect(tester.takeException(), isNull);
 
     expect(find.byType(EmptyState), findsOneWidget);
@@ -146,11 +146,11 @@ void main() {
     expect(find.text('Find music'), findsOneWidget);
   });
 
-  testWidgets('a Mornye Home with a shelf has no empty state', (tester) async {
+  testWidgets('a Sistrum Home with a shelf has no empty state', (tester) async {
     await _open(
       tester,
       _home(
-        mornye: true,
+        sistrum: true,
         added: [
           UnifiedLibraryItem.fromLocalLibrary(
             LocalLibraryItem(
@@ -182,7 +182,7 @@ void main() {
     addTearDown(
       () => ShellNavigationService.unregisterTabSelectionHandler(owner),
     );
-    await _open(tester, _home(mornye: false));
+    await _open(tester, _home(sistrum: false));
     expect(tester.takeException(), isNull);
 
     expect(find.text('Shortcuts'), findsOneWidget);
@@ -203,7 +203,7 @@ void main() {
     await _open(
       tester,
       _home(
-        mornye: false,
+        sistrum: false,
         added: [
           UnifiedLibraryItem.fromLocalLibrary(
             LocalLibraryItem(
@@ -224,13 +224,13 @@ void main() {
     expect(find.text(_title), findsNothing);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('Home recommends songs outside the Library '
-        '(${mornye ? 'Mornye' : 'Material'})', (tester) async {
+        '(${sistrum ? 'Sistrum' : 'Material'})', (tester) async {
       await _open(
         tester,
         _home(
-          mornye: mornye,
+          sistrum: sistrum,
           recommended: const [
             Track(
               id: 'one',
@@ -282,8 +282,8 @@ void main() {
   ];
   const off = AppSettings.homeFeedProviderOff;
 
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('sections off by default load nothing ($style)', (
       tester,
@@ -292,7 +292,7 @@ void main() {
       await _open(
         tester,
         _home(
-          mornye: mornye,
+          sistrum: sistrum,
           added: added,
           reads: reads,
           settings: const AppSettings(
@@ -305,8 +305,8 @@ void main() {
       expect(find.text('Recently added'), findsOneWidget);
       expect(reads, isNot(contains('onRepeat')));
       expect(reads, isNot(contains('unfinished')));
-      // Mornye's Top Picks still offer the day's albums.
-      expect(reads.contains('libraryAlbums'), mornye);
+      // Sistrum's Top Picks still offer the day's albums.
+      expect(reads.contains('libraryAlbums'), sistrum);
     });
 
     testWidgets('sections the person hid load nothing ($style)', (
@@ -325,7 +325,7 @@ void main() {
       await _open(
         tester,
         _home(
-          mornye: mornye,
+          sistrum: sistrum,
           added: added,
           reads: reads,
           settings: AppSettings(homeFeedProvider: off, homeLayout: layout),
@@ -343,7 +343,7 @@ void main() {
       await _open(
         tester,
         _home(
-          mornye: mornye,
+          sistrum: sistrum,
           reads: reads,
           libraryAlbums: () async => const [_album],
           // Without Top Picks every album of the day goes to the hidden
@@ -366,13 +366,13 @@ void main() {
       // Material still has its Shortcuts, so Home is not empty there.
       expect(
         find.text('Home is empty'),
-        mornye ? findsOneWidget : findsNothing,
+        sistrum ? findsOneWidget : findsNothing,
       );
     });
 
     testWidgets('an empty Home with another app playing does not promise '
         'played songs ($style)', (tester) async {
-      await _open(tester, _home(mornye: mornye, player: false));
+      await _open(tester, _home(sistrum: sistrum, player: false));
       expect(tester.takeException(), isNull);
 
       expect(find.text(_title), findsOneWidget);
@@ -392,7 +392,7 @@ void main() {
       await _open(
         tester,
         _home(
-          mornye: mornye,
+          sistrum: sistrum,
           added: added,
           settings: AppSettings(homeFeedProvider: off, homeLayout: layout),
         ),
@@ -419,7 +419,7 @@ void main() {
       await _open(
         tester,
         _home(
-          mornye: mornye,
+          sistrum: sistrum,
           libraryAlbums: () => albums.future,
           settings: AppSettings(
             homeFeedProvider: off,

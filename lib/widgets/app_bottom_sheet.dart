@@ -5,15 +5,15 @@ import 'package:flutter/rendering.dart'
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoButton, CupertinoDynamicColor, kCupertinoModalBarrierColor;
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/mornye_page_sheet.dart';
-import 'package:mornye/widgets/output_waves_glyph.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/theme/mornye_icons.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/sistrum_page_sheet.dart';
+import 'package:sistrum/widgets/output_waves_glyph.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
 
 /// The drag handle shown at the top of every modal sheet.
 ///
@@ -464,7 +464,7 @@ Future<void> showAppChoiceSheet<T>({
 );
 
 /// Adaptive surface for sheets which already supply their own header/layout.
-/// Mornye draws the sheet on overlay glass unless [mornyeGlass] is false for
+/// Sistrum draws the sheet on overlay glass unless [sistrumGlass] is false for
 /// content that brings its own.
 Future<T?> showAppModalBottomSheet<T>({
   required BuildContext context,
@@ -475,12 +475,12 @@ Future<T?> showAppModalBottomSheet<T>({
   bool useRootNavigator = false,
   bool useSafeArea = false,
   bool? showDragHandle,
-  bool mornyeGlass = true,
+  bool sistrumGlass = true,
   BoxConstraints? constraints,
   Color? backgroundColor,
   AppDialogSize dialogSize = AppDialogSize.medium,
 }) {
-  final mornye = context.isMornye;
+  final sistrum = context.isSistrum;
   return showModalBottomSheet<T>(
     context: context,
     sheetAnimationStyle: AppMotion.surfaceEntrance(context),
@@ -489,18 +489,18 @@ Future<T?> showAppModalBottomSheet<T>({
     enableDrag: enableDrag,
     // From a page sheet, a sheet covers the whole screen, not the page sheet.
     useRootNavigator:
-        useRootNavigator || MornyePageSheetScope.maybeOf(context) != null,
+        useRootNavigator || SistrumPageSheetScope.maybeOf(context) != null,
     useSafeArea: useSafeArea,
     showDragHandle: showDragHandle,
     constraints: constraints,
-    backgroundColor: mornye ? Colors.transparent : backgroundColor,
-    barrierColor: mornye
+    backgroundColor: sistrum ? Colors.transparent : backgroundColor,
+    barrierColor: sistrum
         ? CupertinoDynamicColor.resolve(kCupertinoModalBarrierColor, context)
         : null,
-    elevation: mornye ? 0 : null,
+    elevation: sistrum ? 0 : null,
     // A sheet can cover the screen, so its glass is the blur, not the lens.
-    builder: (context) => mornye && mornyeGlass
-        ? MornyeGlassPanel.overlay(
+    builder: (context) => sistrum && sistrumGlass
+        ? SistrumGlassPanel.overlay(
             refracts: false,
             child: Builder(builder: builder),
           )
@@ -529,14 +529,14 @@ enum AppDialogSize {
 }
 
 /// The options of a sheet as one group: Material joins them as connected
-/// rows, Mornye lists them on the sheet's glass.
+/// rows, Sistrum lists them on the sheet's glass.
 class AppSheetOptions extends StatelessWidget {
   const AppSheetOptions({super.key, required this.children});
 
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) => context.isMornye
+  Widget build(BuildContext context) => context.isSistrum
       ? Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -595,7 +595,7 @@ class AppSheetOption extends StatelessWidget {
               ? AppIcon(Icons.check, color: scheme.primary)
               : null
         : this.trailing;
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return ListTile(
         title: this.title,
         subtitle: subtitle,
@@ -631,7 +631,7 @@ class AppSheetOption extends StatelessWidget {
       };
       if (icon != null) {
         return Icon(
-          mornyeIconFor(icon),
+          sistrumIconFor(icon),
           size: size,
           color: enabled ? color ?? scheme.primary : theme.disabledColor,
         );

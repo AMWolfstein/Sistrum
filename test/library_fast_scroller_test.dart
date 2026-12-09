@@ -2,16 +2,16 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/library_fast_scroller.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/library_fast_scroller.dart';
 
 void main() {
   Widget host({
     required ScrollController controller,
     int itemCount = 400,
-    bool mornye = false,
+    bool sistrum = false,
   }) => MaterialApp(
-    theme: mornye ? MornyeTheme.build(Brightness.light) : null,
+    theme: sistrum ? SistrumTheme.build(Brightness.light) : null,
     home: Scaffold(
       body: LibraryFastScroller(
         labelAt: (fraction) =>

@@ -5,7 +5,7 @@ use std::collections::HashSet;
 pub const DEFAULT_PROVIDERS: &[&str] = &[
     "apple_music",
     "lrcred",
-    "mornye_lyrics",
+    "sistrum_lyrics",
     "lyricsplus",
     "lrclib",
 ];
@@ -14,7 +14,7 @@ pub const BUILTIN_PROVIDERS: &[&str] = &[
     "netease",
     "musixmatch",
     "apple_music",
-    "mornye_lyrics",
+    "sistrum_lyrics",
     "qqmusic",
     "spotify",
     "deezer",
@@ -121,7 +121,7 @@ pub fn available_providers() -> Vec<AvailableProvider> {
             "Apple Music synced lyrics via Paxsenix",
         ),
         (
-            "mornye_lyrics",
+            "sistrum_lyrics",
             "Zarz-LRC",
             false,
             "Word-by-word Apple Music lyrics from Zarz-LRC",
@@ -246,18 +246,18 @@ mod tests {
     fn removed_lyrics_provider_id_is_ignored_without_duplicates() {
         let configured = vec![
             " SPOTIFLAC_LYRICS ".into(),
-            "mornye_lyrics".into(),
+            "sistrum_lyrics".into(),
             "lrclib".into(),
         ];
         assert_eq!(
             normalize_provider_order(&configured),
-            ["mornye_lyrics", "lrclib"]
+            ["sistrum_lyrics", "lrclib"]
         );
         assert!(resolve_order(&["spotiflac_lyrics".into()], &[]).is_empty());
         assert!(
             available_providers()
                 .iter()
-                .any(|p| p.id == "mornye_lyrics")
+                .any(|p| p.id == "sistrum_lyrics")
         );
     }
 

@@ -4,11 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/song_share_sheet.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/song_share_sheet.dart';
 
 import 'support/search_results_fixture.dart';
 
@@ -19,7 +19,7 @@ class _NoExtensions extends ExtensionNotifier {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const backend = MethodChannel('com.zarz.mornye/backend');
+  const backend = MethodChannel('com.amwolfstein.sistrum/backend');
   const share = MethodChannel('dev.fluttercommunity.plus/share');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -61,7 +61,7 @@ void main() {
 
   Future<void> open(
     WidgetTester tester, {
-    required bool mornye,
+    required bool sistrum,
     bool installed = true,
   }) async {
     tester.view.physicalSize = const Size(420, 900);
@@ -75,7 +75,9 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+          theme: sistrum
+              ? SistrumTheme.build(Brightness.dark)
+              : AppTheme.dark(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -105,13 +107,13 @@ void main() {
     expect(songShareText('Example Song', ' '), 'Example Song');
   });
 
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('$style: Share name sends the title and artist', (
       tester,
     ) async {
-      await open(tester, mornye: mornye);
+      await open(tester, sistrum: sistrum);
       expect(find.text('Example Song - Example Artist'), findsOneWidget);
       expect(find.text('Share link'), findsOneWidget);
 
@@ -126,7 +128,7 @@ void main() {
     testWidgets('$style: Share link shares the link of the picked service', (
       tester,
     ) async {
-      await open(tester, mornye: mornye);
+      await open(tester, sistrum: sistrum);
       await tester.tap(find.text('Share link'));
       await tester.pumpAndSettle();
 
@@ -148,7 +150,7 @@ void main() {
     testWidgets('$style: Share link says why it cannot be used', (
       tester,
     ) async {
-      await open(tester, mornye: mornye, installed: false);
+      await open(tester, sistrum: sistrum, installed: false);
       expect(
         find.text('No installed extension can look up song links'),
         findsOneWidget,

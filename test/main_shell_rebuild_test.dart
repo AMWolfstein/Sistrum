@@ -7,40 +7,40 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/download_item.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/recent_access_provider.dart';
-import 'package:mornye/providers/repo_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/system_volume_provider.dart';
-import 'package:mornye/screens/home_tab.dart';
-import 'package:mornye/screens/main_shell.dart';
-import 'package:mornye/widgets/profile_avatar.dart';
-import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
-import 'package:mornye/screens/queue_tab.dart';
-import 'package:mornye/screens/settings/settings_tab.dart';
-import 'package:mornye/services/share_intent_service.dart';
-import 'package:mornye/services/shell_navigation_service.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/player_artwork_theme.dart';
-import 'package:mornye/widgets/expressive_navigation_bar.dart';
-import 'package:mornye/widgets/mini_player.dart';
-import 'package:mornye/widgets/mornye_bottom_bar.dart';
-import 'package:mornye/widgets/mornye_page_sheet.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/download_item.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/explore_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/recent_access_provider.dart';
+import 'package:sistrum/providers/repo_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/system_volume_provider.dart';
+import 'package:sistrum/screens/home_tab.dart';
+import 'package:sistrum/screens/main_shell.dart';
+import 'package:sistrum/widgets/profile_avatar.dart';
+import 'package:sistrum/screens/podcasts/podcast_show_screen.dart';
+import 'package:sistrum/screens/queue_tab.dart';
+import 'package:sistrum/screens/settings/settings_tab.dart';
+import 'package:sistrum/services/share_intent_service.dart';
+import 'package:sistrum/services/shell_navigation_service.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/player_artwork_theme.dart';
+import 'package:sistrum/widgets/expressive_navigation_bar.dart';
+import 'package:sistrum/widgets/mini_player.dart';
+import 'package:sistrum/widgets/sistrum_bottom_bar.dart';
+import 'package:sistrum/widgets/sistrum_page_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const backend = MethodChannel('com.zarz.mornye/backend');
+  const backend = MethodChannel('com.amwolfstein.sistrum/backend');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   late SchedulingStrategy schedulingStrategy;
@@ -70,7 +70,7 @@ void main() {
   Future<void> pumpShell(
     WidgetTester tester, {
     required bool desktop,
-    required bool mornye,
+    required bool sistrum,
     Stream<MediaItem?>? items,
     ValueNotifier<bool>? style,
     AppSettings settings = const AppSettings(
@@ -78,9 +78,9 @@ void main() {
       hasSearchedBefore: true,
     ),
   }) async {
-    // Whether the Mornye style is on; a test may change it while it runs.
-    final mornyeStyle = style ?? ValueNotifier(mornye);
-    if (style == null) addTearDown(mornyeStyle.dispose);
+    // Whether the Sistrum style is on; a test may change it while it runs.
+    final sistrumStyle = style ?? ValueNotifier(sistrum);
+    if (style == null) addTearDown(sistrumStyle.dispose);
     tester.view.physicalSize = desktop
         ? const Size(1280, 800)
         : const Size(430, 932);
@@ -114,10 +114,10 @@ void main() {
           systemVolumeProvider.overrideWith((ref) => Stream.value(0.5)),
         ],
         child: ValueListenableBuilder<bool>(
-          valueListenable: mornyeStyle,
-          builder: (context, mornye, _) => MaterialApp.router(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+          valueListenable: sistrumStyle,
+          builder: (context, sistrum, _) => MaterialApp.router(
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.dark(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -130,23 +130,23 @@ void main() {
     await settle(tester);
   }
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     for (final (tab, key) in [
       (StartupTab.search, ShellNavigationService.searchTabNavigatorKey),
       (StartupTab.library, ShellNavigationService.libraryTabNavigatorKey),
       (StartupTab.radio, ShellNavigationService.radioTabNavigatorKey),
     ]) {
       testWidgets(
-        'starts on ${tab.name} and stays there when the preference changes (Mornye: $mornye)',
+        'starts on ${tab.name} and stays there when the preference changes (Sistrum: $sistrum)',
         (tester) async {
           await pumpShell(
             tester,
             desktop: tab == StartupTab.library,
-            mornye: mornye,
+            sistrum: sistrum,
             settings: AppSettings(
               startupTab: tab,
-              showExtensionStore: mornye,
-              showRadioTab: tab == StartupTab.radio || mornye,
+              showExtensionStore: sistrum,
+              showRadioTab: tab == StartupTab.radio || sistrum,
               searchProvider: 'example',
               hasSearchedBefore: true,
             ),
@@ -160,11 +160,11 @@ void main() {
             find.byKey(ValueKey('tab-${tab.name}')).last.hitTestable(),
             findsOneWidget,
           );
-          // Mornye ends Search's title line with the profile too.
+          // Sistrum ends Search's title line with the profile too.
           if (tab == StartupTab.search) {
             expect(
               find.byType(HomeProfileButton).hitTestable(),
-              mornye ? findsOneWidget : findsNothing,
+              sistrum ? findsOneWidget : findsNothing,
             );
           }
 
@@ -191,7 +191,7 @@ void main() {
         await pumpShell(
           tester,
           desktop: false,
-          mornye: false,
+          sistrum: false,
           settings: AppSettings(
             startupTab: StartupTab.radio,
             showRadioTab: externalPlayer,
@@ -252,13 +252,13 @@ void main() {
   }
 
   for (final desktop in [true, false]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       final platform = desktop ? 'desktop' : 'phone';
-      final style = mornye ? 'Mornye' : 'Material';
+      final style = sistrum ? 'Sistrum' : 'Material';
 
       testWidgets('resizing rebuilds no shell, route or page ($platform, '
           '$style)', (tester) async {
-        await pumpShell(tester, desktop: desktop, mornye: mornye);
+        await pumpShell(tester, desktop: desktop, sistrum: sistrum);
         final probeBuilds = await pushProbeInLibrary(tester);
         final builds = probeBuilds.single;
         final before = shellAndPages(tester);
@@ -277,7 +277,7 @@ void main() {
 
       testWidgets('switching tabs rebuilds no page of a tab ($platform, '
           '$style)', (tester) async {
-        await pumpShell(tester, desktop: desktop, mornye: mornye);
+        await pumpShell(tester, desktop: desktop, sistrum: sistrum);
         final probeBuilds = await pushProbeInLibrary(tester);
         final builds = probeBuilds.single;
         List<Widget> pages() => [
@@ -306,7 +306,7 @@ void main() {
       ]) {
         testWidgets('a $badge count change rebuilds only the badges '
             '($platform, $style)', (tester) async {
-          await pumpShell(tester, desktop: desktop, mornye: mornye);
+          await pumpShell(tester, desktop: desktop, sistrum: sistrum);
           final probeBuilds = await pushProbeInLibrary(tester);
           final builds = probeBuilds.single;
           final before = shellAndPages(tester);
@@ -330,11 +330,11 @@ void main() {
   }
 
   for (final desktop in [true, false]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       testWidgets('Library learns each switch to and from its tab '
           '(${desktop ? 'desktop' : 'phone'}, '
-          '${mornye ? 'Mornye' : 'Material'})', (tester) async {
-        await pumpShell(tester, desktop: desktop, mornye: mornye);
+          '${sistrum ? 'Sistrum' : 'Material'})', (tester) async {
+        await pumpShell(tester, desktop: desktop, sistrum: sistrum);
         bool libraryActive() => tester
             .widget<QueueTab>(find.byType(QueueTab, skipOffstage: false))
             .tabActive!
@@ -367,10 +367,10 @@ void main() {
   double? tabPage(WidgetTester tester) =>
       tester.widget<PageView>(tabView()).controller!.page;
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('a shared podcast feed opens its show on the open tab '
-        '(${mornye ? 'Mornye' : 'Material'})', (tester) async {
-      await pumpShell(tester, desktop: false, mornye: mornye);
+        '(${sistrum ? 'Sistrum' : 'Material'})', (tester) async {
+      await pumpShell(tester, desktop: false, sistrum: sistrum);
       // The service keeps the link for a shell that starts later.
       addTearDown(ShareIntentService().consumePendingUrl);
       ShareIntentService().injectUrl('feed://example.com/show/rss');
@@ -393,7 +393,7 @@ void main() {
       'destination', (tester) async {
     final style = ValueNotifier(true);
     addTearDown(style.dispose);
-    await pumpShell(tester, desktop: true, mornye: true, style: style);
+    await pumpShell(tester, desktop: true, sistrum: true, style: style);
     ShellNavigationService.requestTab(ShellTab.settings);
     await settle(tester);
     expect(find.byType(SettingsTab).hitTestable(), findsOneWidget);
@@ -407,16 +407,16 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('trying the Mornye style on a phone and coming back returns to '
+  testWidgets('trying the Sistrum style on a phone and coming back returns to '
       'Settings', (tester) async {
     final style = ValueNotifier(false);
     addTearDown(style.dispose);
-    await pumpShell(tester, desktop: false, mornye: false, style: style);
+    await pumpShell(tester, desktop: false, sistrum: false, style: style);
     ShellNavigationService.requestTab(ShellTab.settings);
     await settle(tester);
     expect(find.byType(SettingsTab).hitTestable(), findsOneWidget);
 
-    // Mornye phones have no Settings destination, so Home shows meanwhile.
+    // Sistrum phones have no Settings destination, so Home shows meanwhile.
     style.value = true;
     await settle(tester);
     style.value = false;
@@ -440,7 +440,7 @@ void main() {
     final platform = desktop ? 'desktop' : 'phone';
     testWidgets('Material destinations fade through instead of sliding '
         '($platform)', (tester) async {
-      await pumpShell(tester, desktop: desktop, mornye: false);
+      await pumpShell(tester, desktop: desktop, sistrum: false);
       expect(tabOpacity(tester), 1);
 
       ShellNavigationService.requestTab(ShellTab.library);
@@ -469,7 +469,7 @@ void main() {
 
     testWidgets('a destination change during the fade in fades out from '
         'where it is ($platform)', (tester) async {
-      await pumpShell(tester, desktop: desktop, mornye: false);
+      await pumpShell(tester, desktop: desktop, sistrum: false);
       ShellNavigationService.requestTab(ShellTab.library);
       await tester.pump();
       // Past the fade out and partly into the fade in.
@@ -499,7 +499,7 @@ void main() {
       addTearDown(
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
-      await pumpShell(tester, desktop: desktop, mornye: false);
+      await pumpShell(tester, desktop: desktop, sistrum: false);
 
       ShellNavigationService.requestTab(ShellTab.library);
       await tester.pump();
@@ -510,7 +510,7 @@ void main() {
 
     testWidgets('rapid Material destination changes settle on the last one '
         '($platform)', (tester) async {
-      await pumpShell(tester, desktop: desktop, mornye: false);
+      await pumpShell(tester, desktop: desktop, sistrum: false);
       ShellNavigationService.requestTab(ShellTab.library);
       await settle(tester);
       final home = tester.state(find.byType(HomeTab, skipOffstage: false));
@@ -543,24 +543,24 @@ void main() {
     });
   }
 
-  for (final mornye in [true, false]) {
-    final opens = mornye
-        ? 'Mornye opens a page sheet once'
+  for (final sistrum in [true, false]) {
+    final opens = sistrum
+        ? 'Sistrum opens a page sheet once'
         : 'Material switches to the tab';
     testWidgets('Settings on a phone: $opens', (tester) async {
-      await pumpShell(tester, desktop: false, mornye: mornye);
+      await pumpShell(tester, desktop: false, sistrum: sistrum);
       ShellNavigationService.requestTab(ShellTab.settings);
       await settle(tester);
       await settle(tester);
-      if (mornye) {
-        expect(find.byType(MornyePageSheetHeader), findsOneWidget);
+      if (sistrum) {
+        expect(find.byType(SistrumPageSheetHeader), findsOneWidget);
         // A second request while the sheet is open does nothing.
         ShellNavigationService.requestTab(ShellTab.settings);
         await settle(tester);
-        expect(find.byType(MornyePageSheetHeader), findsOneWidget);
+        expect(find.byType(SistrumPageSheetHeader), findsOneWidget);
         expect(find.byType(SettingsTab), findsOneWidget);
       } else {
-        expect(find.byType(MornyePageSheetHeader), findsNothing);
+        expect(find.byType(SistrumPageSheetHeader), findsNothing);
         expect(find.byType(SettingsTab), findsOneWidget);
         expect(find.byType(HomeTab), findsNothing);
       }
@@ -570,7 +570,7 @@ void main() {
 
   testWidgets('the Radio tab takes the place of Settings on a Material phone '
       'and gives it back', (tester) async {
-    await pumpShell(tester, desktop: false, mornye: false);
+    await pumpShell(tester, desktop: false, sistrum: false);
     final bar = find.byType(ExpressiveNavigationBar);
     Finder destination(String label) =>
         find.descendant(of: bar, matching: find.text(label));
@@ -616,7 +616,7 @@ void main() {
   testWidgets('a tab opened on purpose stays when Radio goes away', (
     tester,
   ) async {
-    await pumpShell(tester, desktop: false, mornye: false);
+    await pumpShell(tester, desktop: false, sistrum: false);
     final settings = ProviderScope.containerOf(
       tester.element(find.byType(MainShell)),
     ).read(settingsProvider.notifier);
@@ -646,11 +646,11 @@ void main() {
   }
 
   for (final desktop in [true, false]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       testWidgets('a switch of tab builds neither Home nor Library again '
           '(${desktop ? 'desktop' : 'phone'}, '
-          '${mornye ? 'Mornye' : 'Material'})', (tester) async {
-        await pumpShell(tester, desktop: desktop, mornye: mornye);
+          '${sistrum ? 'Sistrum' : 'Material'})', (tester) async {
+        await pumpShell(tester, desktop: desktop, sistrum: sistrum);
         ShellNavigationService.requestTab(ShellTab.library);
         await settle(tester);
         ShellNavigationService.requestTab(ShellTab.home);
@@ -674,10 +674,10 @@ void main() {
     }
   }
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('a phone turned into a tablet still swaps the bar for the '
-        'rail (${mornye ? 'Mornye' : 'Material'})', (tester) async {
-      await pumpShell(tester, desktop: false, mornye: mornye);
+        'rail (${sistrum ? 'Sistrum' : 'Material'})', (tester) async {
+      await pumpShell(tester, desktop: false, sistrum: sistrum);
       unawaited(
         ShellNavigationService.homeTabNavigatorKey.currentState!.push(
           MaterialPageRoute<void>(builder: (_) => _ProbePage([0])),
@@ -686,7 +686,7 @@ void main() {
       await settle(tester);
       final probe = tester.element(find.byType(_ProbePage));
       final bar = find.byType(
-        mornye ? MornyeBottomBar : ExpressiveNavigationBar,
+        sistrum ? SistrumBottomBar : ExpressiveNavigationBar,
       );
       expect(bar, findsOneWidget);
       expect(find.byType(ExpressiveNavigationRail), findsNothing);
@@ -720,7 +720,12 @@ void main() {
     addTearDown(() => PlayerArtworkTheme.debugPalette = null);
     final items = StreamController<MediaItem?>.broadcast();
     addTearDown(items.close);
-    await pumpShell(tester, desktop: false, mornye: false, items: items.stream);
+    await pumpShell(
+      tester,
+      desktop: false,
+      sistrum: false,
+      items: items.stream,
+    );
     MediaItem song(String id) => MediaItem(
       id: id,
       title: 'Song $id',

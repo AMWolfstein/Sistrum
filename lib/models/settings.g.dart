@@ -140,8 +140,6 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
       json['autoHideLyricsControlsWithAccessibility'] as bool? ?? false,
   compactPlayer: json['compactPlayer'] as bool? ?? false,
   isFirstLaunch: json['isFirstLaunch'] as bool? ?? true,
-  checkForUpdates: json['checkForUpdates'] as bool? ?? true,
-  updateChannel: json['updateChannel'] as String? ?? 'stable',
   hasSearchedBefore: json['hasSearchedBefore'] as bool? ?? false,
   folderOrganization: json['folderOrganization'] as String? ?? 'none',
   folderPathTemplate:
@@ -275,7 +273,7 @@ AppSettings _$AppSettingsFromJson(Map<String, dynamic> json) => AppSettings(
       (json['lyricsProviders'] as List<dynamic>?)
           ?.map((e) => e as String)
           .toList() ??
-      const ['apple_music', 'lrcred', 'mornye_lyrics', 'lyricsplus', 'lrclib'],
+      const ['apple_music', 'lrcred', 'sistrum_lyrics', 'lyricsplus', 'lrclib'],
   lyricsPreferBestTiming: json['lyricsPreferBestTiming'] as bool? ?? true,
   lyricsIncludeTranslationNetease:
       json['lyricsIncludeTranslationNetease'] as bool? ?? false,
@@ -395,8 +393,6 @@ Map<String, dynamic> _$AppSettingsToJson(
       instance.autoHideLyricsControlsWithAccessibility,
   'compactPlayer': instance.compactPlayer,
   'isFirstLaunch': instance.isFirstLaunch,
-  'checkForUpdates': instance.checkForUpdates,
-  'updateChannel': instance.updateChannel,
   'hasSearchedBefore': instance.hasSearchedBefore,
   'folderOrganization': instance.folderOrganization,
   'folderPathTemplate': instance.folderPathTemplate,

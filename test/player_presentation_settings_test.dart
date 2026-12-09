@@ -6,30 +6,30 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/widgets/app_slider.dart';
-import 'package:mornye/widgets/material_player_backdrop.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/settings_search_catalog.dart';
+import 'package:sistrum/widgets/app_slider.dart';
+import 'package:sistrum/widgets/material_player_backdrop.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   test('cover style and music haptics keep their defaults', () {
     final restored = AppSettings.fromJson(const {});
-    // Unchosen, Material shows the cover full screen and Mornye a card.
+    // Unchosen, Material shows the cover full screen and Sistrum a card.
     expect(restored.playerCoverStyle, isEmpty);
-    expect(restored.playerCoverStyleFor(mornye: false), 'fullscreen');
-    expect(restored.playerCoverStyleFor(mornye: true), 'default');
+    expect(restored.playerCoverStyleFor(sistrum: false), 'fullscreen');
+    expect(restored.playerCoverStyleFor(sistrum: true), 'default');
     // A choice holds in both styles.
     final card = restored.copyWith(playerCoverStyle: 'default');
-    expect(card.playerCoverStyleFor(mornye: false), 'default');
+    expect(card.playerCoverStyleFor(sistrum: false), 'default');
     final full = restored.copyWith(playerCoverStyle: 'fullscreen');
-    expect(full.playerCoverStyleFor(mornye: true), 'fullscreen');
+    expect(full.playerCoverStyleFor(sistrum: true), 'fullscreen');
     expect(restored.musicHaptics, isFalse);
     expect(restored.landscapeLyricsArtwork, isFalse);
     expect(restored.autoHideLyricsControls, isTrue);
@@ -95,66 +95,67 @@ void main() {
     expect(playerCoverFadeStart(0.58, 'wide'), 0.58);
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('cover fade is chosen, saved and searchable, mornye $mornye', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final container = ProviderContainer(
-        overrides: [
-          initialSettingsProvider.overrideWithValue(
-            const AppSettings(playerCoverStyle: 'fullscreen'),
+  for (final sistrum in [false, true]) {
+    testWidgets(
+      'cover fade is chosen, saved and searchable, sistrum $sistrum',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final container = ProviderContainer(
+          overrides: [
+            initialSettingsProvider.overrideWithValue(
+              const AppSettings(playerCoverStyle: 'fullscreen'),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
+                  : AppTheme.light(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const PlaybackSettingsPage(),
+            ),
           ),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
-                : AppTheme.light(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const PlaybackSettingsPage(),
+        );
+        final title = find.text('Cover fade');
+        await tester.scrollUntilVisible(
+          title,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        // The connected choice lays a label out twice to size its buttons.
+        await tester.ensureVisible(find.text('Long').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Long').hitTestable().first);
+        await tester.pumpAndSettle();
+        expect(container.read(settingsProvider).playerCoverFade, 'long');
+        final prefs = await SharedPreferences.getInstance();
+        final restored = AppSettings.fromJson(
+          jsonDecode(prefs.getString('app_settings')!) as Map<String, dynamic>,
+        );
+        expect(restored.playerCoverFade, 'long');
+        final l10n = AppLocalizations.of(tester.element(title));
+        expect(
+          SettingsSearchCatalog(l10n).playback.where(
+            (entry) =>
+                entry.title == l10n.playerCoverFade &&
+                entry.matches(SettingsSearchQuery('blur')),
           ),
-        ),
-      );
-      final title = find.text('Cover fade');
-      await tester.scrollUntilVisible(
-        title,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      // The connected choice lays a label out twice to size its buttons.
-      await tester.ensureVisible(find.text('Long').first);
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Long').hitTestable().first);
-      await tester.pumpAndSettle();
-      expect(container.read(settingsProvider).playerCoverFade, 'long');
-      final prefs = await SharedPreferences.getInstance();
-      final restored = AppSettings.fromJson(
-        jsonDecode(prefs.getString('app_settings')!) as Map<String, dynamic>,
-      );
-      expect(restored.playerCoverFade, 'long');
-      final l10n = AppLocalizations.of(tester.element(title));
-      expect(
-        SettingsSearchCatalog(l10n).playback.where(
-          (entry) =>
-              entry.title == l10n.playerCoverFade &&
-              entry.matches(SettingsSearchQuery('blur')),
-        ),
-        hasLength(1),
-      );
-      expect(tester.takeException(), isNull);
-    });
+          hasLength(1),
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
 
     testWidgets('whole cover is off, then switched on, saved and searchable, '
-        'mornye $mornye', (tester) async {
+        'sistrum $sistrum', (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -172,8 +173,8 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -209,8 +210,8 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('moving background is a Mornye switch that is saved and '
-        'searchable, mornye $mornye', (tester) async {
+    testWidgets('moving background is a Sistrum switch that is saved and '
+        'searchable, sistrum $sistrum', (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -221,8 +222,8 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -237,7 +238,7 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       final title = find.text('Moving background');
-      if (!mornye) {
+      if (!sistrum) {
         expect(title, findsNothing);
         return;
       }
@@ -414,9 +415,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      'automatic fullscreen lyrics is saved and searchable (Mornye: $mornye)',
+      'automatic fullscreen lyrics is saved and searchable (Sistrum: $sistrum)',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         tester.view.physicalSize = const Size(390, 844);
@@ -432,8 +433,8 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.dark)
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
                   : AppTheme.light(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -485,9 +486,9 @@ void main() {
     );
   }
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('fullscreen lyrics switch reflects accessible navigation '
-        '(Mornye: $mornye)', (tester) async {
+        '(Sistrum: $sistrum)', (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
@@ -502,8 +503,8 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,

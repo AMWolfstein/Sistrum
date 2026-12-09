@@ -3,25 +3,19 @@ import 'package:material_3_expressive/material_3_expressive.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/download_settings_page.dart';
-import 'package:mornye/services/app_remote_config_service.dart';
-import 'package:mornye/services/update_checker.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/material_symbols.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/utils/audio_format_utils.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_announcement_dialog.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_choice_chip.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/update_dialog.dart';
-
-import 'support/tooltip_finder.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/download_settings_page.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/material_symbols.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/utils/audio_format_utils.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_choice_chip.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
 
 Widget _app(ThemeData theme, Widget home) => ProviderScope(
   child: MaterialApp(
@@ -38,12 +32,12 @@ class _ChoiceSettings extends SettingsNotifier {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     for (final brightness in Brightness.values) {
-      final theme = mornye
-          ? MornyeTheme.build(brightness)
+      final theme = sistrum
+          ? SistrumTheme.build(brightness)
           : ThemeData(brightness: brightness);
-      final variant = 'Mornye: $mornye, $brightness';
+      final variant = 'Sistrum: $sistrum, $brightness';
 
       testWidgets('choice rows preserve adaptive appearance ($variant)', (
         tester,
@@ -113,7 +107,7 @@ void main() {
               tester.getSemantics(find.text('Choice $selected')),
               isSemantics(isSelected: selected, hasTapAction: true),
             );
-            if (mornye) {
+            if (sistrum) {
               expect(
                 tester.getSemantics(find.text('Choice $selected')),
                 isSemantics(isInMutuallyExclusiveGroup: true),
@@ -146,7 +140,7 @@ void main() {
                 theme,
                 Theme(
                   data: pageTheme,
-                  child: const MornyeSettingsTheme(
+                  child: const SistrumSettingsTheme(
                     child: DownloadSettingsPage(),
                   ),
                 ),
@@ -157,8 +151,8 @@ void main() {
           final container = ProviderScope.containerOf(
             tester.element(find.byType(DownloadSettingsPage)),
           );
-          final check = mornye
-              ? mornyeIconFor(Icons.check)
+          final check = sistrum
+              ? sistrumIconFor(Icons.check)
               : materialSymbolFor(Icons.check)!.icon;
           for (final (picker, initial, next) in [
             ('Output format', 'MP3', 'Opus'),
@@ -200,7 +194,7 @@ void main() {
             );
             expect(checkmark, findsOneWidget);
             expect(tester.widget<Icon>(checkmark).color, Colors.green);
-            expect(tester.getSize(checkmark), Size.square(mornye ? 20 : 24));
+            expect(tester.getSize(checkmark), Size.square(sistrum ? 20 : 24));
             await tester.tap(option(next));
             await tester.pumpAndSettle();
             expect(find.byType(AppBottomSheet), findsNothing);
@@ -501,10 +495,10 @@ void main() {
         await tester.tap(find.text('Open'));
         await tester.pumpAndSettle();
         expect(
-          find.byType(MornyeGlassPanel),
-          mornye ? findsOneWidget : findsNothing,
+          find.byType(SistrumGlassPanel),
+          sistrum ? findsOneWidget : findsNothing,
         );
-        expect(find.byType(M3EChip), mornye ? findsNothing : findsOneWidget);
+        expect(find.byType(M3EChip), sistrum ? findsNothing : findsOneWidget);
         await tester.tap(find.text('Unavailable'));
         expect(disabledTaps, 0);
         await tester.tap(find.text('Downloaded tracks'));
@@ -561,8 +555,8 @@ void main() {
         await tester.pumpAndSettle();
         expect(nestedNavigator.currentState!.canPop(), isTrue);
         expect(
-          find.byType(MornyeGlassPanel),
-          mornye ? findsOneWidget : findsNothing,
+          find.byType(SistrumGlassPanel),
+          sistrum ? findsOneWidget : findsNothing,
         );
         expect(
           Theme.of(tester.element(find.text('Import playlist'))).brightness,
@@ -575,88 +569,6 @@ void main() {
         expect(find.text('Open import'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
-
-      testWidgets('required update resists back and barrier ($variant)', (
-        tester,
-      ) async {
-        tester.view.physicalSize = const Size(393, 740);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.resetPhysicalSize);
-        addTearDown(tester.view.resetDevicePixelRatio);
-        await tester.pumpWidget(
-          _app(
-            theme,
-            Builder(
-              builder: (context) => Scaffold(
-                body: TextButton(
-                  child: const Text('Update'),
-                  onPressed: () => showUpdateDialog(
-                    context,
-                    updateInfo: UpdateInfo(
-                      version: '9.0.0',
-                      changelog: 'Playback and library improvements.\n' * 8,
-                      downloadUrl: 'https://example.com/release',
-                      releasesBehind: 3,
-                    ),
-                    onDisableUpdates: () =>
-                        fail('Cannot disable required update'),
-                    forced: true,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.tap(find.text('Update'));
-        await tester.pumpAndSettle();
-        expect(tester.takeException(), isNull);
-        await tester.tapAt(const Offset(5, 5));
-        await tester.binding.handlePopRoute();
-        await tester.pumpAndSettle();
-        expect(find.byType(UpdateDialog), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      });
     }
-
-    testWidgets('announcement keeps explicit dismissal (Mornye: $mornye)', (
-      tester,
-    ) async {
-      var dismissals = 0;
-      await tester.pumpWidget(
-        _app(
-          mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
-          Builder(
-            builder: (context) => Scaffold(
-              body: TextButton(
-                child: const Text('Open notice'),
-                onPressed: () => showAppAnnouncementDialog(
-                  context,
-                  announcement: const RemoteAnnouncement(
-                    id: 'notice',
-                    enabled: true,
-                    title: 'Service notice',
-                    message: 'An announcement without an external action.',
-                    dismissible: false,
-                  ),
-                  onDismiss: () => dismissals++,
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('Open notice'));
-      await tester.pumpAndSettle();
-      await tester.tapAt(const Offset(5, 5));
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.text('Service notice'), findsOneWidget);
-      expect(dismissals, 0);
-      await tester.tap(findByTooltip('Close'));
-      await tester.pumpAndSettle();
-      expect(find.text('Service notice'), findsNothing);
-      expect(dismissals, 1);
-      expect(tester.takeException(), isNull);
-    });
   }
 }

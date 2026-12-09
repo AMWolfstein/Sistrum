@@ -4,9 +4,9 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _registry = 'https://example.test/extensions/registry.json';
@@ -116,7 +116,7 @@ void main() {
     messenger.setMockMethodCallHandler(paths, (_) async => temporary.path);
     repository = _RepositoryBackend();
     messenger.setMockMethodCallHandler(
-      const MethodChannel('com.zarz.mornye/backend'),
+      const MethodChannel('com.amwolfstein.sistrum/backend'),
       repository.handle,
     );
     container = ProviderContainer(
@@ -129,7 +129,7 @@ void main() {
   tearDown(() async {
     container.dispose();
     messenger.setMockMethodCallHandler(
-      const MethodChannel('com.zarz.mornye/backend'),
+      const MethodChannel('com.amwolfstein.sistrum/backend'),
       null,
     );
     messenger.setMockMethodCallHandler(paths, null);

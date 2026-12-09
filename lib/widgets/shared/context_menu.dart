@@ -4,14 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_menu_button.dart';
-import 'package:mornye/widgets/mornye_context_menu.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_menu_button.dart';
+import 'package:sistrum/widgets/sistrum_context_menu.dart';
 
-/// One row of a context menu. Use `Icons.*`; Mornye swaps in the
+/// One row of a context menu. Use `Icons.*`; Sistrum swaps in the
 /// Cupertino glyph.
 class ContextMenuAction {
   const ContextMenuAction({
@@ -36,23 +36,23 @@ class ContextMenuAction {
   final bool checked;
 }
 
-/// Mornye menus are as wide as the iOS popover, minus its touch padding.
-const double _mornyeMenuWidth = 280;
+/// Sistrum menus are as wide as the iOS popover, minus its touch padding.
+const double _sistrumMenuWidth = 280;
 
 /// Shows [groups] as a context menu at [position], in global coordinates.
 ///
 /// Material opens the M3E menu popup of More buttons, or under reduced
-/// motion a [MenuAnchor] with the M3 Expressive menu container; Mornye
-/// opens the dense [MornyeContextMenu]. Empty groups are dropped and a
+/// motion a [MenuAnchor] with the M3 Expressive menu container; Sistrum
+/// opens the dense [SistrumContextMenu]. Empty groups are dropped and a
 /// divider sets the remaining ones apart, inside the one menu surface. The
 /// chosen action runs once the menu has been dismissed, so it can open its
 /// own dialog or sheet. The future completes after that action has started,
 /// with whether a row was chosen.
 ///
-/// The Mornye menu opens out of [origin], the control that asked for it,
+/// The Sistrum menu opens out of [origin], the control that asked for it,
 /// or else out of [position]. It shows [quickActions] as a row of
 /// shortcuts above the groups; Material lists them as its first group.
-/// [roundControl] is as in [showMornyeContextMenu].
+/// [roundControl] is as in [showSistrumContextMenu].
 Future<bool> showContextMenu(
   BuildContext context, {
   required Offset position,
@@ -61,19 +61,19 @@ Future<bool> showContextMenu(
   Offset? origin,
   bool roundControl = false,
 }) async {
-  final mornye = context.isMornye;
+  final sistrum = context.isSistrum;
   final visible = [
-    if (!mornye && quickActions.isNotEmpty) quickActions,
+    if (!sistrum && quickActions.isNotEmpty) quickActions,
     for (final group in groups)
       if (group.isNotEmpty) group,
   ];
   if (visible.isEmpty && quickActions.isEmpty) return false;
   final navigator = Navigator.of(context, rootNavigator: true);
   final themes = InheritedTheme.capture(from: context, to: navigator.context);
-  if (mornye) {
-    MornyeMenuAction row(BuildContext menuContext, ContextMenuAction action) =>
-        MornyeMenuAction(
-          icon: mornyeIconFor(action.icon),
+  if (sistrum) {
+    SistrumMenuAction row(BuildContext menuContext, ContextMenuAction action) =>
+        SistrumMenuAction(
+          icon: sistrumIconFor(action.icon),
           label: action.label,
           selected: action.checked,
           destructive: action.destructive,
@@ -81,7 +81,7 @@ Future<bool> showContextMenu(
               ? null
               : () => Navigator.pop(menuContext, action),
         );
-    Widget menu(BuildContext menuContext) => MornyeContextMenu(
+    Widget menu(BuildContext menuContext) => SistrumContextMenu(
       dense: true,
       quickActions: [
         for (final action in quickActions) row(menuContext, action),
@@ -91,16 +91,16 @@ Future<bool> showContextMenu(
           [for (final action in group) row(menuContext, action)],
       ],
     );
-    final chosen = await showMornyeContextMenu<ContextMenuAction>(
+    final chosen = await showSistrumContextMenu<ContextMenuAction>(
       context: context,
       // The layout aligns the menu's trailing edge with the anchor's,
       // so a menu-wide anchor puts its leading edge at the pointer.
-      anchor: Rect.fromLTWH(position.dx, position.dy - 8, _mornyeMenuWidth, 0),
+      anchor: Rect.fromLTWH(position.dx, position.dy - 8, _sistrumMenuWidth, 0),
       // That anchor is as wide as the menu, so its center is not the
       // control.
       origin: origin ?? position,
       roundControl: roundControl,
-      maxWidth: _mornyeMenuWidth,
+      maxWidth: _sistrumMenuWidth,
       builder: menu,
     );
     chosen?.onSelected?.call();

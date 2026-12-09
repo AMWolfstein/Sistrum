@@ -1,37 +1,37 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
-import 'package:mornye/widgets/audiobooks/audiobooks_view.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/podcasts/podcasts_view.dart';
-import 'package:mornye/widgets/profile_avatar.dart';
-import 'package:mornye/widgets/radio/radio_view.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/audiobooks/audiobook_widgets.dart';
+import 'package:sistrum/widgets/audiobooks/audiobooks_view.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/podcasts/podcasts_view.dart';
+import 'package:sistrum/widgets/profile_avatar.dart';
+import 'package:sistrum/widgets/radio/radio_view.dart';
 
 /// The pages of the Radio tab, in the order its switcher lists them.
 enum RadioTabPage { stations, podcasts, audiobooks }
 
 /// The glyph of [page]'s kind, wherever an item of it has no art. Artists
-/// already take the microphone in Mornye.
-IconData radioTabPageIcon(RadioTabPage page, {required bool mornye}) =>
+/// already take the microphone in Sistrum.
+IconData radioTabPageIcon(RadioTabPage page, {required bool sistrum}) =>
     switch (page) {
       RadioTabPage.stations =>
-        mornye
+        sistrum
             ? CupertinoIcons.dot_radiowaves_left_right
             : Icons.radio_outlined,
       RadioTabPage.podcasts =>
-        mornye ? CupertinoIcons.antenna_radiowaves_left_right : Icons.podcasts,
-      RadioTabPage.audiobooks => audiobookIcon(mornye: mornye),
+        sistrum ? CupertinoIcons.antenna_radiowaves_left_right : Icons.podcasts,
+      RadioTabPage.audiobooks => audiobookIcon(sistrum: sistrum),
     };
 
 /// The page the Radio tab shows. A link that opens a show sets it first.
 final radioTabPage = ValueNotifier<RadioTabPage>(RadioTabPage.stations);
 
 /// Live radio, podcasts and audiobooks under one destination. Material
-/// switches them with primary tabs, Mornye with a segmented control, and a
+/// switches them with primary tabs, Sistrum with a segmented control, and a
 /// sideways swipe changes the page in both.
 class RadioTab extends StatefulWidget {
   const RadioTab({super.key, this.pages});
@@ -46,7 +46,7 @@ class RadioTab extends StatefulWidget {
 
 class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
   TabController? _controller;
-  bool? _mornye;
+  bool? _sistrum;
 
   /// The page nearest the middle of the screen. A swipe moves the segmented
   /// control's selection as it passes halfway, before the page settles.
@@ -61,15 +61,15 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final mornye = context.isMornye;
-    if (mornye == _mornye) return;
-    _mornye = mornye;
+    final sistrum = context.isSistrum;
+    if (sistrum == _sistrum) return;
+    _sistrum = sistrum;
     final stale = _controller;
     final controller = _controller = TabController(
       length: RadioTabPage.values.length,
       initialIndex: radioTabPage.value.index,
       // A tapped segment swaps its page at once; Material tabs slide.
-      animationDuration: mornye ? Duration.zero : null,
+      animationDuration: sistrum ? Duration.zero : null,
       vsync: this,
     )..addListener(_followController);
     controller.animation!.addListener(_followSwipe);
@@ -91,7 +91,7 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
     final controller = _controller!;
     if (controller.indexIsChanging) return;
     radioTabPage.value = RadioTabPage.values[controller.index];
-    if (_mornye ?? false) setState(() {});
+    if (_sistrum ?? false) setState(() {});
   }
 
   void _followSwipe() {
@@ -112,7 +112,7 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final controller = _controller!;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final inset = wideListInset(context);
     final labels = [
       l10n.libraryLiveRadio,
@@ -135,23 +135,23 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
             AppSliverHeader.tabRoot(
               title: l10n.navRadio,
               alignToContent: true,
-              // A Mornye wide layout lines the title up with Home's.
+              // A Sistrum wide layout lines the title up with Home's.
               contentInset: null,
-              titleTrailing: mornye ? const HomeProfileButton() : null,
+              titleTrailing: sistrum ? const HomeProfileButton() : null,
             ),
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   16 + inset,
-                  mornye ? 8 : 12,
+                  sistrum ? 8 : 12,
                   16 + inset,
                   4,
                 ),
-                child: mornye
+                child: sistrum
                     ? ValueListenableBuilder<int>(
                         valueListenable: _nearest,
                         builder: (context, nearest, _) {
-                          final control = MornyeSegmentedControl(
+                          final control = SistrumSegmentedControl(
                             labels: labels,
                             selectedIndex: nearest,
                             compact: false,
@@ -174,11 +174,11 @@ class _RadioTabState extends State<RadioTab> with TickerProviderStateMixin {
           ],
           body: TabBarView(
             controller: controller,
-            // On a wide only the segmented control changes Mornye's page.
+            // On a wide only the segmented control changes Sistrum's page.
             physics: null,
             // A page swapped in at once would show its loading rows for a
-            // frame on every return, so Mornye keeps the pages it has shown.
-            children: mornye
+            // frame on every return, so Sistrum keeps the pages it has shown.
+            children: sistrum
                 ? [
                     for (final (index, page) in pages.indexed)
                       _KeptPage(

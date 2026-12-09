@@ -57,9 +57,9 @@ extension _ArtistScreenSections on _ArtistScreenState {
       ),
     );
 
-    // Mornye keeps the full-pane hero on wide.
+    // Sistrum keeps the full-pane hero on wide.
 
-    if (context.isMornye) {
+    if (context.isSistrum) {
       final showPlayer = ref.watch(playerUiEnabledProvider);
       final artwork = hasValidImage
           ? DownloadableCover(
@@ -76,7 +76,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
               ),
             )
           : const Center(child: Icon(CupertinoIcons.person, size: 80));
-      return MornyeArtistHeader(
+      return SistrumArtistHeader(
         name: widget.artistName,
         logoUrl: _headerLogoUrl ?? widget.headerLogoUrl,
         badge: _concerts.isEmpty || isSelectionMode ? null : _concertsButton(),
@@ -529,14 +529,14 @@ extension _ArtistScreenSections on _ArtistScreenState {
     const tracksPerPage = 5;
     final pageCount = (tracks.length / tracksPerPage).ceil();
     // Material joins a page's rows into one connected list, 2dp apart.
-    final rowGap = context.isMornye ? 0.0 : 2.0;
+    final rowGap = context.isSistrum ? 0.0 : 2.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: EdgeInsetsDirectional.fromSTEB(
-            context.isMornye ? 16 : connectedRunTitleInset,
+            context.isSistrum ? 16 : connectedRunTitleInset,
             24,
             16,
             12,
@@ -619,8 +619,8 @@ extension _ArtistScreenSections on _ArtistScreenState {
     bool first = false,
     bool last = false,
   }) {
-    // A filled row of a connected list in Material; Mornye rows are plain.
-    final joined = !context.isMornye && !compact;
+    // A filled row of a connected list in Material; Sistrum rows are plain.
+    final joined = !context.isSistrum && !compact;
     return Consumer(
       builder: (context, ref, child) {
         final queueItem = ref.watch(
@@ -678,14 +678,14 @@ extension _ArtistScreenSections on _ArtistScreenState {
                   : joined
                   ? const EdgeInsetsDirectional.fromSTEB(12, 8, 6, 8)
                   : EdgeInsetsDirectional.fromSTEB(
-                      context.isMornye ? 20 : 16,
+                      context.isSistrum ? 20 : 16,
                       8,
                       10,
                       8,
                     ),
               child: Row(
                 children: [
-                  if (!context.isMornye) ...[
+                  if (!context.isSistrum) ...[
                     SizedBox(
                       width: 24,
                       child: Text(
@@ -747,10 +747,10 @@ extension _ArtistScreenSections on _ArtistScreenState {
                               ?.copyWith(
                                 fontSize: compact
                                     ? 14
-                                    : context.isMornye
+                                    : context.isSistrum
                                     ? 17
                                     : null,
-                                fontWeight: context.isMornye
+                                fontWeight: context.isSistrum
                                     ? FontWeight.w400
                                     : FontWeight.w500,
                               ),
@@ -775,7 +775,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
                                           color: colorScheme.onSurfaceVariant,
                                           fontSize: compact
                                               ? 13
-                                              : context.isMornye
+                                              : context.isSistrum
                                               ? 15
                                               : null,
                                         ),
@@ -819,7 +819,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
             ),
           );
         }
-        if (!context.isMornye || !separated) return row;
+        if (!context.isSistrum || !separated) return row;
         return Stack(
           children: [
             row,
@@ -969,7 +969,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
               padding: headingPadding,
               child: !offersAll
                   ? heading
-                  : context.isMornye
+                  : context.isSistrum
                   ? Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: _AlbumShelfChevronHeading(
@@ -1134,7 +1134,7 @@ extension _ArtistScreenSections on _ArtistScreenState {
       context,
       const AppMotionSpec(Duration(milliseconds: 200), Curves.linear),
     );
-    return MornyeZoomSource(
+    return SistrumZoomSource(
       radius: 8,
       child: Semantics(
         button: true,

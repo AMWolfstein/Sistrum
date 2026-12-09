@@ -1,3 +1,7 @@
+Sistrum
+Based on Mornye by Zarz Eleutherius
+Copyright 2026 AMWolfstein
+
 # Third-party notices
 
 `crates/core/src/native_palette.rs` ports Material Color Utilities 0.13.0

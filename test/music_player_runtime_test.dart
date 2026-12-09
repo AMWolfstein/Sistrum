@@ -9,41 +9,41 @@ import 'package:path/path.dart' as p;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/controllers/player_metadata_controller.dart';
-import 'package:mornye/models/library_collections.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/app_state_database.dart';
-import 'package:mornye/services/autoplay_personalization.dart';
-import 'package:mornye/services/autoplay_history.dart';
-import 'package:mornye/services/autoplay_ranker.dart';
-import 'package:mornye/services/autoplay_taste.dart';
-import 'package:mornye/services/background_favorites.dart';
-import 'package:mornye/services/cast_output.dart';
-import 'package:mornye/services/cast_playback_deck.dart' show CastSongRefused;
-import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/library_collections_database.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/library_mixes.dart' show LibraryMixKind;
-import 'package:mornye/services/library_search.dart';
-import 'package:mornye/services/listening_statistics.dart';
-import 'package:mornye/services/direct_usb_handover.dart';
-import 'package:mornye/services/media_library_browser.dart';
-import 'package:mornye/services/music_playback_deck.dart'
+import 'package:sistrum/controllers/player_metadata_controller.dart';
+import 'package:sistrum/models/library_collections.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/app_state_database.dart';
+import 'package:sistrum/services/autoplay_personalization.dart';
+import 'package:sistrum/services/autoplay_history.dart';
+import 'package:sistrum/services/autoplay_ranker.dart';
+import 'package:sistrum/services/autoplay_taste.dart';
+import 'package:sistrum/services/background_favorites.dart';
+import 'package:sistrum/services/cast_output.dart';
+import 'package:sistrum/services/cast_playback_deck.dart' show CastSongRefused;
+import 'package:sistrum/services/history_database.dart';
+import 'package:sistrum/services/library_collections_database.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/library_mixes.dart' show LibraryMixKind;
+import 'package:sistrum/services/library_search.dart';
+import 'package:sistrum/services/listening_statistics.dart';
+import 'package:sistrum/services/direct_usb_handover.dart';
+import 'package:sistrum/services/media_library_browser.dart';
+import 'package:sistrum/services/music_playback_deck.dart'
     show UsbAudioStatus, UsbVolumeState, usbAudioStatus, usbHardwareVolume;
-import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/playback_deck.dart';
-import 'package:mornye/services/playback_notification.dart';
-import 'package:mornye/services/source_deletion_events.dart';
-import 'package:mornye/services/source_metadata_events.dart';
-import 'package:mornye/services/suggestion_outcomes.dart';
-import 'package:mornye/services/track_artwork_folder.dart';
-import 'package:mornye/utils/file_access.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
+import 'package:sistrum/services/music_player_service.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/services/playback_deck.dart';
+import 'package:sistrum/services/playback_notification.dart';
+import 'package:sistrum/services/source_deletion_events.dart';
+import 'package:sistrum/services/source_metadata_events.dart';
+import 'package:sistrum/services/suggestion_outcomes.dart';
+import 'package:sistrum/services/track_artwork_folder.dart';
+import 'package:sistrum/utils/file_access.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart'
     show databaseFactoryFfi, sqfliteFfiInit;
 
@@ -1260,7 +1260,7 @@ void main() {
   });
 
   test('Android volume buttons and slider use the active DAC range', () async {
-    const channel = MethodChannel('com.zarz.mornye/usb_pcm');
+    const channel = MethodChannel('com.amwolfstein.sistrum/usb_pcm');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final levels = <double>[];
@@ -3798,7 +3798,7 @@ void main() {
       final cached = await File(
         '${directory.path}/copy.flac',
       ).writeAsString('audio');
-      const channel = MethodChannel('com.zarz.mornye/backend');
+      const channel = MethodChannel('com.amwolfstein.sistrum/backend');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(
@@ -3843,7 +3843,7 @@ void main() {
       var document = plain;
       final copyTags = <String, String>{};
       final copies = <File>[];
-      const channel = MethodChannel('com.zarz.mornye/backend');
+      const channel = MethodChannel('com.amwolfstein.sistrum/backend');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(channel, (call) async {
@@ -3969,7 +3969,7 @@ void main() {
       ).writeAsString('new');
       final copying = Completer<void>();
       final release = Completer<String>();
-      const channel = MethodChannel('com.zarz.mornye/backend');
+      const channel = MethodChannel('com.amwolfstein.sistrum/backend');
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       var copies = 0;
@@ -4630,14 +4630,14 @@ void main() {
       expect(secondDecks.single.outputOptions!.values, everyElement(isTrue));
       final toggled = <String>[];
       first.configureNotification(
-        presentation: const PlaybackNotification(mornye: true),
+        presentation: const PlaybackNotification(sistrum: true),
         toggleFavorite: (item) async {
           toggled.add('first:${item.id}');
           return true;
         },
       );
       second.configureNotification(
-        presentation: const PlaybackNotification(mornye: true),
+        presentation: const PlaybackNotification(sistrum: true),
         toggleFavorite: (item) async {
           toggled.add('second:${item.id}');
           return false;

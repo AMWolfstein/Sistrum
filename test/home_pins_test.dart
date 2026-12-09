@@ -5,28 +5,28 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/home_pin.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/home_pins_provider.dart';
-import 'package:mornye/providers/home_recommendations_provider.dart';
-import 'package:mornye/providers/home_top_picks_provider.dart';
-import 'package:mornye/providers/library_directory_provider.dart';
-import 'package:mornye/providers/library_mixes_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/recent_access_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/weekly_releases_provider.dart';
-import 'package:mornye/screens/home_tab.dart';
-import 'package:mornye/screens/library_directory_screen.dart';
-import 'package:mornye/services/library_directory_index.dart';
-import 'package:mornye/services/weekly_releases.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/home_pin.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/providers/explore_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/home_pins_provider.dart';
+import 'package:sistrum/providers/home_recommendations_provider.dart';
+import 'package:sistrum/providers/home_top_picks_provider.dart';
+import 'package:sistrum/providers/library_directory_provider.dart';
+import 'package:sistrum/providers/library_mixes_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/recent_access_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/weekly_releases_provider.dart';
+import 'package:sistrum/screens/home_tab.dart';
+import 'package:sistrum/screens/library_directory_screen.dart';
+import 'package:sistrum/services/library_directory_index.dart';
+import 'package:sistrum/services/weekly_releases.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -76,7 +76,10 @@ List<Override> _libraryOverrides() => [
 
 /// Home with nothing but its pins: no extensions, feed, played song or
 /// Library shelves.
-Widget _home({required bool mornye, bool targetsExist = true}) => ProviderScope(
+Widget _home({
+  required bool sistrum,
+  bool targetsExist = true,
+}) => ProviderScope(
   overrides: [
     ..._libraryOverrides(),
     homePinTargetExistsProvider.overrideWithValue((pin) async => targetsExist),
@@ -105,7 +108,7 @@ Widget _home({required bool mornye, bool targetsExist = true}) => ProviderScope(
     playbackResumeProvider.overrideWith((ref) async => null),
   ],
   child: MaterialApp(
-    theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+    theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.dark(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: const HomeTab(mode: HomeTabMode.browse),
@@ -277,17 +280,17 @@ void main() {
     });
   });
 
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('the $style Home shows its pins', (tester) async {
       _savePins([_folderPin('First Album'), HomePin.loved]);
-      await _open(tester, _home(mornye: mornye));
+      await _open(tester, _home(sistrum: sistrum));
       expect(tester.takeException(), isNull);
 
       expect(find.text('First Album'), findsOneWidget);
-      expect(find.text('Loved'), findsNWidgets(mornye ? 1 : 2));
-      if (mornye) {
+      expect(find.text('Loved'), findsNWidgets(sistrum ? 1 : 2));
+      if (sistrum) {
         expect(find.text('Pinned'), findsOneWidget);
         expect(find.text('Folder'), findsOneWidget);
         expect(find.text('Shortcuts'), findsNothing);
@@ -301,7 +304,7 @@ void main() {
 
     testWidgets('a pin on the $style Home opens its folder', (tester) async {
       _savePins([_folderPin('Second Album')]);
-      await _open(tester, _home(mornye: mornye));
+      await _open(tester, _home(sistrum: sistrum));
 
       await tester.tap(find.text('Second Album'));
       await _settle(tester);
@@ -317,7 +320,7 @@ void main() {
     testWidgets('a pin on the $style Home whose target is gone says so and '
         'offers to unpin', (tester) async {
       _savePins([_folderPin('First Album')]);
-      await _open(tester, _home(mornye: mornye, targetsExist: false));
+      await _open(tester, _home(sistrum: sistrum, targetsExist: false));
 
       await tester.tap(find.text('First Album'));
       await _settle(tester);
@@ -336,7 +339,7 @@ void main() {
     testWidgets('a long press on a $style pin moves it to the front or '
         'unpins it', (tester) async {
       _savePins([_folderPin('First Album'), _folderPin('Second Album')]);
-      await _open(tester, _home(mornye: mornye));
+      await _open(tester, _home(sistrum: sistrum));
 
       await tester.longPress(find.text('Second Album'));
       await _settle(tester);

@@ -85,7 +85,7 @@ class AndroidBuildScriptTest(unittest.TestCase):
         self.assertIn("android-arm64", build["args"])
         self.assertNotIn("android-arm", build["args"])
         self.assertNotIn("--split-per-abi", build["args"])
-        self.assertIn("--dart-define=MORNYE_MOBILE=true", build["args"])
+        self.assertIn("--dart-define=SISTRUM_MOBILE=true", build["args"])
         self.assertIn("--verbose", build["args"])
         audits = [call["args"] for call in calls if call["tool"] == "audit"]
         self.assertEqual([Path(args[0]).name for args in audits], [
@@ -122,11 +122,11 @@ class AndroidBuildScriptTest(unittest.TestCase):
         repo = Path(__file__).resolve().parent.parent
         release = (repo / ".github/workflows/release.yml").read_text()
         ci = (repo / ".github/workflows/ci.yml").read_text()
-        self.assertNotIn("Mornye-*", release)
-        self.assertNotIn("Mornye-*.apk", release)
+        self.assertNotIn("Sistrum-*", release)
+        self.assertNotIn("Sistrum-*.apk", release)
         self.assertNotIn("app-arm64-v8a-release.apk", release)
-        self.assertIn("Mornye-${VERSION}-arm64.apk", release)
-        self.assertIn("./release/Mornye-${{ needs.get-version.outputs.version }}-arm64.apk", release)
+        self.assertIn("Sistrum-${VERSION}-arm64.apk", release)
+        self.assertIn("./release/Sistrum-${{ needs.get-version.outputs.version }}-arm64.apk", release)
         self.assertNotIn("app-arm64-v8a-release.apk", ci)
         self.assertIn("app-release.apk", ci)
 

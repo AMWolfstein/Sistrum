@@ -1,15 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/screens/podcasts/podcast_list_screens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/shared/scroll_arrows.dart';
-import 'package:mornye/widgets/podcasts/podcast_common.dart';
-import 'package:mornye/widgets/podcasts/podcast_show_tiles.dart';
-import 'package:mornye/widgets/sliver_layout_info_builder.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/screens/podcasts/podcast_list_screens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/shared/scroll_arrows.dart';
+import 'package:sistrum/widgets/podcasts/podcast_common.dart';
+import 'package:sistrum/widgets/podcasts/podcast_show_tiles.dart';
+import 'package:sistrum/widgets/sliver_layout_info_builder.dart';
 
 /// The directory's top-level show categories, the most browsed first.
 enum PodcastCategory {
@@ -106,10 +106,10 @@ class PodcastTileShelf extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final builder = itemBuilder;
-    // A Mornye wide layout takes the reference app's 204pt tiles, 20 apart.
+    // A Sistrum wide layout takes the reference app's 204pt tiles, 20 apart.
 
-    final size = (context.isMornye ? 160.0 : 128.0);
-    final gap = (context.isMornye ? 16.0 : 12.0);
+    final size = (context.isSistrum ? 160.0 : 128.0);
+    final gap = (context.isSistrum ? 16.0 : 12.0);
     final height = size + MediaQuery.textScalerOf(context).scale(52);
     if (builder == null) {
       return SizedBox(
@@ -158,9 +158,9 @@ class PodcastShowGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mornye = context.isMornye;
-    final spacing = mornye ? 16.0 : 12.0;
-    final maxExtent = (mornye ? 170.0 : 150.0);
+    final sistrum = context.isSistrum;
+    final spacing = sistrum ? 16.0 : 12.0;
+    final maxExtent = (sistrum ? 170.0 : 150.0);
     final textHeight = MediaQuery.textScalerOf(context).scale(52);
     final builder = itemBuilder;
     if (builder == null) {

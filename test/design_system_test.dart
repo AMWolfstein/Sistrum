@@ -8,23 +8,23 @@ import 'package:analyzer/source/line_info.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/cover_palette.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_content_card.dart';
-import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/mornye_selection_pill.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/collection_scaffold.dart';
-import 'package:mornye/widgets/selection_action_button.dart';
-import 'package:mornye/widgets/selection_bottom_bar.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/cover_palette.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_content_card.dart';
+import 'package:sistrum/widgets/app_search_field.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/sistrum_selection_pill.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/collection_scaffold.dart';
+import 'package:sistrum/widgets/selection_action_button.dart';
+import 'package:sistrum/widgets/selection_bottom_bar.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 import 'support/app_icon_finder.dart';
 import 'support/tooltip_finder.dart';
@@ -89,19 +89,19 @@ void main() {
         AppTokens.standard,
       );
       expect(
-        MornyeTheme.build(Brightness.light).extension<AppTokens>(),
-        MornyeTheme.tokens,
+        SistrumTheme.build(Brightness.light).extension<AppTokens>(),
+        SistrumTheme.tokens,
       );
       expect(
-        MornyeTheme.build(Brightness.dark).colorScheme.primary,
-        MornyeTheme.accentColor(MornyeAccent.blue, Brightness.dark),
+        SistrumTheme.build(Brightness.dark).colorScheme.primary,
+        SistrumTheme.accentColor(SistrumAccent.blue, Brightness.dark),
       );
     });
 
     testWidgets(
-      'Mornye keeps a font family and Cupertino tracking in text roles',
+      'Sistrum keeps a font family and Cupertino tracking in text roles',
       (tester) async {
-        final theme = MornyeTheme.build(Brightness.light);
+        final theme = SistrumTheme.build(Brightness.light);
         for (final role in [
           theme.textTheme.bodyLarge,
           theme.textTheme.bodyMedium,
@@ -224,16 +224,16 @@ void main() {
 
   group('AppSearchField', () {
     testWidgets('a field beside toolbar buttons is as tall as they are in '
-        'Mornye only', (tester) async {
+        'Sistrum only', (tester) async {
       final controller = TextEditingController();
       addTearDown(controller.dispose);
-      Future<double> height({required bool mornye, required bool beside}) {
+      Future<double> height({required bool sistrum, required bool beside}) {
         return tester
             .pumpWidget(
               ProviderScope(
                 child: MaterialApp(
-                  theme: mornye
-                      ? MornyeTheme.build(Brightness.dark)
+                  theme: sistrum
+                      ? SistrumTheme.build(Brightness.dark)
                       : AppTheme.dark(),
                   home: Scaffold(
                     body: Align(
@@ -255,18 +255,18 @@ void main() {
             .then((_) => tester.getSize(find.byType(AppSearchField)).height);
       }
 
-      final tall = await height(mornye: true, beside: false);
+      final tall = await height(sistrum: true, beside: false);
       expect(tall, greaterThan(AppSearchField.toolbarHeight));
       expect(
-        await height(mornye: true, beside: true),
+        await height(sistrum: true, beside: true),
         AppSearchField.toolbarHeight,
       );
       // Typed text still fits the lower field.
       await tester.enterText(find.byType(TextField), 'Album');
       await tester.pump();
       expect(tester.takeException(), isNull);
-      final material = await height(mornye: false, beside: false);
-      expect(await height(mornye: false, beside: true), material);
+      final material = await height(sistrum: false, beside: false);
+      expect(await height(sistrum: false, beside: true), material);
     });
 
     for (final direction in TextDirection.values) {
@@ -277,12 +277,12 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               child: MaterialApp(
-                theme: MornyeTheme.build(Brightness.light),
+                theme: SistrumTheme.build(Brightness.light),
                 home: Scaffold(
                   body: Directionality(
                     textDirection: direction,
                     child: StatefulBuilder(
-                      builder: (context, setState) => MornyeSegmentedControl(
+                      builder: (context, setState) => SistrumSegmentedControl(
                         labels: const ['System', 'Light', 'Dark'],
                         selectedIndex: selected,
                         onChanged: (index) => setState(() => selected = index),
@@ -316,12 +316,12 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: MornyeTheme.build(Brightness.dark),
+            theme: SistrumTheme.build(Brightness.dark),
             home: MediaQuery(
               data: const MediaQueryData(disableAnimations: true),
               child: Scaffold(
                 body: StatefulBuilder(
-                  builder: (context, setState) => MornyeSegmentedControl(
+                  builder: (context, setState) => SistrumSegmentedControl(
                     labels: const ['System', 'Light', 'Dark'],
                     selectedIndex: selected,
                     onChanged: (index) => setState(() => selected = index),
@@ -332,7 +332,7 @@ void main() {
           ),
         ),
       );
-      expect(find.byType(MornyeSelectionPill), findsOneWidget);
+      expect(find.byType(SistrumSelectionPill), findsOneWidget);
       expect(find.text('Dark'), findsOneWidget);
       await tester.tap(find.text('Dark'));
       await tester.pump();
@@ -358,7 +358,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: MornyeTheme.build(Brightness.dark),
+            theme: SistrumTheme.build(Brightness.dark),
             home: Scaffold(
               body: AppSearchField(
                 controller: controller,
@@ -373,7 +373,7 @@ void main() {
         ),
       );
 
-      expect(find.byType(MornyeGlass), findsOneWidget);
+      expect(find.byType(SistrumGlass), findsOneWidget);
       await tester.tap(find.byType(TextField));
       await tester.enterText(find.byType(TextField), 'Album');
       await tester.testTextInput.receiveAction(TextInputAction.search);
@@ -440,7 +440,7 @@ void main() {
       'local cache identity changes when artwork is replaced in place',
       () async {
         final directory = Directory.systemTemp.createTempSync(
-          'mornye-cover-palette-',
+          'sistrum-cover-palette-',
         );
         final file = File('${directory.path}/cover.jpg');
         try {
@@ -590,96 +590,102 @@ void main() {
       });
     }
 
-    testWidgets('a Mornye tab root sets its title right under the status bar', (
-      tester,
-    ) async {
-      const inset = 30.0;
-      final controller = ScrollController();
-      addTearDown(controller.dispose);
-      await tester.binding.setSurfaceSize(const Size(430, 932));
-      addTearDown(() => tester.binding.setSurfaceSize(null));
+    testWidgets(
+      'a Sistrum tab root sets its title right under the status bar',
+      (tester) async {
+        const inset = 30.0;
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.binding.setSurfaceSize(const Size(430, 932));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
 
-      Future<Rect> titleRect({required bool mornye, List<Widget>? actions}) {
-        return tester
-            .pumpWidget(
-              MaterialApp(
-                theme: mornye
-                    ? MornyeTheme.build(Brightness.light)
-                    : AppTheme.light(),
-                home: MediaQuery(
-                  data: const MediaQueryData(
-                    size: Size(430, 932),
-                    padding: EdgeInsets.only(top: inset),
-                  ),
-                  child: Scaffold(
-                    body: CustomScrollView(
-                      controller: controller,
-                      slivers: [
-                        AppSliverHeader.tabRoot(
-                          title: 'Home',
-                          actions: actions,
-                        ),
-                        const SliverToBoxAdapter(child: SizedBox(height: 1200)),
-                      ],
+        Future<Rect> titleRect({required bool sistrum, List<Widget>? actions}) {
+          return tester
+              .pumpWidget(
+                MaterialApp(
+                  theme: sistrum
+                      ? SistrumTheme.build(Brightness.light)
+                      : AppTheme.light(),
+                  home: MediaQuery(
+                    data: const MediaQueryData(
+                      size: Size(430, 932),
+                      padding: EdgeInsets.only(top: inset),
+                    ),
+                    child: Scaffold(
+                      body: CustomScrollView(
+                        controller: controller,
+                        slivers: [
+                          AppSliverHeader.tabRoot(
+                            title: 'Home',
+                            actions: actions,
+                          ),
+                          const SliverToBoxAdapter(
+                            child: SizedBox(height: 1200),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
-              ),
-            )
-            // A theme change is animated.
-            .then((_) => tester.pumpAndSettle())
-            .then((_) => tester.getRect(find.text('Home')));
-      }
+              )
+              // A theme change is animated.
+              .then((_) => tester.pumpAndSettle())
+              .then((_) => tester.getRect(find.text('Home')));
+        }
 
-      final title = await titleRect(mornye: true);
-      expect(title.top, greaterThanOrEqualTo(inset));
-      expect(title.top, lessThan(inset + 12));
+        final title = await titleRect(sistrum: true);
+        expect(title.top, greaterThanOrEqualTo(inset));
+        expect(title.top, lessThan(inset + 12));
 
-      // Scrolled, it goes up with the page at the size it has.
-      final titleWidget = tester.widget<Text>(find.text('Home'));
-      controller.jumpTo(10);
-      await tester.pump();
-      final moved = tester.getRect(find.text('Home'));
-      expect(moved.top, moreOrLessEquals(title.top - 10, epsilon: 0.01));
-      expect(moved.size, title.size);
-      expect(tester.widget<Text>(find.text('Home')), same(titleWidget));
-      expect(
-        tester.widget<Text>(find.text('Home')).style?.fontSize,
-        MornyeTheme.tokens.headerExpandedTitleSize,
-      );
-      // Then it is gone, and only the status bar's band stays.
-      controller.jumpTo(200);
-      await tester.pump();
-      expect(
-        tester.getRect(find.text('Home')).bottom,
-        lessThanOrEqualTo(inset),
-      );
-      expect(find.text('Home').hitTestable(), findsNothing);
-      expect(tester.getSize(find.byType(AppBar)).height, inset);
-      // The page shows through that band under a fade, with icons that
-      // read on the light page.
-      final bar = tester.widget<AppBar>(find.byType(AppBar));
-      expect(bar.backgroundColor, Colors.transparent);
-      expect(bar.systemOverlayStyle?.statusBarIconBrightness, Brightness.dark);
-      expect(
-        tester.getRect(find.byKey(statusBarFadeKey)),
-        const Rect.fromLTWH(0, 0, 430, inset),
-      );
-      controller.jumpTo(0);
+        // Scrolled, it goes up with the page at the size it has.
+        final titleWidget = tester.widget<Text>(find.text('Home'));
+        controller.jumpTo(10);
+        await tester.pump();
+        final moved = tester.getRect(find.text('Home'));
+        expect(moved.top, moreOrLessEquals(title.top - 10, epsilon: 0.01));
+        expect(moved.size, title.size);
+        expect(tester.widget<Text>(find.text('Home')), same(titleWidget));
+        expect(
+          tester.widget<Text>(find.text('Home')).style?.fontSize,
+          SistrumTheme.tokens.headerExpandedTitleSize,
+        );
+        // Then it is gone, and only the status bar's band stays.
+        controller.jumpTo(200);
+        await tester.pump();
+        expect(
+          tester.getRect(find.text('Home')).bottom,
+          lessThanOrEqualTo(inset),
+        );
+        expect(find.text('Home').hitTestable(), findsNothing);
+        expect(tester.getSize(find.byType(AppBar)).height, inset);
+        // The page shows through that band under a fade, with icons that
+        // read on the light page.
+        final bar = tester.widget<AppBar>(find.byType(AppBar));
+        expect(bar.backgroundColor, Colors.transparent);
+        expect(
+          bar.systemOverlayStyle?.statusBarIconBrightness,
+          Brightness.dark,
+        );
+        expect(
+          tester.getRect(find.byKey(statusBarFadeKey)),
+          const Rect.fromLTWH(0, 0, 430, inset),
+        );
+        controller.jumpTo(0);
 
-      // Buttons in the toolbar row keep that row above the title.
-      final belowButtons = await titleRect(
-        mornye: true,
-        actions: [IconButton(onPressed: () {}, icon: const Icon(Icons.link))],
-      );
-      expect(belowButtons.top, greaterThan(inset + kToolbarHeight));
-      expect(find.byKey(statusBarFadeKey), findsNothing);
+        // Buttons in the toolbar row keep that row above the title.
+        final belowButtons = await titleRect(
+          sistrum: true,
+          actions: [IconButton(onPressed: () {}, icon: const Icon(Icons.link))],
+        );
+        expect(belowButtons.top, greaterThan(inset + kToolbarHeight));
+        expect(find.byKey(statusBarFadeKey), findsNothing);
 
-      // Material keeps its tall expressive header.
-      final material = await titleRect(mornye: false);
-      expect(material.top, greaterThan(inset + kToolbarHeight));
-      expect(find.byKey(statusBarFadeKey), findsNothing);
-    });
+        // Material keeps its tall expressive header.
+        final material = await titleRect(sistrum: false);
+        expect(material.top, greaterThan(inset + kToolbarHeight));
+        expect(find.byKey(statusBarFadeKey), findsNothing);
+      },
+    );
 
     testWidgets('title trailing button stays on the title line', (
       tester,
@@ -694,7 +700,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
-          theme: MornyeTheme.build(Brightness.light),
+          theme: SistrumTheme.build(Brightness.light),
           home: MediaQuery(
             data: const MediaQueryData(
               size: Size(430, 932),
@@ -736,7 +742,7 @@ void main() {
       await tester.tap(find.byKey(avatar));
       expect(taps, 1);
 
-      // A Mornye tab's line leaves with the page, button and all.
+      // A Sistrum tab's line leaves with the page, button and all.
       final atRest = tester.getRect(find.byKey(avatar));
       controller.jumpTo(8);
       await tester.pump();
@@ -1051,13 +1057,13 @@ void main() {
       expect(taps, 1);
     });
 
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       testWidgets('grid variant names its song in the main text colour '
-          '(mornye=$mornye)', (tester) async {
+          '(sistrum=$sistrum)', (tester) async {
         await tester.pumpWidget(
           MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.light)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.light)
                 : AppTheme.light(),
             home: const Scaffold(
               body: SizedBox(
@@ -1215,7 +1221,7 @@ void main() {
     });
   });
 
-  testWidgets('the Mornye phone selection bar ends level with the tab bar', (
+  testWidgets('the Sistrum phone selection bar ends level with the tab bar', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 800);
@@ -1228,7 +1234,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: MornyeTheme.build(Brightness.dark),
+            theme: SistrumTheme.build(Brightness.dark),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
@@ -1250,7 +1256,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      final panel = tester.getRect(find.byType(MornyeGlassPanel));
+      final panel = tester.getRect(find.byType(SistrumGlassPanel));
       expect(panel.bottom, 800 - margin, reason: 'system inset $inset');
       // The last action keeps the 16 of the sides from the lower edge.
       final action = tester.getRect(find.byKey(const ValueKey('last-action')));
@@ -1405,7 +1411,7 @@ void main() {
   });
 
   testWidgets(
-    'a Mornye tab title clears a tall status bar at 320 and 2x text',
+    'a Sistrum tab title clears a tall status bar at 320 and 2x text',
     (tester) async {
       const inset = 48.0;
       final controller = ScrollController();
@@ -1414,7 +1420,7 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
         MaterialApp(
-          theme: MornyeTheme.build(Brightness.light),
+          theme: SistrumTheme.build(Brightness.light),
           home: MediaQuery(
             data: const MediaQueryData(
               size: Size(320, 800),

@@ -5,41 +5,41 @@ import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/download_item.dart';
-import 'package:mornye/models/home_layout.dart';
-import 'package:mornye/models/recognized_song.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/album_gap_fill_provider.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/home_top_picks_provider.dart';
-import 'package:mornye/providers/home_unfinished_provider.dart';
-import 'package:mornye/providers/library_browse_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/library_mixes_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/music_recognition_provider.dart';
-import 'package:mornye/providers/recent_access_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/weekly_releases_provider.dart';
-import 'package:mornye/screens/home_tab.dart';
-import 'package:mornye/screens/library_tracks_folder_screen.dart';
-import 'package:mornye/screens/music_recognition_screen.dart';
-import 'package:mornye/screens/queue_tab.dart';
-import 'package:mornye/services/album_completeness.dart';
-import 'package:mornye/services/album_gap_fill.dart';
-import 'package:mornye/services/music_recognition.dart';
-import 'package:mornye/services/music_recognition_library.dart';
-import 'package:mornye/services/weekly_releases.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/error_card.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/download_item.dart';
+import 'package:sistrum/models/home_layout.dart';
+import 'package:sistrum/models/recognized_song.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/album_gap_fill_provider.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/explore_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/home_top_picks_provider.dart';
+import 'package:sistrum/providers/home_unfinished_provider.dart';
+import 'package:sistrum/providers/library_browse_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/library_mixes_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/music_recognition_provider.dart';
+import 'package:sistrum/providers/recent_access_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/weekly_releases_provider.dart';
+import 'package:sistrum/screens/home_tab.dart';
+import 'package:sistrum/screens/library_tracks_folder_screen.dart';
+import 'package:sistrum/screens/music_recognition_screen.dart';
+import 'package:sistrum/screens/queue_tab.dart';
+import 'package:sistrum/services/album_completeness.dart';
+import 'package:sistrum/services/album_gap_fill.dart';
+import 'package:sistrum/services/music_recognition.dart';
+import 'package:sistrum/services/music_recognition_library.dart';
+import 'package:sistrum/services/weekly_releases.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/error_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -192,12 +192,12 @@ void main() {
     }
   });
 
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('the $style Home leaves the section out with nothing '
         'unfinished', (tester) async {
-      await _open(tester, _Harness(mornye: mornye));
+      await _open(tester, _Harness(sistrum: sistrum));
       expect(tester.takeException(), isNull);
       expect(find.text(_title), findsNothing);
     });
@@ -206,7 +206,7 @@ void main() {
         'turns it on', (tester) async {
       await _open(
         tester,
-        _Harness(mornye: mornye, wishlist: [_wish(0)], turnedOn: false),
+        _Harness(sistrum: sistrum, wishlist: [_wish(0)], turnedOn: false),
       );
       expect(tester.takeException(), isNull);
       expect(find.text(_title), findsNothing);
@@ -216,7 +216,7 @@ void main() {
       tester,
     ) async {
       final harness = _Harness(
-        mornye: mornye,
+        sistrum: sistrum,
         wishlist: [_wish(0), _wish(1)],
         failed: [_failed(0)],
       );
@@ -243,7 +243,7 @@ void main() {
 
     testWidgets('the $style Home rows open their pages', (tester) async {
       final harness = _Harness(
-        mornye: mornye,
+        sistrum: sistrum,
         wishlist: [_wish(0)],
         failed: [_failed(0), _failed(1)],
         incompleteAlbums: 1,
@@ -309,7 +309,7 @@ void main() {
     testWidgets('the $style incomplete albums page offers Retry after a '
         'failure and says when nothing is missing', (tester) async {
       final harness = _Harness(
-        mornye: mornye,
+        sistrum: sistrum,
         incompleteAlbums: 1,
         albumsFail: true,
       );
@@ -331,7 +331,7 @@ void main() {
         'them to the download flow', (tester) async {
       final answer = Completer<void>();
       final harness = _Harness(
-        mornye: mornye,
+        sistrum: sistrum,
         incompleteAlbums: 3,
         gapFinder: ({required onProgress, required cancelled}) async {
           onProgress(1, 3);
@@ -375,7 +375,7 @@ void main() {
         'which says when it finds nothing or cannot look', (tester) async {
       AlbumGapFill? found = const AlbumGapFill(unmatched: 1);
       final harness = _Harness(
-        mornye: mornye,
+        sistrum: sistrum,
         incompleteAlbums: 1,
         albums: [
           const LibraryBrowseEntry(
@@ -419,7 +419,7 @@ void main() {
     ) async {
       await _open(
         tester,
-        _Harness(mornye: mornye, wishlist: [_wish(0)]),
+        _Harness(sistrum: sistrum, wishlist: [_wish(0)]),
         size: const Size(1600, 1000),
       );
       expect(tester.takeException(), isNull);
@@ -457,7 +457,7 @@ Future<void> _open(
 /// the given loose ends.
 class _Harness {
   _Harness({
-    required this.mornye,
+    required this.sistrum,
     List<CollectionTrackEntry> wishlist = const [],
     List<DownloadItem> failed = const [],
     this.incompleteAlbums = 0,
@@ -469,7 +469,7 @@ class _Harness {
   }) : collections = _Collections(wishlist),
        queue = _Queue(failed);
 
-  final bool mornye;
+  final bool sistrum;
 
   /// The section ships turned off; Edit Home turns it on.
   final bool turnedOn;
@@ -546,7 +546,7 @@ class _Harness {
       playbackPlayingProvider.overrideWith((ref) => false),
     ],
     child: MaterialApp(
-      theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+      theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.dark(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: const HomeTab(mode: HomeTabMode.browse),

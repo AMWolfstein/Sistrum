@@ -5,12 +5,12 @@ import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/services/lyrics_translation.dart';
-import 'package:mornye/services/lyrics_translation_alignment.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:mornye/widgets/player_lyrics.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/services/lyrics_translation.dart';
+import 'package:sistrum/services/lyrics_translation_alignment.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
+import 'package:sistrum/widgets/player_lyrics.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _source = ParsedLyrics(
@@ -103,10 +103,12 @@ Future<List<int>> _pixels(
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
   for (final desktop in [false, true]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       for (final aiRomaji in [false, true]) {
         testWidgets('translation and pronunciation share pause/seek clock '
-            '(desktop=$desktop, mornye=$mornye, ai=$aiRomaji)', (tester) async {
+            '(desktop=$desktop, sistrum=$sistrum, ai=$aiRomaji)', (
+          tester,
+        ) async {
           tester.view.physicalSize = Size(desktop ? 1200 : 390, 800);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
@@ -136,8 +138,8 @@ void main() {
               ],
             ],
           );
-          final theme = mornye
-              ? MornyeTheme.build(Brightness.dark)
+          final theme = sistrum
+              ? SistrumTheme.build(Brightness.dark)
               : ThemeData.dark();
           await tester.pumpWidget(
             ProviderScope(

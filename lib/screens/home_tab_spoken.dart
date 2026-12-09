@@ -98,7 +98,7 @@ class _HomeSpokenContinueShelf extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     return _HomeShelfSize(
       inset: inset,
       builder: (context, coverSize) => _HomeShelf(
@@ -122,7 +122,7 @@ class _HomeSpokenContinueShelf extends ConsumerWidget {
                   episode != null
                       ? RadioTabPage.podcasts
                       : RadioTabPage.audiobooks,
-                  mornye: mornye,
+                  sistrum: sistrum,
                 ),
                 size: coverSize,
               ),
@@ -168,7 +168,7 @@ class _HomeNewEpisodesShelf extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     return _HomeShelfSize(
       inset: inset,
       builder: (context, coverSize) => _HomeShelf(
@@ -184,7 +184,7 @@ class _HomeNewEpisodesShelf extends ConsumerWidget {
             semanticLabel: '${view.episode.title}, ${view.show.title}',
             cover: _HomeSpokenCover(
               art: view.episode.imageUrl ?? view.show.imageUrl,
-              icon: radioTabPageIcon(RadioTabPage.podcasts, mornye: mornye),
+              icon: radioTabPageIcon(RadioTabPage.podcasts, sistrum: sistrum),
               size: coverSize,
             ),
             onTap: () => playEpisode(ref, view.episode, view.show),
@@ -205,7 +205,7 @@ class _HomeStationsShelf extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final label = context.l10n.libraryLiveRadio;
     return _HomeShelfSize(
       inset: inset,
@@ -227,7 +227,7 @@ class _HomeStationsShelf extends ConsumerWidget {
             semanticLabel: '${station.name}, $label',
             cover: _HomeSpokenCover(
               art: station.artUrl,
-              icon: radioTabPageIcon(RadioTabPage.stations, mornye: mornye),
+              icon: radioTabPageIcon(RadioTabPage.stations, sistrum: sistrum),
               size: coverSize,
             ),
             onTap: () =>

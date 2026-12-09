@@ -47,7 +47,7 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
         ),
       _MetadataOption(
         icon: Icons.person_outline,
-        label: l10n.mornyeGoToArtist,
+        label: l10n.sistrumGoToArtist,
         onTap: () =>
             navigateToArtistCredits(screenContext, artistNames: artistName),
       ),
@@ -169,8 +169,8 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
       final l10n = sheetContext.l10n;
       final options = _menuOptions(screenContext, ref, colorScheme, l10n);
 
-      if (sheetContext.isMornye) {
-        final groups = <List<MornyeMenuAction>>[];
+      if (sheetContext.isSistrum) {
+        final groups = <List<SistrumMenuAction>>[];
         for (final option in options) {
           if (option.icon == Icons.share_outlined) {
             continue;
@@ -179,8 +179,8 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
             groups.add([]);
           }
           groups.last.add(
-            MornyeMenuAction(
-              icon: mornyeIconFor(option.icon),
+            SistrumMenuAction(
+              icon: sistrumIconFor(option.icon),
               label: option.label,
               destructive: option.destructive,
               onPressed: () =>
@@ -188,10 +188,10 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
             ),
           );
         }
-        return MornyeContextMenu(
+        return SistrumContextMenu(
           quickActions: [
             if (_fileExists) ...[
-              MornyeMenuAction(
+              SistrumMenuAction(
                 icon: CupertinoIcons.play_fill,
                 label: l10n.trackMetadataPlay,
                 onPressed: () => _closeOptionsMenuAndRun(
@@ -200,7 +200,7 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
                 ),
               ),
             ],
-            MornyeMenuAction(
+            SistrumMenuAction(
               icon: CupertinoIcons.share_solid,
               label: l10n.trackMetadataShare,
               onPressed: () => _closeOptionsMenuAndRun(
@@ -289,8 +289,8 @@ extension _TrackMetadataMenu on _TrackMetadataScreenState {
       );
     }
 
-    if (screenContext.isMornye) {
-      showMornyeContextMenu<void>(
+    if (screenContext.isSistrum) {
+      showSistrumContextMenu<void>(
         context: screenContext,
         anchor: anchor,
         // The header's More button is a round glass button of its own.

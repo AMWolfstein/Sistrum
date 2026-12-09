@@ -4,18 +4,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/services/cast_output.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/audio_output_button.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/output_waves_glyph.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/services/cast_output.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/audio_output_button.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/output_waves_glyph.dart';
 
 import 'support/tooltip_finder.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.zarz.mornye/audio_output');
+  const channel = MethodChannel('com.amwolfstein.sistrum/audio_output');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -42,7 +42,7 @@ void main() {
 
   setUp(() {
     messenger.setMockMethodCallHandler(
-      const MethodChannel('com.zarz.mornye/local_network'),
+      const MethodChannel('com.amwolfstein.sistrum/local_network'),
       (call) async => call.method == 'isGranted' || call.method == 'request',
     );
   });
@@ -50,7 +50,7 @@ void main() {
   tearDown(() {
     messenger.setMockMethodCallHandler(channel, null);
     messenger.setMockMethodCallHandler(
-      const MethodChannel('com.zarz.mornye/local_network'),
+      const MethodChannel('com.amwolfstein.sistrum/local_network'),
       null,
     );
     messenger.setMockMethodCallHandler(SystemChannels.platform_views, null);
@@ -123,25 +123,25 @@ void main() {
     expect(find.text('Unable to open audio output settings.'), findsOneWidget);
   });
 
-  testWidgets('Android draws the pointer under rings in Mornye and the '
+  testWidgets('Android draws the pointer under rings in Sistrum and the '
       'speakers in Material, on the button and its sheet row', (tester) async {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       await tester.pumpWidget(
         ProviderScope(
-          key: ValueKey(mornye),
+          key: ValueKey(sistrum),
           child: app(
-            theme: mornye ? MornyeTheme.build(Brightness.light) : null,
+            theme: sistrum ? SistrumTheme.build(Brightness.light) : null,
           ),
         ),
       );
       final rings = find.byType(OutputWavesGlyph);
-      expect(rings, mornye ? findsOneWidget : findsNothing);
+      expect(rings, sistrum ? findsOneWidget : findsNothing);
       await tester.tap(findByTooltip('Audio Output'));
       await tester.pumpAndSettle();
       // The row keeps Android's own words.
       expect(find.text('This device and Bluetooth'), findsOneWidget);
-      expect(rings, mornye ? findsNWidgets(2) : findsNothing);
-      if (mornye) {
+      expect(rings, sistrum ? findsNWidgets(2) : findsNothing);
+      if (sistrum) {
         // The row's glyph is the size and accent of the rows' other icons.
         final row = tester.widget<OutputWavesGlyph>(rings.last);
         final theme = Theme.of(tester.element(rings.last));
@@ -153,10 +153,10 @@ void main() {
     }
   });
 
-  testWidgets('a failed picker shows the Mornye message look', (tester) async {
+  testWidgets('a failed picker shows the Sistrum message look', (tester) async {
     messenger.setMockMethodCallHandler(channel, (_) async => false);
     await tester.pumpWidget(
-      ProviderScope(child: app(theme: MornyeTheme.build(Brightness.light))),
+      ProviderScope(child: app(theme: SistrumTheme.build(Brightness.light))),
     );
     await tester.tap(findByTooltip('Audio Output'));
     await tester.pumpAndSettle();
@@ -165,7 +165,7 @@ void main() {
     final message = find.text('Unable to open audio output settings.');
     expect(message, findsOneWidget);
     expect(
-      find.ancestor(of: message, matching: find.byType(MornyeGlassPanel)),
+      find.ancestor(of: message, matching: find.byType(SistrumGlassPanel)),
       findsOneWidget,
     );
   });

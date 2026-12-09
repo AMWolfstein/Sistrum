@@ -2,17 +2,17 @@ import 'package:flutter/gestures.dart' show TapGestureRecognizer;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:html/dom.dart' as dom;
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/services/media_chapters.dart';
-import 'package:mornye/services/podcasts/podcast_chapters.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/utils/editorial_notes.dart';
-import 'package:mornye/utils/string_utils.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/podcasts/podcast_common.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/services/media_chapters.dart';
+import 'package:sistrum/services/podcasts/podcast_chapters.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/utils/editorial_notes.dart';
+import 'package:sistrum/utils/string_utils.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/podcasts/podcast_common.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// The chapters of an episode: its chapters file, else its inline ones.

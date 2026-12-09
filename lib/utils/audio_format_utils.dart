@@ -1,6 +1,6 @@
-import 'package:mornye/utils/hash_utils.dart';
-import 'package:mornye/utils/int_utils.dart';
-import 'package:mornye/utils/string_utils.dart';
+import 'package:sistrum/utils/hash_utils.dart';
+import 'package:sistrum/utils/int_utils.dart';
+import 'package:sistrum/utils/string_utils.dart';
 
 const mp4AudioContainerExtensions = {'m4a', 'mp4', 'm4b', 'mov'};
 

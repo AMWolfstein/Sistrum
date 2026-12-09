@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/animated_library_sliver_grid.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/animated_library_sliver_grid.dart';
 
 void main() {
   testWidgets(
@@ -50,13 +50,13 @@ void main() {
     },
   );
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
       'a changed extent springs without overshoot and an interrupted one '
-      'goes on from the extent on screen (${mornye ? 'Mornye' : 'Material'})',
+      'goes on from the extent on screen (${sistrum ? 'Sistrum' : 'Material'})',
       (tester) async {
         Widget grid(double extent) => MaterialApp(
-          theme: mornye ? MornyeTheme.build(Brightness.light) : ThemeData(),
+          theme: sistrum ? SistrumTheme.build(Brightness.light) : ThemeData(),
           home: CustomScrollView(
             slivers: [
               AnimatedLibrarySliverGrid(

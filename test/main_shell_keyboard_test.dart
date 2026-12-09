@@ -6,28 +6,28 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/recent_access_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/routes/now_playing_route.dart';
-import 'package:mornye/screens/home_tab.dart';
-import 'package:mornye/screens/main_shell.dart';
-import 'package:mornye/services/playable_media.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/widgets/expressive_navigation_bar.dart';
-import 'package:mornye/widgets/mornye_bottom_bar.dart';
-import 'package:mornye/widgets/mini_player.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/explore_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/recent_access_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/routes/now_playing_route.dart';
+import 'package:sistrum/screens/home_tab.dart';
+import 'package:sistrum/screens/main_shell.dart';
+import 'package:sistrum/services/playable_media.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/widgets/expressive_navigation_bar.dart';
+import 'package:sistrum/widgets/sistrum_bottom_bar.dart';
+import 'package:sistrum/widgets/mini_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const backend = MethodChannel('com.zarz.mornye/backend');
+  const backend = MethodChannel('com.amwolfstein.sistrum/backend');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final languageTags = <Object?>[];
@@ -46,7 +46,7 @@ void main() {
 
   Future<ValueNotifier<Locale>> pumpShell(
     WidgetTester tester, {
-    bool mornye = true,
+    bool sistrum = true,
     bool externalPlayer = false,
     bool search = false,
     Stream<MediaItem?>? media,
@@ -96,8 +96,8 @@ void main() {
         child: ValueListenableBuilder(
           valueListenable: locale,
           builder: (context, value, _) => MaterialApp.router(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.dark(),
             locale: value,
             localizationsDelegates: appLocalizationsDelegates,
@@ -113,7 +113,7 @@ void main() {
   }
 
   bool collapsed(WidgetTester tester) =>
-      tester.widget<MornyeBottomBar>(find.byType(MornyeBottomBar)).collapsed;
+      tester.widget<SistrumBottomBar>(find.byType(SistrumBottomBar)).collapsed;
 
   testWidgets(
     'Material restores its viewport and navigation after the player',
@@ -126,7 +126,12 @@ void main() {
 
       final media = StreamController<MediaItem?>();
       addTearDown(media.close);
-      await pumpShell(tester, mornye: false, search: true, media: media.stream);
+      await pumpShell(
+        tester,
+        sistrum: false,
+        search: true,
+        media: media.stream,
+      );
       tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
       tester.view.viewPadding = const FakeViewPadding(top: 24, bottom: 24);
       media.add(
@@ -198,20 +203,21 @@ void main() {
     },
   );
 
-  for (final mornye in [false, true]) {
-    testWidgets('external mode hides Home playback and mini player ($mornye)', (
-      tester,
-    ) async {
-      await pumpShell(tester, mornye: mornye, externalPlayer: true);
-      await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('Continue Listening'), findsNothing);
-      expect(find.text('Old internal song'), findsNothing);
-      expect(find.text('Saved song'), findsNothing);
-      for (final player in find.byType(MiniPlayer).evaluate()) {
-        expect(tester.getSize(find.byWidget(player.widget)).height, 0);
-      }
-      expect(tester.takeException(), isNull);
-    });
+  for (final sistrum in [false, true]) {
+    testWidgets(
+      'external mode hides Home playback and mini player ($sistrum)',
+      (tester) async {
+        await pumpShell(tester, sistrum: sistrum, externalPlayer: true);
+        await tester.pump(const Duration(milliseconds: 400));
+        expect(find.text('Continue Listening'), findsNothing);
+        expect(find.text('Old internal song'), findsNothing);
+        expect(find.text('Saved song'), findsNothing);
+        for (final player in find.byType(MiniPlayer).evaluate()) {
+          expect(tester.getSize(find.byWidget(player.widget)).height, 0);
+        }
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   void scrollHome(WidgetTester tester, {required double pixels}) {
@@ -260,11 +266,11 @@ void main() {
     tester,
   ) async {
     final locale = await pumpShell(tester);
-    locale.value = const Locale('id');
+    locale.value = const Locale('fr');
     await tester.pump();
     await tester.pump();
 
-    expect(languageTags, ['en', 'id']);
+    expect(languageTags, ['en', 'fr']);
     expect(tester.takeException(), isNull);
   });
 

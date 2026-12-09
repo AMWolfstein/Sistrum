@@ -14,7 +14,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
     if (_service == 'local')
       HeaderMetaItem(
         context.l10n.librarySourceLocal,
-        icon: context.isMornye ? CupertinoIcons.folder : Icons.folder,
+        icon: context.isSistrum ? CupertinoIcons.folder : Icons.folder,
       )
     else if (_service.isNotEmpty)
       HeaderMetaItem(_service[0].toUpperCase() + _service.substring(1)),
@@ -33,7 +33,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
   ) {
     final push = direction == HeroFlightDirection.push;
     final header = push ? to : from;
-    // The wide Mornye header clips with continuous corners instead.
+    // The wide Sistrum header clips with continuous corners instead.
     final headerCorners =
         header.findAncestorWidgetOfExactType<ClipRRect>()?.borderRadius ??
         header.findAncestorWidgetOfExactType<ClipRSuperellipse>()?.borderRadius;
@@ -158,7 +158,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
     // Watched here: the header builds its actions outside this build.
     final showPlayer = ref.watch(playerUiEnabledProvider);
     final back = HeaderCircleButton(
-      icon: context.isMornye ? CupertinoIcons.back : Icons.arrow_back,
+      icon: context.isSistrum ? CupertinoIcons.back : Icons.arrow_back,
       tooltip: MaterialLocalizations.of(context).backButtonTooltip,
       onPressed: _popWithMetadataResult,
     );
@@ -196,19 +196,19 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
       appBarActions: [
         Builder(
           builder: (buttonContext) => HeaderCircleButton(
-            icon: context.isMornye ? CupertinoIcons.ellipsis : Icons.more_vert,
+            icon: context.isSistrum ? CupertinoIcons.ellipsis : Icons.more_vert,
             tooltip: MaterialLocalizations.of(context).showMenuTooltip,
             onPressed: () => _showOptionsMenu(
               context,
               ref,
               colorScheme,
-              anchor: mornyeMenuAnchor(buttonContext),
+              anchor: sistrumMenuAnchor(buttonContext),
             ),
           ),
         ),
       ],
       // Centered so the tight leading slot of Material cannot stretch it.
-      leading: context.isMornye ? back : Center(child: back),
+      leading: context.isSistrum ? back : Center(child: back),
     ).buildSlivers(context);
   }
 
@@ -216,12 +216,12 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
   /// own so a long artist does not push the album out.
   Widget _buildHeaderSubtitle(BuildContext header) {
     final scheme = HeaderPalette.of(header);
-    final mornye = header.isMornye;
+    final sistrum = header.isSistrum;
     final artistStyle = Theme.of(header).textTheme.titleMedium?.copyWith(
-      color: mornye
+      color: sistrum
           ? Theme.of(header).colorScheme.primary
           : scheme.onSurfaceVariant,
-      fontWeight: mornye ? FontWeight.w400 : FontWeight.w600,
+      fontWeight: sistrum ? FontWeight.w400 : FontWeight.w600,
     );
     final album = albumName.trim();
     Text line(String text, {TextStyle? style}) => Text(
@@ -285,7 +285,7 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
           )
         : null;
 
-    if (header.isMornye) {
+    if (header.isSistrum) {
       return Row(
         spacing: tokens.gapMd,
         children: [
@@ -324,15 +324,15 @@ extension _TrackMetadataHeader on _TrackMetadataScreenState {
     ColorScheme scheme, {
     required Widget child,
   }) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return Material(
-        color: MornyeTheme.controlFill(context),
+        color: SistrumTheme.controlFill(context),
         borderRadius: BorderRadius.circular(28),
         clipBehavior: Clip.antiAlias,
         child: DividerTheme(
           data: DividerTheme.of(
             context,
-          ).copyWith(color: MornyeTheme.metadataDividerColor(context)),
+          ).copyWith(color: SistrumTheme.metadataDividerColor(context)),
           child: child,
         ),
       );

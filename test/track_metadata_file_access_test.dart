@@ -5,15 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/screens/track_metadata_screen.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/source_deletion_events.dart';
-import 'package:mornye/services/source_metadata_events.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/screens/track_metadata_screen.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/source_deletion_events.dart';
+import 'package:sistrum/services/source_metadata_events.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> _settleFileIo(WidgetTester tester) async {
@@ -30,7 +30,7 @@ Future<void> _settleFileIo(WidgetTester tester) async {
 }
 
 void main() {
-  const channel = MethodChannel('com.zarz.mornye/backend');
+  const channel = MethodChannel('com.amwolfstein.sistrum/backend');
   const paths = MethodChannel('plugins.flutter.io/path_provider');
   late Directory cache;
   setUpAll(() async {
@@ -38,9 +38,9 @@ void main() {
   });
   tearDownAll(() async => cache.delete(recursive: true));
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      'open details refresh after an edit and deletion (Mornye=$mornye)',
+      'open details refresh after an edit and deletion (Sistrum=$sistrum)',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         final messenger = tester.binding.defaultBinaryMessenger;
@@ -72,8 +72,8 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.dark)
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
                   : ThemeData.dark(useMaterial3: true),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -99,7 +99,7 @@ void main() {
 
     for (final unavailable in [false, true]) {
       testWidgets('file status distinguishes provider errors from absence '
-          '(Mornye=$mornye, unavailable=$unavailable)', (tester) async {
+          '(Sistrum=$sistrum, unavailable=$unavailable)', (tester) async {
         await tester.binding.setSurfaceSize(const Size(320, 780));
         addTearDown(() => tester.binding.setSurfaceSize(null));
         final messenger = tester.binding.defaultBinaryMessenger;
@@ -125,8 +125,8 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.dark)
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
                   : ThemeData.dark(useMaterial3: true),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -150,7 +150,7 @@ void main() {
     }
 
     testWidgets('the header has its buttons before the file check answers, '
-        'and drops the round ones for a missing file (Mornye=$mornye)', (
+        'and drops the round ones for a missing file (Sistrum=$sistrum)', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -173,8 +173,8 @@ void main() {
         ProviderScope(
           overrides: [playerUiEnabledProvider.overrideWithValue(true)],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : ThemeData.dark(useMaterial3: true),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -202,7 +202,7 @@ void main() {
     });
 
     testWidgets('the row picture flies under the cover while the page opens '
-        '(Mornye=$mornye)', (tester) async {
+        '(Sistrum=$sistrum)', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(
@@ -224,8 +224,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : ThemeData.dark(useMaterial3: true),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -279,7 +279,7 @@ void main() {
     });
 
     testWidgets('the row picture stays on a cover that is not decoded when '
-        'the flight lands (Mornye=$mornye)', (tester) async {
+        'the flight lands (Sistrum=$sistrum)', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final messenger = tester.binding.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(
@@ -302,8 +302,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : ThemeData.dark(useMaterial3: true),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,

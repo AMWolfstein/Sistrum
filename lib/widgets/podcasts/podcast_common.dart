@@ -3,16 +3,16 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/radio/radio_common.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/services/media_kind.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/radio/radio_common.dart';
 
 /// Whether [text] reads as a feed link rather than a search term.
 bool looksLikeFeedLink(String text) {
@@ -178,7 +178,7 @@ class PodcastSectionTitle extends StatelessWidget {
 }
 
 /// The inset of the Podcasts page's titles and rows from the screen edge.
-double podcastPageInset(BuildContext context) => context.isMornye
+double podcastPageInset(BuildContext context) => context.isSistrum
     ? 20 + radioDesktopShift(context)
     : context.tokens.gapLg + 4;
 

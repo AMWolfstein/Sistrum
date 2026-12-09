@@ -174,7 +174,7 @@ extension _HomeTabExploreUI on _HomeTabState {
     final iconSize = cardSize * 0.3;
     final coverRadius = BorderRadius.circular(isArtist ? coverSize / 2 : 10);
 
-    return MornyeZoomSource(
+    return SistrumZoomSource(
       radius: 10,
       child: Semantics(
         button: true,
@@ -377,28 +377,28 @@ extension _HomeTabExploreUI on _HomeTabState {
   }
 
   void _showTrackBottomSheet(ExploreItem item, BuildContext itemContext) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       final box = itemContext.findRenderObject();
       final anchor = box is RenderBox && box.hasSize
           ? box.localToGlobal(Offset.zero) & box.size
           : null;
-      showMornyeContextMenu<void>(
+      showSistrumContextMenu<void>(
         context: itemContext,
         // Featured cards can exceed the menu helper's page-size heuristic.
         anchor: anchor,
-        builder: (menuContext) => MornyeContextMenu(
+        builder: (menuContext) => SistrumContextMenu(
           groups: [
             [
-              MornyeMenuAction(
-                icon: mornyeIconFor(Icons.download),
+              SistrumMenuAction(
+                icon: sistrumIconFor(Icons.download),
                 label: menuContext.l10n.downloadTitle,
                 onPressed: () {
                   Navigator.pop(menuContext);
                   _handleExploreTrackPrimaryAction(item);
                 },
               ),
-              MornyeMenuAction(
-                icon: mornyeIconFor(Icons.album),
+              SistrumMenuAction(
+                icon: sistrumIconFor(Icons.album),
                 label: menuContext.l10n.homeGoToAlbum,
                 onPressed: () {
                   Navigator.pop(menuContext);
@@ -477,7 +477,7 @@ extension _HomeTabExploreUI on _HomeTabState {
               ),
             ),
             // Material sheets separate the header by space alone.
-            if (context.isMornye) const Divider(height: 1),
+            if (context.isSistrum) const Divider(height: 1),
             AppSheetOptions(
               children: [
                 ListTile(

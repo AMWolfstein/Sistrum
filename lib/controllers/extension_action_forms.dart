@@ -1,10 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
 
 /// Account input goes straight to the action, never into extension settings.
 Future<Map<String, dynamic>?> runExtensionActionWithForms(
@@ -238,7 +238,7 @@ class _AccountFormDialogState extends State<_AccountFormDialog> {
     final label = field['label'] as String? ?? key;
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final last = index == widget.form.fields.length - 1;
     final secret = field['type'] == 'password' || field['secret'] == true;
     final keyboard = field['type'] == 'number'
@@ -261,10 +261,10 @@ class _AccountFormDialogState extends State<_AccountFormDialog> {
     );
     Widget input;
     if (field['type'] == 'select') {
-      input = mornye
+      input = sistrum
           ? CupertinoButton(
               onPressed: () => _chooseOption(field),
-              color: MornyeTheme.controlFill(context),
+              color: SistrumTheme.controlFill(context),
               borderRadius: BorderRadius.circular(12),
               padding: const EdgeInsets.all(12),
               child: Row(
@@ -309,7 +309,7 @@ class _AccountFormDialogState extends State<_AccountFormDialog> {
                 ),
               ),
             );
-    } else if (mornye) {
+    } else if (sistrum) {
       input = FormField<String>(
         validator: (value) => _validate(field, value),
         builder: (state) => Column(
@@ -319,7 +319,7 @@ class _AccountFormDialogState extends State<_AccountFormDialog> {
               controller: _controllers[key],
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: MornyeTheme.controlFill(context),
+                color: SistrumTheme.controlFill(context),
                 borderRadius: BorderRadius.circular(12),
               ),
               style: theme.textTheme.bodyLarge,
@@ -370,7 +370,7 @@ class _AccountFormDialogState extends State<_AccountFormDialog> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (mornye) ...[
+          if (sistrum) ...[
             Padding(
               padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6),
               child: Text(

@@ -1,4 +1,4 @@
-import 'package:mornye/services/library_reorganizer.dart';
+import 'package:sistrum/services/library_reorganizer.dart';
 import 'dart:convert';
 
 import 'package:flutter/rendering.dart';
@@ -6,14 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/files_settings_page.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/files_settings_page.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/settings_search_catalog.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -73,14 +73,14 @@ void main() {
     },
   );
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      '${mornye ? 'Mornye' : 'Material'} edits, validates and previews folder templates',
+      '${sistrum ? 'Sistrum' : 'Material'} edits, validates and previews folder templates',
       (tester) async {
         tester.view.physicalSize = const Size(430, 932);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
-        const channel = MethodChannel('com.zarz.mornye/backend');
+        const channel = MethodChannel('com.amwolfstein.sistrum/backend');
         final messenger = tester.binding.defaultBinaryMessenger;
         messenger.setMockMethodCallHandler(
           channel,
@@ -95,8 +95,8 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.light)
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.light)
                   : AppTheme.light(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -152,7 +152,7 @@ void main() {
     tester.view.physicalSize = const Size(430, 932);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    const channel = MethodChannel('com.zarz.mornye/backend');
+    const channel = MethodChannel('com.amwolfstein.sistrum/backend');
     final messenger = tester.binding.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(
       channel,
@@ -227,15 +227,6 @@ void main() {
       ),
       'Moved 10 of 10 files',
     );
-    final id = lookupAppLocalizations(const Locale('id'));
-    expect(
-      reorganizeLibraryResultMessage(
-        id,
-        const LibraryReorganizationResult(moved: 2, failed: 1, cancelled: true),
-        5,
-      ),
-      'Dihentikan setelah memindahkan 2 dari 5 file · 1 gagal',
-    );
   });
 
   testWidgets('folder organization examples follow the app language', (
@@ -253,7 +244,7 @@ void main() {
         container: container,
         child: MaterialApp(
           theme: AppTheme.light(),
-          locale: const Locale('id'),
+          locale: const Locale('en'),
           localizationsDelegates: appLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const FilesSettingsPage(),
@@ -262,22 +253,21 @@ void main() {
     );
     await tester.pumpAndSettle();
     // The section and its row share the title; the row comes second.
-    final row = find.text('Atur Folder');
+    final row = find.text('Folder Organization');
     while (row.hitTestable().evaluate().length < 2) {
       await tester.drag(find.byType(Scrollable).first, const Offset(0, -200));
       await tester.pumpAndSettle();
     }
     await tester.tap(row.last);
     await tester.pumpAndSettle();
-    expect(find.text('Mornye/Nama Artis/Lagu.flac'), findsOneWidget);
-    expect(find.text('Mornye/Artis/Album/Lagu.flac'), findsOneWidget);
-    expect(find.textContaining('Artist Name'), findsNothing);
+    expect(find.text('Sistrum/Artist Name/Track.flac'), findsOneWidget);
+    expect(find.text('Sistrum/Album Name/Track.flac'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('${mornye ? 'Mornye' : 'Material'} refuses an empty filename '
+  for (final sistrum in [false, true]) {
+    testWidgets('${sistrum ? 'Sistrum' : 'Material'} refuses an empty filename '
         'format or an unknown tag', (tester) async {
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1;
@@ -290,8 +280,8 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.light)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.light)
                 : AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,

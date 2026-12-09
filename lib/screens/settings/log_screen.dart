@@ -1,28 +1,28 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_content_card.dart';
-import 'package:mornye/widgets/app_crash_banner.dart';
-import 'package:mornye/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_content_card.dart';
+import 'package:sistrum/widgets/app_crash_banner.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' show ProviderScope;
 import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus;
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart'
-    show mornyeGlassLevelProvider;
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_menu_button.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/sliver_layout_info_builder.dart';
-import 'package:mornye/utils/ordered_range_selection.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart'
+    show sistrumGlassLevelProvider;
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_menu_button.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/app_search_field.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/sliver_layout_info_builder.dart';
+import 'package:sistrum/utils/ordered_range_selection.dart';
 
 part 'log_screen_widgets.dart';
 
@@ -152,7 +152,7 @@ class _LogScreenState extends State<LogScreen> {
     glassLevel: ProviderScope.containerOf(
       context,
       listen: false,
-    ).read(mornyeGlassLevelProvider).name,
+    ).read(sistrumGlassLevelProvider).name,
   );
 
   void _copyLogs() async {
@@ -323,7 +323,7 @@ class _LogScreenState extends State<LogScreen> {
     final logs = _filteredLogs;
     final isFiltered = _selectedLevel != 'ALL' || _searchQuery.isNotEmpty;
 
-    return MornyeSettingsTheme(
+    return SistrumSettingsTheme(
       child: PopScope(
         canPop: !_selectionMode,
         onPopInvokedWithResult: (didPop, result) {
@@ -483,7 +483,7 @@ class _LogScreenState extends State<LogScreen> {
                       ],
                     ),
                   ),
-                  if (context.isMornye)
+                  if (context.isSistrum)
                     Divider(
                       height: 1,
                       indent: 56,

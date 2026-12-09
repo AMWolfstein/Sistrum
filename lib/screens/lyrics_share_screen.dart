@@ -10,22 +10,22 @@ import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EShapeKind;
 import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus, XFile;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/cover_palette.dart';
-import 'package:mornye/theme/page_transitions.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:mornye/utils/lyrics_timeline.dart';
-import 'package:mornye/utils/text_direction.dart';
-import 'package:mornye/utils/widget_capture.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_shape.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/player_artwork.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/cover_palette.dart';
+import 'package:sistrum/theme/page_transitions.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
+import 'package:sistrum/utils/lyrics_timeline.dart';
+import 'package:sistrum/utils/text_direction.dart';
+import 'package:sistrum/utils/widget_capture.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_shape.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/player_artwork.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// Story-sized lyric cards stay short, like quoting a song rather than
 /// reproducing its lyrics.
@@ -332,7 +332,7 @@ class _LyricsShareScreenState extends State<LyricsShareScreen> {
     final file = await captureBoundaryToPngFile(
       _cardKey,
       pixelRatio: _style.shape.pixelRatio,
-      fileName: 'mornye_lyrics.png',
+      fileName: 'sistrum_lyrics.png',
       opaque: true,
     );
     if (file == null) throw StateError('Card could not be captured');
@@ -720,11 +720,11 @@ class ShareCardBackgroundPicker extends StatelessWidget {
       ),
     };
     // A small control: the fast spatial spring overshoots by itself in
-    // Material, Mornye settles without a bounce, reduced motion jumps.
+    // Material, Sistrum settles without a bounce, reduced motion jumps.
     final morph = AppMotion.spatialFast(
       context,
       _still,
-      mornye: MornyeMotion.fast,
+      sistrum: SistrumMotion.fast,
     );
     return Container(
       height: 64,
@@ -824,7 +824,7 @@ class _SelectionCount extends StatelessWidget {
     final tint = AppMotion.effectsFast(
       context,
       _still,
-      mornye: MornyeMotion.effectsFast,
+      sistrum: SistrumMotion.effectsFast,
     );
     return AnimatedContainer(
       duration: tint.duration,
@@ -880,12 +880,12 @@ class _LineChoice extends StatelessWidget {
     final reshape = AppMotion.spatial(
       context,
       _still,
-      mornye: MornyeMotion.standard,
+      sistrum: SistrumMotion.standard,
     );
     final check = AppMotion.spatialFast(
       context,
       _still,
-      mornye: MornyeMotion.fast,
+      sistrum: SistrumMotion.fast,
     );
     return Padding(
       padding: EdgeInsets.only(bottom: last ? 0 : 2),

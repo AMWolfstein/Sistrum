@@ -2,19 +2,19 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/services/playable_media.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/podcasts/podcast_common.dart';
-import 'package:mornye/widgets/podcasts/podcast_episode_details.dart';
-import 'package:mornye/widgets/queue_swipe.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/services/playable_media.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_progress_indicator.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/podcasts/podcast_common.dart';
+import 'package:sistrum/widgets/podcasts/podcast_episode_details.dart';
+import 'package:sistrum/widgets/queue_swipe.dart';
+import 'package:sistrum/widgets/track_card.dart';
 import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus;
 
 /// How a row takes part in a list's selection of episodes.

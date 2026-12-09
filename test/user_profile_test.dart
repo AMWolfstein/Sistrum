@@ -8,22 +8,22 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/library_counts_provider.dart';
-import 'package:mornye/providers/library_genres_provider.dart';
-import 'package:mornye/providers/profile_overview_provider.dart';
-import 'package:mornye/providers/user_profile_provider.dart';
-import 'package:mornye/screens/settings/profile_edit_page.dart';
-import 'package:mornye/screens/settings/settings_tab.dart';
-import 'package:mornye/services/backup_service.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/listening_rewind.dart';
-import 'package:mornye/services/listening_statistics.dart';
-import 'package:mornye/services/shell_navigation_service.dart';
-import 'package:mornye/services/user_profile_store.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/profile_avatar.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/library_counts_provider.dart';
+import 'package:sistrum/providers/library_genres_provider.dart';
+import 'package:sistrum/providers/profile_overview_provider.dart';
+import 'package:sistrum/providers/user_profile_provider.dart';
+import 'package:sistrum/screens/settings/profile_edit_page.dart';
+import 'package:sistrum/screens/settings/settings_tab.dart';
+import 'package:sistrum/services/backup_service.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/listening_rewind.dart';
+import 'package:sistrum/services/listening_statistics.dart';
+import 'package:sistrum/services/shell_navigation_service.dart';
+import 'package:sistrum/services/user_profile_store.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/profile_avatar.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 import 'support/native_backup_fixture.dart';
 import 'support/page_back.dart';
@@ -127,7 +127,7 @@ void main() {
   });
 
   test('backup restores profile and photo into a new app directory', () async {
-    const channel = MethodChannel('com.zarz.mornye/backend');
+    const channel = MethodChannel('com.amwolfstein.sistrum/backend');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     installNativeBackupFixture(NativeBackupFixture(), channel, messenger);
@@ -277,7 +277,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: MornyeTheme.build(Brightness.dark),
+            theme: SistrumTheme.build(Brightness.dark),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const Scaffold(body: SettingsTab()),
@@ -351,7 +351,7 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          theme: MornyeTheme.build(Brightness.dark),
+          theme: SistrumTheme.build(Brightness.dark),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(body: SettingsTab()),
@@ -365,8 +365,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('leaving Edit profile with changes asks first ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('leaving Edit profile with changes asks first ($sistrum)', (
       tester,
     ) async {
       final container = ProviderContainer(
@@ -377,7 +377,7 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+            theme: sistrum ? SistrumTheme.build(Brightness.dark) : ThemeData(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Builder(

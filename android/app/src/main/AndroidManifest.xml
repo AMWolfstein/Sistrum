@@ -1,6 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    package="com.zarz.mornye">
+    package="com.amwolfstein.sistrum">
 
     <uses-feature android:name="android.hardware.usb.host" android:required="false" />
 
@@ -34,9 +34,10 @@
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
 
     <application
-        android:label="Mornye"
-        android:name=".MornyeApplication"
+        android:label="Sistrum"
+        android:name=".SistrumApplication"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:allowBackup="false"
         android:fullBackupContent="@xml/backup_rules_legacy"
         android:dataExtractionRules="@xml/backup_rules"
@@ -46,7 +47,7 @@
         android:localeConfig="@xml/locale_config">
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
-            android:value="com.zarz.mornye.MornyeCastOptionsProvider" />
+            android:value="com.amwolfstein.sistrum.SistrumCastOptionsProvider" />
         <activity
             android:name=".AudioOutputActivity"
             android:exported="false"
@@ -132,19 +133,19 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="mornye" android:host="callback" />
+                <data android:scheme="sistrum" android:host="callback" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="mornye" android:host="spotify-callback" />
+                <data android:scheme="sistrum" android:host="spotify-callback" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="mornye" android:host="session-grant" />
+                <data android:scheme="sistrum" android:host="session-grant" />
             </intent-filter>
         </activity>
 

@@ -1,10 +1,10 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/expressive_button.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
 
 /// Shared sheet actions follow the selected design on every platform.
 class AppActionButton extends StatelessWidget {
@@ -35,7 +35,7 @@ class AppActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final label = this.label;
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       final resolvedStyle =
           style ??
           (!isDestructive
@@ -77,12 +77,12 @@ class AppActionButton extends StatelessWidget {
           : prominent
           ? scheme.primary
           : tonal
-          ? MornyeTheme.controlFill(context)
+          ? SistrumTheme.controlFill(context)
           : Colors.transparent,
       disabledColor: !prominent && !tonal && !glass
           ? Colors.transparent
           : tonal && !prominent
-          ? MornyeTheme.controlFill(context, enabled: false)
+          ? SistrumTheme.controlFill(context, enabled: false)
           : scheme.surfaceContainerHighest,
       onPressed: onPressed,
       child: DefaultTextStyle(
@@ -98,7 +98,7 @@ class AppActionButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon case Icon(:final icon?) || AppIcon(:final icon?))
-                Icon(mornyeIconFor(icon), size: 20)
+                Icon(sistrumIconFor(icon), size: 20)
               else
                 icon,
               const SizedBox(width: 8),
@@ -111,6 +111,10 @@ class AppActionButton extends StatelessWidget {
     // These buttons sit inside glass sheets/groups; avoid another blur pass.
     return prominent || tonal || !glass
         ? action
-        : MornyeGlass.navigation(radius: 28, blurEnabled: false, child: action);
+        : SistrumGlass.navigation(
+            radius: 28,
+            blurEnabled: false,
+            child: action,
+          );
   }
 }

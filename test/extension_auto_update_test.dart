@@ -3,15 +3,15 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/download_item.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/extension_auto_update_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/repo_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/download_item.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/extension_auto_update_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/repo_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _registryUrl = 'https://example.com/registry.json';
@@ -429,8 +429,5 @@ void main() {
     final l10n = AppLocalizations.of(tester.element(find.byType(Scaffold)));
     expect(l10n.extensionsAutoUpdatedCount(1), 'Updated 1 extension');
     expect(l10n.extensionsAutoUpdatedCount(2), 'Updated 2 extensions');
-    final id = lookupAppLocalizations(const Locale('id'));
-    expect(id.extensionsAutoUpdatedCount(1), '1 ekstensi diperbarui');
-    expect(id.extensionsAutoUpdatedCount(3), '3 ekstensi diperbarui');
   });
 }

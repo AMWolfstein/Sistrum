@@ -110,7 +110,7 @@ The table lists the system and external libraries enabled in each package's Andr
 |---|---|---|
 | Android | API 24 | `arm64-v8a` |
 
-Mornye bundles this fork for Android `arm64-v8a`. See [License](#license).
+Sistrum bundles this fork for Android `arm64-v8a`. See [License](#license).
 
 ## Usage
 

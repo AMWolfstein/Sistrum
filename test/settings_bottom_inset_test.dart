@@ -1,19 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/files_settings_page.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/files_settings_page.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
 
 void main() {
-  for (final mornye in [false, true]) {
-    testWidgets('Files scrolls its last row above floating chrome ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('Files scrolls its last row above floating chrome ($sistrum)', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -25,8 +25,8 @@ void main() {
         ProviderScope(
           overrides: [settingsProvider.overrideWith(FixedSettingsNotifier.new)],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.dark(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -38,7 +38,7 @@ void main() {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    const MornyeSettingsTheme(child: FilesSettingsPage()),
+                    const SistrumSettingsTheme(child: FilesSettingsPage()),
                     const Positioned(
                       left: 0,
                       right: 0,

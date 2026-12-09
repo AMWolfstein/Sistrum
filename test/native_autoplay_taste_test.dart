@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/services/autoplay_taste.dart';
+import 'package:sistrum/services/autoplay_taste.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/autoplay_taste_fixture.dart';
@@ -17,7 +17,7 @@ Map<String, Object?> _model(AutoplayTasteModel model) => {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.zarz.mornye/backend');
+  const channel = MethodChannel('com.amwolfstein.sistrum/backend');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 

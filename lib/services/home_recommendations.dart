@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'dart:math';
 
-import 'package:mornye/models/track.dart';
-import 'package:mornye/services/autoplay_personalization.dart';
-import 'package:mornye/services/autoplay_taste.dart';
-import 'package:mornye/services/collection_suggestions.dart';
-import 'package:mornye/services/suggestion_outcomes.dart'
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/services/autoplay_personalization.dart';
+import 'package:sistrum/services/autoplay_taste.dart';
+import 'package:sistrum/services/collection_suggestions.dart';
+import 'package:sistrum/services/suggestion_outcomes.dart'
     show suggestionSongKey;
-import 'package:mornye/utils/artist_utils.dart' show splitArtistTagValues;
+import 'package:sistrum/utils/artist_utils.dart' show splitArtistTagValues;
 
 /// How many recommended songs Home shows.
 const homeRecommendationCount = 12;

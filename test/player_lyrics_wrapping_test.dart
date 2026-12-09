@@ -4,11 +4,11 @@ import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:mornye/widgets/player_lyrics.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
+import 'package:sistrum/widgets/player_lyrics.dart';
 
 const _text = 'AAAA BBBB CCCC';
 
@@ -30,11 +30,11 @@ void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
   for (final desktop in [false, true]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       for (final format in ['LRC', 'TTML', 'enhanced LRC']) {
         final timed = format != 'LRC';
         final platform = desktop ? 'desktop' : 'mobile';
-        final style = mornye ? 'Mornye' : 'Material';
+        final style = sistrum ? 'Sistrum' : 'Material';
         testWidgets('$platform $style $format preserves active line wrapping', (
           tester,
         ) async {
@@ -44,8 +44,8 @@ void main() {
           addTearDown(tester.view.resetDevicePixelRatio);
           final preview = ValueNotifier<Duration?>(const Duration(seconds: 1));
           addTearDown(preview.dispose);
-          final theme = mornye
-              ? MornyeTheme.build(Brightness.dark)
+          final theme = sistrum
+              ? SistrumTheme.build(Brightness.dark)
               : AppTheme.dark();
           final lyrics = ParsedLyrics(
             synced: true,
@@ -202,7 +202,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final preview = ValueNotifier<Duration?>(const Duration(seconds: 1));
     addTearDown(preview.dispose);
-    final theme = MornyeTheme.build(Brightness.dark);
+    final theme = SistrumTheme.build(Brightness.dark);
     const lyrics = ParsedLyrics(
       synced: true,
       wordSynced: true,

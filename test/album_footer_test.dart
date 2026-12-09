@@ -1,21 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/track_detail_actions.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/track_detail_actions.dart';
 
 void main() {
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      'album footer uses the ${mornye ? 'Mornye' : 'Material'} wording and '
+      'album footer uses the ${sistrum ? 'Sistrum' : 'Material'} wording and '
       'style',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.light)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.light)
                 : AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -47,7 +47,7 @@ void main() {
 
         final date = find.text('April 17, 2019');
         final count = find.text('1 song, 3 minutes');
-        if (mornye) {
+        if (sistrum) {
           expect(date, findsOneWidget);
           expect(count, findsOneWidget);
           final style = tester.widget<Text>(count).style!;

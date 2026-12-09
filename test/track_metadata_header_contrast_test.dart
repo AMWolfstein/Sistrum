@@ -5,21 +5,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/screens/track_metadata_screen.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/cover_palette.dart' show HeaderPalette;
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/audio_quality_badges.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/mornye_metadata_row.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/screens/track_metadata_screen.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/cover_palette.dart' show HeaderPalette;
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/audio_quality_badges.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/sistrum_metadata_row.dart';
 
 void main() {
   for (final useFileUri in [false, true]) {
-    testWidgets('Mornye metadata renders local artwork (URI=$useFileUri)', (
+    testWidgets('Sistrum metadata renders local artwork (URI=$useFileUri)', (
       tester,
     ) async {
       final cover = await tester.runAsync(() async {
@@ -51,7 +51,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: MornyeTheme.build(Brightness.dark),
+              theme: SistrumTheme.build(Brightness.dark),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: TrackMetadataScreen(localItem: item),
@@ -83,7 +83,7 @@ void main() {
 
   for (final brightness in Brightness.values) {
     testWidgets(
-      'Mornye metadata has single-level sections and stacked values ($brightness)',
+      'Sistrum metadata has single-level sections and stacked values ($brightness)',
       (tester) async {
         await tester.binding.setSurfaceSize(const Size(320, 780));
         addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -100,7 +100,7 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: MornyeTheme.build(brightness),
+              theme: SistrumTheme.build(brightness),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               builder: (context, child) => MediaQuery(
@@ -124,9 +124,9 @@ void main() {
           scrollable: find.byType(Scrollable).first,
         );
         await tester.pumpAndSettle();
-        final row = find.widgetWithText(MornyeMetadataRow, 'Track name');
+        final row = find.widgetWithText(SistrumMetadataRow, 'Track name');
         expect(
-          find.ancestor(of: row, matching: find.byType(MornyeGlass)),
+          find.ancestor(of: row, matching: find.byType(SistrumGlass)),
           findsNothing,
         );
         expect(
@@ -135,7 +135,7 @@ void main() {
             matching: find.byWidgetPredicate(
               (widget) =>
                   widget is Material &&
-                  widget.color == MornyeTheme.controlFill(tester.element(row)),
+                  widget.color == SistrumTheme.controlFill(tester.element(row)),
             ),
           ),
           findsOneWidget,
@@ -150,7 +150,7 @@ void main() {
         );
         expect(
           tester.widget<Text>(value).style?.color,
-          MornyeTheme.build(brightness).colorScheme.onSurface,
+          SistrumTheme.build(brightness).colorScheme.onSurface,
         );
         await tester.tap(find.byIcon(CupertinoIcons.ellipsis));
         await tester.pumpAndSettle();
@@ -239,9 +239,9 @@ void main() {
     expect(row.textBaseline, TextBaseline.alphabetic);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('the cover keeps rounded corners while it flies between a '
-        'list row and the header (mornye=$mornye)', (tester) async {
+        'list row and the header (sistrum=$sistrum)', (tester) async {
       final item = LocalLibraryItem(
         id: 'flight-track',
         filePath: '/missing/flight-track.flac',
@@ -253,8 +253,8 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : ThemeData.dark(useMaterial3: true),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,

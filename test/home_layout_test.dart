@@ -3,29 +3,29 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/home_layout.dart';
-import 'package:mornye/models/library_database_models.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/home_recommendations_provider.dart';
-import 'package:mornye/providers/home_top_picks_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/library_mixes_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/providers/recent_access_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/weekly_releases_provider.dart';
-import 'package:mornye/screens/home_tab.dart';
-import 'package:mornye/screens/settings/home_layout_page.dart';
-import 'package:mornye/services/weekly_releases.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/home_layout.dart';
+import 'package:sistrum/models/library_database_models.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/providers/explore_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/home_recommendations_provider.dart';
+import 'package:sistrum/providers/home_top_picks_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/library_mixes_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/providers/recent_access_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/weekly_releases_provider.dart';
+import 'package:sistrum/screens/home_tab.dart';
+import 'package:sistrum/screens/settings/home_layout_page.dart';
+import 'package:sistrum/services/weekly_releases.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -74,7 +74,7 @@ List<Override> _overrides(
 Widget _app(
   Widget page, {
   required AppSettings settings,
-  bool mornye = false,
+  bool sistrum = false,
   List<Override> overrides = const [],
   List<UnifiedLibraryItem>? songs,
 }) => ProviderScope(
@@ -83,7 +83,7 @@ Widget _app(
     ...overrides,
   ],
   child: MaterialApp(
-    theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+    theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.dark(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: page,
@@ -102,7 +102,7 @@ Future<void> _open(
   AppSettings settings = const AppSettings(
     homeFeedProvider: AppSettings.homeFeedProviderOff,
   ),
-  bool mornye = false,
+  bool sistrum = false,
   List<Override> overrides = const [],
   List<UnifiedLibraryItem>? songs,
 }) async {
@@ -114,7 +114,7 @@ Future<void> _open(
     _app(
       page,
       settings: settings,
-      mornye: mornye,
+      sistrum: sistrum,
       overrides: overrides,
       songs: songs,
     ),
@@ -221,10 +221,10 @@ void main() {
     });
 
     test('Hi-Res is offered only where a DAC or exclusive output plays', () {
-      for (final mornye in [false, true]) {
-        expect(HomeSection.hiRes.availableIn(mornye: mornye), isTrue);
+      for (final sistrum in [false, true]) {
+        expect(HomeSection.hiRes.availableIn(sistrum: sistrum), isTrue);
         expect(
-          HomeSection.hiRes.availableIn(mornye: mornye, player: false),
+          HomeSection.hiRes.availableIn(sistrum: sistrum, player: false),
           isFalse,
         );
       }
@@ -283,11 +283,11 @@ void main() {
       expect(find.text('Edit Home'), findsOneWidget);
     });
 
-    testWidgets('Mornye follows it too', (tester) async {
+    testWidgets('Sistrum follows it too', (tester) async {
       await _open(
         tester,
         _home,
-        mornye: true,
+        sistrum: true,
         settings: AppSettings(
           homeFeedProvider: AppSettings.homeFeedProviderOff,
           homeLayout: const HomeLayout().withVisible(

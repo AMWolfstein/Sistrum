@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/services/folder_path_template.dart';
+import 'package:sistrum/services/folder_path_template.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

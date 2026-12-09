@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
 
 void main() {
   group('adaptive navigation', () {
@@ -46,13 +46,13 @@ void main() {
     ) async {
       addTearDown(tester.view.reset);
       tester.view.devicePixelRatio = 1;
-      Future<double> insetAt(double width, {required bool mornye}) async {
+      Future<double> insetAt(double width, {required bool sistrum}) async {
         tester.view.physicalSize = Size(width, 1016);
         late double inset;
         await tester.pumpWidget(
           MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.light)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.light)
                 : AppTheme.light(),
             home: Builder(
               builder: (context) {
@@ -67,13 +67,13 @@ void main() {
         return inset;
       }
 
-      for (final mornye in [false, true]) {
-        expect(await insetAt(1016, mornye: mornye), 0, reason: '$mornye');
-        expect(await insetAt(1280, mornye: mornye), 0, reason: '$mornye');
+      for (final sistrum in [false, true]) {
+        expect(await insetAt(1016, sistrum: sistrum), 0, reason: '$sistrum');
+        expect(await insetAt(1280, sistrum: sistrum), 0, reason: '$sistrum');
       }
-      expect(await insetAt(1524, mornye: true), 0);
+      expect(await insetAt(1524, sistrum: true), 0);
       expect(
-        await insetAt(1524, mornye: false),
+        await insetAt(1524, sistrum: false),
         (1524 - desktopMaterialContentMaxWidth) / 2,
       );
     });

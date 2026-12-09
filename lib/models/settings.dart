@@ -1,10 +1,10 @@
 import 'package:json_annotation/json_annotation.dart';
-import 'package:mornye/models/album_track_time.dart';
-import 'package:mornye/models/automix_options.dart';
-import 'package:mornye/models/home_layout.dart';
-import 'package:mornye/models/library_layout.dart';
-import 'package:mornye/models/metadata_separators.dart';
-import 'package:mornye/utils/artist_utils.dart';
+import 'package:sistrum/models/album_track_time.dart';
+import 'package:sistrum/models/automix_options.dart';
+import 'package:sistrum/models/home_layout.dart';
+import 'package:sistrum/models/library_layout.dart';
+import 'package:sistrum/models/metadata_separators.dart';
+import 'package:sistrum/utils/artist_utils.dart';
 
 part 'settings.g.dart';
 
@@ -369,7 +369,7 @@ class AppSettings {
   /// A full screen cover keeps its sides, and so ends above the title.
   final bool playerCoverWhole;
 
-  /// Mornye: the cover's colours drift behind the player where no artwork
+  /// Sistrum: the cover's colours drift behind the player where no artwork
   /// fills the page.
   final bool playerMovingBackground;
 
@@ -385,8 +385,6 @@ class AppSettings {
   // Material: idle lyrics shrink the player to a slim bar, not hide it.
   final bool compactPlayer;
   final bool isFirstLaunch;
-  final bool checkForUpdates;
-  final String updateChannel;
   final bool hasSearchedBefore;
   final String folderOrganization;
   final String folderPathTemplate;
@@ -457,7 +455,7 @@ class AppSettings {
   @JsonKey(fromJson: homeLayoutFromJson)
   final HomeLayout homeLayout;
 
-  /// The order of the Mornye Library overview's rows and the ones unchecked.
+  /// The order of the Sistrum Library overview's rows and the ones unchecked.
   @JsonKey(fromJson: libraryLayoutFromJson)
   final LibraryLayout libraryLayout;
   final bool separateSingles;
@@ -512,7 +510,7 @@ class AppSettings {
   final bool lockScreenLyricsInWidget;
   final bool motionArtworkEnabled;
 
-  /// Mornye: animated artwork fills the screen once the player's controls
+  /// Sistrum: animated artwork fills the screen once the player's controls
   /// have hidden, by themselves after a quiet spell or on a tap.
   final bool fullScreenMotionArtwork;
 
@@ -732,8 +730,6 @@ class AppSettings {
     this.autoHideLyricsControlsWithAccessibility = false,
     this.compactPlayer = false,
     this.isFirstLaunch = true,
-    this.checkForUpdates = true,
-    this.updateChannel = 'stable',
     this.hasSearchedBefore = false,
     this.folderOrganization = 'none',
     this.folderPathTemplate = '{artist}/{album}',
@@ -821,7 +817,7 @@ class AppSettings {
     this.lyricsProviders = const [
       'apple_music',
       'lrcred',
-      'mornye_lyrics',
+      'sistrum_lyrics',
       'lyricsplus',
       'lrclib',
     ],
@@ -880,11 +876,11 @@ class AppSettings {
       : startupTab;
 
   /// The cover art style the player shows: the one chosen, else the app
-  /// style's own, full screen in Material and a card in Mornye.
-  String playerCoverStyleFor({required bool mornye}) =>
+  /// style's own, full screen in Material and a card in Sistrum.
+  String playerCoverStyleFor({required bool sistrum}) =>
       playerCoverStyle.isNotEmpty
       ? playerCoverStyle
-      : mornye
+      : sistrum
       ? 'default'
       : 'fullscreen';
 
@@ -968,8 +964,6 @@ class AppSettings {
     bool? autoHideLyricsControlsWithAccessibility,
     bool? compactPlayer,
     bool? isFirstLaunch,
-    bool? checkForUpdates,
-    String? updateChannel,
     bool? hasSearchedBefore,
     String? folderOrganization,
     String? folderPathTemplate,
@@ -1177,8 +1171,6 @@ class AppSettings {
           this.autoHideLyricsControlsWithAccessibility,
       compactPlayer: compactPlayer ?? this.compactPlayer,
       isFirstLaunch: isFirstLaunch ?? this.isFirstLaunch,
-      checkForUpdates: checkForUpdates ?? this.checkForUpdates,
-      updateChannel: updateChannel ?? this.updateChannel,
       hasSearchedBefore: hasSearchedBefore ?? this.hasSearchedBefore,
       folderOrganization: folderOrganization ?? this.folderOrganization,
       folderPathTemplate: folderPathTemplate ?? this.folderPathTemplate,

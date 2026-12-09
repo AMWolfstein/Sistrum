@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/header_toolbar_actions.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/header_toolbar_actions.dart';
 
 const _title =
     'A very long album title that must never run under the header controls';
@@ -35,7 +35,7 @@ Future<ScrollController> _pump(
   await tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
-        theme: MornyeTheme.build(Brightness.light),
+        theme: SistrumTheme.build(Brightness.light),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => MediaQuery(
@@ -99,7 +99,7 @@ void main() {
             final action = find.byTooltip('Action 0');
             final capsule = find.ancestor(
               of: action,
-              matching: find.byType(MornyeActionCapsule),
+              matching: find.byType(SistrumActionCapsule),
             );
             final actions = tester.getRect(
               capsule.evaluate().isNotEmpty ? capsule : action,

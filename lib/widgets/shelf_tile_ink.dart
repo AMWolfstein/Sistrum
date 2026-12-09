@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// The ink of a tile in a shelf of covers. The reference app's wide
 /// shelves change nothing under a hover or a held press and open on
-/// release, so a Mornye wide layout draws no fill and skips [onLongPress];
+/// release, so a Sistrum wide layout draws no fill and skips [onLongPress];
 /// its tiles keep their menus on a right click.
 class ShelfTileInk extends StatelessWidget {
   const ShelfTileInk({

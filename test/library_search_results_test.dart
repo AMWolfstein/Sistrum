@@ -7,25 +7,25 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/providers/library_search_provider.dart';
-import 'package:mornye/providers/library_lyrics_search_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/track_metadata_screen.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/library_search.dart';
-import 'package:mornye/services/library_lyrics_search.dart';
-import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_choice_chip.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/library_search_results.dart';
-import 'package:mornye/widgets/song_row_tap.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/providers/library_search_provider.dart';
+import 'package:sistrum/providers/library_lyrics_search_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/track_metadata_screen.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/library_search.dart';
+import 'package:sistrum/services/library_lyrics_search.dart';
+import 'package:sistrum/services/music_player_service.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_choice_chip.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/library_search_results.dart';
+import 'package:sistrum/widgets/song_row_tap.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 import 'support/app_icon_finder.dart';
 import 'support/fixed_settings.dart';
@@ -203,9 +203,9 @@ void main() {
   });
 
   for (final desktop in [false]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       testWidgets(
-        'Lyrics filter is explicit, reuses indexing while typing, and cancels on exit ($desktop/$mornye)',
+        'Lyrics filter is explicit, reuses indexing while typing, and cancels on exit ($desktop/$sistrum)',
         (tester) async {
           tester.view.physicalSize = Size(desktop ? 1280 : 390, 900);
           tester.view.devicePixelRatio = 1;
@@ -239,8 +239,8 @@ void main() {
                 }),
               ],
               child: MaterialApp(
-                theme: mornye
-                    ? MornyeTheme.build(Brightness.light)
+                theme: sistrum
+                    ? SistrumTheme.build(Brightness.light)
                     : ThemeData(),
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
@@ -251,7 +251,7 @@ void main() {
                       slivers: [
                         LibrarySearchResults(
                           query: value,
-                          shelves: mornye,
+                          shelves: sistrum,
                           onOpenArtist: (_) {},
                         ),
                       ],
@@ -308,7 +308,7 @@ void main() {
     }
   }
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     for (final (local, tapPlays) in [
       (false, false),
       (true, false),
@@ -317,11 +317,11 @@ void main() {
     ]) {
       testWidgets(
         'search opens metadata on a tap or its info button and plays on the '
-        'other ($mornye/$local/tapPlays: $tapPlays)',
+        'other ($sistrum/$local/tapPlays: $tapPlays)',
         (tester) async {
           SharedPreferences.setMockInitialValues({});
           FlutterSecureStorage.setMockInitialValues({});
-          const channel = MethodChannel('com.zarz.mornye/backend');
+          const channel = MethodChannel('com.amwolfstein.sistrum/backend');
           tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
             channel,
             (call) async => switch (call.method) {
@@ -398,8 +398,8 @@ void main() {
                 }),
               ],
               child: MaterialApp(
-                theme: mornye
-                    ? MornyeTheme.build(Brightness.dark)
+                theme: sistrum
+                    ? SistrumTheme.build(Brightness.dark)
                     : ThemeData(),
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
@@ -416,7 +416,7 @@ void main() {
           await tester.pumpAndSettle();
           expect(
             tester.widget<TrackCard>(find.byType(TrackCard)).style,
-            mornye ? TrackCardStyle.flat : TrackCardStyle.filled,
+            sistrum ? TrackCardStyle.flat : TrackCardStyle.filled,
           );
           final song = find.text('Song');
           final info = findByTooltip('Show details');
@@ -449,9 +449,9 @@ void main() {
     }
   }
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      'a played song continues into its Library list from the song ($mornye)',
+      'a played song continues into its Library list from the song ($sistrum)',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         FlutterSecureStorage.setMockInitialValues({});
@@ -520,7 +520,9 @@ void main() {
               }),
             ],
             child: MaterialApp(
-              theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
+                  : ThemeData(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: Scaffold(
@@ -571,8 +573,8 @@ void main() {
     );
   }
 
-  for (final mornye in [false, true]) {
-    testWidgets('Library shows every result type and paginates ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('Library shows every result type and paginates ($sistrum)', (
       tester,
     ) async {
       final requests = <LibrarySearchRequest>[];
@@ -589,7 +591,7 @@ void main() {
             }),
           ],
           child: MaterialApp(
-            theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+            theme: sistrum ? SistrumTheme.build(Brightness.dark) : ThemeData(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
@@ -741,9 +743,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      'long-press selects songs for Library batch actions ($mornye)',
+      'long-press selects songs for Library batch actions ($sistrum)',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         FlutterSecureStorage.setMockInitialValues({});
@@ -792,7 +794,9 @@ void main() {
               ),
             ],
             child: MaterialApp(
-              theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
+                  : ThemeData(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: Scaffold(
@@ -849,109 +853,112 @@ void main() {
     );
   }
 
-  for (final mornye in [false, true]) {
-    testWidgets('wide Library search offers covers, songs included ($mornye)', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      FlutterSecureStorage.setMockInitialValues({});
-      tester.view.physicalSize = const Size(1280, 1600);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final requests = <LibrarySearchRequest>[];
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            librarySearchProvider.overrideWith((ref, request) async {
-              requests.add(request);
-              return List.generate(request.limit, (i) {
-                final hit = _hit(request.kind, request.offset + i);
-                return request.kind == LibrarySearchKind.songs
-                    ? LibrarySearchHit(
-                        kind: hit.kind,
-                        id: hit.id,
-                        title: hit.title,
-                        source: 'local',
-                      )
-                    : hit;
-              });
-            }),
-            librarySearchTrackProvider.overrideWith(
-              (ref, key) async => UnifiedLibraryItem.fromLocalLibrary(
-                LocalLibraryItem(
-                  id: key.id,
-                  trackName: 'Song ${key.id}',
-                  artistName: 'Artist',
-                  albumName: 'Album',
-                  filePath: '/music/${key.id}.mp3',
-                  scannedAt: DateTime(2026),
+  for (final sistrum in [false, true]) {
+    testWidgets(
+      'wide Library search offers covers, songs included ($sistrum)',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        FlutterSecureStorage.setMockInitialValues({});
+        tester.view.physicalSize = const Size(1280, 1600);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final requests = <LibrarySearchRequest>[];
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              librarySearchProvider.overrideWith((ref, request) async {
+                requests.add(request);
+                return List.generate(request.limit, (i) {
+                  final hit = _hit(request.kind, request.offset + i);
+                  return request.kind == LibrarySearchKind.songs
+                      ? LibrarySearchHit(
+                          kind: hit.kind,
+                          id: hit.id,
+                          title: hit.title,
+                          source: 'local',
+                        )
+                      : hit;
+                });
+              }),
+              librarySearchTrackProvider.overrideWith(
+                (ref, key) async => UnifiedLibraryItem.fromLocalLibrary(
+                  LocalLibraryItem(
+                    id: key.id,
+                    trackName: 'Song ${key.id}',
+                    artistName: 'Artist',
+                    albumName: 'Album',
+                    filePath: '/music/${key.id}.mp3',
+                    scannedAt: DateTime(2026),
+                  ),
+                ),
+              ),
+            ],
+            child: MaterialApp(
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
+                  : ThemeData(),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Scaffold(
+                body: CustomScrollView(
+                  slivers: [
+                    LibrarySearchResults(query: 'Found', onOpenArtist: (_) {}),
+                  ],
                 ),
               ),
             ),
-          ],
-          child: MaterialApp(
-            theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: CustomScrollView(
-                slivers: [
-                  LibrarySearchResults(query: 'Found', onOpenArtist: (_) {}),
-                ],
-              ),
-            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      // Rows until the shared view setting picks covers.
-      expect(find.byType(TrackCard), findsWidgets);
-      expect(findByTooltip('Grid'), findsOneWidget);
+        );
+        await tester.pumpAndSettle();
+        // Rows until the shared view setting picks covers.
+        expect(find.byType(TrackCard), findsWidgets);
+        expect(findByTooltip('Grid'), findsOneWidget);
 
-      await tester.tap(findByTooltip('Grid'));
-      await tester.pumpAndSettle();
-      expect(find.byType(TrackCard), findsNothing);
-      expect(findByTooltip('List'), findsOneWidget);
-      // The overview: one shelf per kind, songs as covers the albums' size.
-      expect(find.byType(SliverGrid), findsNothing);
-      final song = find.byKey(const ValueKey('songs:local:0'));
-      expect(song, findsOneWidget);
-      expect(
-        tester.getSize(song).width,
-        tester.getSize(find.byKey(const ValueKey('albums::0'))).width,
-      );
+        await tester.tap(findByTooltip('Grid'));
+        await tester.pumpAndSettle();
+        expect(find.byType(TrackCard), findsNothing);
+        expect(findByTooltip('List'), findsOneWidget);
+        // The overview: one shelf per kind, songs as covers the albums' size.
+        expect(find.byType(SliverGrid), findsNothing);
+        final song = find.byKey(const ValueKey('songs:local:0'));
+        expect(song, findsOneWidget);
+        expect(
+          tester.getSize(song).width,
+          tester.getSize(find.byKey(const ValueKey('albums::0'))).width,
+        );
 
-      // One kind fills a grid of covers and still pages.
-      await tester.tap(find.text('Songs').first);
-      await tester.pumpAndSettle();
-      expect(requests.last.kind, LibrarySearchKind.songs);
-      expect(requests.last.limit, 41);
-      expect(find.byType(SliverGrid), findsOneWidget);
-      expect(find.byType(TrackCard), findsNothing);
+        // One kind fills a grid of covers and still pages.
+        await tester.tap(find.text('Songs').first);
+        await tester.pumpAndSettle();
+        expect(requests.last.kind, LibrarySearchKind.songs);
+        expect(requests.last.limit, 41);
+        expect(find.byType(SliverGrid), findsOneWidget);
+        expect(find.byType(TrackCard), findsNothing);
 
-      // A long press selects, as on the rows.
-      await tester.longPress(find.text('Found songs 0'));
-      await tester.pumpAndSettle();
-      expect(find.text('1 selected'), findsOneWidget);
-      expect(
-        find.descendant(
-          of: find.byKey(const ValueKey('songs:local:0')),
-          matching: find.byIcon(Icons.check),
-        ),
-        findsOneWidget,
-      );
-      await tester.binding.handlePopRoute();
-      await tester.pumpAndSettle();
-      expect(find.textContaining('selected'), findsNothing);
+        // A long press selects, as on the rows.
+        await tester.longPress(find.text('Found songs 0'));
+        await tester.pumpAndSettle();
+        expect(find.text('1 selected'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('songs:local:0')),
+            matching: find.byIcon(Icons.check),
+          ),
+          findsOneWidget,
+        );
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        expect(find.textContaining('selected'), findsNothing);
 
-      // A narrow pane keeps the rows and offers no switch.
-      tester.view.physicalSize = const Size(700, 1600);
-      await tester.pumpAndSettle();
-      expect(find.byType(SliverGrid), findsNothing);
-      expect(find.byType(TrackCard), findsWidgets);
-      expect(findByTooltip('List'), findsNothing);
-      expect(tester.takeException(), isNull);
-    });
+        // A narrow pane keeps the rows and offers no switch.
+        tester.view.physicalSize = const Size(700, 1600);
+        await tester.pumpAndSettle();
+        expect(find.byType(SliverGrid), findsNothing);
+        expect(find.byType(TrackCard), findsWidgets);
+        expect(findByTooltip('List'), findsNothing);
+        expect(tester.takeException(), isNull);
+      },
+    );
   }
 
   testWidgets('crossing the cover breakpoint keeps the overview hits', (
@@ -1006,8 +1013,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('a search with no matches says so ($mornye)', (tester) async {
+  for (final sistrum in [false, true]) {
+    testWidgets('a search with no matches says so ($sistrum)', (tester) async {
       tester.view.physicalSize = const Size(390, 900);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -1022,7 +1029,7 @@ void main() {
             }),
           ],
           child: MaterialApp(
-            theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+            theme: sistrum ? SistrumTheme.build(Brightness.dark) : ThemeData(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(

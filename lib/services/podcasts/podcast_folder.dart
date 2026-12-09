@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/file_access.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/utils/file_access.dart';
 import 'package:path/path.dart' as p;
 
 /// Files episode downloads in the Android storage tree the listener chose;

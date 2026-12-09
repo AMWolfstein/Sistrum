@@ -3,52 +3,52 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart'
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart'
     show
         headphoneResumeModes,
         loudVolumeLevels,
         maxPlayerCoverSize,
         minPlayerCoverSize,
         skipIntervalChoices;
-import 'package:mornye/providers/home_recommendations_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/autoplay_ranker.dart';
-import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/music_player_service.dart'
+import 'package:sistrum/providers/home_recommendations_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/autoplay_ranker.dart';
+import 'package:sistrum/services/music_playback_deck.dart';
+import 'package:sistrum/services/music_player_service.dart'
     show resetAutoplayLearning;
-import 'package:mornye/services/song_analysis.dart';
-import 'package:mornye/services/spatial_audio.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/track_artwork_folder.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/services/suggestion_outcomes.dart';
-import 'package:mornye/screens/listening_statistics_screen.dart';
-import 'package:mornye/screens/equalizer_screen.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/utils/usb_output_status_label.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/beta_badge.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/player_volume_control.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/settings_percent_slider.dart';
-import 'package:mornye/widgets/dither_type_choice.dart';
-import 'package:mornye/widgets/lastfm_settings.dart';
-import 'package:mornye/widgets/scrobble_settings.dart';
-import 'package:mornye/widgets/automix_settings.dart';
-import 'package:mornye/widgets/autoplay_randomness_slider.dart';
-import 'package:mornye/widgets/music_haptics_settings.dart';
-import 'package:mornye/widgets/playback_normalization_settings.dart';
-import 'package:mornye/widgets/playback_tempo_sheet.dart';
+import 'package:sistrum/services/song_analysis.dart';
+import 'package:sistrum/services/spatial_audio.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/services/track_artwork_folder.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/services/suggestion_outcomes.dart';
+import 'package:sistrum/screens/listening_statistics_screen.dart';
+import 'package:sistrum/screens/equalizer_screen.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/utils/usb_output_status_label.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_progress_indicator.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/beta_badge.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/player_volume_control.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/settings_percent_slider.dart';
+import 'package:sistrum/widgets/dither_type_choice.dart';
+import 'package:sistrum/widgets/lastfm_settings.dart';
+import 'package:sistrum/widgets/scrobble_settings.dart';
+import 'package:sistrum/widgets/automix_settings.dart';
+import 'package:sistrum/widgets/autoplay_randomness_slider.dart';
+import 'package:sistrum/widgets/music_haptics_settings.dart';
+import 'package:sistrum/widgets/playback_normalization_settings.dart';
+import 'package:sistrum/widgets/playback_tempo_sheet.dart';
 
 class PlaybackSettingsPage extends ConsumerStatefulWidget {
   const PlaybackSettingsPage({super.key});
@@ -273,7 +273,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
     final accessibleNavigation = MediaQuery.accessibleNavigationOf(context);
     final autoMixActive = settings.autoMix;
     final colorScheme = Theme.of(context).colorScheme;
-    final coverStyle = settings.playerCoverStyleFor(mornye: context.isMornye);
+    final coverStyle = settings.playerCoverStyleFor(sistrum: context.isSistrum);
     // The charging rule applies to Android's background sweep only.
     final chargingOption = settings.songAnalysis;
     return Scaffold(
@@ -726,10 +726,10 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                 ),
                 _CoverFadeChoice(
                   fade: settings.playerCoverFade,
-                  // Motion artwork is full screen in Mornye with either style.
+                  // Motion artwork is full screen in Sistrum with either style.
                   enabled:
                       coverStyle == 'fullscreen' ||
-                      (context.isMornye && settings.motionArtworkEnabled),
+                      (context.isSistrum && settings.motionArtworkEnabled),
                   onChanged: (fade) => ref
                       .read(settingsProvider.notifier)
                       .setPlayerCoverFade(fade),
@@ -744,7 +744,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                       .read(settingsProvider.notifier)
                       .setPlayerCoverWhole(value),
                 ),
-                if (context.isMornye)
+                if (context.isSistrum)
                   SettingsSwitchItem(
                     icon: Icons.blur_on,
                     title: context.l10n.playerMovingBackground,
@@ -759,11 +759,11 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   title: context.l10n.landscapeLyricsArtwork,
                   subtitle: [
                     context.l10n.landscapeLyricsArtworkDescription,
-                    if (context.isMornye)
-                      context.l10n.playbackNotUsedByMornyeStyle,
+                    if (context.isSistrum)
+                      context.l10n.playbackNotUsedBySistrumStyle,
                   ].join('\n\n'),
                   value: settings.landscapeLyricsArtwork,
-                  enabled: !context.isMornye,
+                  enabled: !context.isSistrum,
                   onChanged: (value) => ref
                       .read(settingsProvider.notifier)
                       .setLandscapeLyricsArtwork(value),
@@ -789,11 +789,11 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   title: context.l10n.compactPlayer,
                   subtitle: [
                     context.l10n.compactPlayerDescription,
-                    if (context.isMornye)
-                      context.l10n.playbackNotUsedByMornyeStyle,
+                    if (context.isSistrum)
+                      context.l10n.playbackNotUsedBySistrumStyle,
                   ].join('\n\n'),
                   value: settings.compactPlayer,
-                  enabled: !context.isMornye,
+                  enabled: !context.isSistrum,
                   onChanged: (value) => ref
                       .read(settingsProvider.notifier)
                       .setCompactPlayer(value),
@@ -834,11 +834,11 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                   onChanged: (value) => ref
                       .read(settingsProvider.notifier)
                       .setMotionArtworkEnabled(value),
-                  showDivider: context.isMornye,
+                  showDivider: context.isSistrum,
                 ),
                 // The wide player sits in a side panel, where artwork
                 // has no screen to fill.
-                if (context.isMornye) ...[
+                if (context.isSistrum) ...[
                   SettingsSwitchItem(
                     icon: Icons.fullscreen,
                     title: context.l10n.motionArtworkFullScreen,
@@ -1115,8 +1115,8 @@ class _LoudVolumeLevelChoice extends StatelessWidget {
         children: [
           Text(title, style: Theme.of(context).textTheme.bodyLarge),
           const SizedBox(height: 12),
-          if (context.isMornye)
-            MornyeSegmentedControl(
+          if (context.isSistrum)
+            SistrumSegmentedControl(
               labels: [for (final level in loudVolumeLevels) '$level%'],
               selectedIndex: loudVolumeLevels.indexOf(level),
               onChanged: (index) => onChanged(loudVolumeLevels[index]),

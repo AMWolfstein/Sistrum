@@ -1,23 +1,23 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/repo_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/widgets/extension_repo_card.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/extension_icon_image.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/repo_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/widgets/extension_repo_card.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/extension_icon_image.dart';
 
 class ExtensionDetailsScreen extends ConsumerStatefulWidget {
   final RepoExtension extension;
@@ -57,7 +57,7 @@ class _ExtensionDetailsScreenState
     final isDownloading = storeState.downloadingId == liveExtension.id;
     final colorScheme = Theme.of(context).colorScheme;
 
-    return MornyeSettingsTheme(
+    return SistrumSettingsTheme(
       child: Scaffold(
         body: CustomScrollView(
           slivers: [
@@ -197,7 +197,9 @@ class _ExtensionDetailsScreenState
         padding: EdgeInsetsDirectional.only(start: edgeInset),
         child: AppIconButton(
           tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: Icon(context.isMornye ? CupertinoIcons.back : Icons.arrow_back),
+          icon: Icon(
+            context.isSistrum ? CupertinoIcons.back : Icons.arrow_back,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
       ),
@@ -212,8 +214,8 @@ class _ExtensionDetailsScreenState
     return Container(
       color: colorScheme.surfaceContainerHighest,
       child: Icon(
-        context.isMornye
-            ? mornyeIconFor(_getCategoryIcon(ext.category))
+        context.isSistrum
+            ? sistrumIconFor(_getCategoryIcon(ext.category))
             : _getCategoryIcon(ext.category),
         size: size,
         color: colorScheme.onSurfaceVariant,
@@ -295,7 +297,7 @@ class _ExtensionDetailsScreenState
                     ExpressiveButton(
                       onPressed: () => _updateExtension(ext),
                       icon: Icon(
-                        context.isMornye
+                        context.isSistrum
                             ? CupertinoIcons.arrow_clockwise
                             : Icons.update,
                       ),
@@ -314,7 +316,7 @@ class _ExtensionDetailsScreenState
                             outlined: true,
                             onPressed: null,
                             icon: Icon(
-                              context.isMornye
+                              context.isSistrum
                                   ? CupertinoIcons.check_mark
                                   : Icons.check,
                             ),
@@ -328,7 +330,7 @@ class _ExtensionDetailsScreenState
                         AppIconButton.filled(
                           onPressed: () => _uninstallExtension(ext),
                           icon: Icon(
-                            context.isMornye
+                            context.isSistrum
                                 ? CupertinoIcons.trash
                                 : Icons.delete_outline,
                           ),
@@ -345,7 +347,7 @@ class _ExtensionDetailsScreenState
                     ExpressiveButton(
                       onPressed: () => _installExtension(ext),
                       icon: Icon(
-                        context.isMornye
+                        context.isSistrum
                             ? CupertinoIcons.arrow_down_circle
                             : Icons.download,
                       ),
@@ -431,7 +433,7 @@ class _ExtensionDetailsScreenState
           runSpacing: 8,
           children: ext.tags
               .map(
-                (tag) => context.isMornye
+                (tag) => context.isSistrum
                     ? ExtensionRepoCard(
                         margin: EdgeInsets.zero,
                         child: Padding(
@@ -851,7 +853,7 @@ class _MetadataRow extends StatelessWidget {
           if (onTap != null) ...[
             const SizedBox(width: 4),
             Icon(
-              context.isMornye ? CupertinoIcons.forward : Icons.chevron_right,
+              context.isSistrum ? CupertinoIcons.forward : Icons.chevron_right,
               size: 20,
               color: colorScheme.onSurfaceVariant,
             ),
@@ -877,8 +879,8 @@ class _MetadataRow extends StatelessWidget {
     return Column(
       children: [
         row,
-        // Material groups rows by the card alone; dividers are Mornye's.
-        if (!isLast && context.isMornye)
+        // Material groups rows by the card alone; dividers are Sistrum's.
+        if (!isLast && context.isSistrum)
           Divider(
             height: 1,
             thickness: 1,
@@ -927,7 +929,7 @@ class _CapabilityRow extends StatelessWidget {
                 ),
               ),
               Icon(
-                context.isMornye
+                context.isSistrum
                     ? (enabled
                           ? CupertinoIcons.check_mark_circled
                           : CupertinoIcons.clear_circled)
@@ -938,7 +940,7 @@ class _CapabilityRow extends StatelessWidget {
             ],
           ),
         ),
-        if (!isLast && context.isMornye)
+        if (!isLast && context.isSistrum)
           Divider(
             height: 1,
             thickness: 1,

@@ -847,7 +847,7 @@
     "name": "credits via API",
     "request": {
       "operation": "parse_lyrics",
-      "raw": "[by:Mornye-Mobile via Example Lyrics API (source: upstream)]\n[00:01]First line\n[00:04]Written By: Example Writer"
+      "raw": "[by:Sistrum-Mobile via Example Lyrics API (source: upstream)]\n[00:01]First line\n[00:04]Written By: Example Writer"
     },
     "expected": {
       "synced": true,
@@ -875,7 +875,7 @@
     "name": "credits source fallback",
     "request": {
       "operation": "parse_lyrics",
-      "raw": "[by:Mornye-Mobile (source: extension:example.lyrics)]\n[00:01]Lyric"
+      "raw": "[by:Sistrum-Mobile (source: extension:example.lyrics)]\n[00:01]Lyric"
     },
     "expected": {
       "synced": true,

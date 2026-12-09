@@ -67,7 +67,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     if (isUrlNotRecognized) {
       return AppContentCard(
         elevation: 0,
-        mornyeSurface: false,
+        sistrumSurface: false,
         // Matches ErrorCard: a solid container with its paired on-color.
         color: colorScheme.errorContainer,
         shape: RoundedRectangleBorder(
@@ -463,7 +463,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
   }) {
     // Material result groups are grouped rows, on the settings group tier.
     final sectionColor = colorScheme.surfaceContainer;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
 
     return [
       _buildResultSectionHeader(
@@ -477,7 +477,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
           delegate: SliverChildBuilderDelegate((context, index) {
             final isFirst = index == 0;
             final isLast = index == itemCount - 1;
-            if (mornye) {
+            if (sistrum) {
               return Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Material(
@@ -523,19 +523,19 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
   }
 
   /// Sort, then the [viewToggle] when given. Material groups them as Library
-  /// pages do; Mornye keeps a text Sort and an icon button.
+  /// pages do; Sistrum keeps a text Sort and an icon button.
   List<Widget> _buildSearchResultTools(
     ColorScheme colorScheme, {
     required bool showSortButton,
     ToolButton? viewToggle,
   }) {
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final sorted = _searchSortOption != HomeSearchSortOption.defaultOrder;
     final sortLabel = sorted
         ? _sortOptionLabel(_searchSortOption)
         : context.l10n.libraryFilterSort;
     return [
-      if (!mornye && (showSortButton || viewToggle != null))
+      if (!sistrum && (showSortButton || viewToggle != null))
         ToolButtonGroup(
           tools: [
             if (showSortButton)
@@ -548,7 +548,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
           ],
         ),
       // Keeps ExpressiveButton's 48dp minimum touch target.
-      if (mornye && showSortButton)
+      if (sistrum && showSortButton)
         ExpressiveButton(
           text: true,
           onPressed: () => _showSortOptions(colorScheme),
@@ -564,7 +564,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
             ),
           ),
         ),
-      if (mornye && viewToggle != null)
+      if (sistrum && viewToggle != null)
         AppIconButton(
           tooltip: viewToggle.tooltip,
           icon: IconTheme(
@@ -585,9 +585,9 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     required bool showSortButton,
     VoidCallback? onShowAll,
   }) {
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     // The title and chevron both open the section's complete results.
-    if (mornye && onShowAll != null) {
+    if (sistrum && onShowAll != null) {
       return SliverToBoxAdapter(
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(
@@ -642,7 +642,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
       child: Padding(
         // Aligned with the clamped result list below on wide screens.
         padding:
-            (mornye
+            (sistrum
                     ? const EdgeInsetsDirectional.fromSTEB(20, 16, 12, 10)
                     : const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8))
                 .add(
@@ -653,7 +653,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
             Expanded(
               child: Text(
                 title,
-                style: mornye
+                style: sistrum
                     ? Theme.of(context).textTheme.titleLarge?.copyWith(
                         fontSize: 20,
                         fontWeight: FontWeight.w700,
@@ -830,11 +830,11 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     Widget filterChip(String id, String label, {IconData? icon}) {
       void select() => _selectSearchFilter(id);
 
-      return context.isMornye
-          ? MornyeFilterChip(
+      return context.isSistrum
+          ? SistrumFilterChip(
               label: label,
               selected: selectedFilter == id,
-              icon: icon == null ? null : mornyeIconFor(icon),
+              icon: icon == null ? null : sistrumIconFor(icon),
               onTap: select,
             )
           : AppChoiceChip(
@@ -867,7 +867,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     return Padding(
       padding: EdgeInsets.symmetric(
         horizontal:
-            (context.isMornye ? mornyePageMargin() : 16) +
+            (context.isSistrum ? sistrumPageMargin() : 16) +
             homeContentInset(context),
       ),
       child: tools == null
@@ -922,7 +922,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     final hasText = _urlController.text.isNotEmpty;
     // Material keeps the resting field clean; import and paste appear once
     // it is focused.
-    final showInputActions = context.isMornye || _searchFocusNode.hasFocus;
+    final showInputActions = context.isSistrum || _searchFocusNode.hasFocus;
 
     return AppSearchField(
       controller: _urlController,
@@ -978,7 +978,7 @@ extension _HomeTabSearchResultsUI on _HomeTabState {
     );
   }
 
-  /// Identifies a song nearby; searches for it when it is not in Mornye.
+  /// Identifies a song nearby; searches for it when it is not in Sistrum.
   Future<void> _openMusicRecognition() async {
     _searchFocusNode.unfocus();
     final query = await pushPage<String>(

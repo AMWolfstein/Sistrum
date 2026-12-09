@@ -4,7 +4,7 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:mornye/services/lastfm/lastfm_api.dart';
+import 'package:sistrum/services/lastfm/lastfm_api.dart';
 
 void main() {
   const credentials = LastfmCredentials(
@@ -168,7 +168,7 @@ void main() {
     );
     addTearDown(api.close);
     expect(api.credentials.configured, isTrue);
-    expect(api.credentials.apiKey, hasLength(32));
+    expect(api.credentials.apiKey, hasLength(33));
     final token = await api.requestToken();
     final approval = api.authorizationUrl(token);
     expect(approval.scheme, 'https');

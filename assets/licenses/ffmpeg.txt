@@ -1,7 +1,7 @@
 FFmpeg
 Copyright (c) the FFmpeg developers. https://ffmpeg.org/
 
-Mornye uses FFmpeg for audio conversion, tagging, analysis and artwork
+Sistrum uses FFmpeg for audio conversion, tagging, analysis and artwork
 handling. Mobile builds include FFmpegKit
 (https://github.com/arthenica/ffmpeg-kit), which is licensed under the GNU
 Lesser General Public License version 3. The text of version 3 is listed
@@ -13,9 +13,9 @@ Paul B Mahol's AC-4 decoder (LGPL 2.1 or later). Its corresponding source is
 https://github.com/ferrellsl/ffmpeg-ac4/tree/7c650ca1dd1928c4d521fd905d52571d2e8035ae
 The Media3 renderer and JNI bridge are from the Android Open Source Project
 (Apache License 2.0), https://github.com/androidx/media/tree/1.11.1/libraries/decoder_ffmpeg .
-Mornye adds AC-4 format detection and handling for unsupported presentations
+Sistrum adds AC-4 format detection and handling for unsupported presentations
 and invalid packets. Build and relink instructions are in
-scripts/build_android_dolby.sh in the Mornye source tree.
+scripts/build_android_dolby.sh in the Sistrum source tree.
 
 FFmpeg is free software; you can redistribute it and/or modify it under the
 terms of the GNU Lesser General Public License as published by the Free
@@ -28,9 +28,9 @@ A PARTICULAR PURPOSE. See the GNU Lesser General Public License below for
 more details.
 
 Source code offer: the complete corresponding source code of the FFmpeg
-version shipped with Mornye, together with the scripts and configuration used
+version shipped with Sistrum, together with the scripts and configuration used
 to build it, is available from https://ffmpeg.org/download.html and from the
-Mornye project. On request, the Mornye maintainers will provide a copy of
+Sistrum project. On request, the Sistrum maintainers will provide a copy of
 that source code for at least three years after the release that included it,
 for no more than the cost of physically performing the distribution.
 

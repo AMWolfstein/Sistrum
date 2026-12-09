@@ -3,10 +3,10 @@ import 'package:flutter/widgets.dart';
 
 enum ShellTab { home, library, radio, repository, settings, search }
 
-/// Whether Settings is a destination. Mornye always lists it, Material
-/// phones while Radio leaves the bar room, Mornye phones never.
-bool shellSettingsIsTab({required bool mornye, required bool showRadio}) =>
-    (!mornye && !showRadio);
+/// Whether Settings is a destination. Sistrum always lists it, Material
+/// phones while Radio leaves the bar room, Sistrum phones never.
+bool shellSettingsIsTab({required bool sistrum, required bool showRadio}) =>
+    (!sistrum && !showRadio);
 
 /// The destinations in order: Home, Library, Radio when switched on, the
 /// Store when shown, Search, then Settings where it is a destination.

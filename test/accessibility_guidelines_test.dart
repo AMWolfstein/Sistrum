@@ -3,18 +3,18 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/screens/equalizer_screen.dart';
-import 'package:mornye/screens/settings/appearance_settings_page.dart';
-import 'package:mornye/screens/settings/download_settings_page.dart';
-import 'package:mornye/screens/settings/lyrics_settings_page.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/screens/equalizer_screen.dart';
+import 'package:sistrum/screens/settings/appearance_settings_page.dart';
+import 'package:sistrum/screens/settings/download_settings_page.dart';
+import 'package:sistrum/screens/settings/lyrics_settings_page.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const spatial = EventChannel('com.zarz.mornye/spatial_audio');
+  const spatial = EventChannel('com.amwolfstein.sistrum/spatial_audio');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   setUp(() {
@@ -35,8 +35,8 @@ void main() {
   final themes = <String, ThemeData Function()>{
     'Material light': AppTheme.light,
     'Material dark': AppTheme.dark,
-    'Mornye light': () => MornyeTheme.build(Brightness.light),
-    'Mornye dark': () => MornyeTheme.build(Brightness.dark),
+    'Sistrum light': () => SistrumTheme.build(Brightness.light),
+    'Sistrum dark': () => SistrumTheme.build(Brightness.dark),
   };
 
   for (final page in pages.entries) {
@@ -49,15 +49,15 @@ void main() {
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
         final handle = tester.ensureSemantics();
-        final mornye = theme.key.startsWith('Mornye');
+        final sistrum = theme.key.startsWith('Sistrum');
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
               theme: theme.value(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
-              home: mornye
-                  ? MornyeSettingsTheme(child: page.value())
+              home: sistrum
+                  ? SistrumSettingsTheme(child: page.value())
                   : page.value(),
             ),
           ),

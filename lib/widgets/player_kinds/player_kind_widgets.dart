@@ -2,21 +2,21 @@ import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/expressive_icon_button.dart';
-import 'package:mornye/widgets/mornye_playback_button.dart';
-import 'package:mornye/widgets/mornye_player_favorite_button.dart';
-import 'package:mornye/widgets/playback_tempo_sheet.dart';
-import 'package:mornye/widgets/player_kinds/player_chapters_sheet.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_actions.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
-import 'package:mornye/widgets/player_kinds/player_sleep_timer.dart';
-import 'package:mornye/widgets/player_timeline_pill.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/expressive_icon_button.dart';
+import 'package:sistrum/widgets/sistrum_playback_button.dart';
+import 'package:sistrum/widgets/sistrum_player_favorite_button.dart';
+import 'package:sistrum/widgets/playback_tempo_sheet.dart';
+import 'package:sistrum/widgets/player_kinds/player_chapters_sheet.dart';
+import 'package:sistrum/widgets/player_kinds/player_kind_actions.dart';
+import 'package:sistrum/widgets/player_kinds/player_kind_state.dart';
+import 'package:sistrum/widgets/player_kinds/player_sleep_timer.dart';
+import 'package:sistrum/widgets/player_timeline_pill.dart';
 
 /// The seconds the skip buttons of a spoken item jump, from the settings.
 ({int back, int forward}) watchSkipSeconds(WidgetRef ref) => ref.watch(
@@ -53,7 +53,7 @@ String playerNextTooltip(
 };
 
 /// The circular arrow of a skip by [seconds], with the number inside it in
-/// Material. Mornye uses the system glyph that carries the number, where
+/// Material. Sistrum uses the system glyph that carries the number, where
 /// one exists.
 class SkipSecondsIcon extends StatelessWidget {
   const SkipSecondsIcon({
@@ -94,7 +94,7 @@ class SkipSecondsIcon extends StatelessWidget {
     final iconTheme = IconTheme.of(context);
     final extent = size ?? iconTheme.size ?? 24;
     final tint = color ?? iconTheme.color;
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return Icon(
         cupertinoGlyph(seconds, forward: forward),
         size: extent,
@@ -195,16 +195,16 @@ class PlayerSpeedChip extends ConsumerWidget {
       l10n,
       ref.watch(playerSpokenSpeedProvider),
     );
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final radius = BorderRadius.circular(20);
     final label = '${l10n.playbackTempoSpeed}, $speed';
     // Styled like the audio format label songs show here.
     final pill = Container(
       padding: EdgeInsets.symmetric(
-        horizontal: mornye ? 8 : 10,
-        vertical: mornye ? 2 : 5,
+        horizontal: sistrum ? 8 : 10,
+        vertical: sistrum ? 2 : 5,
       ),
-      decoration: mornye
+      decoration: sistrum
           ? null
           : BoxDecoration(
               color: colorScheme.surfaceContainerHigh,
@@ -215,15 +215,15 @@ class PlayerSpeedChip extends ConsumerWidget {
         children: [
           AppIcon.adaptive(
             Icons.speed,
-            size: mornye ? 12 : 14,
+            size: sistrum ? 12 : 14,
             color: colorScheme.onSurfaceVariant,
           ),
-          SizedBox(width: mornye ? 5 : 6),
+          SizedBox(width: sistrum ? 5 : 6),
           Text(
             speed,
             maxLines: 1,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontSize: mornye ? 11 : 12,
+              fontSize: sistrum ? 11 : 12,
               color: colorScheme.onSurfaceVariant,
               letterSpacing: 0.2,
             ),
@@ -277,7 +277,7 @@ class PlayerChapterLine extends ConsumerWidget {
     final title = index < 0
         ? l10n.playerChapters
         : playerChapterTitle(l10n, chapters[index], index);
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     return Semantics(
       key: const ValueKey('player-chapter-line'),
       button: true,
@@ -288,7 +288,7 @@ class PlayerChapterLine extends ConsumerWidget {
         borderRadius: BorderRadius.circular(8),
         onTap: onTap ?? () => showPlayerChaptersSheet(context),
         child: ConstrainedBox(
-          constraints: BoxConstraints(minHeight: mornye ? 44 : 48),
+          constraints: BoxConstraints(minHeight: sistrum ? 44 : 48),
           child: Row(
             children: [
               AppIcon.adaptive(
@@ -443,8 +443,8 @@ class _PlayerStationFavoriteButtonState
     return Semantics(
       key: const ValueKey('player-station-favorite'),
       toggled: saved,
-      child: context.isMornye
-          ? MornyePlaybackButton(
+      child: context.isSistrum
+          ? SistrumPlaybackButton(
               icon: saved ? CupertinoIcons.star_fill : CupertinoIcons.star,
               tooltip: tooltip,
               color: color,
@@ -472,7 +472,7 @@ class _PlayerStationFavoriteButtonState
   }
 }
 
-/// The star beside the title in Mornye: Love for a song, the station's
+/// The star beside the title in Sistrum: Love for a song, the station's
 /// place in the listener's stations for a station, nothing for talk.
 class PlayerFavoriteSlot extends StatelessWidget {
   const PlayerFavoriteSlot({
@@ -492,7 +492,7 @@ class PlayerFavoriteSlot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => switch (mediaKindOf(mediaItem)) {
-    MediaKind.song => MornyePlayerFavoriteButton(
+    MediaKind.song => SistrumPlayerFavoriteButton(
       mediaItem: mediaItem,
       compact: compact,
       color: color,
@@ -516,7 +516,7 @@ class PlayerSleepButton extends ConsumerWidget {
     super.key,
     required this.colorScheme,
     this.width,
-    this.mornyeColor = Colors.white,
+    this.sistrumColor = Colors.white,
   });
 
   final ColorScheme colorScheme;
@@ -524,8 +524,8 @@ class PlayerSleepButton extends ConsumerWidget {
   /// The Material pill's width, as a footer segment.
   final double? width;
 
-  /// The Mornye glyph's colour over the player's backdrop.
-  final Color mornyeColor;
+  /// The Sistrum glyph's colour over the player's backdrop.
+  final Color sistrumColor;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -538,15 +538,15 @@ class PlayerSleepButton extends ConsumerWidget {
       kind: ref.read(playerMediaKindProvider),
       chapters: ref.read(playerChaptersProvider).isNotEmpty,
     );
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return IconButton(
         key: const ValueKey('player-sleep-button'),
         tooltip: tooltip,
         isSelected: active,
-        color: mornyeColor,
+        color: sistrumColor,
         style: IconButton.styleFrom(
           backgroundColor: active
-              ? mornyeColor.withValues(alpha: 0.16)
+              ? sistrumColor.withValues(alpha: 0.16)
               : Colors.transparent,
         ),
         icon: const AppIcon(CupertinoIcons.moon_zzz),

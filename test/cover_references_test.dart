@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/utils/cover_references.dart';
+import 'package:sistrum/utils/cover_references.dart';
 import 'package:path/path.dart' as p;
 
 void main() {

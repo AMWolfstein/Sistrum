@@ -47,7 +47,7 @@ HomePin _homePinShown(BuildContext context, WidgetRef ref, HomePin pin) {
   }
 }
 
-/// The kind of [pin], under its name on the Mornye shelf.
+/// The kind of [pin], under its name on the Sistrum shelf.
 String _homePinSubtitle(AppLocalizations l10n, HomePin pin) =>
     switch (pin.kind) {
       HomePinKind.album => pin.subtitle,
@@ -282,7 +282,7 @@ class _HomePinShortcutTile extends ConsumerWidget {
   }
 }
 
-/// A pin on the Mornye shelf: its cover, name and kind.
+/// A pin on the Sistrum shelf: its cover, name and kind.
 class _HomePinShelfTile extends ConsumerWidget {
   const _HomePinShelfTile({required this.pin, required this.size});
 

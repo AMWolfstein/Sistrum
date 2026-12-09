@@ -1,5 +1,5 @@
-name: mornye
-description: Mornye, extension-driven music metadata and downloads for mobile devices
+name: sistrum
+description: Sistrum, extension-driven music metadata and downloads for mobile devices
 publish_to: "none"
 version: 5.5.1+182
 
@@ -45,8 +45,8 @@ dependencies:
   flutter_cache_manager: ^3.5.0
   liquid_glass_widgets: 1.23.0
   cupertino_icons: ^2.0.0
-  mornye_symbols:
-    path: third_party/mornye_symbols
+  sistrum_symbols:
+    path: third_party/sistrum_symbols
   volume_controller: ^3.7.1
 
   # Material Expressive 3 / Dynamic Color
@@ -137,7 +137,7 @@ flutter_launcher_icons:
   android: true
   image_path: "icon.png"
   image_path_android: "icon_android.png"
-  adaptive_icon_background: "#1E4E4F"
+  adaptive_icon_background: "android/app/src/main/res/drawable-nodpi/sistrum_icon_background.png"
   adaptive_icon_foreground: "icon_foreground_android.png"
   adaptive_icon_foreground_inset: 0
   adaptive_icon_monochrome: "icon_monochrome_android.png"
@@ -149,14 +149,14 @@ flutter:
   generate: false
 
   shaders:
-    - assets/shaders/mornye_banner_silk.frag
-    - assets/shaders/mornye_selection_mask.frag
+    - assets/shaders/sistrum_banner_silk.frag
+    - assets/shaders/sistrum_selection_mask.frag
 
   assets:
     - LICENSE
     - COPYING
     - assets/images/
-    - assets/brand/logo/png/mornye-lockup-horizontal-white@1x.png
+    - assets/brand/logo/png/sistrum-lockup-horizontal-white@1x.png
     - assets/fonts/Inter-LICENSE.txt
     - assets/fonts/GoogleSansFlex-LICENSE.txt
     - assets/licenses/usb.txt

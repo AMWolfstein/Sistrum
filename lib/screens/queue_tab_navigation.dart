@@ -179,7 +179,7 @@ extension _QueueTabNavigation on _QueueTabState {
         );
 
     final navigator = Navigator.of(context);
-    final embeddedCoverPath = context.isMornye
+    final embeddedCoverPath = context.isSistrum
         ? await trackDetailsEmbeddedCover(historyItem.filePath)
         : await DownloadedEmbeddedCoverResolver.resolveOrExtract(
             historyItem.filePath,
@@ -187,10 +187,10 @@ extension _QueueTabNavigation on _QueueTabState {
           );
     if (!mounted) return;
     final artworkSource = embeddedCoverPath ?? historyItem.coverUrl;
-    if (embeddedCoverPath == null && !context.isMornye) {
+    if (embeddedCoverPath == null && !context.isSistrum) {
       precacheCoverImage(context, historyItem.coverUrl);
     }
-    final backdropReady = context.isMornye
+    final backdropReady = context.isSistrum
         ? Future<void>.value()
         : precacheMetadataBackdrop(context, artworkSource);
     _searchFocusNode.unfocus();
@@ -224,7 +224,7 @@ extension _QueueTabNavigation on _QueueTabState {
     int? navigationIndex,
   }) async {
     final navigator = Navigator.of(context);
-    final embeddedCoverPath = context.isMornye
+    final embeddedCoverPath = context.isSistrum
         ? await trackDetailsEmbeddedCover(item.filePath)
         : await DownloadedEmbeddedCoverResolver.resolveOrExtract(
             item.filePath,
@@ -232,10 +232,10 @@ extension _QueueTabNavigation on _QueueTabState {
           );
     if (!mounted) return;
     final artworkSource = embeddedCoverPath ?? item.coverUrl;
-    if (embeddedCoverPath == null && !context.isMornye) {
+    if (embeddedCoverPath == null && !context.isSistrum) {
       precacheCoverImage(context, item.coverUrl);
     }
-    final backdropReady = context.isMornye
+    final backdropReady = context.isSistrum
         ? Future<void>.value()
         : precacheMetadataBackdrop(context, artworkSource);
     _searchFocusNode.unfocus();

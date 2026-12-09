@@ -3,8 +3,8 @@
 
 use crate::cancellation::RequestLease;
 use crate::tags::{AudioTagsError, check_lease, open_audio_file};
-use mornye_core::{cover, tags};
-use mornye_extensions::backend::{
+use sistrum_core::{cover, tags};
+use sistrum_extensions::backend::{
     LIBRARY_COVER_REGENERATE_MARKER, library_cover_is_current, library_cover_stem,
 };
 use std::path::Path;

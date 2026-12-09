@@ -1,10 +1,10 @@
 import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/services/library_media_identity.dart';
-import 'package:mornye/widgets/playlist_picker_sheet.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/services/library_media_identity.dart';
+import 'package:sistrum/widgets/playlist_picker_sheet.dart';
 
 /// Offers the whole queue, in its order, to a new or an existing playlist.
 /// Songs match their Library rows, as when the player adds one song.

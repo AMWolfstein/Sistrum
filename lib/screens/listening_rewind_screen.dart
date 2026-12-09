@@ -10,29 +10,29 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EShapeKind;
 import 'package:share_plus/share_plus.dart' show ShareParams, SharePlus, XFile;
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/listening_rewind_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/listening_rewind.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/cover_palette.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/page_transitions.dart';
-import 'package:mornye/utils/widget_capture.dart';
-import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_content_card.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_shape.dart';
-import 'package:mornye/widgets/decorative_phase.dart';
-import 'package:mornye/widgets/player_artwork.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/settled_blur.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/listening_rewind_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/listening_rewind.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/cover_palette.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/page_transitions.dart';
+import 'package:sistrum/utils/widget_capture.dart';
+import 'package:sistrum/widgets/app_action_button.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_content_card.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_shape.dart';
+import 'package:sistrum/widgets/decorative_phase.dart';
+import 'package:sistrum/widgets/player_artwork.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/settled_blur.dart';
 
-export 'package:mornye/providers/listening_rewind_provider.dart';
+export 'package:sistrum/providers/listening_rewind_provider.dart';
 
 part 'listening_rewind_share_card.dart';
 part 'listening_rewind_story.dart';
@@ -72,7 +72,7 @@ Future<void> showListeningRewind(BuildContext context) async {
           for (final period in ListeningRewindPeriod.values)
             SettingsItem(
               icon: icons[period],
-              showIconInMornye: true,
+              showIconInSistrum: true,
               title: listeningRewindPeriodLabel(sheetContext, period),
               showDivider: period != ListeningRewindPeriod.values.last,
               onTap: () => Navigator.pop(sheetContext, period),
@@ -106,7 +106,7 @@ class ListeningRewindEntry extends StatelessWidget {
     children: [
       SettingsItem(
         icon: Icons.auto_awesome,
-        showIconInMornye: true,
+        showIconInSistrum: true,
         title: context.l10n.listeningRewind,
         subtitle: context.l10n.listeningRewindDescription,
         showDivider: false,
@@ -138,7 +138,7 @@ class ListeningRewindBanner extends ConsumerWidget {
     final grow = AppMotion.spatial(
       context,
       const AppMotionSpec(Duration.zero, Curves.linear),
-      mornye: MornyeMotion.standard,
+      sistrum: SistrumMotion.standard,
     );
     final banner = child ?? const SizedBox(width: double.infinity);
     if (grow.duration == Duration.zero) return banner;
@@ -162,12 +162,12 @@ class _MonthlyRewindBanner extends StatelessWidget {
     final l10n = context.l10n;
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final mornye = context.isMornye;
-    // Mornye keeps its neutral control fill and accent tint. Material keeps
+    final sistrum = context.isSistrum;
+    // Sistrum keeps its neutral control fill and accent tint. Material keeps
     // the card neutral too: the statistics hero is the strong container.
     final foreground = colors.onSurface;
-    final accent = mornye ? colors.primary : colors.tertiary;
-    final onAccent = mornye ? colors.onPrimary : colors.onTertiary;
+    final accent = sistrum ? colors.primary : colors.tertiary;
+    final onAccent = sistrum ? colors.onPrimary : colors.onTertiary;
     return AppContentCard(
       margin: margin,
       color: colors.surfaceContainerHigh,
@@ -229,7 +229,7 @@ class _YearlyRewindBanner extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final year = '${DateTime.now().year}';
     final foreground = colors.onPrimary;
-    final radius = context.isMornye
+    final radius = context.isSistrum
         ? BorderRadius.circular(28)
         : context.tokens.borderRadiusCard;
     return Padding(
@@ -357,10 +357,10 @@ class ListeningRewindScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rewind = ref.watch(listeningRewindProvider(period));
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final colors = Theme.of(context).colorScheme;
-    final background = mornye ? Colors.black : colors.surface;
-    final foreground = mornye ? Colors.white : colors.onSurface;
+    final background = sistrum ? Colors.black : colors.surface;
+    final foreground = sistrum ? Colors.white : colors.onSurface;
     Widget message(String text) =>
         _RewindMessage(text: text, foreground: foreground);
     return Scaffold(

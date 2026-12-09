@@ -407,14 +407,14 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
           width: 56,
           height: 56,
           decoration: BoxDecoration(
-            color: context.isMornye
+            color: context.isSistrum
                 ? iconBgColor ?? colorScheme.surfaceContainerHighest
                 : colorScheme.secondaryContainer,
             borderRadius: BorderRadius.circular(8),
           ),
           child: AppIcon(
             icon ?? Icons.folder,
-            color: context.isMornye
+            color: context.isSistrum
                 ? Colors.white
                 : colorScheme.onSecondaryContainer,
             size: 28,
@@ -423,7 +423,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
 
     final card = AppContentCard(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      mornyeSurface: false,
+      sistrumSurface: false,
       onTap: onTap,
       onLongPress: onLongPress,
       child: Padding(
@@ -568,14 +568,14 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
         coverWidget ??
         Container(
           decoration: BoxDecoration(
-            color: context.isMornye
+            color: context.isSistrum
                 ? iconBgColor ?? colorScheme.surfaceContainerHighest
                 : colorScheme.secondaryContainer,
             borderRadius: BorderRadius.circular(8),
           ),
           child: AppIcon(
             icon ?? Icons.folder,
-            color: context.isMornye
+            color: context.isSistrum
                 ? Colors.white
                 : colorScheme.onSecondaryContainer,
             size: 40,
@@ -633,7 +633,7 @@ extension _QueueTabCollectionItemWidgets on _QueueTabState {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              // Mornye's small body text is the secondary colour.
+              // Sistrum's small body text is the secondary colour.
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w500,
                 color: colorScheme.onSurface,

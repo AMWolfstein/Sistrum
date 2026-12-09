@@ -6,12 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3ESliderThumb, M3ESliderValueIndicator;
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_slider.dart';
-import 'package:mornye/widgets/player_volume_control.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_slider.dart';
+import 'package:sistrum/widgets/player_volume_control.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -33,7 +33,7 @@ void main() {
     expect(calls.single.arguments, {'volume': 0.7, 'showSystemUI': false});
   });
 
-  testWidgets('the compact Mornye capsule fits 35 pt and draws a knob', (
+  testWidgets('the compact Sistrum capsule fits 35 pt and draws a knob', (
     tester,
   ) async {
     await tester.pumpWidget(
@@ -42,7 +42,7 @@ void main() {
           systemVolumeProvider.overrideWith((ref) => Stream.value(1.0)),
         ],
         child: MaterialApp(
-          theme: MornyeTheme.build(Brightness.dark),
+          theme: SistrumTheme.build(Brightness.dark),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(
@@ -97,8 +97,8 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          // The Mornye glass slider, which reports drag start itself.
-          theme: MornyeTheme.build(Brightness.dark),
+          // The Sistrum glass slider, which reports drag start itself.
+          theme: SistrumTheme.build(Brightness.dark),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(body: PlayerVolumeControl()),

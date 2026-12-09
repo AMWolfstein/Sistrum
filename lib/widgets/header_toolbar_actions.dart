@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
 
 /// The most trailing controls a phone page toolbar shows.
 const headerToolbarLimit = 2;
@@ -101,7 +101,7 @@ Future<bool> showHeaderMenu(
 );
 
 /// Trailing toolbar controls that never touch: 8 dp apart in Material, in
-/// one glass capsule in Mornye. Wide lays them out as before.
+/// one glass capsule in Sistrum. Wide lays them out as before.
 class HeaderToolbarGroup extends StatelessWidget {
   const HeaderToolbarGroup({super.key, required this.children});
 
@@ -112,7 +112,7 @@ class HeaderToolbarGroup extends StatelessWidget {
     if (children.isEmpty) return const SizedBox.shrink();
     if (children.length == 1) return children.single;
 
-    if (context.isMornye) return MornyeActionCapsule(children: children);
+    if (context.isSistrum) return SistrumActionCapsule(children: children);
     return Row(mainAxisSize: MainAxisSize.min, spacing: 8, children: children);
   }
 }

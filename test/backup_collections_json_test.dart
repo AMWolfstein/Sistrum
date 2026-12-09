@@ -5,13 +5,13 @@ import 'package:archive/archive_io.dart';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/services/backup_service.dart';
+import 'package:sistrum/services/backup_service.dart';
 
 import 'support/native_backup_fixture.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.zarz.mornye/backend');
+  const channel = MethodChannel('com.amwolfstein.sistrum/backend');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   setUp(() {
@@ -56,7 +56,7 @@ void main() {
     final metadata = <String, dynamic>{
       'magic': BackupService.magic,
       'format_version': version,
-      'app': 'Mornye',
+      'app': 'Sistrum',
       'app_version': '5.1.0',
       'created_at': '2026-10-07T00:00:00.000Z',
       'history_count': 0,
@@ -108,7 +108,7 @@ void main() {
         },
       ]) {
         final archiveFile = await BackupService.writeBackupArchive(
-          settings: const {'theme': 'mornye'},
+          settings: const {'theme': 'sistrum'},
           collections: const {},
           collectionsJson: jsonEncode(collections),
           playlistCoverFiles: const {},

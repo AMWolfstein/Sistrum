@@ -4,22 +4,22 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/settings_search_catalog.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 const _title = 'Play when headphones or a car connect';
 
 Future<ProviderContainer> _pumpPage(
   WidgetTester tester, {
-  bool mornye = false,
+  bool sistrum = false,
   AppSettings settings = const AppSettings(),
   String locale = 'en',
 }) async {
@@ -36,8 +36,8 @@ Future<ProviderContainer> _pumpPage(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        theme: mornye
-            ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+        theme: sistrum
+            ? SistrumTheme.build(Brightness.dark, accent: SistrumAccent.blue)
             : AppTheme.light(),
         locale: Locale(locale),
         localizationsDelegates: appLocalizationsDelegates,
@@ -82,18 +82,18 @@ Future<Set<String>> _searchTitles(WidgetTester tester) async {
 void main() {
   tearDown(() {});
 
-  for (final mornye in [false, true]) {
-    testWidgets('one three-way choice, off by default ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('one three-way choice, off by default ($sistrum)', (
       tester,
     ) async {
-      final container = await _pumpPage(tester, mornye: mornye);
+      final container = await _pumpPage(tester, sistrum: sistrum);
       await _scrollToChoice(tester);
       // The page has other choices of this kind: this is the one with Always.
       expect(
         find.ancestor(
           of: _option('Always'),
-          matching: mornye
-              ? find.byType(MornyeSegmentedControl)
+          matching: sistrum
+              ? find.byType(SistrumSegmentedControl)
               : find.byType(SettingsSegmentedChoice<String>),
         ),
         findsOneWidget,
@@ -127,27 +127,27 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Indonesian shows its own choices ($mornye)', (tester) async {
-      await _pumpPage(tester, mornye: mornye, locale: 'id');
+    testWidgets('French shows its own choices ($sistrum)', (tester) async {
+      await _pumpPage(tester, sistrum: sistrum, locale: 'fr');
       // By its title: the page holds other segmented controls above it.
       await tester.scrollUntilVisible(
-        find.text('Putar saat earphone atau mobil terhubung'),
+        find.text('Play when headphones connect'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
       await tester.pumpAndSettle();
-      for (final label in ['Mati', 'Sambung lagi', 'Selalu']) {
+      for (final label in ['Désactivé', 'Reconnecter', 'Toujours']) {
         expect(find.text(label), findsWidgets, reason: label);
       }
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('the external player hides the choice ($mornye)', (
+    testWidgets('the external player hides the choice ($sistrum)', (
       tester,
     ) async {
       await _pumpPage(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         settings: const AppSettings(playerMode: 'external'),
       );
       expect(find.text(_title), findsNothing);

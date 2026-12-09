@@ -1,11 +1,11 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/models/library_database_models.dart';
-import 'package:mornye/providers/library_counts_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/connectivity_monitor.dart';
-import 'package:mornye/services/music_playback_deck.dart';
+import 'package:sistrum/models/library_database_models.dart';
+import 'package:sistrum/providers/library_counts_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/connectivity_monitor.dart';
+import 'package:sistrum/services/music_playback_deck.dart';
 
 /// The Library's own Hi-Res quality filter: 24-bit and up.
 const homeHiResQuality = 'hires';

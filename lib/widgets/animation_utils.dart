@@ -4,17 +4,17 @@ import 'package:flutter/physics.dart';
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EMotion;
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/page_transitions.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/widgets/decorative_phase.dart';
-import 'package:mornye/widgets/loaded_sliver_fade_in.dart';
-import 'package:mornye/widgets/repainting_shader_mask.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/page_transitions.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/widgets/decorative_phase.dart';
+import 'package:sistrum/widgets/loaded_sliver_fade_in.dart';
+import 'package:sistrum/widgets/repainting_shader_mask.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 /// Wraps a child in a staggered fade-in + slide-up animation.
 ///
@@ -52,7 +52,7 @@ class StaggeredListItem extends StatelessWidget {
   Widget build(BuildContext context) {
     if (!animate ||
         index >= _maxAnimatedItems ||
-        context.isMornye ||
+        context.isSistrum ||
         MediaQuery.disableAnimationsOf(context)) {
       return child;
     }
@@ -273,7 +273,7 @@ class SkeletonBox extends StatelessWidget {
 class TrackListSkeleton extends StatelessWidget {
   final int itemCount;
 
-  /// Mornye only; Material loading screens show the real header.
+  /// Sistrum only; Material loading screens show the real header.
   final bool showCoverHeader;
 
   /// The Material rows start below a collection header, as on a playlist
@@ -289,7 +289,7 @@ class TrackListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return ShimmerLoading(
         child: SingleChildScrollView(
           child: Column(
@@ -297,7 +297,7 @@ class TrackListSkeleton extends StatelessWidget {
               if (showCoverHeader)
                 const _CollectionHeaderSkeleton(showSubtitle: false),
               for (var index = 0; index < itemCount; index++)
-                _MornyeTrackSkeleton(
+                _SistrumTrackSkeleton(
                   numbered: false,
                   index: index,
                   showPreview: true,
@@ -445,7 +445,7 @@ class AlbumTrackListSkeleton extends StatelessWidget {
   final bool showArtistLine;
   final bool showDuration;
 
-  /// Mornye only; Material loading screens show the real header.
+  /// Sistrum only; Material loading screens show the real header.
   final bool showCoverHeader;
 
   const AlbumTrackListSkeleton({
@@ -459,14 +459,14 @@ class AlbumTrackListSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return ShimmerLoading(
         child: SingleChildScrollView(
           child: Column(
             children: [
               if (showCoverHeader) const _CollectionHeaderSkeleton(),
               for (var index = 0; index < itemCount; index++)
-                _MornyeTrackSkeleton(
+                _SistrumTrackSkeleton(
                   numbered: true,
                   index: index,
                   showPreview: true,
@@ -489,7 +489,7 @@ class AlbumTrackListSkeleton extends StatelessWidget {
   }
 }
 
-/// Mirrors Mornye's collection header: full-width square artwork and a
+/// Mirrors Sistrum's collection header: full-width square artwork and a
 /// compact primary action between two circular controls. Material loading
 /// screens show the real [AlbumDetailHeader] instead.
 class _CollectionHeaderSkeleton extends StatelessWidget {
@@ -671,7 +671,7 @@ class ArtistScreenSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return ShimmerLoading(
         child: SingleChildScrollView(
           child: Column(
@@ -760,7 +760,7 @@ class ArtistScreenSkeleton extends StatelessWidget {
                   child: SkeletonBox(width: 110, height: 24, borderRadius: 4),
                 ),
                 for (var index = 0; index < _popularCount; index++)
-                  _MornyeTrackSkeleton(numbered: false, index: index),
+                  _SistrumTrackSkeleton(numbered: false, index: index),
               ],
               const Padding(
                 padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
@@ -931,8 +931,8 @@ class _ArtistAlbumShelfSkeleton extends StatelessWidget {
   }
 }
 
-class _MornyeTrackSkeleton extends StatelessWidget {
-  const _MornyeTrackSkeleton({
+class _SistrumTrackSkeleton extends StatelessWidget {
+  const _SistrumTrackSkeleton({
     required this.numbered,
     required this.index,
     this.showPreview = false,
@@ -1052,7 +1052,7 @@ class HomeSearchSkeleton extends StatelessWidget {
         ],
         HomeSearchSkeletonLayout.overview => [
           _headerSkeleton(context, 60),
-          if (context.isMornye)
+          if (context.isSistrum)
             const _TopResultsSkeleton()
           else
             const _CoverShelfSkeleton(round: false),
@@ -1069,7 +1069,7 @@ class HomeSearchSkeleton extends StatelessWidget {
   static Widget _headerSkeleton(BuildContext context, double width) {
     return Padding(
       padding:
-          (context.isMornye
+          (context.isSistrum
                   ? const EdgeInsetsDirectional.fromSTEB(20, 16, 12, 10)
                   : const EdgeInsetsDirectional.fromSTEB(16, 8, 8, 8))
               .add(EdgeInsets.symmetric(horizontal: wideListInset(context))),
@@ -1093,13 +1093,13 @@ class HomeSearchSkeleton extends StatelessWidget {
     int itemCount, {
     required bool round,
   }) {
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final colorScheme = Theme.of(context).colorScheme;
     final inset = wideListInset(context);
     final rows = List.generate(itemCount, (index) {
       return Padding(
         padding: EdgeInsets.symmetric(
-          horizontal: mornye ? 12 : 16,
+          horizontal: sistrum ? 12 : 16,
           vertical: context.tokens.trackRowPaddingV,
         ),
         child: Row(
@@ -1124,22 +1124,22 @@ class HomeSearchSkeleton extends StatelessWidget {
                 ],
               ),
             ),
-            if (!mornye)
+            if (!sistrum)
               const SkeletonBox(width: 10, height: 16, borderRadius: 4),
           ],
         ),
       );
     });
-    // Material uses the result groups' own container tier; Mornye's glass
+    // Material uses the result groups' own container tier; Sistrum's glass
     // results keep a faint neutral wash.
-    final groupColor = mornye
+    final groupColor = sistrum
         ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.3)
         : colorScheme.surfaceContainer;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _headerSkeleton(context, headerWidth),
-        if (mornye)
+        if (sistrum)
           Container(
             margin: EdgeInsets.symmetric(horizontal: 16 + inset),
             decoration: BoxDecoration(
@@ -1211,7 +1211,7 @@ class _CoverCellSkeleton extends StatelessWidget {
         SkeletonBox(
           width: extent,
           height: extent,
-          borderRadius: round ? extent / 2 : (context.isMornye ? 8 : 12),
+          borderRadius: round ? extent / 2 : (context.isSistrum ? 8 : 12),
         ),
         const SizedBox(height: 8),
         SkeletonBox(
@@ -1323,7 +1323,7 @@ class _CoverShelfSkeleton extends StatelessWidget {
   }
 }
 
-/// Mornye's mixed result preview cards while the search loads.
+/// Sistrum's mixed result preview cards while the search loads.
 class _TopResultsSkeleton extends StatelessWidget {
   const _TopResultsSkeleton();
 
@@ -1486,7 +1486,7 @@ class AnimatedSelectionCheckbox extends StatelessWidget {
 ///
 /// The bump is a push on a spring at rest at scale 1: it rises to about
 /// 1.15 and settles back, on Material's fast spatial spring (which dips
-/// slightly below 1 on the way) or on Mornye's fast spring (which does
+/// slightly below 1 on the way) or on Sistrum's fast spring (which does
 /// not). A count that grows again mid-bump pushes from the scale and speed
 /// on screen instead of starting over. Reduced motion shows the new count
 /// without one.
@@ -1510,7 +1510,7 @@ class _AnimatedBadgeState extends State<AnimatedBadge>
 
   /// The push of each style's spring, by Animation speed: a slower spring
   /// reaches the same height on a gentler push.
-  static final _pushes = <(bool mornye, double timeScale), double>{};
+  static final _pushes = <(bool sistrum, double timeScale), double>{};
 
   /// The speed, in scale units a second, at which a push from rest on
   /// [spring] peaks at [AnimatedBadge.bumpHeight].
@@ -1541,11 +1541,13 @@ class _AnimatedBadgeState extends State<AnimatedBadge>
     super.didUpdateWidget(oldWidget);
     if (widget.count > _previousCount &&
         !MediaQuery.disableAnimationsOf(context)) {
-      final mornye = context.isMornye;
-      final spring = mornye
-          ? MornyeMotion.fastSpring
+      final sistrum = context.isSistrum;
+      final spring = sistrum
+          ? SistrumMotion.fastSpring
           : MotionPace.spring(_materialSpring);
-      final push = _pushes[(mornye, MotionPace.timeScale)] ??= _pushFor(spring);
+      final push = _pushes[(sistrum, MotionPace.timeScale)] ??= _pushFor(
+        spring,
+      );
       // A badge already rising faster than a push keeps its speed.
       _controller.animateWith(
         SpringSimulation(

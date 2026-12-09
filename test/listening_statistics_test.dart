@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/models/album_track_order.dart';
-import 'package:mornye/services/listening_statistics.dart';
+import 'package:sistrum/models/album_track_order.dart';
+import 'package:sistrum/services/listening_statistics.dart';
 
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -426,7 +426,7 @@ void main() {
       final dropped = [
         'http://127.0.0.1:41234/7f3a',
         'http://localhost:8080/cover',
-        '/data/user/0/com.zarz.mornye/cache/download_cover_preview_a1/cover_preview.jpg',
+        '/data/user/0/com.amwolfstein.sistrum/cache/download_cover_preview_a1/cover_preview.jpg',
         '/var/mobile/Containers/Data/Application/X/tmp/'
             'download_cover_preview_x1/cover_preview.jpg',
         '${Directory.systemTemp.path}/cover.jpg',
@@ -526,7 +526,7 @@ void main() {
     for (final artwork in [
       null,
       'http://127.0.0.1:41234/8b2c',
-      '/data/user/0/com.zarz.mornye/cache/download_cover_preview_a1/cover_preview.jpg',
+      '/data/user/0/com.amwolfstein.sistrum/cache/download_cover_preview_a1/cover_preview.jpg',
     ]) {
       await writeListeningDeltas(db, [play(artwork)]);
       expect((await stored('2026-10-20'))['artwork'], reference);

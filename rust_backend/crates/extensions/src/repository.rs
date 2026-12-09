@@ -9,8 +9,8 @@ pub use model::{LenientString, Registry, RepoExtension, normalize_sha256};
 pub use package::{destination_path, write_verified_package};
 pub use urls::{RegistryLocation, registry_location, require_https, source_name};
 
-use mornye_core::fs::{DEFAULT_TEMP_PREFIX, OpenOptionsPortableExt, write_atomic};
-use mornye_network::{HttpRequest, NetworkService, NetworkSession};
+use sistrum_core::fs::{DEFAULT_TEMP_PREFIX, OpenOptionsPortableExt, write_atomic};
+use sistrum_network::{HttpRequest, NetworkService, NetworkSession};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -699,10 +699,10 @@ mod tests {
     #[test]
     fn downloaded_packages_use_current_brand_and_keep_sflx_extension() {
         for (url, name) in [
-            ("https://example.test/example.package", "example.mornye-ext"),
+            ("https://example.test/example.package", "example.sistrum-ext"),
             (
-                "https://example.test/example.mornye-ext",
-                "example.mornye-ext",
+                "https://example.test/example.sistrum-ext",
+                "example.sistrum-ext",
             ),
             ("https://example.test/example.sflx", "example.sflx"),
         ] {
@@ -787,7 +787,7 @@ mod tests {
                 .into(),
         )
         .unwrap();
-        let network = NetworkService::with_options(mornye_network::NetworkOptions {
+        let network = NetworkService::with_options(sistrum_network::NetworkOptions {
             extra_root_pem: certificate.cert.pem().into_bytes(),
             doh_upstreams: vec![],
             ..Default::default()
@@ -1252,14 +1252,14 @@ mod tests {
             let base = host.lock().unwrap().clone();
             let entry = |id: &str, package: &str, body: &[u8]| {
                 json!({"id": id, "version": "1.0.0",
-                    "download_url": format!("{base}/pkg/{package}.mornye-ext"),
+                    "download_url": format!("{base}/pkg/{package}.sistrum-ext"),
                     "sha256": sha256(body)})
             };
             match path {
                 "/a/registry.json" => ok(json!({"extensions": [
                     entry("one", "a-one", b"alpha"),
                     {"id": "py", "runtime": "python",
-                        "download_url": format!("{base}/pkg/py.mornye-ext")},
+                        "download_url": format!("{base}/pkg/py.sistrum-ext")},
                 ]})
                 .to_string()),
                 "/b/registry.json" => ok(json!({"extensions": [
@@ -1267,9 +1267,9 @@ mod tests {
                     entry("two", "b-two", b"two"),
                 ]})
                 .to_string()),
-                "/pkg/a-one.mornye-ext" => ok(&b"alpha"[..]),
-                "/pkg/b-one.mornye-ext" => ok(&b"beta"[..]),
-                "/pkg/b-two.mornye-ext" => ok(&b"two"[..]),
+                "/pkg/a-one.sistrum-ext" => ok(&b"alpha"[..]),
+                "/pkg/b-one.sistrum-ext" => ok(&b"beta"[..]),
+                "/pkg/b-two.sistrum-ext" => ok(&b"two"[..]),
                 _ => (404, Vec::new(), Vec::new()),
             }
         });
@@ -1285,7 +1285,7 @@ mod tests {
         let read = |id: &str, url: &str| -> Result<Vec<u8>, RepositoryError> {
             let target = tempfile::tempdir().unwrap();
             let path = repository.download(id, target.path(), url)?;
-            assert_eq!(path, target.path().join(format!("{id}.mornye-ext")));
+            assert_eq!(path, target.path().join(format!("{id}.sistrum-ext")));
             Ok(fs::read(path).unwrap())
         };
 
@@ -1307,6 +1307,6 @@ mod tests {
             read("one", other).unwrap_err().0,
             format!("registry {other} is not configured")
         );
-        assert!(server.requests("/pkg/py.mornye-ext").is_empty());
+        assert!(server.requests("/pkg/py.sistrum-ext").is_empty());
     }
 }

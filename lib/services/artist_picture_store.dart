@@ -5,10 +5,10 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
-import 'package:mornye/services/ffmpeg_metadata.dart';
-import 'package:mornye/utils/file_access.dart';
-import 'package:mornye/utils/library_artist_name.dart';
-import 'package:mornye/utils/logger.dart';
+import 'package:sistrum/services/ffmpeg_metadata.dart';
+import 'package:sistrum/utils/file_access.dart';
+import 'package:sistrum/utils/library_artist_name.dart';
+import 'package:sistrum/utils/logger.dart';
 
 final _log = AppLogger('ArtistPictures');
 

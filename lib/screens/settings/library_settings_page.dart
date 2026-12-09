@@ -1,37 +1,37 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_switch.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_switch.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:device_info_plus/device_info_plus.dart';
-import 'package:mornye/controllers/library_re_enrich_all.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/library_scan_failure.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/album_track_time.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/providers/library_album_artwork_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/duplicate_review_sheet.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/settings_choice_item.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
+import 'package:sistrum/controllers/library_re_enrich_all.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/library_scan_failure.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/album_track_time.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/providers/library_album_artwork_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/duplicate_review_sheet.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/settings_choice_item.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_progress_indicator.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
 
 part 'library_settings_page_widgets.dart';
 
@@ -268,7 +268,7 @@ class _LibrarySettingsPageState extends ConsumerState<LibrarySettingsPage> {
     var motion = false;
     // Animated covers mean a lookup for every album, so they are a choice,
     // offered only where the players and album pages show them.
-    if (context.isMornye && ref.read(settingsProvider).motionArtworkEnabled) {
+    if (context.isSistrum && ref.read(settingsProvider).motionArtworkEnabled) {
       final choice = await showAppBottomSheet<bool>(
         context: context,
         useRootNavigator: true,
@@ -1038,8 +1038,8 @@ class _LibrarySongTapChoice extends StatelessWidget {
     final description = details
         ? l10n.librarySongTapDetailsDescription
         : l10n.librarySongTapPlayDescription;
-    final choice = context.isMornye
-        ? MornyeSegmentedControl(
+    final choice = context.isSistrum
+        ? SistrumSegmentedControl(
             labels: labels.values.toList(),
             selectedIndex: labels.keys.toList().indexOf(selected),
             onChanged: (index) => onChanged(labels.keys.elementAt(index)),
@@ -1064,7 +1064,7 @@ class _LibrarySongTapChoice extends StatelessWidget {
         children: [
           Row(
             children: [
-              if (!context.isMornye) ...[
+              if (!context.isSistrum) ...[
                 AppIcon(
                   Icons.play_circle_outline,
                   color: colorScheme.onSurfaceVariant,

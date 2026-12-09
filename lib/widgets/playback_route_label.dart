@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/services/cast_output.dart';
-import 'package:mornye/services/playback_automation.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/audio_output_button.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/services/cast_output.dart';
+import 'package:sistrum/services/playback_automation.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/audio_output_button.dart';
 
 /// The Bluetooth device music plays on, null on this phone's own
 /// speaker, on a wire and where the platform lists no devices.

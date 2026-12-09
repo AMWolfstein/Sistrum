@@ -1,17 +1,12 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:mornye/services/cover_cache_manager.dart';
-import 'package:mornye/constants/app_info.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
+import 'package:sistrum/constants/app_info.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 class AboutPage extends StatelessWidget {
   const AboutPage({super.key});
@@ -26,7 +21,6 @@ class AboutPage extends StatelessWidget {
         body: CustomScrollView(
           slivers: [
             AppSliverHeader.page(title: context.l10n.aboutTitle),
-
             SliverToBoxAdapter(
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
@@ -35,179 +29,9 @@ class AboutPage extends StatelessWidget {
                   16 + wideListInset(context),
                   8,
                 ),
-                child: _AppHeaderCard(),
+                child: const _AppHeaderCard(),
               ),
             ),
-
-            ...settingsSectionSlivers(
-              title: context.l10n.aboutContributors,
-              connected: true,
-              children: [
-                _ContributorItem(
-                  name: AppInfo.mobileAuthor,
-                  description: context.l10n.aboutMobileDeveloper,
-                  githubUsername: AppInfo.mobileAuthor,
-                  showDivider: true,
-                ),
-                _ContributorItem(
-                  name: 'Amonoman',
-                  description: context.l10n.aboutAppManager,
-                  githubUsername: 'Amonoman',
-                  showDivider: true,
-                ),
-                _ContributorItem(
-                  name: 'Ruubiiiii',
-                  description:
-                      'Provided many APIs and backend resources. A huge help for the project!',
-                  githubUsername: 'Ruubiiiii',
-                  showDivider: false,
-                ),
-              ],
-            ),
-
-            SliverToBoxAdapter(
-              child: SettingsSectionHeader(
-                title: context.l10n.aboutTranslators,
-              ),
-            ),
-            const SliverToBoxAdapter(child: _TranslatorsSection()),
-
-            ...settingsSectionSlivers(
-              title: context.l10n.aboutSpecialThanks,
-              connected: true,
-              children: [
-                _ContributorItem(
-                  name: 'binimum',
-                  description: context.l10n.aboutBinimumDesc,
-                  githubUsername: 'binimum',
-                  showDivider: true,
-                ),
-                _ContributorItem(
-                  name: 'sachinsenal0x64',
-                  description: context.l10n.aboutSachinsenalDesc,
-                  githubUsername: 'sachinsenal0x64',
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.swap_horiz_rounded,
-                  title: 'UniTune',
-                  subtitle: context.l10n.aboutUnituneDesc,
-                  onTap: () => _launchUrl(
-                    context,
-                    'https://github.com/FlazeIGuess/unitune-api',
-                  ),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.library_music_outlined,
-                  title: 'MusicBrainz',
-                  subtitle: context.l10n.aboutMusicBrainzDesc,
-                  onTap: () => _launchUrl(context, 'https://musicbrainz.org'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.radio_outlined,
-                  title: 'Radio Browser',
-                  subtitle: context.l10n.aboutRadioBrowserDesc,
-                  onTap: () =>
-                      _launchUrl(context, 'https://www.radio-browser.info/'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.hub_outlined,
-                  title: 'Squigly',
-                  subtitle: context.l10n.aboutSquiglyDesc,
-                  onTap: () => _launchUrl(context, 'https://squigly.link'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.lyrics_outlined,
-                  title: 'Zarz-LRC',
-                  subtitle: context.l10n.lyricsProviderZarzLrcDesc,
-                  onTap: () => _launchUrl(
-                    context,
-                    'https://api.zarz.moe/apple-music/docs',
-                  ),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.lyrics_outlined,
-                  title: 'Paxsenix',
-                  subtitle: context.l10n.aboutPaxsenixSubtitle,
-                  onTap: () =>
-                      _launchUrl(context, 'https://lyrics.paxsenix.org'),
-                  showDivider: false,
-                ),
-              ],
-            ),
-
-            ...settingsSectionSlivers(
-              title: context.l10n.aboutLinks,
-              connected: true,
-              children: [
-                _AboutSettingsItem(
-                  icon: Icons.phone_android,
-                  title: context.l10n.aboutMobileSource,
-                  subtitle: 'github.com/${AppInfo.githubRepo}',
-                  onTap: () => _launchUrl(context, AppInfo.githubUrl),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.lyrics_outlined,
-                  title: context.l10n.aboutLyricsWebsite,
-                  subtitle: 'lyrics.zarz.moe',
-                  onTap: () => _launchUrl(context, 'https://lyrics.zarz.moe'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.monitor_heart_outlined,
-                  title: context.l10n.aboutServiceStatus,
-                  subtitle: 'status.zarz.moe',
-                  onTap: () => _launchUrl(context, 'https://status.zarz.moe'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.bug_report_outlined,
-                  title: context.l10n.aboutReportIssue,
-                  subtitle: context.l10n.aboutReportIssueSubtitle,
-                  onTap: () =>
-                      _launchUrl(context, '${AppInfo.githubUrl}/issues/new'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.lightbulb_outline,
-                  title: context.l10n.aboutFeatureRequest,
-                  subtitle: context.l10n.aboutFeatureRequestSubtitle,
-                  onTap: () =>
-                      _launchUrl(context, '${AppInfo.githubUrl}/issues/new'),
-                  showDivider: false,
-                ),
-              ],
-            ),
-
-            ...settingsSectionSlivers(
-              title: context.l10n.aboutSocial,
-              connected: true,
-              children: [
-                _AboutSettingsItem(
-                  icon: Icons.telegram,
-                  title: context.l10n.aboutTelegramChannel,
-                  subtitle: context.l10n.aboutTelegramChannelSubtitle,
-                  onTap: () =>
-                      _launchUrl(context, 'https://t.me/mornyeupdates'),
-                  showDivider: true,
-                ),
-                _AboutSettingsItem(
-                  icon: Icons.forum_outlined,
-                  title: context.l10n.aboutTelegramChat,
-                  subtitle: context.l10n.aboutTelegramChatSubtitle,
-                  onTap: () =>
-                      _launchUrl(context, 'https://t.me/mornyecommunity'),
-                  showDivider: false,
-                ),
-              ],
-            ),
-
             ...settingsSectionSlivers(
               title: context.l10n.aboutApp,
               connected: true,
@@ -233,24 +57,30 @@ class AboutPage extends StatelessWidget {
                 ),
               ],
             ),
-
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Center(
-                  child: Text(
-                    AppInfo.shortGitCommit.isEmpty
-                        ? AppInfo.copyright
-                        : '${AppInfo.copyright} · ${AppInfo.shortGitCommit}',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
+                child: Column(
+                  children: [
+                    Text(
+                      AppInfo.copyright,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Text(
+                      AppInfo.attribution,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-
             const SliverToBoxAdapter(child: SizedBox(height: 16)),
             const NavBarSliverSpacer(),
           ],
@@ -260,30 +90,14 @@ class AboutPage extends StatelessWidget {
   }
 }
 
-/// Opens [url]; a link nothing can open says so instead of doing nothing.
-Future<void> _launchUrl(BuildContext context, String url) async {
-  var opened = false;
-  try {
-    opened = await launchUrl(Uri.parse(url), mode: LaunchMode.inAppBrowserView);
-  } on Object {
-    // Reported below.
-  }
-  if (!opened && context.mounted) {
-    showAppSnackBar(
-      context,
-      content: Text(context.l10n.announcementUnableToOpenLink),
-    );
-  }
-}
-
 class _AppHeaderCard extends StatelessWidget {
+  const _AppHeaderCard();
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Material sits on the settings group tier beside the groups below.
-    final cardColor = !context.isMornye
+    final cardColor = !context.isSistrum
         ? settingsGroupColor(context)
         : isDark
         ? Color.alphaBlend(
@@ -385,277 +199,25 @@ class _AppHeaderCard extends StatelessWidget {
   }
 }
 
-class _ContributorItem extends StatelessWidget {
-  final String name;
-  final String description;
-  final String githubUsername;
-  final bool showDivider;
-
-  const _ContributorItem({
-    required this.name,
-    required this.description,
-    required this.githubUsername,
-    this.showDivider = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    void open() => _launchUrl(context, 'https://github.com/$githubUsername');
-    Widget avatar(double size) {
-      final fallback = Container(
-        width: size,
-        height: size,
-        color: colorScheme.surfaceContainerHighest,
-        child: AppIcon(
-          Icons.person,
-          color: colorScheme.onSurfaceVariant,
-          size: size / 2,
-        ),
-      );
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.3),
-        child: CachedNetworkImage(
-          imageUrl: 'https://github.com/$githubUsername.png',
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          memCacheWidth: 120,
-          memCacheHeight: 120,
-          cacheManager: CoverCacheManager.instance,
-          placeholder: (context, url) => fallback,
-          errorWidget: (context, url, error) => fallback,
-        ),
-      );
-    }
-
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        InkWell(
-          onTap: open,
-          splashColor: colorScheme.primary.withValues(alpha: 0.12),
-          highlightColor: colorScheme.primary.withValues(alpha: 0.08),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-            child: Row(
-              children: [
-                avatar(40),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(name, style: Theme.of(context).textTheme.bodyLarge),
-                      const SizedBox(height: 2),
-                      Text(
-                        description,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                AppIcon(
-                  Icons.chevron_right,
-                  color: colorScheme.onSurfaceVariant,
-                ),
-              ],
-            ),
-          ),
-        ),
-        if (showDivider && !settingsRowsConnected(context))
-          Divider(
-            height: 1,
-            thickness: 1,
-            indent: 76,
-            endIndent: 20,
-            color: colorScheme.outlineVariant.withValues(alpha: 0.3),
-          ),
-      ],
-    );
-  }
-}
-
-class _Translator {
-  final String name;
-  final String crowdinUsername;
-  final String flag;
-
-  const _Translator({
-    required this.name,
-    required this.crowdinUsername,
-    required this.flag,
-  });
-}
-
-class _TranslatorsSection extends StatelessWidget {
-  const _TranslatorsSection();
-
-  static const List<_Translator> _translators = [
-    _Translator(
-      name: 'Pedro Marcondes',
-      crowdinUsername: 'justapedro',
-      flag: '🇵🇹',
-    ),
-    _Translator(
-      name: 'Credits 125',
-      crowdinUsername: 'credits125',
-      flag: '🇪🇸',
-    ),
-    _Translator(
-      name: 'Владислав',
-      crowdinUsername: 'odinokiy_kot',
-      flag: '🇷🇺',
-    ),
-    _Translator(name: 'Amonoman', crowdinUsername: 'amonoman', flag: '🇩🇪'),
-    _Translator(
-      name: 'Re*Index.(ot_inc)',
-      crowdinUsername: 'ot_inc',
-      flag: '🇯🇵',
-    ),
-    _Translator(name: 'unkn0wn', crowdinUsername: 'rdclvi', flag: '🇮🇩'),
-    _Translator(
-      name: 'lunching1272',
-      crowdinUsername: 'lunching1272',
-      flag: '🇨🇳',
-    ),
-    _Translator(
-      name: 'Serhii Ilchenko',
-      crowdinUsername: 'Sega_Mostky',
-      flag: '🇺🇦',
-    ),
-    _Translator(
-      name: 'Serhii Ilchenko',
-      crowdinUsername: 'Sega_Mostky',
-      flag: '🇷🇺',
-    ),
-    _Translator(name: 'Girl-lass', crowdinUsername: 'Girl-lass', flag: '🇨🇳'),
-    _Translator(name: 'Kaan', crowdinUsername: 'glai', flag: '🇹🇷'),
-    _Translator(
-      name: 'BedirhanGltkn',
-      crowdinUsername: 'bedirhangltkn',
-      flag: '🇹🇷',
-    ),
-    _Translator(name: 'Mickael81', crowdinUsername: 'Mickael81', flag: '🇫🇷'),
-    _Translator(name: 'BrandQc', crowdinUsername: 'BrandQc', flag: '🇫🇷'),
-    _Translator(
-      name: 'blackgold8282',
-      crowdinUsername: 'blackgold8282',
-      flag: '🇰🇷',
-    ),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    final cardColor = !context.isMornye
-        ? settingsGroupColor(context)
-        : isDark
-        ? Color.alphaBlend(
-            Colors.white.withValues(alpha: 0.08),
-            colorScheme.surface,
-          )
-        : colorScheme.surfaceContainerHighest;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Container(
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        padding: const EdgeInsets.all(16),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _translators
-              .map((translator) => _TranslatorChip(translator: translator))
-              .toList(),
-        ),
-      ),
-    );
-  }
-}
-
-class _TranslatorChip extends StatelessWidget {
-  final _Translator translator;
-
-  const _TranslatorChip({required this.translator});
-
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-
-    return Material(
-      color: colorScheme.secondaryContainer,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: () => _launchUrl(
-          context,
-          'https://crowdin.com/profile/${translator.crowdinUsername}',
-        ),
-        borderRadius: BorderRadius.circular(20),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CircleAvatar(
-                radius: 10,
-                backgroundColor: colorScheme.primary.withValues(alpha: 0.2),
-                child: Text(
-                  translator.name.isNotEmpty
-                      ? translator.name[0].toUpperCase()
-                      : '?',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                    color: colorScheme.primary,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                translator.name,
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: colorScheme.onSecondaryContainer,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              const SizedBox(width: 6),
-              Text(translator.flag, style: const TextStyle(fontSize: 14)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _AboutSettingsItem extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String? subtitle;
-  final VoidCallback? onTap;
-  final bool showDivider;
-
   const _AboutSettingsItem({
     required this.icon,
     required this.title,
-    this.subtitle,
+    required this.subtitle,
     this.onTap,
-    this.showDivider = true,
+    this.showDivider = false,
   });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback? onTap;
+  final bool showDivider;
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-
-    final content = Column(
+    return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         InkWell(
@@ -666,31 +228,20 @@ class _AboutSettingsItem extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
             child: Row(
               children: [
-                SizedBox(
-                  width: 40,
-                  height: 40,
-                  child: AppIcon(
-                    context.adaptiveIcon(icon),
-                    color: context.isMornye
-                        ? colorScheme.primary
-                        : colorScheme.onSurfaceVariant,
-                    size: 24,
-                  ),
-                ),
+                AppIcon(icon, color: colorScheme.onSurfaceVariant),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(title, style: Theme.of(context).textTheme.bodyLarge),
-                      if (subtitle != null) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          subtitle!,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(color: colorScheme.onSurfaceVariant),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
                         ),
-                      ],
+                      ),
                     ],
                   ),
                 ),
@@ -707,12 +258,11 @@ class _AboutSettingsItem extends StatelessWidget {
           Divider(
             height: 1,
             thickness: 1,
-            indent: 76, // 20 + 40 + 16 = 76 (same as contributor item)
+            indent: 56,
             endIndent: 20,
             color: colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
       ],
     );
-    return SettingsSearchTarget(label: title, child: content);
   }
 }

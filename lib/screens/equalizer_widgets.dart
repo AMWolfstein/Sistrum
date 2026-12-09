@@ -119,7 +119,7 @@ class _ActionRow extends StatelessWidget {
 class _EqualizerOverview extends ConsumerWidget {
   const _EqualizerOverview({this.onEnabledChanged});
 
-  /// Shows the master switch beside the title; Mornye keeps it in its own
+  /// Shows the master switch beside the title; Sistrum keeps it in its own
   /// row above.
   final ValueChanged<bool>? onEnabledChanged;
 
@@ -400,10 +400,10 @@ class _BandEditor extends ConsumerWidget {
         .update(
           ref.read(equalizerProvider).settings.withBandCount(counts[index]),
         );
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return Semantics(
         label: context.l10n.equalizerBands,
-        child: MornyeSegmentedControl(
+        child: SistrumSegmentedControl(
           labels: [for (final value in counts) '$value'],
           selectedIndex: counts.indexOf(count),
           onChanged: select,
@@ -567,14 +567,14 @@ class _BandFader extends StatelessWidget {
     final colors = theme.colorScheme;
     final tokens = context.tokens;
     final active = gain != 0;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final hz = _frequency(frequency);
     final valueStyle = theme.textTheme.labelMedium?.copyWith(
       fontWeight: FontWeight.w600,
       fontFeatures: const [FontFeature.tabularFigures()],
       color: !active
           ? colors.onSurfaceVariant
-          : mornye
+          : sistrum
           ? colors.primary
           : colors.onSecondaryContainer,
     );
@@ -589,7 +589,7 @@ class _BandFader extends StatelessWidget {
             child: Center(
               child: Material(
                 // iOS shows the gain as plain tinted text, Material as a badge.
-                color: active && !mornye
+                color: active && !sistrum
                     ? colors.secondaryContainer
                     : Colors.transparent,
                 shape: const StadiumBorder(),
@@ -615,8 +615,8 @@ class _BandFader extends StatelessWidget {
         const SizedBox(height: 4),
         SizedBox(
           height: height,
-          child: mornye
-              ? MornyeLevelSlider(
+          child: sistrum
+              ? SistrumLevelSlider(
                   vertical: true,
                   value: gain,
                   min: -15,
@@ -719,7 +719,7 @@ class _SliderTile extends ConsumerWidget {
   /// Aligns an icon-less sub-setting with the text of the rows above it.
   final bool indented;
 
-  /// Ends a Mornye group, which separates rows with hairlines.
+  /// Ends a Sistrum group, which separates rows with hairlines.
   final bool last;
 
   String _format(double v) {
@@ -761,11 +761,12 @@ class _SliderTile extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final tokens = context.tokens;
-    final mornye = context.isMornye;
-    final levelSlider = mornye;
+    final sistrum = context.isSistrum;
+    final levelSlider = sistrum;
     final content = Padding(
       padding: EdgeInsetsDirectional.fromSTEB(
-        tokens.rowPaddingH + (indented && !mornye ? 24 + tokens.rowIconGap : 0),
+        tokens.rowPaddingH +
+            (indented && !sistrum ? 24 + tokens.rowIconGap : 0),
         tokens.rowPaddingVCompact,
         tokens.rowPaddingH,
         levelSlider ? 0 : tokens.gapXs,
@@ -777,8 +778,8 @@ class _SliderTile extends ConsumerWidget {
             title: title,
             subtitle: subtitle,
             value: format(value),
-            // Mornye rows, like iOS Settings, carry no leading glyphs.
-            leading: icon == null || mornye
+            // Sistrum rows, like iOS Settings, carry no leading glyphs.
+            leading: icon == null || sistrum
                 ? null
                 : AppIcon.adaptive(
                     icon!,
@@ -787,7 +788,7 @@ class _SliderTile extends ConsumerWidget {
                   ),
           ),
           if (levelSlider)
-            MornyeLevelSlider(
+            SistrumLevelSlider(
               value: value.clamp(min, max),
               min: min,
               max: max,

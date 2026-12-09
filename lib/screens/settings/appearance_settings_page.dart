@@ -1,27 +1,27 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/constants/language_choices.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/theme_provider.dart';
-import 'package:mornye/screens/settings/home_layout_page.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_slider.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/settings_percent_slider.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/beta_badge.dart';
-import 'package:mornye/widgets/custom_font_setting.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/constants/language_choices.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/theme_provider.dart';
+import 'package:sistrum/screens/settings/home_layout_page.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_slider.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/settings_percent_slider.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/beta_badge.dart';
+import 'package:sistrum/widgets/custom_font_setting.dart';
 
 part 'appearance_settings_page_widgets.dart';
 
@@ -47,13 +47,13 @@ class AppearanceSettingsPage extends ConsumerWidget {
                   // The standard row, so the pair lines up with every other
                   // Settings row.
                   SettingsItem(
-                    title: style == AppThemeStyle.mornye
-                        ? 'Mornye'
+                    title: style == AppThemeStyle.sistrum
+                        ? 'Sistrum'
                         : 'Material',
-                    titleTrailing: style == AppThemeStyle.mornye
+                    titleTrailing: style == AppThemeStyle.sistrum
                         ? const BetaBadge()
                         : null,
-                    icon: style == AppThemeStyle.mornye
+                    icon: style == AppThemeStyle.sistrum
                         ? Icons.music_note_outlined
                         : Icons.palette_outlined,
                     trailing: SettingsChoiceMark(
@@ -78,24 +78,26 @@ class AppearanceSettingsPage extends ConsumerWidget {
               ),
             ),
 
-            if (themeSettings.style == AppThemeStyle.mornye)
+            if (themeSettings.style == AppThemeStyle.sistrum)
               ...settingsSectionSlivers(
                 title: context.l10n.sectionColor,
                 children: [
-                  _MornyeAccentPicker(
-                    selected: themeSettings.mornyeAccent,
-                    onChanged: ref.read(themeProvider.notifier).setMornyeAccent,
+                  _SistrumAccentPicker(
+                    selected: themeSettings.sistrumAccent,
+                    onChanged: ref
+                        .read(themeProvider.notifier)
+                        .setSistrumAccent,
                   ),
-                  const _MornyeGlassClaritySlider(),
+                  const _SistrumGlassClaritySlider(),
                   SettingsSwitchItem(
-                    key: const ValueKey('mornye-glass-outlines'),
+                    key: const ValueKey('sistrum-glass-outlines'),
                     icon: Icons.rounded_corner,
                     title: context.l10n.appearanceGlassOutlines,
                     subtitle: context.l10n.appearanceGlassOutlinesSubtitle,
-                    value: themeSettings.mornyeGlassOutlines,
+                    value: themeSettings.sistrumGlassOutlines,
                     onChanged: ref
                         .read(themeProvider.notifier)
-                        .setMornyeGlassOutlines,
+                        .setSistrumGlassOutlines,
                     showDivider: false,
                   ),
                 ],

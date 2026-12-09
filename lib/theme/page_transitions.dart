@@ -1,9 +1,9 @@
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/routes/mornye_zoom_route.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/routes/sistrum_zoom_route.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 
 // Every map avoids Flutter's Android default,
 // PredictiveBackPageTransitionsBuilder: its gesture detector mis-routes the
@@ -58,9 +58,9 @@ const PageTransitionsTheme materialPageTransitionsTheme = PageTransitionsTheme(
   },
 );
 
-/// Mornye pushes pages like a phone app. The map is keyed by [TargetPlatform]
+/// Sistrum pushes pages like a phone app. The map is keyed by [TargetPlatform]
 /// because that is Flutter's API; Android is the only runtime key.
-const PageTransitionsTheme mornyePageTransitionsTheme = PageTransitionsTheme(
+const PageTransitionsTheme sistrumPageTransitionsTheme = PageTransitionsTheme(
   builders: <TargetPlatform, PageTransitionsBuilder>{
     TargetPlatform.android: ReducedMotionPageTransitionsBuilder(
       CupertinoPageTransitionsBuilder(),
@@ -373,7 +373,7 @@ class _PhonePageTransitionState extends State<_PhonePageTransition> {
 /// Whether a cover's Hero flies on a back swipe as it does on a back press.
 /// A Material page follows the swipe, and a Hero that sat the swipe out
 /// would ride off with the page instead of going back to its row.
-bool heroFollowsBackSwipe(BuildContext context) => !context.isMornye;
+bool heroFollowsBackSwipe(BuildContext context) => !context.isSistrum;
 
 /// Lets a Material phone page follow the system back swipe: the swipe seeks
 /// the page's own pop, and letting go finishes it or puts the page back.
@@ -402,7 +402,7 @@ class PageBackSwipe with WidgetsBindingObserver {
       }
       return route is PageRoute &&
               (MaterialPhonePageTransitionsBuilder.moves(route) ||
-                  route is MornyeZoomPageRoute) &&
+                  route is SistrumZoomPageRoute) &&
               route.popGestureEnabled
           ? route
           : null;
@@ -411,8 +411,8 @@ class PageBackSwipe with WidgetsBindingObserver {
   }
 
   double _value(PageRoute<dynamic> page, double progress) =>
-      page is MornyeZoomPageRoute
-      ? MornyeZoomPageRoute.backSwipeValue(progress)
+      page is SistrumZoomPageRoute
+      ? SistrumZoomPageRoute.backSwipeValue(progress)
       : MaterialPhonePageTransitionsBuilder.backSwipeValue(progress);
 
   @override
@@ -440,7 +440,7 @@ class PageBackSwipe with WidgetsBindingObserver {
       return;
     }
     // A zooming page closes itself onto its card.
-    if (page is MornyeZoomPageRoute) {
+    if (page is SistrumZoomPageRoute) {
       page.handleCommitBackGesture();
       return;
     }

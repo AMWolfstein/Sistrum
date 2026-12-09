@@ -5,33 +5,33 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/radio_provider.dart';
-import 'package:mornye/screens/radio/radio_browse_screen.dart';
-import 'package:mornye/screens/radio/radio_station_list_screen.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_refresh_indicator.dart';
-import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/browse_widgets.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/header_toolbar_actions.dart';
-import 'package:mornye/widgets/radio/radio_actions.dart';
-import 'package:mornye/widgets/radio/radio_add_station_sheet.dart';
-import 'package:mornye/widgets/radio/radio_common.dart';
-import 'package:mornye/widgets/radio/radio_paged_stations.dart';
-import 'package:mornye/widgets/radio/radio_services.dart';
-import 'package:mornye/widgets/radio/radio_station_cards.dart';
-import 'package:mornye/widgets/radio/radio_station_tile.dart';
-import 'package:mornye/widgets/scaled_drag_proxy.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/radio_provider.dart';
+import 'package:sistrum/screens/radio/radio_browse_screen.dart';
+import 'package:sistrum/screens/radio/radio_station_list_screen.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_refresh_indicator.dart';
+import 'package:sistrum/widgets/app_search_field.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/browse_widgets.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/header_toolbar_actions.dart';
+import 'package:sistrum/widgets/radio/radio_actions.dart';
+import 'package:sistrum/widgets/radio/radio_add_station_sheet.dart';
+import 'package:sistrum/widgets/radio/radio_common.dart';
+import 'package:sistrum/widgets/radio/radio_paged_stations.dart';
+import 'package:sistrum/widgets/radio/radio_services.dart';
+import 'package:sistrum/widgets/radio/radio_station_cards.dart';
+import 'package:sistrum/widgets/radio/radio_station_tile.dart';
+import 'package:sistrum/widgets/scaled_drag_proxy.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 /// Live radio: a directory search, the listener's stations as preset
 /// buttons, the ones played lately, what is popular in a country (narrowed
@@ -293,7 +293,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
       ),
     );
     final tileInset = browseTileInset(context) + radioPageInset(context);
-    // A Mornye wide layout shows them as a shelf of station tiles, as the
+    // A Sistrum wide layout shows them as a shelf of station tiles, as the
     // reference app's Radio page does.
 
     Widget saved(List<RadioStation>? stations) =>
@@ -483,8 +483,8 @@ class _RadioViewState extends ConsumerState<RadioView> {
         ? ref.watch(radioTopStationsProvider(request))
         : ref.watch(radioSearchProvider(tagged));
     final stations = top.value;
-    final mornye = context.isMornye;
-    // A Mornye wide layout sets them in three sideways rows, as the reference
+    final sistrum = context.isSistrum;
+    // A Sistrum wide layout sets them in three sideways rows, as the reference
     // app's episode lists, with the genre as a pull-down by the country's.
 
     final Widget body;
@@ -524,15 +524,15 @@ class _RadioViewState extends ConsumerState<RadioView> {
       hint: l10n.radioChangeCountry,
       child: ExpressiveButton(
         text: true,
-        // Mornye's sits after the heading, where a glyph would crowd it.
-        icon: mornye ? null : const Icon(Icons.public),
+        // Sistrum's sits after the heading, where a glyph would crowd it.
+        icon: sistrum ? null : const Icon(Icons.public),
         onPressed: () => _chooseCountry(context, code),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             ConstrainedBox(
               // The heading's line has a little more room than the chip row.
-              constraints: BoxConstraints(maxWidth: mornye ? 136 : 112),
+              constraints: BoxConstraints(maxWidth: sistrum ? 136 : 112),
               child: Text(
                 countryLabel,
                 maxLines: 1,
@@ -540,7 +540,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
               ),
             ),
             const SizedBox(width: 4),
-            if (mornye)
+            if (sistrum)
               const Icon(CupertinoIcons.chevron_up_chevron_down, size: 14)
             else
               const AppIcon.adaptive(Icons.expand_more, size: 18),
@@ -552,9 +552,9 @@ class _RadioViewState extends ConsumerState<RadioView> {
       SliverToBoxAdapter(
         child: RadioSectionHeading(
           title: title,
-          // Mornye ends the heading's line with the country, as a pull-down;
+          // Sistrum ends the heading's line with the country, as a pull-down;
           // Material leads the chip row with it.
-          trailing: (mornye ? country : null),
+          trailing: (sistrum ? country : null),
           onShowAll: stations == null || stations.isEmpty
               ? null
               : () => pushPage<void>(
@@ -572,7 +572,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
           child: ChoiceChipRow(
             inset: browseTileInset(context) + radioPageInset(context),
             // The country comes first, then All and the genres.
-            leading: mornye ? null : country,
+            leading: sistrum ? null : country,
             labels: [
               l10n.historyFilterAll,
               for (final genre in _genreTags) radioTagLabel(genre),
@@ -646,7 +646,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
     ];
     final tokens = context.tokens;
     final colors = Theme.of(context).colorScheme;
-    // A Mornye wide layout ends the explore buttons with the two lists.
+    // A Sistrum wide layout ends the explore buttons with the two lists.
 
     return [
       SliverToBoxAdapter(child: RadioSectionHeading(title: l10n.radioBrowse)),
@@ -673,9 +673,9 @@ class _RadioViewState extends ConsumerState<RadioView> {
                 count: entries.length,
                 child: TrackCard(
                   style: collectionTrackCardStyle(context),
-                  // Mornye shows the bare glyph in the accent, as its
+                  // Sistrum shows the bare glyph in the accent, as its
                   // Library rows do; Material sets it on a filled square.
-                  leading: context.isMornye
+                  leading: context.isSistrum
                       ? SizedBox.square(
                           dimension: tokens.coverCompact,
                           child: Center(
@@ -704,7 +704,7 @@ class _RadioViewState extends ConsumerState<RadioView> {
                         ),
                   leadingWidth: tokens.coverCompact,
                   title: entry.label,
-                  trailing: context.isMornye
+                  trailing: context.isSistrum
                       ? AppIcon.adaptive(
                           Icons.chevron_right,
                           size: 14,

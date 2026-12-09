@@ -1,16 +1,16 @@
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_choice_chip.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/sliver_layout_info_builder.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_choice_chip.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/sliver_layout_info_builder.dart';
 
 /// Where a page's tiles and chips start, in line with its rows.
 double browseTileInset(BuildContext context) =>
-    context.isMornye ? 20 : context.tokens.gapLg;
+    context.isSistrum ? 20 : context.tokens.gapLg;
 
 /// Single-choice filter chips in one row that scrolls, with [leading] before
 /// them. Wide windows wrap the chips, since a pointer cannot swipe a clipped
@@ -35,12 +35,12 @@ class ChoiceChipRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final chips = [
       ?leading,
       for (final (index, label) in labels.indexed)
-        mornye
-            ? MornyeFilterChip(
+        sistrum
+            ? SistrumFilterChip(
                 label: label,
                 selected: index == selected,
                 onTap: () => onSelected(index),
@@ -84,11 +84,11 @@ class BrowseTileGrid extends StatelessWidget {
 
   static const _gap = 8.0;
 
-  /// The narrowest a Mornye column gets: two across a phone.
+  /// The narrowest a Sistrum column gets: two across a phone.
   static const _plainColumnWidth = 150.0;
   static const _plainColumnGap = 16.0;
 
-  /// Mornye lists what can be opened as plain rows in columns, each over a
+  /// Sistrum lists what can be opened as plain rows in columns, each over a
   /// hairline, where Material fills a tile. No chevron: in half a phone's
   /// width it cut the longer names short.
   Widget _plainRows(BuildContext context, double width) {
@@ -136,18 +136,18 @@ class BrowseTileGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final mornye = context.isMornye;
-    final fill = mornye
-        ? MornyeTheme.controlFill(context)
+    final sistrum = context.isSistrum;
+    final fill = sistrum
+        ? SistrumTheme.controlFill(context)
         : settingsGroupColor(context);
-    final radius = BorderRadius.circular(mornye ? 12 : 16);
+    final radius = BorderRadius.circular(sistrum ? 12 : 16);
     final height = MediaQuery.textScalerOf(context).scale(20) + 32;
     return SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: inset),
       sliver: SliverLayoutInfoBuilder<double>(
         select: (constraints) => constraints.crossAxisExtent,
         builder: (context, width) {
-          if (mornye) return _plainRows(context, width);
+          if (sistrum) return _plainRows(context, width);
           final columns = ((width + _gap) / (minTileWidth + _gap))
               .floor()
               .clamp(2, 8);

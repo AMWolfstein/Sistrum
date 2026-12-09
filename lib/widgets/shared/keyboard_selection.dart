@@ -1,5 +1,5 @@
 import 'package:flutter/services.dart';
-import 'package:mornye/utils/ordered_range_selection.dart';
+import 'package:sistrum/utils/ordered_range_selection.dart';
 
 /// How a pointer click changes a list selection.
 enum SelectionClick {

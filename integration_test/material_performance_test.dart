@@ -1,19 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/playback_seek_slider.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/playback_seek_slider.dart';
 
-import 'mornye_artwork_performance_test.dart' as artwork;
-import 'mornye_lyrics_performance_test.dart' as lyrics;
+import 'sistrum_artwork_performance_test.dart' as artwork;
+import 'sistrum_lyrics_performance_test.dart' as lyrics;
 import 'performance_probe.dart';
 
 void main() {
   final binding = PerformanceTestBinding.ensureInitialized();
-  lyrics.runLyricsPerformanceTests(mornye: false);
-  artwork.runArtworkPerformanceTests(mornye: false);
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'mornye' : 'material';
+  lyrics.runLyricsPerformanceTests(sistrum: false);
+  artwork.runArtworkPerformanceTests(sistrum: false);
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'sistrum' : 'material';
     testWidgets('$style production seek track playback, drag and idle', (
       tester,
     ) async {
@@ -23,7 +23,9 @@ void main() {
       addTearDown(playing.dispose);
       await tester.pumpWidget(
         MaterialApp(
-          theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+          theme: sistrum
+              ? SistrumTheme.build(Brightness.dark)
+              : AppTheme.dark(),
           home: Scaffold(
             body: Center(
               child: ValueListenableBuilder<bool>(
@@ -42,7 +44,7 @@ void main() {
       await probe.measure(
         'playing_track_fixed_position',
         () => probe.wait(const Duration(milliseconds: 1500)),
-        // A fixed Mornye progress track has no decorative animation.
+        // A fixed Sistrum progress track has no decorative animation.
         allowIdle: true,
       );
       await probe.measure('seek_drag', () async {

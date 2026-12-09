@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/services/history_database.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/services/history_database.dart';
 
 import 'support/search_results_fixture.dart';
 
@@ -77,7 +77,7 @@ void main() {
 
   Future<_Playback> pump(
     WidgetTester tester, {
-    required bool mornye,
+    required bool sistrum,
     AppSettings settings = const AppSettings(
       searchProvider: 'example',
       hasSearchedBefore: true,
@@ -89,7 +89,7 @@ void main() {
     await pumpSearchFixture(
       tester,
       size: const Size(420, 1400),
-      mornye: mornye,
+      sistrum: sistrum,
       settings: settings,
       history: _History.new,
       downloadedIds: const {'track-0'},
@@ -98,13 +98,13 @@ void main() {
     return playback;
   }
 
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('$style: a tap on a song the person has plays it', (
       tester,
     ) async {
-      final playback = await pump(tester, mornye: mornye);
+      final playback = await pump(tester, sistrum: sistrum);
 
       await tester.tap(find.text('Found track 0'));
       await tester.runAsync(
@@ -127,7 +127,7 @@ void main() {
   ) async {
     final playback = await pump(
       tester,
-      mornye: false,
+      sistrum: false,
       settings: const AppSettings(
         searchProvider: 'example',
         hasSearchedBefore: true,

@@ -5,14 +5,14 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/expressive_icon_button.dart';
-import 'package:mornye/l10n/l10n.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/expressive_icon_button.dart';
+import 'package:sistrum/l10n/l10n.dart';
 
 /// Hosts selection bars above the shell navigation while keeping modal routes
 /// above the bar. A raw entry in the root [Overlay] stays above routes pushed
@@ -226,7 +226,7 @@ class _AnimatedSelectionBottomBarState extends State<AnimatedSelectionBottomBar>
     final slide = AppMotion.spatial(
       context,
       const AppMotionSpec(Duration.zero, Curves.linear),
-      mornye: MornyeMotion.standard,
+      sistrum: SistrumMotion.standard,
     );
     final fade = AppMotion.effects(
       context,
@@ -268,8 +268,8 @@ class _AnimatedSelectionBottomBarState extends State<AnimatedSelectionBottomBar>
       position: _slideAnimation,
       child: widget.child,
     );
-    // An opacity layer isolates Mornye's glass BackdropFilter during entrance.
-    if (context.isMornye) return slide;
+    // An opacity layer isolates Sistrum's glass BackdropFilter during entrance.
+    if (context.isSistrum) return slide;
     return FadeTransition(opacity: _fadeAnimation, child: slide);
   }
 }
@@ -311,11 +311,11 @@ class SelectionBottomBar extends StatelessWidget {
     final header = LayoutBuilder(
       builder: (context, constraints) => Row(
         children: [
-          if (context.isMornye)
+          if (context.isSistrum)
             Tooltip(
               message: MaterialLocalizations.of(context).closeButtonTooltip,
               child: CupertinoButton(
-                color: MornyeTheme.controlFill(context),
+                color: SistrumTheme.controlFill(context),
                 borderRadius: BorderRadius.circular(28),
                 padding: const EdgeInsets.all(12),
                 onPressed: onClose,
@@ -363,7 +363,7 @@ class SelectionBottomBar extends StatelessWidget {
 
           ConstrainedBox(
             constraints: BoxConstraints(maxWidth: constraints.maxWidth * 0.4),
-            child: context.isMornye
+            child: context.isSistrum
                 ? CupertinoButton(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
                     onPressed: onToggleSelectAll,
@@ -398,8 +398,8 @@ class SelectionBottomBar extends StatelessWidget {
     );
     const floatingMargin = 12.0;
     Widget surface(Widget content) {
-      if (context.isMornye) {
-        final glass = MornyeGlassPanel.overlay(
+      if (context.isSistrum) {
+        final glass = SistrumGlassPanel.overlay(
           child: MediaQuery.removePadding(
             context: context,
             removeBottom: true,
@@ -471,7 +471,7 @@ class SelectionBottomBar extends StatelessWidget {
       surfaceBuilder: surface,
       children: children,
     );
-    // Wide: a bounded toolbar over the page, clear of Mornye's floating
+    // Wide: a bounded toolbar over the page, clear of Sistrum's floating
     // player, rather than a sheet across the whole pane. There is no drag
     // handle, since pointer input has no gesture to tuck the actions away;
     // the close button ends the selection.
@@ -583,8 +583,8 @@ class _SelectionPanelDragState extends State<_SelectionPanelDrag>
   }
 
   /// The style's slow spatial spring, critically damped in both styles.
-  SpringDescription get _spring => context.isMornye
-      ? MornyeMotion.slowSpring
+  SpringDescription get _spring => context.isSistrum
+      ? SistrumMotion.slowSpring
       : MotionPace.spring(M3EMotion.expressiveSpatialSlow.toDescription());
 
   /// Tucks the actions away or brings them back. A drag hands over its
@@ -625,18 +625,18 @@ class _SelectionPanelDragState extends State<_SelectionPanelDrag>
 
   /// Moves the panel back to its place on the slow spring, from the drag's
   /// [velocity] when one hands over, or off the screen when closing: Apple's
-  /// fast spring in Mornye (preserving velocity), or M3's standard accelerate
+  /// fast spring in Sistrum (preserving velocity), or M3's standard accelerate
   /// exit in Material.
   Future<void> _animateToRest(double target, {double? velocity}) async {
     try {
       if (MediaQuery.disableAnimationsOf(context)) {
         _offset.value = target;
       } else if (_closing) {
-        if (context.isMornye) {
+        if (context.isSistrum) {
           await _offset
               .animateWith(
                 SpringSimulation(
-                  MornyeMotion.fastSpring,
+                  SistrumMotion.fastSpring,
                   _offset.value,
                   target,
                   velocity ?? _offset.velocity,
@@ -700,7 +700,7 @@ class _SelectionPanelDragState extends State<_SelectionPanelDrag>
               16,
               16,
               // The glass panel shows its edge: the same gap as the sides.
-              context.isMornye
+              context.isSistrum
                   ? 16
                   : math.max(
                       0,

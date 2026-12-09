@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/screens/queue_tab.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/screens/queue_tab.dart';
 
 void main() {
   for (final (locale, month) in [
     (const Locale('en'), 'May'),
-    (const Locale('id'), 'Mei'),
+    (const Locale('fr'), 'mai'),
   ]) {
     testWidgets('a Library row date follows the app language ($locale)', (
       tester,

@@ -1,4 +1,4 @@
-import 'package:mornye/services/lyrics_sidecar.dart';
+import 'package:sistrum/services/lyrics_sidecar.dart';
 
 class EmptyLyricsSidecar extends LyricsSidecarStore {
   const EmptyLyricsSidecar();

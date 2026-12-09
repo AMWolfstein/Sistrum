@@ -6,10 +6,10 @@ enum HomeSection {
   /// The download queue at a glance, while another app is the player.
   downloads,
 
-  /// Mornye's banner shelf of the day's mixes and playlists.
+  /// Sistrum's banner shelf of the day's mixes and playlists.
   topPicks,
 
-  /// Mornye's shelf of albums played lately.
+  /// Sistrum's shelf of albums played lately.
   recentlyPlayed,
   continueListening,
 
@@ -26,7 +26,7 @@ enum HomeSection {
   /// The person's Hi-Res albums, while a DAC or exclusive output plays.
   hiRes,
 
-  /// The Material mixes shelf; Mornye shows the mixes in [topPicks].
+  /// The Material mixes shelf; Sistrum shows the mixes in [topPicks].
   mixes,
   recentlyAdded,
 
@@ -47,22 +47,22 @@ enum HomeSection {
   /// Whether the section exists at all in the style, with the built-in
   /// [player] or with another app playing, and with the [radio] tab on.
   bool availableIn({
-    required bool mornye,
+    required bool sistrum,
     bool player = true,
     bool radio = true,
   }) => switch (this) {
     // A DAC or exclusive output plays only through the app's own player.
     hiRes => player,
     downloads => !player,
-    topPicks => mornye,
-    recentlyPlayed => mornye && player,
+    topPicks => sistrum,
+    recentlyPlayed => sistrum && player,
     continueListening || quickPlay => player,
     // They are the Radio tab's shelves: without the tab, Home has none.
     spokenContinue || newEpisodes || stations => player && radio,
-    shortcuts => !mornye,
+    shortcuts => !sistrum,
     // Material phones and tablets show the pins among the Shortcuts.
-    pins => mornye,
-    mixes => !mornye && player,
+    pins => sistrum,
+    mixes => !sistrum && player,
     _ => true,
   };
 }

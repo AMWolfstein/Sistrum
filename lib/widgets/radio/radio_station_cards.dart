@@ -2,21 +2,21 @@ import 'dart:math' as math;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/radio_provider.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/cover_caption.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/shared/scroll_arrows.dart';
-import 'package:mornye/widgets/now_playing_indicator.dart';
-import 'package:mornye/widgets/radio/radio_common.dart';
-import 'package:mornye/widgets/radio/radio_services.dart';
-import 'package:mornye/widgets/radio/radio_station_tile.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/shelf_tile_ink.dart';
-import 'package:mornye/widgets/sliver_layout_info_builder.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/radio_provider.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/cover_caption.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/shared/scroll_arrows.dart';
+import 'package:sistrum/widgets/now_playing_indicator.dart';
+import 'package:sistrum/widgets/radio/radio_common.dart';
+import 'package:sistrum/widgets/radio/radio_services.dart';
+import 'package:sistrum/widgets/radio/radio_station_tile.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/shelf_tile_ink.dart';
+import 'package:sistrum/widgets/sliver_layout_info_builder.dart';
 
 const _presetGap = 8.0;
 const _presetArt = 44.0;
@@ -26,10 +26,10 @@ double _presetHeight(BuildContext context) =>
     math.max(_presetArt, MediaQuery.textScalerOf(context).scale(40)) + 16;
 
 BorderRadius _presetRadius(BuildContext context) =>
-    BorderRadius.circular(context.isMornye ? 12 : 16);
+    BorderRadius.circular(context.isSistrum ? 12 : 16);
 
-Color _presetFill(BuildContext context) => context.isMornye
-    ? MornyeTheme.controlFill(context)
+Color _presetFill(BuildContext context) => context.isSistrum
+    ? SistrumTheme.controlFill(context)
     : settingsGroupColor(context);
 
 SliverGridDelegate _presetDelegate(BuildContext context, double width) =>
@@ -88,17 +88,17 @@ class RadioPresetTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final playback = ref.watch(radioStationPlaybackProvider(station.id));
     final current = playback.isCurrent;
     final fill = !current
         ? _presetFill(context)
-        : mornye
+        : sistrum
         ? colors.primary.withValues(alpha: 0.14)
         : colors.secondaryContainer;
     final foreground = !current
         ? colors.onSurface
-        : mornye
+        : sistrum
         ? colors.primary
         : colors.onSecondaryContainer;
     void menu(Offset position) =>
@@ -196,14 +196,14 @@ class _PresetSkeleton extends StatelessWidget {
   }
 }
 
-/// The side of a station card in a shelf. A Mornye wide layout takes the
+/// The side of a station card in a shelf. A Sistrum wide layout takes the
 /// reference app's 204pt station tiles, 20 apart.
-double radioCardSize(BuildContext context) => (context.isMornye ? 160 : 128);
+double radioCardSize(BuildContext context) => (context.isSistrum ? 160 : 128);
 
-double _cardGap(BuildContext context) => !context.isMornye ? 12 : 16;
+double _cardGap(BuildContext context) => !context.isSistrum ? 12 : 16;
 
 BorderRadius _cardRadius(BuildContext context) =>
-    BorderRadius.circular(!context.isMornye ? context.tokens.radiusCover : 10);
+    BorderRadius.circular(!context.isSistrum ? context.tokens.radiusCover : 10);
 
 /// Stations side by side as cards. A null [stations] draws them loading.
 class RadioStationShelf extends StatelessWidget {
@@ -360,11 +360,11 @@ class RadioStationCard extends ConsumerWidget {
                     context,
                     theme.textTheme.labelLarge?.copyWith(
                       color: current ? colors.primary : colors.onSurface,
-                      // Small regular type under a cover in Mornye, as on Home.
-                      fontSize: context.isMornye ? 13 : null,
+                      // Small regular type under a cover in Sistrum, as on Home.
+                      fontSize: context.isSistrum ? 13 : null,
                       fontWeight: current
                           ? FontWeight.w600
-                          : context.isMornye
+                          : context.isSistrum
                           ? FontWeight.w400
                           : null,
                     ),
@@ -391,7 +391,7 @@ class RadioStationCard extends ConsumerWidget {
 }
 
 /// Opens a station's menu on a right-click: on a wide screen through the shared
-/// region, so Mornye opens it on the press and the menu key works, elsewhere
+/// region, so Sistrum opens it on the press and the menu key works, elsewhere
 /// on the click's release.
 class _StationMenuRegion extends StatelessWidget {
   const _StationMenuRegion({required this.menu, required this.child});

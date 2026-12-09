@@ -3,20 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/podcasts/podcast_list_screens.dart';
-import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
-import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/services/media_progress.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/podcasts/podcast_common.dart';
-import 'package:mornye/widgets/podcasts/podcasts_view.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/podcasts/podcast_list_screens.dart';
+import 'package:sistrum/screens/podcasts/podcast_show_screen.dart';
+import 'package:sistrum/services/media_kind.dart';
+import 'package:sistrum/services/media_progress.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/podcasts/podcast_common.dart';
+import 'package:sistrum/widgets/podcasts/podcasts_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -208,7 +208,7 @@ class _World {
 Future<void> _pump(
   WidgetTester tester,
   _World world, {
-  required bool mornye,
+  required bool sistrum,
   required Widget home,
   Size size = const Size(390, 844),
 }) async {
@@ -220,7 +220,7 @@ Future<void> _pump(
     ProviderScope(
       overrides: world.overrides,
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
@@ -243,10 +243,10 @@ Future<void> _openMenu(WidgetTester tester) async {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    group(mornye ? 'Mornye' : 'Material', () {
+  for (final sistrum in [false, true]) {
+    group(sistrum ? 'Sistrum' : 'Material', () {
       testWidgets('an empty main view points at search', (tester) async {
-        await _pump(tester, _World(), mornye: mornye, home: _mainView());
+        await _pump(tester, _World(), sistrum: sistrum, home: _mainView());
 
         expect(find.text('Podcasts'), findsWidgets);
         expect(find.text('Search shows or paste a feed link'), findsOneWidget);
@@ -282,7 +282,7 @@ void main() {
             '1487': [history],
           },
         );
-        await _pump(tester, world, mornye: mornye, home: _mainView());
+        await _pump(tester, world, sistrum: sistrum, home: _mainView());
 
         // A category with a chart is a shelf, one without takes no room.
         expect(find.text('Funny show'), findsOneWidget);
@@ -316,12 +316,12 @@ void main() {
             ],
           ),
         );
-        await _pump(tester, world, mornye: mornye, home: _mainView());
+        await _pump(tester, world, sistrum: sistrum, home: _mainView());
         expect(find.text('Show 1'), findsOneWidget);
         // The shelf scrolls sideways, so the last show is not built yet.
         expect(find.text('Show 6'), findsNothing);
 
-        if (mornye) {
+        if (sistrum) {
           await tester.tap(find.text('Your shows'));
         } else {
           await tester.tap(find.text('Show all').first);
@@ -352,7 +352,7 @@ void main() {
             ),
           ],
         );
-        await _pump(tester, world, mornye: mornye, home: _mainView());
+        await _pump(tester, world, sistrum: sistrum, home: _mainView());
 
         expect(find.text('Show 1'), findsOneWidget);
         expect(find.text('2 new'), findsOneWidget);
@@ -387,7 +387,7 @@ void main() {
             _view(second, 7, position: const Duration(minutes: 25)),
           ],
         );
-        await _pump(tester, world, mornye: mornye, home: _mainView());
+        await _pump(tester, world, sistrum: sistrum, home: _mainView());
 
         expect(find.text('Continue listening'), findsOneWidget);
         expect(find.textContaining('20 min left'), findsOneWidget);
@@ -417,7 +417,7 @@ void main() {
             ],
           },
         );
-        await _pump(tester, world, mornye: mornye, home: _showPage(1));
+        await _pump(tester, world, sistrum: sistrum, home: _showPage(1));
 
         expect(find.text('Show 1'), findsWidgets);
         expect(find.text('Host 1'), findsOneWidget);
@@ -445,7 +445,7 @@ void main() {
             ],
           },
         );
-        await _pump(tester, world, mornye: mornye, home: _showPage(1));
+        await _pump(tester, world, sistrum: sistrum, home: _showPage(1));
 
         await tester.tap(find.text('Resume'));
         await tester.pump();
@@ -462,7 +462,7 @@ void main() {
             episodes: [_episode(show, 2), _episode(show, 1)],
           ),
         );
-        await _pump(tester, world, mornye: mornye, home: _showPage(5));
+        await _pump(tester, world, sistrum: sistrum, home: _showPage(5));
 
         expect(find.text('Follow'), findsOneWidget);
         expect(find.text('Episode 2'), findsOneWidget);
@@ -491,7 +491,7 @@ void main() {
             ],
           },
         );
-        await _pump(tester, world, mornye: mornye, home: _showPage(1));
+        await _pump(tester, world, sistrum: sistrum, home: _showPage(1));
         expect(_top(tester, 'Episode 3'), lessThan(_top(tester, 'Episode 1')));
 
         await _openMenu(tester);
@@ -531,7 +531,7 @@ void main() {
           },
           preview: PodcastFeed(show: show, episodes: [_episode(show, 1)]),
         );
-        await _pump(tester, world, mornye: mornye, home: _showPage(1));
+        await _pump(tester, world, sistrum: sistrum, home: _showPage(1));
 
         await tester.tap(find.text('Following'));
         await tester.pumpAndSettle();
@@ -548,7 +548,7 @@ void main() {
         final world = _World(
           previewError: const PodcastFeedException(PodcastFeedError.notAFeed),
         );
-        await _pump(tester, world, mornye: mornye, home: _showPage(9));
+        await _pump(tester, world, sistrum: sistrum, home: _showPage(9));
 
         expect(find.text("Couldn't open this show"), findsOneWidget);
         expect(
@@ -565,7 +565,7 @@ void main() {
   }
 
   testWidgets('a link in the search field offers to open it', (tester) async {
-    await _pump(tester, _World(), mornye: false, home: _mainView());
+    await _pump(tester, _World(), sistrum: false, home: _mainView());
 
     await tester.enterText(
       find.byType(TextField),

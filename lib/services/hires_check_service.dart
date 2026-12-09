@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:mornye/services/platform_bridge.dart';
+import 'package:sistrum/services/platform_bridge.dart';
 
 class HiResOriginalRestoreException implements Exception {
   const HiResOriginalRestoreException(this.backupPath, this.cause);

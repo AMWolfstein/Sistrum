@@ -3,9 +3,9 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/providers/recent_access_provider.dart';
-import 'package:mornye/services/app_state_database.dart';
-import 'package:mornye/utils/logger.dart';
+import 'package:sistrum/providers/recent_access_provider.dart';
+import 'package:sistrum/services/app_state_database.dart';
+import 'package:sistrum/utils/logger.dart';
 
 RecentAccessItem _artist(String id, {String? name}) => RecentAccessItem(
   id: id,
@@ -265,7 +265,7 @@ void main() {
       for (final (id, cover) in [
         (
           'temporary',
-          '/data/user/0/com.zarz.mornye/cache/download_cover_preview_a1/cover_preview.jpg',
+          '/data/user/0/com.amwolfstein.sistrum/cache/download_cover_preview_a1/cover_preview.jpg',
         ),
         ('loopback', 'http://127.0.0.1:41234/7f3a'),
         ('kept', kept),

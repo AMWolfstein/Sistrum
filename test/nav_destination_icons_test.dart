@@ -1,17 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/nav_destination_icons.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/nav_destination_icons.dart';
 
 void main() {
   Future<void> pumpIcon(
     WidgetTester tester, {
-    bool mornye = false,
+    bool sistrum = false,
     bool reduced = false,
   }) => tester.pumpWidget(
     MaterialApp(
-      theme: mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light(),
+      theme: sistrum ? SistrumTheme.build(Brightness.light) : AppTheme.light(),
       home: MediaQuery(
         data: MediaQueryData(disableAnimations: reduced),
         child: const Center(child: BouncingIcon(child: Icon(Icons.home))),
@@ -45,12 +45,12 @@ void main() {
     expect(scale(tester), 1);
   });
 
-  for (final mornye in [true, false]) {
+  for (final sistrum in [true, false]) {
     testWidgets(
-      '${mornye ? 'Mornye' : 'Reduced motion'} shows the selected icon at '
+      '${sistrum ? 'Sistrum' : 'Reduced motion'} shows the selected icon at '
       'rest',
       (tester) async {
-        await pumpIcon(tester, mornye: mornye, reduced: !mornye);
+        await pumpIcon(tester, sistrum: sistrum, reduced: !sistrum);
         expect(scale(tester), 1);
         expect(tester.binding.transientCallbackCount, 0);
       },

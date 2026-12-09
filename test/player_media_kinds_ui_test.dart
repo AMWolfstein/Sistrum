@@ -2,23 +2,23 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/controllers/player_metadata_controller.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/playback_seek_preview.dart';
-import 'package:mornye/widgets/mini_player.dart';
-import 'package:mornye/widgets/mornye_player_actions_sheet.dart';
-import 'package:mornye/widgets/playback_seek_slider.dart';
-import 'package:mornye/widgets/playback_tempo_sheet.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
-import 'package:mornye/widgets/player_kinds/player_sleep_timer.dart';
-import 'package:mornye/widgets/player_playback_controls.dart';
+import 'package:sistrum/controllers/player_metadata_controller.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/playback_seek_preview.dart';
+import 'package:sistrum/widgets/mini_player.dart';
+import 'package:sistrum/widgets/sistrum_player_actions_sheet.dart';
+import 'package:sistrum/widgets/playback_seek_slider.dart';
+import 'package:sistrum/widgets/playback_tempo_sheet.dart';
+import 'package:sistrum/widgets/player_kinds/player_kind_state.dart';
+import 'package:sistrum/widgets/player_kinds/player_kind_widgets.dart';
+import 'package:sistrum/widgets/player_kinds/player_sleep_timer.dart';
+import 'package:sistrum/widgets/player_playback_controls.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/tooltip_finder.dart';
@@ -120,8 +120,8 @@ const _chapters = [
   MediaChapter(title: '', start: Duration(seconds: 120)),
 ];
 
-ThemeData _theme(bool mornye) =>
-    mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light();
+ThemeData _theme(bool sistrum) =>
+    sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light();
 
 const _settings = AppSettings(skipBackSeconds: 15, skipForwardSeconds: 45);
 
@@ -129,7 +129,7 @@ const _settings = AppSettings(skipBackSeconds: 15, skipForwardSeconds: 45);
 /// given directly.
 Future<ProviderContainer> _pump(
   WidgetTester tester, {
-  required bool mornye,
+  required bool sistrum,
   required MediaItem item,
   required _Player player,
   required Widget child,
@@ -160,7 +160,7 @@ Future<ProviderContainer> _pump(
       playerSleepModeProvider.overrideWithValue(player.mode),
       playerStationProvider.overrideWith((ref, id) => null),
       playerStationFavoriteProvider.overrideWith((ref, id) => false),
-      mornyeLiquidGlassProvider.overrideWithValue(false),
+      sistrumLiquidGlassProvider.overrideWithValue(false),
       backdropBlurEnabledProvider.overrideWithValue(false),
     ],
   );
@@ -169,7 +169,7 @@ Future<ProviderContainer> _pump(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        theme: _theme(mornye),
+        theme: _theme(sistrum),
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -223,8 +223,8 @@ Widget _opener(Future<void> Function(BuildContext context) open) => Builder(
 );
 
 void main() {
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('$style: a song keeps its timeline and track buttons', (
       tester,
@@ -232,7 +232,7 @@ void main() {
       final player = _Player();
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _song,
         player: player,
         child: _controls(_song),
@@ -254,7 +254,7 @@ void main() {
       final player = _Player(itemEnd: false);
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _station,
         player: player,
         child: _controls(_station),
@@ -274,7 +274,7 @@ void main() {
     testWidgets('$style: a station line shows what is on air', (tester) async {
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _station,
         player: _Player(itemEnd: false),
         child: PlayerKindSubtitle(item: _station),
@@ -292,7 +292,7 @@ void main() {
       );
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: quiet,
         player: _Player(itemEnd: false),
         child: PlayerKindSubtitle(item: quiet),
@@ -304,7 +304,7 @@ void main() {
       final player = _Player();
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _episode,
         player: player,
         child: _controls(_episode),
@@ -319,7 +319,7 @@ void main() {
       await tester.tap(findByTooltip(l10n.playerNextEpisode));
       expect(player.calls, ['back', 'forward', 'previous', 'next']);
       expect(findByTooltip(l10n.nowPlayingNextTrack), findsNothing);
-      if (!mornye) {
+      if (!sistrum) {
         // Hours count for a long episode.
         expect(find.text('1:30:00'), findsOneWidget);
         expect(find.text('1:30'), findsOneWidget);
@@ -332,7 +332,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _bookPart,
         player: _Player(),
         chapters: _chapters,
@@ -348,7 +348,7 @@ void main() {
     ) async {
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _episode,
         player: _Player(),
         child: const PlayerChapterLine(color: Colors.grey),
@@ -360,7 +360,7 @@ void main() {
       final player = _Player();
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _episode,
         player: player,
         chapters: _chapters,
@@ -388,7 +388,7 @@ void main() {
       final player = _Player();
       final container = await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _episode,
         player: player,
         child: _opener(showPlaybackTempoSheet),
@@ -414,7 +414,7 @@ void main() {
       final player = _Player();
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _bookPart,
         player: player,
         collectionSpeed: 1.25,
@@ -438,7 +438,7 @@ void main() {
       final player = _Player();
       final container = await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _song,
         player: player,
         child: _opener(showPlaybackTempoSheet),
@@ -485,7 +485,7 @@ void main() {
         final player = _Player(itemEnd: itemEnd);
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           item: item,
           player: player,
           child: _opener(
@@ -522,7 +522,7 @@ void main() {
       final player = _Player(mode: SleepTimerMode.endOfChapter);
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _episode,
         player: player,
         chapters: _chapters,
@@ -551,7 +551,7 @@ void main() {
       final player = _Player(itemEnd: false);
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _station,
         player: player,
         settle: true,
@@ -578,7 +578,7 @@ void main() {
       final player = _Player();
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _episode,
         player: player,
         settle: true,
@@ -600,7 +600,7 @@ void main() {
       final player = _Player();
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         item: _song,
         player: player,
         settle: true,
@@ -616,16 +616,16 @@ void main() {
     });
   }
 
-  testWidgets('the Mornye menu of a station has no song or speed entries', (
+  testWidgets('the Sistrum menu of a station has no song or speed entries', (
     tester,
   ) async {
     await _pump(
       tester,
-      mornye: true,
+      sistrum: true,
       item: _station,
       player: _Player(itemEnd: false),
       child: const SingleChildScrollView(
-        child: MornyePlayerActionsSheet(mediaItem: _station),
+        child: SistrumPlayerActionsSheet(mediaItem: _station),
       ),
     );
     final l10n = _l10n(tester);
@@ -637,16 +637,16 @@ void main() {
     expect(find.text(l10n.nowPlayingDetails), findsNothing);
   });
 
-  testWidgets('the Mornye menu of a book offers a bookmark and the book', (
+  testWidgets('the Sistrum menu of a book offers a bookmark and the book', (
     tester,
   ) async {
     await _pump(
       tester,
-      mornye: true,
+      sistrum: true,
       item: _bookPart,
       player: _Player(),
       child: const SingleChildScrollView(
-        child: MornyePlayerActionsSheet(mediaItem: _bookPart),
+        child: SistrumPlayerActionsSheet(mediaItem: _bookPart),
       ),
     );
     final l10n = _l10n(tester);
@@ -662,7 +662,7 @@ void main() {
     late WidgetRef captured;
     await _pump(
       tester,
-      mornye: false,
+      sistrum: false,
       item: _bookPart,
       player: _Player(),
       child: Consumer(
@@ -689,7 +689,7 @@ void main() {
     );
     await _pump(
       tester,
-      mornye: false,
+      sistrum: false,
       item: _bookPart,
       player: _Player(),
       queue: const [_bookPart, second],

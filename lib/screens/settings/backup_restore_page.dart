@@ -3,30 +3,30 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
+import 'package:sistrum/l10n/l10n.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
-import 'package:mornye/providers/audiobook_provider.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/providers/radio_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/user_profile_provider.dart';
-import 'package:mornye/services/artist_picture_store.dart';
-import 'package:mornye/services/backup_service.dart';
-import 'package:mornye/services/file_export.dart';
-import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/learning_backup.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
+import 'package:sistrum/providers/audiobook_provider.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/providers/radio_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/user_profile_provider.dart';
+import 'package:sistrum/services/artist_picture_store.dart';
+import 'package:sistrum/services/backup_service.dart';
+import 'package:sistrum/services/file_export.dart';
+import 'package:sistrum/services/history_database.dart';
+import 'package:sistrum/services/learning_backup.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
 
 /// Reads a provider, as `WidgetRef.read` and `ProviderContainer.read` do.
 typedef BackupProviderReader = T Function<T>(ProviderListenable<T> provider);
@@ -418,7 +418,7 @@ class _BackupRestorePageState extends ConsumerState<BackupRestorePage> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
 
-    return MornyeSettingsTheme(
+    return SistrumSettingsTheme(
       child: Scaffold(
         body: CustomScrollView(
           slivers: [

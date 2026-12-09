@@ -3,19 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/spatial_audio.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/services/music_playback_deck.dart';
+import 'package:sistrum/services/spatial_audio.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 const _title = 'Spatial audio';
-const _events = EventChannel('com.zarz.mornye/spatial_audio');
+const _events = EventChannel('com.amwolfstein.sistrum/spatial_audio');
 
 final _l10n = lookupAppLocalizations(const Locale('en'));
 
@@ -51,7 +51,7 @@ Map<String, Object?> _android({
 
 Future<ProviderContainer> _pumpPage(
   WidgetTester tester, {
-  required bool mornye,
+  required bool sistrum,
   AppSettings settings = const AppSettings(),
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -66,8 +66,8 @@ Future<ProviderContainer> _pumpPage(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        theme: mornye
-            ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+        theme: sistrum
+            ? SistrumTheme.build(Brightness.dark, accent: SistrumAccent.blue)
             : AppTheme.light(),
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -227,15 +227,15 @@ void main() {
     });
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('Android shows the live status and turns it off ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('Android shows the live status and turns it off ($sistrum)', (
       tester,
     ) async {
       _mockState(_android(stereo: true, headTracking: true));
       // The media3 engine applies the switch live, so no next-song note.
       final container = await _pumpPage(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         settings: const AppSettings(media3Engine: true),
       );
       var item = await _scrollToRow(tester);

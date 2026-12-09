@@ -3,20 +3,20 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/library_database_models.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/library_artist_songs_provider.dart';
-import 'package:mornye/providers/library_browse_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/library_artist_screen.dart';
-import 'package:mornye/services/playable_media.dart' show PlayableMedia;
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/library_database_models.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/library_artist_songs_provider.dart';
+import 'package:sistrum/providers/library_browse_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/library_artist_screen.dart';
+import 'package:sistrum/services/playable_media.dart' show PlayableMedia;
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 import 'support/fixed_settings.dart';
 
@@ -82,7 +82,7 @@ class _Player implements MusicPlayerController {
 
 Future<(_Player, ProviderContainer)> _pump(
   WidgetTester tester, {
-  required bool mornye,
+  required bool sistrum,
   bool songs = false,
 }) async {
   tester.view.physicalSize = const Size(390, 844);
@@ -113,7 +113,7 @@ Future<(_Player, ProviderContainer)> _pump(
         musicPlayerControllerProvider.overrideWithValue(player),
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.dark(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const LibraryArtistScreen(artist: 'Ana'),
@@ -136,10 +136,10 @@ Future<void> _settle(WidgetTester tester) async {
 
 void main() {
   tearDownAll(() => _music.deleteSync(recursive: true));
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('an artist opens on their albums and switches to all their '
-        'songs (Mornye: $mornye)', (tester) async {
-      final (player, container) = await _pump(tester, mornye: mornye);
+        'songs (Sistrum: $sistrum)', (tester) async {
+      final (player, container) = await _pump(tester, sistrum: sistrum);
 
       expect(find.text('Ana'), findsWidgets);
       expect(find.text('First Album'), findsOneWidget);
@@ -177,8 +177,8 @@ void main() {
     });
 
     testWidgets('an artist opens on their songs when that view was chosen '
-        'last (Mornye: $mornye)', (tester) async {
-      await _pump(tester, mornye: mornye, songs: true);
+        'last (Sistrum: $sistrum)', (tester) async {
+      await _pump(tester, sistrum: sistrum, songs: true);
 
       expect(find.byType(TrackCard), findsNWidgets(2));
       expect(find.text('First Album'), findsNothing);

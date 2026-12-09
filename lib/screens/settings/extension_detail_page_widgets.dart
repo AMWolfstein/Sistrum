@@ -8,10 +8,10 @@ class _ExtensionOverviewSurface extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final content = Padding(padding: const EdgeInsets.all(20), child: child);
-    if (context.isMornye) {
+    if (context.isSistrum) {
       // The card scrolls over the plain page background, so a backdrop pass
       // would only filter a flat color.
-      return MornyeGlassPanel(samplesBackdrop: false, child: content);
+      return SistrumGlassPanel(samplesBackdrop: false, child: content);
     }
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -37,8 +37,8 @@ class _ExtensionDivider extends StatelessWidget {
           height: 1,
           indent: indent,
           endIndent: 16,
-          color: context.isMornye
-              ? MornyeTheme.metadataDividerColor(context)
+          color: context.isSistrum
+              ? SistrumTheme.metadataDividerColor(context)
               : Theme.of(
                   context,
                 ).colorScheme.outlineVariant.withValues(alpha: 0.3),
@@ -170,7 +170,7 @@ class _CapabilityItem extends StatelessWidget {
                 ),
               ),
               AppIcon(
-                context.isMornye
+                context.isSistrum
                     ? (enabled
                           ? CupertinoIcons.check_mark_circled_solid
                           : CupertinoIcons.xmark_circle)
@@ -264,7 +264,7 @@ class _HealthSummaryItem extends StatelessWidget {
                         color: colorScheme.primary,
                       )
                     : AppIcon(
-                        context.isMornye
+                        context.isSistrum
                             ? CupertinoIcons.refresh
                             : Icons.refresh,
                       ),
@@ -392,7 +392,7 @@ class _PermissionItem extends StatelessWidget {
             children: [
               AppIcon(
                 context.adaptiveIcon(icon),
-                color: context.isMornye
+                color: context.isSistrum
                     ? colorScheme.primary
                     : colorScheme.onSurfaceVariant,
               ),
@@ -632,7 +632,7 @@ class _SettingItemState extends State<_SettingItem> {
       context: context,
       builder: (context) => AppAlertDialog(
         title: Text(widget.setting.label),
-        content: context.isMornye
+        content: context.isSistrum
             ? Padding(
                 padding: const EdgeInsets.only(top: 12),
                 child: CupertinoTextField(
@@ -774,14 +774,14 @@ class _ExtensionFeatureRow extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: context.isMornye
+                  color: context.isSistrum
                       ? Colors.transparent
                       : colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: AppIcon(
-                  context.isMornye ? cupertinoIcon : materialIcon,
-                  color: context.isMornye
+                  context.isSistrum ? cupertinoIcon : materialIcon,
+                  color: context.isSistrum
                       ? colorScheme.primary
                       : colorScheme.onSecondaryContainer,
                   size: 20,
@@ -857,14 +857,14 @@ class _URLHandlerInfo extends StatelessWidget {
                 width: 48,
                 height: 48,
                 decoration: BoxDecoration(
-                  color: context.isMornye
+                  color: context.isSistrum
                       ? Colors.transparent
                       : colorScheme.secondaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: AppIcon(
-                  context.isMornye ? CupertinoIcons.link : Icons.link,
-                  color: context.isMornye
+                  context.isSistrum ? CupertinoIcons.link : Icons.link,
+                  color: context.isSistrum
                       ? colorScheme.primary
                       : colorScheme.onSecondaryContainer,
                   size: 24,
@@ -968,7 +968,7 @@ class _QualityOptionItem extends StatelessWidget {
       materialIcon: Icons.high_quality,
       title: quality.label,
       description: description?.isNotEmpty == true ? description : null,
-      extra: context.isMornye
+      extra: context.isSistrum
           ? null
           : Text(
               quality.id,

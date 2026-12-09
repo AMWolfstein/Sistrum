@@ -3,21 +3,21 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/queue_swipe.dart';
-import 'package:mornye/widgets/swipe_progress_haptic.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/queue_swipe.dart';
+import 'package:sistrum/widgets/swipe_progress_haptic.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 import 'support/fixed_settings.dart';
 
 void main() {
-  const hapticsChannel = MethodChannel('com.zarz.mornye/haptics');
+  const hapticsChannel = MethodChannel('com.amwolfstein.sistrum/haptics');
   late List<bool> queued;
 
   /// Intensities sent to the native pulse channel.
@@ -69,7 +69,7 @@ void main() {
   Future<void> pumpList(
     WidgetTester tester, {
     bool enabled = true,
-    bool mornye = false,
+    bool sistrum = false,
     bool selecting = false,
     TextDirection direction = TextDirection.ltr,
     Widget Function(Widget list)? wrap,
@@ -87,8 +87,8 @@ void main() {
           playerUiEnabledProvider.overrideWith((ref) => true),
         ],
         child: MaterialApp(
-          theme: mornye
-              ? MornyeTheme.build(Brightness.light)
+          theme: sistrum
+              ? SistrumTheme.build(Brightness.light)
               : AppTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
@@ -133,8 +133,8 @@ void main() {
       expect(queued, [false, true]);
     });
 
-    testWidgets('Mornye rows take the same directions', (tester) async {
-      await pumpList(tester, mornye: true);
+    testWidgets('Sistrum rows take the same directions', (tester) async {
+      await pumpList(tester, sistrum: true);
       await slowDrag(tester, song(0), const Offset(220, 0));
       await slowDrag(tester, song(1), const Offset(-220, 0));
       expect(queued, [true, false]);
@@ -150,10 +150,10 @@ void main() {
   });
 
   group('release', () {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       testWidgets('a flung row keeps the finger\'s speed before it returns '
-          '(Mornye: $mornye)', (tester) async {
-        await pumpList(tester, mornye: mornye);
+          '(Sistrum: $sistrum)', (tester) async {
+        await pumpList(tester, sistrum: sistrum);
         final rest = tester.getTopLeft(song(0)).dx;
         await tester.fling(song(0), const Offset(100, 0), 1500);
         await tester.pump();
@@ -168,8 +168,8 @@ void main() {
       });
 
       testWidgets('a flick back toward rest never carries the row past it '
-          '(Mornye: $mornye)', (tester) async {
-        await pumpList(tester, mornye: mornye);
+          '(Sistrum: $sistrum)', (tester) async {
+        await pumpList(tester, sistrum: sistrum);
         final rest = tester.getTopLeft(song(0)).dx;
         final gesture = await tester.startGesture(tester.getCenter(song(0)));
         var time = Duration.zero;

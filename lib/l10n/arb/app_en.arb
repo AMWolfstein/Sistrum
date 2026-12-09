@@ -179,7 +179,7 @@
   "usbBitPerfectDescription": "Preserve source precision on compatible outputs. Choose direct USB or AAudio exclusive below; otherwise Android USB output requires Android 14 or later. Applies from the next track, without AutoMix or normalization. System volume may not control direct USB.",
   "usbHardwareVolume": "DAC hardware volume",
   "usbVolumeWarningTitle": "Check your listening volume",
-  "usbVolumeWarning": "Direct USB audio can be much louder than normal playback, and phone volume buttons may not control it. Lower your DAC or amplifier volume before starting. When supported, Mornye sets the DAC to at most −40 dB on connection; this does not guarantee a safe listening level on every amplifier or headphone.",
+  "usbVolumeWarning": "Direct USB audio can be much louder than normal playback, and phone volume buttons may not control it. Lower your DAC or amplifier volume before starting. When supported, Sistrum sets the DAC to at most −40 dB on connection; this does not guarantee a safe listening level on every amplifier or headphone.",
   "usbVolumeAccept": "I understand",
   "usbVolumeUnavailable": "Playback is paused because this DAC has no verified hardware volume control. Lower the DAC or amplifier volume, then enable fixed-volume output if needed and select the track again.",
   "usbFixedVolume": "Allow fixed-volume USB output",
@@ -285,7 +285,7 @@
   "cacheMotionArtworkDesc": "Album videos saved with downloads. Removing them keeps your music files and static covers.",
   "nowPlayingVolume": "Volume",
   "@nowPlayingVolume": {
-    "description": "System volume control label in the Mornye player"
+    "description": "System volume control label in the Sistrum player"
   },
   "appearanceStyle": "App Style",
   "appearanceAccentRed": "Red (default)",
@@ -297,14 +297,14 @@
   "appearanceAccentPink": "Pink",
   "appearanceGlassClarity": "Glass clarity",
   "appearanceGlassOutlines": "Glass outlines",
-  "appearanceGlassOutlinesSubtitle": "Show decorative edges around Mornye glass. Turning this off keeps blur and refraction.",
-  "appearanceGlassClaritySubtitle": "Adjust transparency in Mornye menus and navigation. Text contrast is preserved.",
+  "appearanceGlassOutlinesSubtitle": "Show decorative edges around Sistrum glass. Turning this off keeps blur and refraction.",
+  "appearanceGlassClaritySubtitle": "Adjust transparency in Sistrum menus and navigation. Text contrast is preserved.",
   "appearanceGlassTinted": "Tinted",
   "appearanceGlassClear": "Clear",
   "appearanceGlassClearPerformance": "Very clear glass may use more power and feel less smooth on older devices. Lower clarity if needed.",
   "appearanceGlassClarityBlurOff": "Glass is opaque on this device. Turn on “{setting}” to adjust clarity.",
   "@appearanceGlassClarityBlurOff": {
-    "description": "Shown under the disabled glass clarity slider when the device renders Mornye glass without blur. The placeholder is the name of the force-blur toggle.",
+    "description": "Shown under the disabled glass clarity slider when the device renders Sistrum glass without blur. The placeholder is the name of the force-blur toggle.",
     "placeholders": {
       "setting": {
         "type": "String"
@@ -327,7 +327,7 @@
   },
   "@@locale": "en",
   "@@last_modified": "2026-04-28",
-  "appName": "Mornye",
+  "appName": "Sistrum",
   "@appName": {
     "description": "App name - DO NOT TRANSLATE"
   },
@@ -552,7 +552,7 @@
   "@settingsPodcastFolder": {
     "description": "Settings row that picks the folder downloaded podcast episodes are saved to"
   },
-  "settingsPodcastFolderApp": "Inside the app, where only Mornye plays them",
+  "settingsPodcastFolderApp": "Inside the app, where only Sistrum plays them",
   "@settingsPodcastFolderApp": {
     "description": "Episode folder row when no folder is chosen and downloads stay in the app's private storage"
   },
@@ -979,7 +979,7 @@
   "@optionsStartupTab": {
     "description": "App setting for the tab selected when the app starts"
   },
-  "optionsStartupTabSubtitle": "Choose which tab opens when you launch Mornye.",
+  "optionsStartupTabSubtitle": "Choose which tab opens when you launch Sistrum.",
   "@optionsStartupTabSubtitle": {
     "description": "Explains when the startup tab preference takes effect"
   },
@@ -1008,30 +1008,6 @@
         "description": "Number of extensions that were updated"
       }
     }
-  },
-  "optionsCheckUpdates": "Check for Updates",
-  "@optionsCheckUpdates": {
-    "description": "Auto update check toggle"
-  },
-  "optionsCheckUpdatesSubtitle": "Notify when new version is available",
-  "@optionsCheckUpdatesSubtitle": {
-    "description": "Subtitle for update check"
-  },
-  "optionsUpdateChannel": "Update Channel",
-  "@optionsUpdateChannel": {
-    "description": "Stable vs preview releases"
-  },
-  "optionsUpdateChannelStable": "Stable releases only",
-  "@optionsUpdateChannelStable": {
-    "description": "Only stable updates"
-  },
-  "optionsUpdateChannelPreview": "Get preview releases",
-  "@optionsUpdateChannelPreview": {
-    "description": "Include beta/preview updates"
-  },
-  "optionsUpdateChannelWarning": "Preview may contain bugs or incomplete features",
-  "@optionsUpdateChannelWarning": {
-    "description": "Warning about preview channel"
   },
   "optionsClearHistory": "Clear Download History",
   "@optionsClearHistory": {
@@ -1097,82 +1073,6 @@
   "aboutTitle": "About",
   "@aboutTitle": {
     "description": "About page title"
-  },
-  "aboutContributors": "Contributors",
-  "@aboutContributors": {
-    "description": "Section for contributors"
-  },
-  "aboutMobileDeveloper": "Mobile version developer",
-  "@aboutMobileDeveloper": {
-    "description": "Role description for mobile dev"
-  },
-  "aboutAppManager": "App manager and moderator",
-  "@aboutAppManager": {
-    "description": "Role description for the contributor who manages the app's community and moderates it"
-  },
-  "aboutTranslators": "Translators",
-  "@aboutTranslators": {
-    "description": "Section for translators"
-  },
-  "aboutSpecialThanks": "Special Thanks",
-  "@aboutSpecialThanks": {
-    "description": "Section for special thanks"
-  },
-  "aboutRadioBrowserDesc": "Community-maintained directory of live radio stations.",
-  "@aboutRadioBrowserDesc": {
-    "description": "Credit for Radio Browser in the Special Thanks section of the About page"
-  },
-  "aboutLinks": "Links",
-  "@aboutLinks": {
-    "description": "Section for external links"
-  },
-  "aboutMobileSource": "Mobile source code",
-  "@aboutMobileSource": {
-    "description": "Link to mobile GitHub repo"
-  },
-  "aboutLyricsWebsite": "Lyrics website",
-  "@aboutLyricsWebsite": {
-    "description": "Link to the Zarz-LRC website for searching and saving word-timed lyrics"
-  },
-  "aboutServiceStatus": "Service status",
-  "@aboutServiceStatus": {
-    "description": "Link to the status page of the Mornye online services"
-  },
-  "aboutReportIssue": "Report an issue",
-  "@aboutReportIssue": {
-    "description": "Link to report bugs"
-  },
-  "aboutReportIssueSubtitle": "Report any problems you encounter",
-  "@aboutReportIssueSubtitle": {
-    "description": "Subtitle for report issue"
-  },
-  "aboutFeatureRequest": "Feature request",
-  "@aboutFeatureRequest": {
-    "description": "Link to suggest features"
-  },
-  "aboutFeatureRequestSubtitle": "Suggest new features for the app",
-  "@aboutFeatureRequestSubtitle": {
-    "description": "Subtitle for feature request"
-  },
-  "aboutTelegramChannel": "Telegram Channel",
-  "@aboutTelegramChannel": {
-    "description": "Link to Telegram channel"
-  },
-  "aboutTelegramChannelSubtitle": "Announcements and updates",
-  "@aboutTelegramChannelSubtitle": {
-    "description": "Subtitle for Telegram channel"
-  },
-  "aboutTelegramChat": "Telegram Community",
-  "@aboutTelegramChat": {
-    "description": "Link to Telegram chat group"
-  },
-  "aboutTelegramChatSubtitle": "Chat with other users",
-  "@aboutTelegramChatSubtitle": {
-    "description": "Subtitle for Telegram chat"
-  },
-  "aboutSocial": "Social",
-  "@aboutSocial": {
-    "description": "Section for social links"
   },
   "aboutApp": "App",
   "@aboutApp": {
@@ -1241,26 +1141,6 @@
   "backupNothingToRestore": "This backup has nothing to restore.",
   "@backupNothingToRestore": {
     "description": "Backup and restore: snackbar when a valid backup file holds no settings, profile, history, collections or extensions"
-  },
-  "aboutBinimumDesc": "The creator of QQDL & HiFi API. This project helped shape lossless download support.",
-  "@aboutBinimumDesc": {
-    "description": "Credit description for binimum"
-  },
-  "aboutSachinsenalDesc": "The original HiFi project creator. A foundation for lossless-source integration.",
-  "@aboutSachinsenalDesc": {
-    "description": "Credit description for sachinsenal0x64"
-  },
-  "aboutUnituneDesc": "Open-source music link resolver by Flaze, used for cross-platform fallback matching.",
-  "@aboutUnituneDesc": {
-    "description": "Credit for the UniTune resolver"
-  },
-  "aboutMusicBrainzDesc": "Open music database maintained by MetaBrainz and its community, used for recording cross-references.",
-  "@aboutMusicBrainzDesc": {
-    "description": "Credit for the MusicBrainz database"
-  },
-  "aboutSquiglyDesc": "Universal music link service by Liam Macmillan, used as a final cross-platform resolver fallback.",
-  "@aboutSquiglyDesc": {
-    "description": "Credit for the Squigly resolver"
   },
   "aboutAppDescription": "Search music metadata, manage extensions, and organize your library.",
   "@aboutAppDescription": {
@@ -1455,7 +1335,7 @@
   "@setupStorageRequired": {
     "description": "Title when storage permission needed"
   },
-  "setupStorageDescription": "Mornye needs storage permission to save your downloaded music files.",
+  "setupStorageDescription": "Sistrum needs storage permission to save your downloaded music files.",
   "@setupStorageDescription": {
     "description": "Explanation for storage permission"
   },
@@ -1840,7 +1720,7 @@
   "@snackbarFileNotFound": {
     "description": "Snackbar - file doesn't exist"
   },
-  "snackbarSelectExtFile": "Please select a .mornye-ext file",
+  "snackbarSelectExtFile": "Please select a .sistrum-ext file",
   "@snackbarSelectExtFile": {
     "description": "Snackbar - wrong file type selected"
   },
@@ -2191,74 +2071,17 @@
   "@folderOrganizationByArtistAlbumSubtitle": {
     "description": "Subtitle for nested folder option"
   },
-  "updateAvailable": "Update Available",
-  "@updateAvailable": {
-    "description": "Update dialog title"
-  },
-  "updateLater": "Later",
-  "@updateLater": {
-    "description": "Update button - dismiss"
-  },
   "clickableLookingUpAlbum": "Looking up album...",
   "@clickableLookingUpAlbum": {
     "description": "Snackbar shown while the album of a song or a tapped album name is being looked up online"
-  },
-  "updateStartingDownload": "Starting download...",
-  "@updateStartingDownload": {
-    "description": "Update status - initializing"
   },
   "updateDownloadFailed": "Download failed",
   "@updateDownloadFailed": {
     "description": "Update error title"
   },
-  "updateFailedMessage": "Failed to download update",
-  "@updateFailedMessage": {
-    "description": "Update error message"
-  },
-  "updateNewVersionReady": "A new version is ready",
-  "@updateNewVersionReady": {
-    "description": "Update subtitle"
-  },
-  "updateRequiredTitle": "Update required",
-  "@updateRequiredTitle": {
-    "description": "Title of the mandatory update dialog shown when the installed version is too old"
-  },
-  "updateRequiredNotice": "This version is {count} releases behind and is no longer supported. Update to keep using the app.",
-  "@updateRequiredNotice": {
-    "description": "Subtitle of the mandatory update dialog; explains why the dialog cannot be dismissed",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "updateCurrent": "Current",
-  "@updateCurrent": {
-    "description": "Label for current version"
-  },
-  "updateNew": "New",
-  "@updateNew": {
-    "description": "Label for new version"
-  },
   "updateDownloading": "Downloading...",
   "@updateDownloading": {
     "description": "Update status - downloading"
-  },
-  "updateWhatsNew": "What's New",
-  "@updateWhatsNew": {
-    "description": "Changelog section title"
-  },
-  "updateDownloadInstall": "Download & Install",
-  "@updateDownloadInstall": {
-    "description": "Update button - download and install"
-  },
-  "updateDontRemind": "Don't remind",
-  "@updateDontRemind": {
-    "description": "Update button - skip this version"
-  },
-  "updateViewRelease": "View Release",
-  "@updateViewRelease": {
-    "description": "Update button - open the release page when this install cannot update itself (deb, Flatpak, no matching package)"
   },
   "providerPriorityTitle": "Provider Priority",
   "@providerPriorityTitle": {
@@ -2370,14 +2193,6 @@
         "type": "int"
       }
     }
-  },
-  "channelStable": "Stable",
-  "@channelStable": {
-    "description": "Update channel - stable releases"
-  },
-  "channelPreview": "Preview",
-  "@channelPreview": {
-    "description": "Update channel - beta/preview releases"
   },
   "sectionSearchSource": "Search Source",
   "@sectionSearchSource": {
@@ -3039,7 +2854,7 @@
   "@extensionsNoExtensions": {
     "description": "Empty state - no extensions"
   },
-  "extensionsNoExtensionsSubtitle": "Install .mornye-ext files to add new providers",
+  "extensionsNoExtensionsSubtitle": "Install .sistrum-ext files to add new providers",
   "@extensionsNoExtensionsSubtitle": {
     "description": "Empty state subtitle"
   },
@@ -3102,16 +2917,6 @@
   "searchPasteEmpty": "Nothing to paste. Copy a link or a song name first.",
   "@searchPasteEmpty": {
     "description": "Snackbar when the Search field's Paste button finds no text on the clipboard"
-  },
-  "donateAddressCopied": "{name} address copied",
-  "@donateAddressCopied": {
-    "description": "Snackbar after tapping a donation method that is a wallet address",
-    "placeholders": {
-      "name": {
-        "type": "String",
-        "description": "Name of the donation method"
-      }
-    }
   },
   "a11yOpenTitleDetails": "Open {title}, {details}",
   "@a11yOpenTitleDetails": {
@@ -3735,7 +3540,7 @@
   "@libraryRemoveFolder": {
     "description": "Action to remove one indexed library source"
   },
-  "libraryRemoveFolderMessage": "Remove this folder and its indexed tracks from Mornye? Audio files on the storage will not be deleted.",
+  "libraryRemoveFolderMessage": "Remove this folder and its indexed tracks from Sistrum? Audio files on the storage will not be deleted.",
   "@libraryRemoveFolderMessage": {
     "description": "Confirmation shown before removing a library source"
   },
@@ -4001,13 +3806,13 @@
   "@libraryStorageAccessRequired": {
     "description": "Dialog title for storage permission"
   },
-  "libraryStorageAccessMessage": "Mornye needs storage access to scan your music library. Please grant permission in settings.",
+  "libraryStorageAccessMessage": "Sistrum needs storage access to scan your music library. Please grant permission in settings.",
   "@libraryStorageAccessMessage": {
     "description": "Dialog message for storage permission"
   },
   "librarySourceDownloaded": "Downloaded",
   "@librarySourceDownloaded": {
-    "description": "Badge for tracks downloaded via Mornye"
+    "description": "Badge for tracks downloaded via Sistrum"
   },
   "librarySourceLocal": "Local",
   "@librarySourceLocal": {
@@ -4250,11 +4055,11 @@
       }
     }
   },
-  "tutorialWelcomeTitle": "Welcome to Mornye!",
+  "tutorialWelcomeTitle": "Welcome to Sistrum!",
   "@tutorialWelcomeTitle": {
     "description": "Tutorial welcome page title"
   },
-  "tutorialWelcomeDesc": "Learn how to find music with extensions, choose the quality you want, and manage downloads in Mornye.",
+  "tutorialWelcomeDesc": "Learn how to find music with extensions, choose the quality you want, and manage downloads in Sistrum.",
   "@tutorialWelcomeDesc": {
     "description": "Tutorial welcome page description"
   },
@@ -4632,9 +4437,9 @@
   "@playbackOffWhileBitPerfect": {
     "description": "Playback setting subtitle line: why a switch is greyed out while Hi-res and bit-perfect audio is on"
   },
-  "playbackNotUsedByMornyeStyle": "Not used by the Mornye style.",
-  "@playbackNotUsedByMornyeStyle": {
-    "description": "Playback setting subtitle line: why a Material-only player option is greyed out in the Mornye style"
+  "playbackNotUsedBySistrumStyle": "Not used by the Sistrum style.",
+  "@playbackNotUsedBySistrumStyle": {
+    "description": "Playback setting subtitle line: why a Material-only player option is greyed out in the Sistrum style"
   },
   "metadataProviderOrderInfo": "Providers are asked in this order, from top to bottom.",
   "@metadataProviderOrderInfo": {
@@ -5273,7 +5078,7 @@
   },
   "libraryBrowseNoMatches": "Nothing matches",
   "@libraryBrowseNoMatches": {
-    "description": "Mornye Library albums, artists or genres page when a search or filter matches nothing"
+    "description": "Sistrum Library albums, artists or genres page when a search or filter matches nothing"
   },
   "libraryMixEmpty": "No songs here anymore",
   "@libraryMixEmpty": {
@@ -5663,14 +5468,6 @@
   "@lyricsProviderExtensionDesc": {
     "description": "Generic description for extension-based lyrics providers"
   },
-  "settingsDonate": "Support Development",
-  "@settingsDonate": {
-    "description": "Settings menu item - donate page"
-  },
-  "settingsDonateSubtitle": "Buy the developer a coffee",
-  "@settingsDonateSubtitle": {
-    "description": "Subtitle for donate menu item"
-  },
   "settingsBackup": "Backup & Restore",
   "@settingsBackup": {
     "description": "Settings menu item - backup and restore page"
@@ -5731,7 +5528,7 @@
   "@backupRestoreFailed": {
     "description": "Snackbar when restore fails"
   },
-  "backupInvalidFile": "This file is not a valid Mornye backup",
+  "backupInvalidFile": "This file is not a valid Sistrum backup",
   "@backupInvalidFile": {
     "description": "Snackbar when the chosen file is not a valid backup"
   },
@@ -5925,9 +5722,9 @@
     "description": "Subtitle shown in the download location picker sheet"
   },
   "storageAutomaticFolder": "Automatic folder",
-  "storageAutomaticDownloadFolder": "Uses Download/Mornye when writable, otherwise app storage",
+  "storageAutomaticDownloadFolder": "Uses Download/Sistrum when writable, otherwise app storage",
   "storageSafRecommended": "Choose folder (Recommended)",
-  "storageDownloadFolderHint": "In the Android folder picker, open Download and select Mornye. If it does not exist, create it using New folder, then tap Use this folder to grant access.",
+  "storageDownloadFolderHint": "In the Android folder picker, open Download and select Sistrum. If it does not exist, create it using New folder, then tap Use this folder to grant access.",
   "downloadFolderAccessLostTitle": "Download folder access lost",
   "@downloadFolderAccessLostTitle": {
     "description": "Title of the warning banner shown in Files settings when the saved SAF folder grant is no longer valid"
@@ -7299,7 +7096,7 @@
       }
     }
   },
-  "notifDownloadingUpdate": "Downloading Mornye v{version}",
+  "notifDownloadingUpdate": "Downloading Sistrum v{version}",
   "@notifDownloadingUpdate": {
     "description": "Notification title while downloading an app update",
     "placeholders": {
@@ -7327,7 +7124,7 @@
   "@notifUpdateReady": {
     "description": "Notification title when app update download is complete"
   },
-  "notifUpdateReadyBody": "Mornye v{version} downloaded. Tap to install.",
+  "notifUpdateReadyBody": "Sistrum v{version} downloaded. Tap to install.",
   "@notifUpdateReadyBody": {
     "description": "Notification body when app update is ready to install",
     "placeholders": {
@@ -8696,7 +8493,7 @@
   "@extensionCustomUrlHandlingSubtitle": {
     "description": "Extension detail subtitle for custom URL handling"
   },
-  "extensionCustomUrlHandlingShareHint": "Share links from these sites to Mornye and this extension will handle them.",
+  "extensionCustomUrlHandlingShareHint": "Share links from these sites to Sistrum and this extension will handle them.",
   "@extensionCustomUrlHandlingShareHint": {
     "description": "Extension detail hint explaining share-to-app URL handling"
   },
@@ -8922,7 +8719,7 @@
   "@libraryBuiltInPreviewPlayer": {
     "description": "Setting option to use the built-in preview player"
   },
-  "libraryBuiltInPreviewPlayerSubtitle": "Play your music right inside Mornye",
+  "libraryBuiltInPreviewPlayerSubtitle": "Play your music right inside Sistrum",
   "@libraryBuiltInPreviewPlayerSubtitle": {
     "description": "Subtitle for built-in preview player option"
   },
@@ -9865,10 +9662,6 @@
       }
     }
   },
-  "aboutPaxsenixSubtitle": "Lyrics proxy for Musixmatch, Netease, Apple Music, QQ Music, Spotify, Deezer, YouTube, Kugou, and Genius",
-  "@aboutPaxsenixSubtitle": {
-    "description": "Subtitle for Paxsenix special thanks entry on the about page"
-  },
   "snackbarPlayingNext": "Playing next",
   "@snackbarPlayingNext": {
     "description": "Snackbar when a track is inserted as the next queue item"
@@ -10041,10 +9834,6 @@
         "type": "String"
       }
     }
-  },
-  "updateSeeReleaseNotes": "See release notes for details.",
-  "@updateSeeReleaseNotes": {
-    "description": "Fallback changelog text when release notes cannot be parsed"
   },
   "unknownTitle": "Unknown title",
   "@unknownTitle": {
@@ -10243,11 +10032,11 @@
   "@extensionVerificationHelpTitleWaiting": {
     "description": "Dialog title when verification is taking longer than expected"
   },
-  "extensionVerificationHelpMessageManual": "Mornye could not open the browser automatically. Open this link in your browser, or copy it manually.",
+  "extensionVerificationHelpMessageManual": "Sistrum could not open the browser automatically. Open this link in your browser, or copy it manually.",
   "@extensionVerificationHelpMessageManual": {
     "description": "Dialog message when automatic browser launch for verification fails"
   },
-  "extensionVerificationHelpMessageWaiting": "If the browser did not open, or verification finished but did not return to Mornye, open this link again or copy it manually.",
+  "extensionVerificationHelpMessageWaiting": "If the browser did not open, or verification finished but did not return to Sistrum, open this link again or copy it manually.",
   "@extensionVerificationHelpMessageWaiting": {
     "description": "Dialog message when verification may need manual browser help"
   },
@@ -10374,12 +10163,12 @@
   "@metadataCopyField": {
     "description": "Metadata menu action that copies the selected key and value"
   },
-  "mornyeSearch": "Search",
+  "sistrumSearch": "Search",
   "librarySearchShowMore": "Show more",
   "@librarySearchShowMore": {
     "description": "Tooltip of the button under a filtered Library search list that loads the next page of results"
   },
-  "mornyeContinuePlaying": "Continue Playing",
+  "sistrumContinuePlaying": "Continue Playing",
   "metadataCopyAll": "Copy all metadata",
   "@metadataCopyAll": {
     "description": "Metadata menu action that copies every visible key and value"
@@ -10392,13 +10181,13 @@
   "@optionsEmbeddedCoverSizeDescription": {
     "description": "Description shown in the embedded cover size picker"
   },
-  "mornyeFavorite": "Favorite",
-  "mornyeGoToArtist": "Go to Artist",
-  "@mornyeFavorite": {
+  "sistrumFavorite": "Favorite",
+  "sistrumGoToArtist": "Go to Artist",
+  "@sistrumFavorite": {
     "description": "Compact context menu action that adds a track to Loved"
   },
-  "mornyeFavorited": "Favorited",
-  "@mornyeFavorited": {
+  "sistrumFavorited": "Favorited",
+  "@sistrumFavorited": {
     "description": "Selected state of the compact favorite action"
   },
   "autoMixDescription": "Blend songs with beat matching and pitch-preserving tempo adjustment. Uses crossfade when beats cannot be matched.",
@@ -10454,7 +10243,7 @@
   "@playerCoverStyleFullScreen": {
     "description": "Cover art style: artwork fills the top of the player"
   },
-  "playerCoverStyleFullScreenDescription": "Artwork fills the top of the player and fades into a blur. Motion artwork is always full screen in Mornye",
+  "playerCoverStyleFullScreenDescription": "Artwork fills the top of the player and fades into a blur. Motion artwork is always full screen in Sistrum",
   "@playerCoverStyleFullScreenDescription": {
     "description": "Subtitle of the full screen cover art style"
   },
@@ -11136,7 +10925,7 @@
   },
   "homeRecentlyPlayed": "Recently Played",
   "@homeRecentlyPlayed": {
-    "description": "Mornye Home: heading of the shelf of what was played lately"
+    "description": "Sistrum Home: heading of the shelf of what was played lately"
   },
   "homeRecentlyAdded": "Recently added",
   "@homeRecentlyAdded": {
@@ -11295,15 +11084,15 @@
   },
   "homeTopPicks": "Top Picks for You",
   "@homeTopPicks": {
-    "description": "Mornye Home: heading of the first shelf, the day's mixes shown as banners"
+    "description": "Sistrum Home: heading of the first shelf, the day's mixes shown as banners"
   },
   "homeMadeForYou": "Made for You",
   "@homeMadeForYou": {
-    "description": "Mornye Home: small label on a mix banner"
+    "description": "Sistrum Home: small label on a mix banner"
   },
   "homeNewRelease": "New release",
   "@homeNewRelease": {
-    "description": "Mornye Home: small label on a Top Picks album card, for a new album by a favorite artist"
+    "description": "Sistrum Home: small label on a Top Picks album card, for a new album by a favorite artist"
   },
   "homeMixesForYou": "Mixes for you",
   "@homeMixesForYou": {
@@ -11918,7 +11707,7 @@
   },
   "homeResetMessageNoShortcuts": "Home's sections go back to the order they came in and to showing or hiding as they did at first. What you pinned stays.",
   "@homeResetMessageNoShortcuts": {
-    "description": "Message of the Reset Home confirmation in the Mornye style, whose Home has no Shortcuts section"
+    "description": "Message of the Reset Home confirmation in the Sistrum style, whose Home has no Shortcuts section"
   },
   "homeSectionAboutShortcutsNoPins": "Quick ways into tools and collections",
   "@homeSectionAboutShortcutsNoPins": {
@@ -12279,7 +12068,7 @@
   "motionArtworkHideStatusBarDescription": "While animated artwork fills the screen",
   "playerMovingBackground": "Moving background",
   "@playerMovingBackground": {
-    "description": "Mornye style setting: the player's background moves slowly instead of standing still"
+    "description": "Sistrum style setting: the player's background moves slowly instead of standing still"
   },
   "playerMovingBackgroundDescription": "Colours from the cover drift slowly behind the player, lyrics and queue. They stand still while music is paused.",
   "@playerMovingBackgroundDescription": {
@@ -12460,7 +12249,7 @@
   "equalizerPresetName": "Preset name",
   "equalizerImport": "Import preset",
   "equalizerExport": "Share preset",
-  "equalizerImportInvalid": "Choose a Mornye equalizer preset (JSON) or a filter list (text), up to 64 KB.",
+  "equalizerImportInvalid": "Choose a Sistrum equalizer preset (JSON) or a filter list (text), up to 64 KB.",
   "equalizerSaved": "Preset saved",
   "equalizerResetTitle": "Reset equalizer?",
   "equalizerResetDescription": "Restore a flat curve, default tone and dynamics settings. Saved presets are kept.",
@@ -12647,7 +12436,7 @@
   "audioInfoOff": "Off",
   "audioInfoBypassed": "Bypassed by direct output",
   "audioInfoPlayer": "Player",
-  "audioInfoPlayerValue": "Mornye built-in player",
+  "audioInfoPlayerValue": "Sistrum built-in player",
   "audioInfoSignalPath": "Signal path",
   "audioInfoPathSystem": "System mixer",
   "audioInfoPathDirect": "Direct USB, bypasses the system mixer",
@@ -12691,7 +12480,7 @@
   },
   "audioInfoAndroidNotReported": "Not reported by Android",
   "audioInfoBluetoothUnavailable": "Unavailable to this app",
-  "audioInfoBluetoothUnavailableHint": "Android may show the active codec in Bluetooth settings without making it available to Mornye. This is separate from the song's file format.",
+  "audioInfoBluetoothUnavailableHint": "Android may show the active codec in Bluetooth settings without making it available to Sistrum. This is separate from the song's file format.",
   "audioAnalysisFileBitrate": "Average file bitrate",
   "audioAnalysisFileBitrateHint": "Includes tags and container overhead. It can differ from the audio stream bitrate and is not the Bluetooth bitrate.",
   "audioCompareAction": "Compare with another file",
@@ -12850,7 +12639,7 @@
   "lyricsTextPreview": "Follow every line of your favorite song",
   "lyricsBlur": "Lyrics blur",
   "@lyricsBlur": {
-    "description": "Mornye setting: how strongly lyric lines around the current one are blurred"
+    "description": "Sistrum setting: how strongly lyric lines around the current one are blurred"
   },
   "lyricsBlurSubtitle": "How much the lines around the current one soften",
   "lyricsBlurOff": "Off",
@@ -13103,7 +12892,7 @@
   "@recognizePermissionTitle": {
     "description": "Title when microphone permission was denied"
   },
-  "recognizePermissionMessage": "Mornye uses the microphone only while you identify a song.",
+  "recognizePermissionMessage": "Sistrum uses the microphone only while you identify a song.",
   "@recognizePermissionMessage": {
     "description": "Explanation when microphone permission was denied"
   },
@@ -13111,11 +12900,11 @@
   "@recognizePermissionAllow": {
     "description": "Button that asks for microphone permission again"
   },
-  "recognizePlay": "Play in Mornye",
+  "recognizePlay": "Play in Sistrum",
   "@recognizePlay": {
     "description": "Button that plays the identified song from the downloads or library"
   },
-  "recognizeSearch": "Search in Mornye",
+  "recognizeSearch": "Search in Sistrum",
   "@recognizeSearch": {
     "description": "Button that searches for the identified song when it is not in the library"
   },
@@ -13176,7 +12965,7 @@
   "lastfmConnect": "Connect Last.fm",
   "lastfmConnecting": "Connecting to Last.fm...",
   "lastfmFinishConnection": "Finish connecting",
-  "lastfmAuthorizeHelp": "Approve access in your browser, then come back to Mornye. If it does not connect on its own, choose Finish connecting.",
+  "lastfmAuthorizeHelp": "Approve access in your browser, then come back to Sistrum. If it does not connect on its own, choose Finish connecting.",
   "lastfmScrobbling": "Scrobbling",
   "lastfmScrobblingDescription": "Send songs you listen to in the built-in player to Last.fm.",
   "lastfmNowPlaying": "Show Now Playing",
@@ -13184,7 +12973,7 @@
   "lastfmDisconnect": "Disconnect Last.fm",
   "lastfmConnectionError": "Last.fm could not be reached. Saved scrobbles will be retried automatically.",
   "lastfmStorageError": "Last.fm settings could not be saved. Check access to this device's secure storage and try again.",
-  "lastfmAuthorizationPending": "Access has not been approved yet. Finish authorizing Mornye in your browser.",
+  "lastfmAuthorizationPending": "Access has not been approved yet. Finish authorizing Sistrum in your browser.",
   "lastfmAuthorizationExpired": "This connection request expired. Connect again to continue.",
   "lastfmReauthenticate": "Your Last.fm connection expired. Connect again to resume scrobbling.",
   "lastfmUnavailable": "Last.fm is unavailable in this build.",
@@ -13280,7 +13069,7 @@
       }
     }
   },
-  "scrobbleServiceUnavailable": "{service} is not accepting scrobbles from Mornye right now.",
+  "scrobbleServiceUnavailable": "{service} is not accepting scrobbles from Sistrum right now.",
   "@scrobbleServiceUnavailable": {
     "placeholders": {
       "service": {
@@ -13402,7 +13191,7 @@
   },
   "reorganizeLibraryScanning": "Checking your files…",
   "@reorganizeLibraryScanning": {
-    "description": "Shown while Mornye works out which downloaded files need to move"
+    "description": "Shown while Sistrum works out which downloaded files need to move"
   },
   "reorganizeLibraryBusy": "Wait for active downloads to finish before reorganizing files",
   "@reorganizeLibraryBusy": {
@@ -13412,7 +13201,7 @@
   "@reorganizeLibraryNothingTitle": {
     "description": "Dialog title when every downloaded file already follows the rules"
   },
-  "reorganizeLibraryNothingMessage": "{count, plural, =0{There are no tracks in your download folder to reorganize. Files Mornye did not download are included once the folder is added and scanned in Local Library.} =1{The track in your download folder already follows the current rules.} other{All {count} tracks in your download folder already follow the current rules.}}",
+  "reorganizeLibraryNothingMessage": "{count, plural, =0{There are no tracks in your download folder to reorganize. Files Sistrum did not download are included once the folder is added and scanned in Local Library.} =1{The track in your download folder already follows the current rules.} other{All {count} tracks in your download folder already follow the current rules.}}",
   "@reorganizeLibraryNothingMessage": {
     "description": "Dialog message when there is nothing to move",
     "placeholders": {
@@ -13483,15 +13272,15 @@
       }
     }
   },
-  "reorganizeLibraryScanHint": "Files Mornye did not download are only included after their folder is added and scanned in Local Library.",
+  "reorganizeLibraryScanHint": "Files Sistrum did not download are only included after their folder is added and scanned in Local Library.",
   "@reorganizeLibraryScanHint": {
     "description": "Hint in the reorganize confirmation dialog about which files are covered"
   },
-  "reorganizeLibraryKeepsPlaylistFolders": "Your folder rule uses the playlist name, which Mornye doesn't keep for past downloads, so files stay in their current folder and are only renamed.",
+  "reorganizeLibraryKeepsPlaylistFolders": "Your folder rule uses the playlist name, which Sistrum doesn't keep for past downloads, so files stay in their current folder and are only renamed.",
   "@reorganizeLibraryKeepsPlaylistFolders": {
     "description": "Warning in the reorganize confirmation dialog when the folder rule depends on the playlist"
   },
-  "reorganizeLibraryDropsPlaylistFolders": "Mornye doesn't keep which playlist a past download came from, so tracks inside playlist folders will be moved out of them.",
+  "reorganizeLibraryDropsPlaylistFolders": "Sistrum doesn't keep which playlist a past download came from, so tracks inside playlist folders will be moved out of them.",
   "@reorganizeLibraryDropsPlaylistFolders": {
     "description": "Warning in the reorganize confirmation dialog when playlist folders are enabled"
   },
@@ -13912,7 +13701,7 @@
   "@playbackStopWhenCleared": {
     "description": "Android switch in Settings > Playback > Automatic playback: swiping the app away in the recent apps screen stops playback"
   },
-  "playbackStopWhenClearedDescription": "Clearing Mornye from recent apps stops playback and removes the player notification, whether a song is playing or paused. When off, music keeps playing. Built-in player only.",
+  "playbackStopWhenClearedDescription": "Clearing Sistrum from recent apps stops playback and removes the player notification, whether a song is playing or paused. When off, music keeps playing. Built-in player only.",
   "@playbackStopWhenClearedDescription": {
     "description": "Description of the Stop when cleared from recent apps switch; 'recent apps' is Android's app switcher"
   },

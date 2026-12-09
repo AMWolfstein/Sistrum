@@ -1,5 +1,5 @@
-import 'package:mornye/utils/path_match_keys.dart';
-import 'package:mornye/utils/string_utils.dart';
+import 'package:sistrum/utils/path_match_keys.dart';
+import 'package:sistrum/utils/string_utils.dart';
 
 class DownloadHistoryItem {
   final String id;

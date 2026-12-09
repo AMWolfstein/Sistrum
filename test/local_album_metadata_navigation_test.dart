@@ -4,24 +4,24 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/providers/library_album_artwork_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/providers/player_motion_artwork_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/downloaded_album_screen.dart';
-import 'package:mornye/screens/local_album_screen.dart';
-import 'package:mornye/screens/track_metadata_screen.dart';
-import 'package:mornye/services/library_album_artwork.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/motion_artwork_store.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/album_track_tile.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/mornye_context_menu.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/providers/library_album_artwork_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/providers/player_motion_artwork_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/downloaded_album_screen.dart';
+import 'package:sistrum/screens/local_album_screen.dart';
+import 'package:sistrum/screens/track_metadata_screen.dart';
+import 'package:sistrum/services/library_album_artwork.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/motion_artwork_store.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/album_track_tile.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/sistrum_context_menu.dart';
 
 import 'support/fixed_settings.dart';
 import 'support/tooltip_finder.dart';
@@ -39,8 +39,8 @@ class _Playback extends PlaybackController {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    testWidgets('downloaded album order survives empty and reload ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('downloaded album order survives empty and reload ($sistrum)', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -64,8 +64,8 @@ void main() {
             }),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.light)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.light)
                 : AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -118,14 +118,14 @@ void main() {
     for (final tapPlays in [false, true]) {
       testWidgets(
         'album row opens metadata on ${tapPlays ? 'its info button' : 'a tap'} '
-        'and plays on ${tapPlays ? 'a tap' : 'Play'} ($mornye)',
+        'and plays on ${tapPlays ? 'a tap' : 'Play'} ($sistrum)',
         (tester) =>
-            _albumRowTapTest(tester, mornye: mornye, tapPlays: tapPlays),
+            _albumRowTapTest(tester, sistrum: sistrum, tapPlays: tapPlays),
       );
     }
 
     testWidgets('artwork lookups that find nothing keep the album rows '
-        '($mornye)', (tester) async {
+        '($sistrum)', (tester) async {
       SharedPreferences.setMockInitialValues({});
       tester.view.physicalSize = const Size(430, 1200);
       tester.view.devicePixelRatio = 1;
@@ -147,8 +147,8 @@ void main() {
             )).overrideWith((ref) => motion.future),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.light)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.light)
                 : AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -184,7 +184,7 @@ void main() {
 
 Future<void> _albumRowTapTest(
   WidgetTester tester, {
-  required bool mornye,
+  required bool sistrum,
   required bool tapPlays,
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -221,7 +221,9 @@ Future<void> _albumRowTapTest(
       ],
       child: MaterialApp(
         navigatorKey: navigator,
-        theme: mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light(),
+        theme: sistrum
+            ? SistrumTheme.build(Brightness.light)
+            : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: LocalAlbumScreen(
@@ -240,16 +242,16 @@ Future<void> _albumRowTapTest(
   final button = find.descendant(of: row, matching: find.byType(IconButton));
   expect(
     find.descendant(of: row, matching: findByTooltip('Show details')),
-    tapPlays && !mornye ? findsOneWidget : findsNothing,
+    tapPlays && !sistrum ? findsOneWidget : findsNothing,
   );
-  // A Mornye phone row's More glyph opens a menu with details and Play.
+  // A Sistrum phone row's More glyph opens a menu with details and Play.
   Future<void> tapButton(String menuLabel) async {
     await tester.tap(button);
-    if (!mornye) return;
+    if (!sistrum) return;
     await tester.pumpAndSettle();
     await tester.tap(
       find.descendant(
-        of: find.byType(MornyeContextMenu),
+        of: find.byType(SistrumContextMenu),
         matching: find.text(menuLabel),
       ),
     );

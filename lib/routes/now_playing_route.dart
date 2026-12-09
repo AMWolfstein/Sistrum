@@ -6,9 +6,9 @@ import 'package:flutter/physics.dart'
 import 'package:flutter/services.dart' show PredictiveBackEvent;
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EMotion;
-import 'package:mornye/services/app_orientation.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/services/app_orientation.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 
 /// Hero tag shared by the mini player artwork and the full player artwork so
 /// the cover visually expands when the player opens.
@@ -68,7 +68,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
   final ({Rect surface, Rect artwork})? Function()? miniPlayerGeometry;
 
   /// The Material opening motion. A zero duration (reduced motion) opens
-  /// and closes at once. Null keeps the slide up and, for Mornye, the
+  /// and closes at once. Null keeps the slide up and, for Sistrum, the
   /// shrink on close.
   final AppMotionSpec? morph;
 
@@ -85,14 +85,14 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
   /// top edge while fading out during the first frames (and back in on close).
   final WidgetBuilder? miniPlayerHeader;
 
-  /// The Mornye cover that rises out of the mini player's onto the page's
+  /// The Sistrum cover that rises out of the mini player's onto the page's
   /// own as the player grows, once the page's resting cover is known.
   final WidgetBuilder? openingCover;
 
   /// Where [openingCover] lands, while it rises.
   Rect? _openCoverTo;
 
-  /// The shadow under the Mornye player's square cover, which the rising
+  /// The shadow under the Sistrum player's square cover, which the rising
   /// cover takes on as it goes.
   static const coverShadow = BoxShadow(
     color: Color(0x40000000),
@@ -124,7 +124,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
   static double handoverBarOpacity(double open) =>
       (1 - open / _contentFrom).clamp(0.0, 1.0);
 
-  /// Where the Mornye player last drew its square cover at rest, and on what
+  /// Where the Sistrum player last drew its square cover at rest, and on what
   /// size of page: a drag up the mini player carries its cover there.
   static ({Size size, Rect bounds})? _restingCover;
 
@@ -481,16 +481,16 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
   static const _landingTolerance = Tolerance(distance: 0.0005, velocity: 0.005);
 
   /// Full-screen slides run directly on a spring simulation in both styles
-  /// (Mornye's slow spring or Material's critically damped full-screen spring),
-  /// so the controller's value is the page's position. A Mornye player that
+  /// (Sistrum's slow spring or Material's critically damped full-screen spring),
+  /// so the controller's value is the page's position. A Sistrum player that
   /// is not growing out of the bar slides that way too.
   bool get _usesSpringSlide =>
       morph == null ||
-      (_openFrom == null && (navigator?.context.isMornye ?? false));
+      (_openFrom == null && (navigator?.context.isSistrum ?? false));
 
   SpringDescription _slideSpring(BuildContext? context) =>
-      context != null && context.isMornye
-      ? MornyeMotion.slowSpring
+      context != null && context.isSistrum
+      ? SistrumMotion.slowSpring
       : MotionPace.spring(_exitSpring);
 
   /// Where the page sits for a controller [value].
@@ -513,7 +513,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
     snapToEnd: true,
   );
 
-  /// Full-screen slides (Mornye, or Material opened without a mini player)
+  /// Full-screen slides (Sistrum, or Material opened without a mini player)
   /// open and close on the style's critically damped full-screen spring, and
   /// the Material shrink on [_shrinkSpring]. Each starts from wherever the
   /// page is and from the finger's velocity, so a released drag or back
@@ -527,8 +527,8 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
     if (forward) {
       if (_openLinear && morph != null) {
         return _spring(
-          context != null && context.isMornye
-              ? MornyeMotion.standardSpring
+          context != null && context.isSistrum
+              ? SistrumMotion.standardSpring
               : MotionPace.spring(
                   M3EMotion.expressiveSpatialDefault.toDescription(),
                 ),
@@ -538,12 +538,12 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
       }
       return _usesSpringSlide ? _spring(spring, 1, velocity) : null;
     }
-    if (context != null && context.isMornye) {
+    if (context != null && context.isSistrum) {
       // A player dragged shut lands on the mini player with its weight.
       if (_draggedShut && _dismissTarget != null) {
         return _landing = _LandingSimulation(
           SpringSimulation(
-            MornyeMotion.landingSpring,
+            SistrumMotion.landingSpring,
             controller!.value,
             0,
             velocity,
@@ -630,7 +630,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
 
   /// Returns the page to open on the style's page spring, from the finger's
   /// velocity: Material's standard spatial spring, which stops at the top,
-  /// or Mornye's standard spring. Reduced motion puts it back at once.
+  /// or Sistrum's standard spring. Reduced motion puts it back at once.
   void _settleOpen() {
     final generation = _dragGeneration;
     final velocity = _takeReleaseVelocity();
@@ -649,8 +649,8 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
     }
     // Keep the same linear position mapping until settling finishes. Switching
     // to the entrance curve on release jumps away from the finger's position.
-    final spring = (navigator?.context.isMornye ?? false)
-        ? MornyeMotion.standardSpring
+    final spring = (navigator?.context.isSistrum ?? false)
+        ? SistrumMotion.standardSpring
         : MotionPace.spring(M3EMotion.spatialDefault.toDescription());
     controller
         .animateWith(_spring(spring, 1, velocity))
@@ -704,7 +704,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
     morph == null ? _HeldAfterPop(this, fade) : _SurfaceContent(this),
   );
 
-  /// The Mornye player's content, which shows throughout except after a
+  /// The Sistrum player's content, which shows throughout except after a
   /// drag up: its preview carried only the cover, and the rest fades in.
   late final Animation<double> handoffContentOpacity = animation!.drive(
     _HandoffContent(this),
@@ -725,7 +725,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
   bool _captureDismiss() {
     final context = subtreeContext;
     if (context == null ||
-        !(context.isMornye || morph != null) ||
+        !(context.isSistrum || morph != null) ||
         MediaQuery.disableAnimationsOf(context) ||
         (controller?.value ?? 0) <= 0) {
       return false;
@@ -899,7 +899,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
     final size = MediaQuery.sizeOf(context);
     // The Material mini player is a square bar, which its surface keeps.
     // Material dims the page behind while the player covers it.
-    final scrim = context.isMornye ? 0.0 : 0.32;
+    final scrim = context.isSistrum ? 0.0 : 0.32;
     // Every state builds the same layers, idle ones at rest values: a new
     // parent would move the page by its GlobalKey and rebuild all of it.
     double? scrimOpacity;
@@ -927,7 +927,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
       radius = _pageRadius(context, bounds.top);
       // Solid for most of the way, so the page below is never read through
       // it; it fades as it closes onto the mini player.
-      surfaceOpacity = context.isMornye
+      surfaceOpacity = context.isSistrum
           ? 1 - _pageFade.transform(progress)
           : _solid(_dismissOpen * (1 - progress));
       if (_dismissArtwork case final artwork?) {
@@ -945,8 +945,8 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
               .clamp(0.0, 1.0);
       if (scrim > 0) scrimOpacity = scrim * open;
       bounds = _openRect(size, animation.value);
-      // Mornye's capsule rounds off into the full page.
-      if (context.isMornye) radius = _capsuleRadius * (1 - open);
+      // Sistrum's capsule rounds off into the full page.
+      if (context.isSistrum) radius = _capsuleRadius * (1 - open);
       // The mini player hands over in the surface's first frames. After a
       // drag the surface is already solid, as the preview drew it, and only
       // then carries the bar's copy: over a see-through surface the real bar
@@ -982,11 +982,11 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
       }
     } else {
       final reversing = animation.status == AnimationStatus.reverse;
-      // Mornye's full-bleed artwork travels with its panel. Material keeps
+      // Sistrum's full-bleed artwork travels with its panel. Material keeps
       // the independent cover flight back to the mini-player on button/back
       // pop.
       final inPlacePop =
-          reversing && !_interactiveTransition && !context.isMornye;
+          reversing && !_interactiveTransition && !context.isSistrum;
       _ensureSlideAnimations(animation);
       final directSlide = _interactiveTransition || _usesSpringSlide;
       final handoffSlide = _openLinear && _openFromProgress > 0 && !reversing;
@@ -1020,7 +1020,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
             position: position,
             child: FadeTransition(
               opacity: fade,
-              child: context.isMornye
+              child: context.isSistrum
                   ? ClipRRect(
                       key: const ValueKey('player-slide-corners'),
                       clipBehavior: cornerRadius > 0
@@ -1099,14 +1099,14 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
     ),
   );
 
-  /// How far a closing Mornye page has faded out by a given progress.
+  /// How far a closing Sistrum page has faded out by a given progress.
   static const _pageFade = Interval(0.3, 1);
 
   /// Where a full bleed cover gives way to the copy that lands: as the page
   /// starts to fade, and quickly, so the two are not read as two covers.
   static const _coverSwap = Interval(0.3, 0.5);
 
-  /// The Mornye mini player's corner, which the page keeps while it moves.
+  /// The Sistrum mini player's corner, which the page keeps while it moves.
   static const _capsuleRadius = 32.0;
 
   /// A full-size page drawn [width] wide, scaled as a picture from its top
@@ -1132,7 +1132,7 @@ class NowPlayingRoute extends PageRoute<void> with SteadyStartRoute<void> {
   /// The corner of a page whose top edge is [top] below the screen's: square
   /// at rest, round within the corner's own length of leaving.
   double _pageRadius(BuildContext context, double top) =>
-      context.isMornye ? top.clamp(0.0, _capsuleRadius) : 0;
+      context.isSistrum ? top.clamp(0.0, _capsuleRadius) : 0;
 
   /// The full-size page at [bounds], scaled to their width and clipped to
   /// their height, so its layout never changes while the surface moves.

@@ -5,12 +5,12 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/screens/now_playing_screen.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/screens/now_playing_screen.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 
 const _sheet = Key('player-sheet');
 const _surface = ValueKey('player-surface');
@@ -166,7 +166,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         home: const SizedBox(),
       ),
     );
@@ -238,7 +238,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         home: const SizedBox(),
       ),
     );
@@ -276,7 +276,7 @@ void main() {
         final navigator = GlobalKey<NavigatorState>();
         final capture = GlobalKey();
         const background = Color(0xffff00ff);
-        final theme = MornyeTheme.build(brightness);
+        final theme = SistrumTheme.build(brightness);
         final playerBackground = theme.colorScheme.surface;
         await tester.pumpWidget(
           RepaintBoundary(
@@ -355,7 +355,7 @@ void main() {
   }
 
   for (final reducedMotion in [false, true]) {
-    testWidgets('Mornye player opens and closes at once only under reduced '
+    testWidgets('Sistrum player opens and closes at once only under reduced '
         'motion ($reducedMotion)', (tester) async {
       tester.view.physicalSize = const Size(400, 800);
       tester.view.devicePixelRatio = 1;
@@ -371,7 +371,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: navigator,
-          theme: MornyeTheme.build(Brightness.dark),
+          theme: SistrumTheme.build(Brightness.dark),
           home: const SizedBox(),
         ),
       );
@@ -396,7 +396,7 @@ void main() {
     });
   }
 
-  testWidgets('the Mornye page moves with round corners and rests square', (
+  testWidgets('the Sistrum page moves with round corners and rests square', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(400, 800);
@@ -406,7 +406,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         home: const SizedBox(),
       ),
     );
@@ -1159,7 +1159,7 @@ void main() {
     ) async {
       for (final theme in [
         AppTheme.light(),
-        MornyeTheme.build(Brightness.dark),
+        SistrumTheme.build(Brightness.dark),
       ]) {
         final still = await firstFrameTravel(
           tester,
@@ -1180,13 +1180,13 @@ void main() {
       }
     });
 
-    testWidgets('the Mornye shrink starts from the finger\'s velocity', (
+    testWidgets('the Sistrum shrink starts from the finger\'s velocity', (
       tester,
     ) async {
       const minimize = _surface;
       final still = await firstFrameTravel(
         tester,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         drag: 0.4,
         velocity: 0,
         surface: minimize,
@@ -1194,7 +1194,7 @@ void main() {
       );
       final flung = await firstFrameTravel(
         tester,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         drag: 0.4,
         velocity: 1500,
         surface: minimize,
@@ -1320,7 +1320,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         home: const Text('Home'),
       ),
     );
@@ -1377,7 +1377,7 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a Mornye cover rises out of the mini player onto where the '
+  testWidgets('a Sistrum cover rises out of the mini player onto where the '
       'player last drew its own', (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
@@ -1387,7 +1387,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         home: const Text('Home'),
       ),
     );
@@ -1453,7 +1453,7 @@ void main() {
       _portraitCover,
     ),
   ]) {
-    testWidgets('rotating $name while a Mornye player opens cancels its '
+    testWidgets('rotating $name while a Sistrum player opens cancels its '
         'flying cover and leaves the page cover', (tester) async {
       tester.view.physicalSize = fromSize;
       tester.view.devicePixelRatio = 1;
@@ -1464,7 +1464,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(
           navigatorKey: navigator,
-          theme: MornyeTheme.build(Brightness.dark),
+          theme: SistrumTheme.build(Brightness.dark),
           home: const Text('Home'),
         ),
       );
@@ -1510,7 +1510,7 @@ void main() {
     });
   }
 
-  testWidgets('a Mornye player dragged shut lands past the mini player and '
+  testWidgets('a Sistrum player dragged shut lands past the mini player and '
       'returns; one closed without a drag stops on it', (tester) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1;
@@ -1520,7 +1520,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         home: const SizedBox(),
       ),
     );
@@ -1605,7 +1605,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         home: const Text('Home'),
       ),
     );
@@ -1655,7 +1655,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         home: const Text('Home'),
       ),
     );
@@ -1682,7 +1682,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         navigatorKey: navigator,
-        theme: MornyeTheme.build(Brightness.dark),
+        theme: SistrumTheme.build(Brightness.dark),
         home: const Text('Home'),
       ),
     );
@@ -1813,9 +1813,9 @@ void main() {
       (_) {},
     );
 
-    for (final mornye in [false, true]) {
-      for (final close in ['button', 'drag', if (!mornye) 'back']) {
-        testWidgets('opened and closed by $close (Mornye: $mornye)', (
+    for (final sistrum in [false, true]) {
+      for (final close in ['button', 'drag', if (!sistrum) 'back']) {
+        testWidgets('opened and closed by $close (Sistrum: $sistrum)', (
           tester,
         ) async {
           tester.view.physicalSize = const Size(400, 800);
@@ -1827,8 +1827,8 @@ void main() {
           await tester.pumpWidget(
             MaterialApp(
               navigatorKey: navigator,
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.dark)
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
                   : AppTheme.light(),
               home: const SizedBox(),
             ),
@@ -1837,7 +1837,7 @@ void main() {
             child: _DependencyProbe(changes),
             miniPlayerGeometry: () =>
                 (surface: mini, artwork: const Rect.fromLTWH(24, 710, 44, 44)),
-            morph: mornye ? null : morph,
+            morph: sistrum ? null : morph,
           );
           navigator.currentState!.push(route);
           await tester.pump();
@@ -1845,7 +1845,7 @@ void main() {
           for (var i = 0; i < 6; i++) {
             await tester.pump(const Duration(milliseconds: 16));
           }
-          if (!mornye) expect(_morphing(tester), isTrue);
+          if (!sistrum) expect(_morphing(tester), isTrue);
           await tester.pumpAndSettle();
           expect(_morphing(tester), isFalse);
           expect(changes.value, 1);

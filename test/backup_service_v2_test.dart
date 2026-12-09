@@ -4,10 +4,10 @@ import 'dart:convert';
 import 'package:archive/archive_io.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/services/history_database.dart';
+import 'package:sistrum/services/history_database.dart';
 import 'package:sqflite/sqflite.dart' show Database;
 import 'package:path/path.dart' as p;
-import 'package:mornye/services/backup_service.dart';
+import 'package:sistrum/services/backup_service.dart';
 
 import 'support/native_backup_fixture.dart';
 
@@ -25,7 +25,7 @@ class _UnreadableArchiveFile extends ArchiveFile {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.zarz.mornye/backend');
+  const channel = MethodChannel('com.amwolfstein.sistrum/backend');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   Database? historyDatabase;
@@ -65,7 +65,7 @@ void main() {
   });
 
   test('ZIP backup streams history and cover files during restore', () async {
-    final root = await Directory.systemTemp.createTemp('mornye-backup-test-');
+    final root = await Directory.systemTemp.createTemp('sistrum-backup-test-');
     addTearDown(() async {
       if (await root.exists()) await root.delete(recursive: true);
     });
@@ -258,7 +258,7 @@ void main() {
 
   test('listening learning travels in its own entry when chosen', () async {
     installBackup(const []);
-    final root = await Directory.systemTemp.createTemp('mornye-learning-');
+    final root = await Directory.systemTemp.createTemp('sistrum-learning-');
     addTearDown(() => root.delete(recursive: true));
     const learning = '{"version":1}\n{"model":"m"}\n';
     for (final included in [true, false]) {

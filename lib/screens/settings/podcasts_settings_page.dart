@@ -1,22 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
-import 'package:mornye/controllers/clickable_metadata.dart' show pushPage;
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/audiobooks/audiobooks_screen.dart';
-import 'package:mornye/screens/podcasts/podcasts_screen.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/podcasts/podcast_folder.dart';
-import 'package:mornye/services/shell_navigation_service.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/utils/string_utils.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart' show pushPage;
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/audiobooks/audiobooks_screen.dart';
+import 'package:sistrum/screens/podcasts/podcasts_screen.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/services/podcasts/podcast_folder.dart';
+import 'package:sistrum/services/shell_navigation_service.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/utils/string_utils.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// Asks for the notification permission; true once notices may show.
 /// Wides and Android before 13 need no request.
@@ -146,7 +146,7 @@ class PodcastsSettingsPage extends ConsumerWidget {
                   // On a Material phone the tab takes the place of Settings.
                   subtitle:
                       shellSettingsIsTab(
-                        mornye: context.isMornye,
+                        sistrum: context.isSistrum,
                         showRadio: false,
                       )
                       ? l10n.settingsRadioTabMovesSettings

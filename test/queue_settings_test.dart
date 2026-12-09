@@ -2,19 +2,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/settings_search_catalog.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 Future<ProviderContainer> _pumpPage(
   WidgetTester tester, {
-  required bool mornye,
+  required bool sistrum,
 }) async {
   SharedPreferences.setMockInitialValues({});
   tester.view.physicalSize = const Size(1200, 1600);
@@ -28,8 +28,8 @@ Future<ProviderContainer> _pumpPage(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        theme: mornye
-            ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+        theme: sistrum
+            ? SistrumTheme.build(Brightness.dark, accent: SistrumAccent.blue)
             : AppTheme.light(),
         locale: const Locale('en'),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -56,11 +56,11 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    testWidgets('No duplicates in queue is a Playback switch ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('No duplicates in queue is a Playback switch ($sistrum)', (
       tester,
     ) async {
-      final container = await _pumpPage(tester, mornye: mornye);
+      final container = await _pumpPage(tester, sistrum: sistrum);
       final finder = _switch('No duplicates in queue');
       await _scrollTo(tester, finder);
       expect(tester.widget<SettingsSwitchItem>(finder).value, isFalse);
@@ -91,7 +91,7 @@ void main() {
   });
 
   testWidgets('Lock queue is in Playback settings too', (tester) async {
-    final container = await _pumpPage(tester, mornye: false);
+    final container = await _pumpPage(tester, sistrum: false);
     final finder = _switch('Lock queue');
     await _scrollTo(tester, finder);
     await tester.tap(find.text('Lock queue'));

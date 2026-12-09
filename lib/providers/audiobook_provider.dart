@@ -4,26 +4,26 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/providers/music_player_provider.dart'
+import 'package:sistrum/providers/music_player_provider.dart'
     show musicPlayerControllerProvider;
-import 'package:mornye/services/audiobooks/audiobook_chapters.dart';
-import 'package:mornye/services/audiobooks/audiobook_database.dart';
-import 'package:mornye/services/audiobooks/audiobook_listing.dart';
-import 'package:mornye/services/audiobooks/audiobook_models.dart';
-import 'package:mornye/services/audiobooks/audiobook_names.dart';
-import 'package:mornye/services/audiobooks/audiobook_progress.dart';
-import 'package:mornye/services/audiobooks/audiobook_scanner.dart';
-import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/services/media_progress.dart';
-import 'package:mornye/services/playable_media.dart';
-import 'package:mornye/services/spoken_playables.dart';
-import 'package:mornye/utils/logger.dart';
+import 'package:sistrum/services/audiobooks/audiobook_chapters.dart';
+import 'package:sistrum/services/audiobooks/audiobook_database.dart';
+import 'package:sistrum/services/audiobooks/audiobook_listing.dart';
+import 'package:sistrum/services/audiobooks/audiobook_models.dart';
+import 'package:sistrum/services/audiobooks/audiobook_names.dart';
+import 'package:sistrum/services/audiobooks/audiobook_progress.dart';
+import 'package:sistrum/services/audiobooks/audiobook_scanner.dart';
+import 'package:sistrum/services/media_kind.dart';
+import 'package:sistrum/services/media_progress.dart';
+import 'package:sistrum/services/playable_media.dart';
+import 'package:sistrum/services/spoken_playables.dart';
+import 'package:sistrum/utils/logger.dart';
 
-export 'package:mornye/services/audiobooks/audiobook_models.dart';
-export 'package:mornye/services/audiobooks/audiobook_progress.dart';
-export 'package:mornye/services/audiobooks/audiobook_scanner.dart'
+export 'package:sistrum/services/audiobooks/audiobook_models.dart';
+export 'package:sistrum/services/audiobooks/audiobook_progress.dart';
+export 'package:sistrum/services/audiobooks/audiobook_scanner.dart'
     show AudiobookScanProgress;
-export 'package:mornye/services/spoken_playables.dart' show bookPlayables;
+export 'package:sistrum/services/spoken_playables.dart' show bookPlayables;
 
 final _log = AppLogger('Audiobooks');
 

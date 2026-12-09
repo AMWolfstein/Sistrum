@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/artist_picture_provider.dart';
-import 'package:mornye/services/sqlite_helpers.dart' show normalizeLookupText;
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/library_mix_cover.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/artist_picture_provider.dart';
+import 'package:sistrum/services/sqlite_helpers.dart' show normalizeLookupText;
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/library_mix_cover.dart';
 
 /// Where each circle of a station sits on its square: the center's share
 /// of the width and height, and the diameter's share of the width.

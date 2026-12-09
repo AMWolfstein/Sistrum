@@ -6,29 +6,29 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/services/autoplay_personalization.dart';
-import 'package:mornye/services/autoplay_ranker.dart';
-import 'package:mornye/services/library_mixes.dart' show LibraryMixKind;
-import 'package:mornye/services/music_player_runtime.dart';
-import 'package:mornye/services/song_analysis.dart';
-import 'package:mornye/services/song_analysis_store.dart';
-import 'package:mornye/services/song_features.dart';
-import 'package:mornye/services/suggestion_outcomes.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/services/autoplay_personalization.dart';
+import 'package:sistrum/services/autoplay_ranker.dart';
+import 'package:sistrum/services/library_mixes.dart' show LibraryMixKind;
+import 'package:sistrum/services/music_player_runtime.dart';
+import 'package:sistrum/services/song_analysis.dart';
+import 'package:sistrum/services/song_analysis_store.dart';
+import 'package:sistrum/services/song_features.dart';
+import 'package:sistrum/services/suggestion_outcomes.dart';
+import 'package:sistrum/utils/settings_search_catalog.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const spatial = EventChannel('com.zarz.mornye/spatial_audio');
+  const spatial = EventChannel('com.amwolfstein.sistrum/spatial_audio');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   setUp(() {
@@ -38,96 +38,110 @@ void main() {
     );
   });
   tearDown(() => messenger.setMockStreamHandler(spatial, null));
-  for (final mornye in [false, true]) {
-    testWidgets('personalization switch persists and is searchable ($mornye)', (
-      tester,
-    ) async {
-      SharedPreferences.setMockInitialValues({});
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final container = ProviderContainer(
-        overrides: [
-          initialSettingsProvider.overrideWithValue(const AppSettings()),
-        ],
-      );
-      addTearDown(container.dispose);
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
-                : AppTheme.light(),
-            locale: const Locale('en'),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: const PlaybackSettingsPage(),
+  for (final sistrum in [false, true]) {
+    testWidgets(
+      'personalization switch persists and is searchable ($sistrum)',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final container = ProviderContainer(
+          overrides: [
+            initialSettingsProvider.overrideWithValue(const AppSettings()),
+          ],
+        );
+        addTearDown(container.dispose);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              theme: sistrum
+                  ? SistrumTheme.build(
+                      Brightness.dark,
+                      accent: SistrumAccent.blue,
+                    )
+                  : AppTheme.light(),
+              locale: const Locale('en'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: const PlaybackSettingsPage(),
+            ),
           ),
-        ),
-      );
-      final label = find.text('Personalized autoplay');
-      await tester.scrollUntilVisible(
-        label,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      await tester.pumpAndSettle();
-      // On by default; the reset action belongs to the enabled state.
-      expect(container.read(settingsProvider).autoplayPersonalization, isTrue);
-      expect(find.text('Reset recommendation learning'), findsOneWidget);
-      // A stray tap only asks; cancelling keeps what was learned.
-      await tester.tap(find.text('Reset recommendation learning'));
-      await tester.pumpAndSettle();
-      expect(find.text('Reset recommendation learning?'), findsOneWidget);
-      await tester.tap(find.text('Cancel'));
-      await tester.pumpAndSettle();
-      expect(find.text('Reset recommendation learning?'), findsNothing);
-      await tester.tap(label);
-      await tester.pumpAndSettle();
-      expect(container.read(settingsProvider).autoplayPersonalization, isFalse);
-      expect(container.read(settingsProvider).autoplay, isFalse);
-      final prefs = await SharedPreferences.getInstance();
-      expect(
-        AppSettings.fromJson(
-          jsonDecode(prefs.getString('app_settings')!) as Map<String, dynamic>,
-        ).autoplayPersonalization,
-        isFalse,
-      );
-      expect(find.text('Reset recommendation learning'), findsNothing);
-      await tester.ensureVisible(label);
-      await tester.pumpAndSettle();
-      await tester.tap(label);
-      await tester.pumpAndSettle();
-      expect(container.read(settingsProvider).autoplayPersonalization, isTrue);
-      final l10n = AppLocalizations.of(tester.element(label));
-      expect(
-        SettingsSearchCatalog(l10n).playback.any(
-          (entry) => entry.matches(SettingsSearchQuery('machine learning')),
-        ),
-        isTrue,
-      );
-      container.read(settingsProvider.notifier).setPlayerMode('external');
-      await tester.pumpAndSettle();
-      // Another app plays: the switch is gone from the page and its search.
-      expect(
-        find.byWidgetPredicate(
-          (widget) =>
-              widget is SettingsSwitchItem &&
-              widget.title == 'Personalized autoplay',
-        ),
-        findsNothing,
-      );
-      expect(
-        SettingsSearchCatalog(l10n, builtInPlayer: false).playback.any(
-          (entry) => entry.matches(SettingsSearchQuery('machine learning')),
-        ),
-        isFalse,
-      );
-      expect(tester.takeException(), isNull);
-    });
+        );
+        final label = find.text('Personalized autoplay');
+        await tester.scrollUntilVisible(
+          label,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+        // On by default; the reset action belongs to the enabled state.
+        expect(
+          container.read(settingsProvider).autoplayPersonalization,
+          isTrue,
+        );
+        expect(find.text('Reset recommendation learning'), findsOneWidget);
+        // A stray tap only asks; cancelling keeps what was learned.
+        await tester.tap(find.text('Reset recommendation learning'));
+        await tester.pumpAndSettle();
+        expect(find.text('Reset recommendation learning?'), findsOneWidget);
+        await tester.tap(find.text('Cancel'));
+        await tester.pumpAndSettle();
+        expect(find.text('Reset recommendation learning?'), findsNothing);
+        await tester.tap(label);
+        await tester.pumpAndSettle();
+        expect(
+          container.read(settingsProvider).autoplayPersonalization,
+          isFalse,
+        );
+        expect(container.read(settingsProvider).autoplay, isFalse);
+        final prefs = await SharedPreferences.getInstance();
+        expect(
+          AppSettings.fromJson(
+            jsonDecode(prefs.getString('app_settings')!)
+                as Map<String, dynamic>,
+          ).autoplayPersonalization,
+          isFalse,
+        );
+        expect(find.text('Reset recommendation learning'), findsNothing);
+        await tester.ensureVisible(label);
+        await tester.pumpAndSettle();
+        await tester.tap(label);
+        await tester.pumpAndSettle();
+        expect(
+          container.read(settingsProvider).autoplayPersonalization,
+          isTrue,
+        );
+        final l10n = AppLocalizations.of(tester.element(label));
+        expect(
+          SettingsSearchCatalog(l10n).playback.any(
+            (entry) => entry.matches(SettingsSearchQuery('machine learning')),
+          ),
+          isTrue,
+        );
+        container.read(settingsProvider.notifier).setPlayerMode('external');
+        await tester.pumpAndSettle();
+        // Another app plays: the switch is gone from the page and its search.
+        expect(
+          find.byWidgetPredicate(
+            (widget) =>
+                widget is SettingsSwitchItem &&
+                widget.title == 'Personalized autoplay',
+          ),
+          findsNothing,
+        );
+        expect(
+          SettingsSearchCatalog(l10n, builtInPlayer: false).playback.any(
+            (entry) => entry.matches(SettingsSearchQuery('machine learning')),
+          ),
+          isFalse,
+        );
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('reset learning tells how well ranking learned ($mornye)', (
+    testWidgets('reset learning tells how well ranking learned ($sistrum)', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -164,8 +178,11 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+            theme: sistrum
+                ? SistrumTheme.build(
+                    Brightness.dark,
+                    accent: SistrumAccent.blue,
+                  )
                 : AppTheme.light(),
             locale: const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -203,7 +220,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('mixes and recommendations show how they go ($mornye)', (
+    testWidgets('mixes and recommendations show how they go ($sistrum)', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -242,8 +259,11 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+            theme: sistrum
+                ? SistrumTheme.build(
+                    Brightness.dark,
+                    accent: SistrumAccent.blue,
+                  )
                 : AppTheme.light(),
             locale: const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -318,7 +338,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('song analysis shows its progress and clears ($mornye)', (
+    testWidgets('song analysis shows its progress and clears ($sistrum)', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({});
@@ -360,8 +380,11 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+            theme: sistrum
+                ? SistrumTheme.build(
+                    Brightness.dark,
+                    accent: SistrumAccent.blue,
+                  )
                 : AppTheme.light(),
             locale: const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,

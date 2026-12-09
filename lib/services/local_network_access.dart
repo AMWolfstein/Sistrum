@@ -12,7 +12,7 @@ class LocalNetworkPermissionException implements Exception {
 class LocalNetworkAccess {
   LocalNetworkAccess({
     MethodChannel channel = const MethodChannel(
-      'com.zarz.mornye/local_network',
+      'com.amwolfstein.sistrum/local_network',
     ),
   }) : _channel = channel;
 

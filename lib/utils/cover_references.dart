@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:audio_service/audio_service.dart' show MediaItem;
 import 'package:path/path.dart' as p;
-import 'package:mornye/utils/cover_art_utils.dart';
+import 'package:sistrum/utils/cover_art_utils.dart';
 
 /// The local path an absolute path or `file://` reference names.
 String? coverReferencePath(String reference) {

@@ -6,75 +6,75 @@ import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/controllers/player_controls_idle_hide.dart';
-import 'package:mornye/controllers/player_track_navigation.dart';
-import 'package:mornye/controllers/player_metadata_controller.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart' show playerCoverFadeStart;
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/lyrics_translation_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/song_lyrics_offset_provider.dart';
-import 'package:mornye/routes/now_playing_route.dart';
-import 'package:mornye/screens/equalizer_screen.dart';
-import 'package:mornye/screens/lyrics_share_screen.dart';
-import 'package:mornye/theme/cover_palette.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/player_artwork_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/file_access.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:mornye/utils/playback_seek_preview.dart';
-import 'package:mornye/utils/synced_lyrics_scroll.dart';
-import 'package:mornye/utils/view_display.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/expressive_icon_button.dart';
-import 'package:mornye/widgets/audio_output_button.dart';
-import 'package:mornye/widgets/playback_route_label.dart';
-import 'package:mornye/widgets/playback_tempo_sheet.dart';
-import 'package:mornye/widgets/lyrics_options_button.dart';
-import 'package:mornye/widgets/lyrics_options_activity.dart';
-import 'package:mornye/widgets/lyrics_screen_awake.dart';
-import 'package:mornye/widgets/player_artwork.dart';
-import 'package:mornye/widgets/player_gesture_regions.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_actions.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
-import 'package:mornye/widgets/player_kinds/player_sleep_timer.dart';
-import 'package:mornye/widgets/player_playback_controls.dart';
-import 'package:mornye/widgets/player_queue_sheet.dart';
-import 'package:mornye/widgets/player_details_sheet.dart';
-import 'package:mornye/widgets/material_player_backdrop.dart';
-import 'package:mornye/widgets/material_player_layout.dart';
-import 'package:mornye/widgets/mornye_player_layout.dart';
-import 'package:mornye/widgets/player_lyrics_controls.dart';
-import 'package:mornye/widgets/player_next_artwork_prewarmer.dart';
-import 'package:mornye/widgets/player_lyrics_section.dart';
-import 'package:mornye/widgets/playlist_picker_sheet.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/song_share_sheet.dart';
-import 'package:mornye/widgets/mornye_player_background.dart';
-import 'package:mornye/widgets/mornye_artwork_contrast.dart';
-import 'package:mornye/widgets/mornye_player_actions_sheet.dart';
-import 'package:mornye/widgets/mornye_context_menu.dart';
-import 'package:mornye/widgets/mornye_cover_glow.dart';
-import 'package:mornye/widgets/mornye_motion_glow.dart';
-import 'package:mornye/widgets/mornye_moving_backdrop.dart';
-import 'package:mornye/widgets/mornye_player_artwork.dart';
-import 'package:mornye/providers/player_artwork_video_provider.dart';
-import 'package:mornye/providers/player_motion_artwork_provider.dart';
-import 'package:mornye/services/app_status_bar.dart';
-import 'package:mornye/services/motion_artwork_store.dart';
-import 'package:mornye/services/playback_deck.dart' show playbackTempoSupport;
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/controllers/player_controls_idle_hide.dart';
+import 'package:sistrum/controllers/player_track_navigation.dart';
+import 'package:sistrum/controllers/player_metadata_controller.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart' show playerCoverFadeStart;
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/lyrics_translation_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/song_lyrics_offset_provider.dart';
+import 'package:sistrum/routes/now_playing_route.dart';
+import 'package:sistrum/screens/equalizer_screen.dart';
+import 'package:sistrum/screens/lyrics_share_screen.dart';
+import 'package:sistrum/theme/cover_palette.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/player_artwork_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/file_access.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
+import 'package:sistrum/utils/playback_seek_preview.dart';
+import 'package:sistrum/utils/synced_lyrics_scroll.dart';
+import 'package:sistrum/utils/view_display.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/expressive_icon_button.dart';
+import 'package:sistrum/widgets/audio_output_button.dart';
+import 'package:sistrum/widgets/playback_route_label.dart';
+import 'package:sistrum/widgets/playback_tempo_sheet.dart';
+import 'package:sistrum/widgets/lyrics_options_button.dart';
+import 'package:sistrum/widgets/lyrics_options_activity.dart';
+import 'package:sistrum/widgets/lyrics_screen_awake.dart';
+import 'package:sistrum/widgets/player_artwork.dart';
+import 'package:sistrum/widgets/player_gesture_regions.dart';
+import 'package:sistrum/widgets/player_kinds/player_kind_actions.dart';
+import 'package:sistrum/widgets/player_kinds/player_kind_state.dart';
+import 'package:sistrum/widgets/player_kinds/player_kind_widgets.dart';
+import 'package:sistrum/widgets/player_kinds/player_sleep_timer.dart';
+import 'package:sistrum/widgets/player_playback_controls.dart';
+import 'package:sistrum/widgets/player_queue_sheet.dart';
+import 'package:sistrum/widgets/player_details_sheet.dart';
+import 'package:sistrum/widgets/material_player_backdrop.dart';
+import 'package:sistrum/widgets/material_player_layout.dart';
+import 'package:sistrum/widgets/sistrum_player_layout.dart';
+import 'package:sistrum/widgets/player_lyrics_controls.dart';
+import 'package:sistrum/widgets/player_next_artwork_prewarmer.dart';
+import 'package:sistrum/widgets/player_lyrics_section.dart';
+import 'package:sistrum/widgets/playlist_picker_sheet.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/song_share_sheet.dart';
+import 'package:sistrum/widgets/sistrum_player_background.dart';
+import 'package:sistrum/widgets/sistrum_artwork_contrast.dart';
+import 'package:sistrum/widgets/sistrum_player_actions_sheet.dart';
+import 'package:sistrum/widgets/sistrum_context_menu.dart';
+import 'package:sistrum/widgets/sistrum_cover_glow.dart';
+import 'package:sistrum/widgets/sistrum_motion_glow.dart';
+import 'package:sistrum/widgets/sistrum_moving_backdrop.dart';
+import 'package:sistrum/widgets/sistrum_player_artwork.dart';
+import 'package:sistrum/providers/player_artwork_video_provider.dart';
+import 'package:sistrum/providers/player_motion_artwork_provider.dart';
+import 'package:sistrum/services/app_status_bar.dart';
+import 'package:sistrum/services/motion_artwork_store.dart';
+import 'package:sistrum/services/playback_deck.dart' show playbackTempoSupport;
 
-export 'package:mornye/routes/now_playing_route.dart';
+export 'package:sistrum/routes/now_playing_route.dart';
 
 final _log = AppLogger('NowPlaying');
 
@@ -92,13 +92,13 @@ const _overCoverBars = SystemUiOverlayStyle(
 
 const _playingOnRowHeight = 36.0;
 
-/// Screens shorter than this keep Mornye's volume row clear by leaving the
+/// Screens shorter than this keep Sistrum's volume row clear by leaving the
 /// empty row out; its cover and controls need the height.
-const _mornyePlayingOnMinScreenHeight = 720.0;
+const _sistrumPlayingOnMinScreenHeight = 720.0;
 
-/// What Mornye holds back above its volume row, which puts play and pause
+/// What Sistrum holds back above its volume row, which puts play and pause
 /// where the reference phone has them.
-const _mornyeControlsHeadroom = 6.0;
+const _sistrumControlsHeadroom = 6.0;
 
 /// AppBar wrapper that fades with the route transition (see contentOpacity
 /// in [_NowPlayingScreenState.build]).
@@ -135,7 +135,7 @@ class NowPlayingScreen extends ConsumerStatefulWidget {
   final PlayerMetadataController Function()? metadataControllerFactory;
 
   /// The page shown first: 0 is the player, 1 the lyrics and 2 Up Next
-  /// (Mornye only).
+  /// (Sistrum only).
   final int initialPage;
 
   @override
@@ -327,8 +327,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     final size = MediaQuery.sizeOf(context);
-    _landscape = context.isMornye && playerLandscape(size);
-    _short = context.isMornye && playerShort(size);
+    _landscape = context.isSistrum && playerLandscape(size);
+    _short = context.isSistrum && playerShort(size);
     if (!_lyricsAutoHideLayout ||
         (!_lyricsAutoHideEnabled && !_lyricsControlsHiddenManually)) {
       _showLyricsControls();
@@ -338,7 +338,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
 
   void _warmColours(String? artUri) {
     if (!mounted || artUri == null) return;
-    if (context.isMornye) {
+    if (context.isSistrum) {
       unawaited(CoverPalette.resolveSourceColor(artUri));
     } else {
       PlayerArtworkTheme.warm(artUri, Theme.of(context).brightness);
@@ -382,10 +382,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       return const SizedBox.shrink();
     }
     final mediaItem = ref.watch(currentMediaItemProvider).value;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final fullScreenCover = ref.watch(
       settingsProvider.select(
-        (s) => s.playerCoverStyleFor(mornye: mornye) == 'fullscreen',
+        (s) => s.playerCoverStyleFor(sistrum: sistrum) == 'fullscreen',
       ),
     );
     final coverFade = ref.watch(
@@ -396,7 +396,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     );
     return LyricsScreenAwake(
       visible: _currentPage == 1 && mediaItem != null,
-      child: mornye
+      child: sistrum
           ? _buildPlayer(
               context,
               mediaItem,
@@ -431,10 +431,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     required String coverFade,
     required bool wholeCover,
   }) {
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final kind = mediaKindOf(mediaItem);
-    final colorScheme = mornye
-        ? MornyeTheme.fromContext(
+    final colorScheme = sistrum
+        ? SistrumTheme.fromContext(
             context,
             brightness: Brightness.dark,
           ).colorScheme
@@ -457,7 +457,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     // A short window has no room for a cover that fills the screen: it keeps
     // the card style's surface and its small cover.
     final materialBackdrop =
-        !mornye && fullScreenCover && !playerShort(MediaQuery.sizeOf(context));
+        !sistrum && fullScreenCover && !playerShort(MediaQuery.sizeOf(context));
     // Two-pane landscape keeps its side-by-side cover over the blurred surface.
     final materialFullScreen = materialBackdrop && !_twoPane;
     final motionSong = (
@@ -468,7 +468,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     // Material plays motion artwork only as the full-screen cover, which its
     // backdrop looks up itself; the card cover stays still.
     final customCover = mediaItem.extras?['trackArtwork'] == true;
-    final motion = mornye && !customCover
+    final motion = sistrum && !customCover
         ? _watchShownMotion(context, ref, motionSong)
         : (artwork: _shownMotion(null), resolving: false);
     final motionArtwork = motion.artwork;
@@ -484,10 +484,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     _shownMotionRatio = motionRatio;
     final squareArtwork =
         motionArtwork == null || (motionRatio != null && motionRatio >= 0.95);
-    // Motion artwork is always full-bleed in Mornye; still covers follow the
+    // Motion artwork is always full-bleed in Sistrum; still covers follow the
     // cover style setting through the same layout, as a square video would.
     final fullBleed =
-        mornye && !_short && (motionArtwork != null || fullScreenCover);
+        sistrum && !_short && (motionArtwork != null || fullScreenCover);
     final screen = MediaQuery.sizeOf(context);
     // A still cover is cropped at the sides to reach down to the title, as
     // in the Material full-screen style; landscape keeps the square card,
@@ -533,9 +533,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     // on top of it.
     final reservesPlayingOnRow =
         !_twoPane &&
-        screen.height >= (mornye ? _mornyePlayingOnMinScreenHeight : 640);
-    final playingOnColor = mornye ? Colors.white : colorScheme.primary;
-    final playingOnStyle = mornye
+        screen.height >= (sistrum ? _sistrumPlayingOnMinScreenHeight : 640);
+    final playingOnColor = sistrum ? Colors.white : colorScheme.primary;
+    final playingOnStyle = sistrum
         ? Theme.of(
             context,
           ).textTheme.labelMedium?.copyWith(fontWeight: FontWeight.w600)
@@ -553,11 +553,11 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     _artworkDimCover = dimCover;
     // On the page the next song's cover fades in on the motion its glow,
     // gradient and shade change on; cut in, it sits on the old ones.
-    Widget artwork({bool onPage = true}) => MornyePlayerArtwork(
+    Widget artwork({bool onPage = true}) => SistrumPlayerArtwork(
       mediaItem: mediaItem,
       videoUrl: motionArtwork?.source,
       resolvingVideo: motion.resolving,
-      crossfade: onPage ? mornyePlayerPanelMotion(context) : null,
+      crossfade: onPage ? sistrumPlayerPanelMotion(context) : null,
       onAspectRatioChanged: (ratio) {
         // A saved ratio already shapes the layout; the measured one is unused.
         if (!mounted ||
@@ -579,7 +579,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       },
     );
 
-    // The Mornye route moves the entire player together. A second,
+    // The Sistrum route moves the entire player together. A second,
     // delayed content fade would make dismissal appear to pause partway down.
     final route = NowPlayingRoute.routeOf(context);
     final routeAnimation = route?.animation ?? kAlwaysCompleteAnimation;
@@ -587,7 +587,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       _artworkRoute?.readArtwork = null;
       _artworkRoute = null;
     }
-    if (mornye && route is NowPlayingRoute) {
+    if (sistrum && route is NowPlayingRoute) {
       _artworkRoute = route;
       route.readArtwork = () {
         final key = _landscape
@@ -622,7 +622,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           ),
           fullBleed: key == _motionArtworkKey,
           child: Theme(
-            data: MornyeTheme.fromContext(context, brightness: Brightness.dark),
+            data: SistrumTheme.fromContext(
+              context,
+              brightness: Brightness.dark,
+            ),
             child: pagePlays == barPlays
                 ? cover
                 : Stack(
@@ -643,7 +646,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     final contentFade = CurveTween(
       curve: const Interval(0.4, 1.0, curve: Curves.easeOut),
     );
-    final contentOpacity = mornye
+    final contentOpacity = sistrum
         ? route is NowPlayingRoute
               ? route.handoffContentOpacity
               : kAlwaysCompleteAnimation
@@ -652,15 +655,15 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         ? route.contentOpacity(contentFade)
         : routeAnimation.drive(contentFade);
 
-    // The Mornye player keeps a toolbar for its minimize handle. Landscape
+    // The Sistrum player keeps a toolbar for its minimize handle. Landscape
     // and short windows have no height for the handle.
-    final double? mornyeToolbarHeight = !mornye
+    final double? sistrumToolbarHeight = !sistrum
         ? null
         : _twoPane || _short
         ? 0
         : 36;
     final materialLandscapeArtwork =
-        !mornye &&
+        !sistrum &&
         _twoPane &&
         ref.watch(settingsProvider.select((s) => s.landscapeLyricsArtwork));
     // The Material page background is painted below the scaffold, where it
@@ -670,12 +673,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       backgroundColor: Colors.transparent,
       appBar: _FadingAppBar(
         opacity: contentOpacity,
-        hidden: !mornye && _lyricsImmersive,
+        hidden: !sistrum && _lyricsImmersive,
         child: AppBar(
           backgroundColor: Colors.transparent,
           foregroundColor: overCover ? Colors.white : colorScheme.onSurface,
           surfaceTintColor: Colors.transparent,
-          systemOverlayStyle: mornye
+          systemOverlayStyle: sistrum
               ? _overCoverBars
               : overCover
               // The Material player ends on the app's surface, which can be
@@ -687,9 +690,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       : Brightness.dark,
                 )
               : null,
-          toolbarHeight: mornyeToolbarHeight ?? kToolbarHeight,
+          toolbarHeight: sistrumToolbarHeight ?? kToolbarHeight,
           automaticallyImplyLeading: false,
-          title: mornye
+          title: sistrum
               ? _twoPane || _short
                     ? null
                     : PlayerLyricsControlsVisibility(
@@ -715,16 +718,16 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       : null,
                 ),
           centerTitle: true,
-          leading: mornye
+          leading: sistrum
               ? null
               : AppIconButton(
                   key: const ValueKey('now-playing-minimize'),
                   tooltip: context.l10n.nowPlayingMinimize,
-                  color: overCover || mornye ? Colors.white : null,
+                  color: overCover || sistrum ? Colors.white : null,
                   icon: const AppIcon(Icons.keyboard_arrow_down),
                   onPressed: _minimize,
                 ),
-          actions: mornye
+          actions: sistrum
               ? null
               : [
                   AppIconButton(
@@ -757,10 +760,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           child: Column(
             children: [
               PlayerNextArtworkPrewarmer(
-                coverWidth: mornye || materialFullScreen
+                coverWidth: sistrum || materialFullScreen
                     ? PlayerArtwork.transitionCacheWidth(context)
                     : null,
-                motion: mornye,
+                motion: sistrum,
               ),
               if (materialLandscapeArtwork) ...[
                 SizedBox(height: MediaQuery.viewPaddingOf(context).top),
@@ -771,10 +774,10 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                 ),
               ],
               Expanded(
-                child: mornye
+                child: sistrum
                     ? NotificationListener<ScrollUpdateNotification>(
                         onNotification: _onLyricsScroll,
-                        child: MornyePlayerLayout(
+                        child: SistrumPlayerLayout(
                           mediaItem: mediaItem,
                           metadata: _trackMetadata,
                           seekPreview: _seekPreview,
@@ -783,7 +786,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                           motionArtwork: artwork(),
                           artworkAspectRatio: artworkRatio,
                           controlsHeadroom: reservesPlayingOnRow
-                              ? _mornyeControlsHeadroom
+                              ? _sistrumControlsHeadroom
                               : 0,
                           coverControlsHidden: coverFills,
                           onToggleCoverControls: coverMayFill
@@ -807,7 +810,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                             showOptions: showOptions,
                           ),
                           lyricsOptions: _lyricsOptionsButton(colorScheme),
-                          onPageChanged: _setMornyePage,
+                          onPageChanged: _setSistrumPage,
                           onTrackNavigation: (context, item) {
                             // The menu may lead to another page, which
                             // wants its status bar.
@@ -856,7 +859,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (mornye && !_landscape)
+                      if (sistrum && !_landscape)
                         FractionallySizedBox(
                           widthFactor: 0.72,
                           child: Row(
@@ -881,7 +884,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                   icon: const AppIcon(
                                     CupertinoIcons.quote_bubble,
                                   ),
-                                  onPressed: _toggleMornyeLyrics,
+                                  onPressed: _toggleSistrumLyrics,
                                 ),
                               AudioOutputButton(
                                 color: Colors.white,
@@ -903,12 +906,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                 ),
                                 icon: const AppIcon(CupertinoIcons.list_bullet),
                                 onPressed: () =>
-                                    _setMornyePage(_currentPage == 2 ? 0 : 2),
+                                    _setSistrumPage(_currentPage == 2 ? 0 : 2),
                               ),
                             ],
                           ),
                         )
-                      else if (!mornye)
+                      else if (!sistrum)
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 28),
                           child: Row(
@@ -970,7 +973,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                           PlaybackRouteLabel(
                             color: playingOnColor,
                             style: playingOnStyle,
-                            glyphSize: mornye ? 13 : 16,
+                            glyphSize: sistrum ? 13 : 16,
                           ),
                           const SizedBox(height: 8),
                         ] else
@@ -985,7 +988,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                 child: PlaybackRouteLabel(
                                   color: playingOnColor,
                                   style: playingOnStyle,
-                                  glyphSize: mornye ? 13 : 16,
+                                  glyphSize: sistrum ? 13 : 16,
                                 ),
                               ),
                             ),
@@ -1001,7 +1004,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         ),
       ),
     );
-    if (!mornye) {
+    if (!sistrum) {
       if (!materialBackdrop) {
         return _lyricsPointerListener(
           PlayerArtworkSurface(surface: colorScheme.surface, child: player),
@@ -1053,19 +1056,19 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     );
     final hasGlow = stillFullBleed
         ? mediaItem.artUri != null
-        : motionArtwork != null && ref.watch(mornyeLiquidGlassProvider);
+        : motionArtwork != null && ref.watch(sistrumLiquidGlassProvider);
     return HeroMode(
       // A route Hero renders outside the panel's gradient and slide, briefly
-      // exposing a detached rectangle. Keep Mornye artwork inside its panel.
+      // exposing a detached rectangle. Keep Sistrum artwork inside its panel.
       enabled: false,
       child: Theme(
-        data: MornyeTheme.fromContext(context, brightness: Brightness.dark),
+        data: SistrumTheme.fromContext(context, brightness: Brightness.dark),
         child: Stack(
           fit: StackFit.expand,
           children: [
             // Only the layers behind the player follow the cover as it grows
             // over the screen.
-            MornyeCoverImmersion(
+            SistrumCoverImmersion(
               immersive: coverFills,
               builder: (context, immersion) {
                 final coverFade = lerpDouble(
@@ -1076,12 +1079,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                 // Tinting the sharp art under a growing blur makes it darken
                 // and then brighten again. Wait until the blur is opaque.
                 final backgroundFadeStart = hasGlow
-                    ? lerpDouble(coverFade, 1, MornyeMotionGlow.colourStart)!
+                    ? lerpDouble(coverFade, 1, SistrumMotionGlow.colourStart)!
                     : fadeStart;
                 return Stack(
                   fit: StackFit.expand,
                   children: [
-                    MornyeArtworkContrast(
+                    SistrumArtworkContrast(
                       enabled:
                           samplesArtwork && !_landscape && _currentPage == 0,
                       targets: {
@@ -1103,7 +1106,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
-                          MornyePlayerBackground(
+                          SistrumPlayerBackground(
                             artUri: mediaItem.artUri,
                             squareArtwork: squareArtwork,
                             artworkAspectRatio: artworkRatio,
@@ -1120,7 +1123,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                 : null,
                           ),
                           // Inside the sample: the labels sit on its colour.
-                          MornyeCoverGlow(
+                          SistrumCoverGlow(
                             artUri: mediaItem.artUri?.toString(),
                             visible: showsFullArtwork && stillFullBleed,
                             squareArtwork: squareArtwork,
@@ -1137,7 +1140,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                                   ),
                                 )
                                 ? const SizedBox.shrink()
-                                : MornyeMovingBackdrop(
+                                : SistrumMovingBackdrop(
                                     artUri: mediaItem.artUri?.toString(),
                                     visible: !showsFullArtwork,
                                     moving:
@@ -1148,7 +1151,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                         ],
                       ),
                     ),
-                    MornyeMotionGlow(
+                    SistrumMotionGlow(
                       videoUrl: motionArtwork?.source,
                       visible: showsFullArtwork,
                       resolvingVideo: motion.resolving,
@@ -1159,7 +1162,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                     ),
                     ValueListenableBuilder<double>(
                       valueListenable: _artworkDim,
-                      builder: (context, dim, _) => MornyeControlsDim(
+                      builder: (context, dim, _) => SistrumControlsDim(
                         strength: !showsFullArtwork
                             ? 0
                             : motionArtwork != null
@@ -1199,7 +1202,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       ? ref.watch(songMotionArtworkProvider(song))
       : null;
 
-  /// The Mornye player's motion cover, as [_shownMotion] picks it, and
+  /// The Sistrum player's motion cover, as [_shownMotion] picks it, and
   /// whether the next one is still looked up. An answer that changes
   /// neither, as for most songs, does not rebuild the player.
   ({MotionArtwork? artwork, bool resolving}) _watchShownMotion(
@@ -1292,11 +1295,11 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     }
   }
 
-  void _toggleMornyeLyrics() {
-    _setMornyePage(_currentPage == 1 ? 0 : 1);
+  void _toggleSistrumLyrics() {
+    _setSistrumPage(_currentPage == 1 ? 0 : 1);
   }
 
-  void _setMornyePage(int page) {
+  void _setSistrumPage(int page) {
     setState(() {
       _currentPage = page;
       _showLyricsControls();
@@ -1315,15 +1318,15 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     }
   }
 
-  /// Lyrics fill the column, so idle controls can hide: Mornye in portrait
+  /// Lyrics fill the column, so idle controls can hide: Sistrum in portrait
   /// (its landscape player hides its own actions), and Material's portrait
   /// column or its landscape artwork beside lyrics, which shows no transport
-  /// either, like Mornye's. Two plain panes keep the transport beside the
+  /// either, like Sistrum's. Two plain panes keep the transport beside the
   /// lyrics, and the wide layout opens lyrics in the inspector.
   /// The cover beside the controls, in either style.
   bool get _twoPane => playerLandscape(MediaQuery.sizeOf(context));
 
-  bool get _lyricsAutoHideLayout => context.isMornye
+  bool get _lyricsAutoHideLayout => context.isSistrum
       ? !_landscape
       : !_twoPane || ref.read(settingsProvider).landscapeLyricsArtwork;
 
@@ -1458,11 +1461,11 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   bool get _lyricsImmersive =>
       _currentPage == 1 && _lyricsControlsHidden && _lyricsAutoHideLayout;
 
-  /// Mornye fades the controls in place; Material folds a [collapse] row
-  /// away so the lyrics take its room. Mornye folds that row too once an
+  /// Sistrum fades the controls in place; Material folds a [collapse] row
+  /// away so the lyrics take its room. Sistrum folds that row too once an
   /// animated cover fills the screen, and the song's bar takes its room.
   Widget _autoHidingLyricsControls(Widget child, {bool collapse = false}) {
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return collapse
           ? PlayerLyricsControlsCollapse(hidden: _lyricsImmersive, child: child)
           : PlayerLyricsControlsVisibility(
@@ -1548,7 +1551,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
 
   /// The position synced lyrics are drawn for, as [SyncedLyricsView] reads
   /// it: the scrub preview, else the audio position plus the display lead
-  /// while playing. Null while Mornye shows no line yet (loading, or not
+  /// while playing. Null while Sistrum shows no line yet (loading, or not
   /// started), so sharing then opens with nothing selected.
   Duration? _lyricsDrawnPosition() {
     final preview = _seekPreview.value;
@@ -1558,7 +1561,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     final loading =
         state.processingState == AudioProcessingState.loading ||
         state.processingState == AudioProcessingState.buffering;
-    if (context.isMornye &&
+    if (context.isSistrum &&
         (loading || (!state.playing && state.position <= Duration.zero))) {
       return null;
     }
@@ -1630,11 +1633,11 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       case MediaKind.song:
         break;
     }
-    final action = await showMornyeContextMenu<String>(
+    final action = await showSistrumContextMenu<String>(
       context: titleContext,
       preferAbove: true,
       maxWidth: 280,
-      builder: (_) => MornyePlayerNavigationMenu(mediaItem: mediaItem),
+      builder: (_) => SistrumPlayerNavigationMenu(mediaItem: mediaItem),
     );
     if (!mounted) return;
     if (action == 'album') {
@@ -1693,13 +1696,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             support: playbackTempoSupport.value,
           );
     if (!mounted || !context.mounted) return;
-    final action = context.isMornye
-        ? await showMornyeContextMenu<String>(
+    final action = context.isSistrum
+        ? await showSistrumContextMenu<String>(
             context: context,
             anchor: anchor,
             preferAbove: true,
             maxWidth: 280,
-            builder: (_) => MornyePlayerActionsSheet(
+            builder: (_) => SistrumPlayerActionsSheet(
               mediaItem: mediaItem,
               sleepTimerSubtitle: sleepTimerSubtitle,
               tempoSubtitle: tempoSubtitle,
@@ -1982,8 +1985,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   /// Opens Up Next. The Material sheet captures the theme of [context], the
   /// player's artwork scope.
   void _showQueueSheet(BuildContext context, ColorScheme colorScheme) {
-    if (context.isMornye) {
-      _setMornyePage(2);
+    if (context.isSistrum) {
+      _setSistrumPage(2);
       return;
     }
     if (_queueSheetShowing) return;

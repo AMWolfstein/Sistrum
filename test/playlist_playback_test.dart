@@ -8,30 +8,30 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/library_database_models.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/library_tracks_folder_screen.dart';
-import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/preview_button.dart';
-import 'package:mornye/widgets/song_row_tap.dart';
-import 'package:mornye/widgets/track_card.dart';
-import 'package:mornye/widgets/selection_action_button.dart';
-import 'package:mornye/widgets/destructive_selection_button.dart';
-import 'package:mornye/widgets/selection_bottom_bar.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/library_database_models.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/library_tracks_folder_screen.dart';
+import 'package:sistrum/services/music_player_service.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/preview_button.dart';
+import 'package:sistrum/widgets/song_row_tap.dart';
+import 'package:sistrum/widgets/track_card.dart';
+import 'package:sistrum/widgets/selection_action_button.dart';
+import 'package:sistrum/widgets/destructive_selection_button.dart';
+import 'package:sistrum/widgets/selection_bottom_bar.dart';
 
 import 'support/app_icon_finder.dart';
 import 'support/tooltip_finder.dart';
@@ -337,7 +337,7 @@ class _History extends DownloadHistoryNotifier {
 }
 
 Widget _selectionApp({
-  required bool mornye,
+  required bool sistrum,
   required _Player player,
   required _Playback playback,
   _Library? library,
@@ -360,7 +360,7 @@ Widget _selectionApp({
     localLibraryFirstCoverProvider.overrideWith((ref, request) async => null),
   ],
   child: MaterialApp(
-    theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+    theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light(),
     localizationsDelegates: appLocalizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: const SelectionOverlayHost(
@@ -433,11 +433,11 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     for (final desktop in [false]) {
       for (final next in <bool?>[null, true, false]) {
         testWidgets(
-          'playlist selection plays or enqueues in order ($mornye, $desktop, $next)',
+          'playlist selection plays or enqueues in order ($sistrum, $desktop, $next)',
           (tester) async {
             tester.view.physicalSize = desktop
                 ? const Size(1000, 900)
@@ -447,7 +447,11 @@ void main() {
             final player = _Player();
             final playback = _Playback();
             await tester.pumpWidget(
-              _selectionApp(mornye: mornye, player: player, playback: playback),
+              _selectionApp(
+                sistrum: sistrum,
+                player: player,
+                playback: playback,
+              ),
             );
             await _selectAllTracks(tester);
             final action = find.widgetWithText(
@@ -478,7 +482,7 @@ void main() {
 
     for (final desktop in [false]) {
       testWidgets(
-        'playlist queues eligible FLAC selections ($mornye, $desktop)',
+        'playlist queues eligible FLAC selections ($sistrum, $desktop)',
         (tester) async {
           tester.view.physicalSize = desktop
               ? const Size(1000, 900)
@@ -506,7 +510,7 @@ void main() {
           final player = _Player();
           await tester.pumpWidget(
             _selectionApp(
-              mornye: mornye,
+              sistrum: sistrum,
               player: player,
               playback: _Playback(),
               library: library,
@@ -556,7 +560,7 @@ void main() {
     }
 
     testWidgets(
-      'playlist file deletion confirms and cleans both indexes ($mornye)',
+      'playlist file deletion confirms and cleans both indexes ($sistrum)',
       (tester) async {
         tester.view.physicalSize = const Size(390, 844);
         tester.view.devicePixelRatio = 1;
@@ -580,7 +584,7 @@ void main() {
         final history = _History();
         await tester.pumpWidget(
           _selectionApp(
-            mornye: mornye,
+            sistrum: sistrum,
             player: _Player(),
             playback: playback,
             library: library,
@@ -631,31 +635,39 @@ void main() {
       },
     );
 
-    testWidgets('playlist queues CUE tracks but never deletes them ($mornye)', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(390, 844);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      final playback = _Playback()..paths.clear();
-      playback.paths['First'] = '/album.cue#track01';
-      await tester.pumpWidget(
-        _selectionApp(mornye: mornye, player: _Player(), playback: playback),
-      );
-      await _selectAllTracks(tester);
-      expect(
-        find.widgetWithText(SelectionActionButton, 'Remove from playlist (4)'),
-        findsOneWidget,
-      );
-      expect(find.textContaining('Delete '), findsNothing);
-      final next = tester.widget<SelectionActionButton>(
-        find.widgetWithText(SelectionActionButton, 'Play next'),
-      );
-      expect(next.onPressed, isNotNull);
-      expect(tester.takeException(), isNull);
-    });
+    testWidgets(
+      'playlist queues CUE tracks but never deletes them ($sistrum)',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 844);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final playback = _Playback()..paths.clear();
+        playback.paths['First'] = '/album.cue#track01';
+        await tester.pumpWidget(
+          _selectionApp(
+            sistrum: sistrum,
+            player: _Player(),
+            playback: playback,
+          ),
+        );
+        await _selectAllTracks(tester);
+        expect(
+          find.widgetWithText(
+            SelectionActionButton,
+            'Remove from playlist (4)',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Delete '), findsNothing);
+        final next = tester.widget<SelectionActionButton>(
+          find.widgetWithText(SelectionActionButton, 'Play next'),
+        );
+        expect(next.onPressed, isNotNull);
+        expect(tester.takeException(), isNull);
+      },
+    );
 
-    testWidgets('external player hides collection queue controls ($mornye)', (
+    testWidgets('external player hides collection queue controls ($sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(390, 844);
@@ -663,7 +675,7 @@ void main() {
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         _selectionApp(
-          mornye: mornye,
+          sistrum: sistrum,
           player: _Player(),
           playback: _Playback(),
           internalPlayer: false,
@@ -677,8 +689,8 @@ void main() {
     });
   }
 
-  for (final mornye in [false, true]) {
-    testWidgets('large local playlist renders and scrolls ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('large local playlist renders and scrolls ($sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(400, 850);
@@ -702,8 +714,8 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.light(),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -726,7 +738,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Wishlist enqueues one selection (Mornye: $mornye)', (
+    testWidgets('Wishlist enqueues one selection (Sistrum: $sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(800, 1100);
@@ -761,8 +773,8 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.light(),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -796,58 +808,60 @@ void main() {
   }
 
   for (final mode in LibraryTracksFolderMode.values) {
-    for (final mornye in [false, true]) {
-      testWidgets('empty ${mode.name} names its menu item (Mornye: $mornye)', (
-        tester,
-      ) async {
-        tester.view.physicalSize = const Size(400, 850);
-        tester.view.devicePixelRatio = 1;
-        addTearDown(tester.view.reset);
-        await tester.pumpWidget(
-          ProviderScope(
-            overrides: [
-              settingsProvider.overrideWith(_Settings.new),
-              musicPlayerControllerProvider.overrideWithValue(_Player()),
-              playbackProvider.overrideWith(_Playback.new),
-              libraryCollectionsProvider.overrideWith(_EmptyCollections.new),
-              localLibraryProvider.overrideWith(_Library.new),
-              downloadHistoryProvider.overrideWith(_History.new),
-              localLibraryCoverProvider.overrideWith(
-                (ref, request) async => null,
-              ),
-              localLibraryFirstCoverProvider.overrideWith(
-                (ref, request) async => null,
-              ),
-            ],
-            child: MaterialApp(
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.dark)
-                  : AppTheme.light(),
-              localizationsDelegates: appLocalizationsDelegates,
-              supportedLocales: AppLocalizations.supportedLocales,
-              home: LibraryTracksFolderScreen(
-                mode: mode,
-                playlistId: mode == LibraryTracksFolderMode.playlist
-                    ? 'playlist'
-                    : null,
+    for (final sistrum in [false, true]) {
+      testWidgets(
+        'empty ${mode.name} names its menu item (Sistrum: $sistrum)',
+        (tester) async {
+          tester.view.physicalSize = const Size(400, 850);
+          tester.view.devicePixelRatio = 1;
+          addTearDown(tester.view.reset);
+          await tester.pumpWidget(
+            ProviderScope(
+              overrides: [
+                settingsProvider.overrideWith(_Settings.new),
+                musicPlayerControllerProvider.overrideWithValue(_Player()),
+                playbackProvider.overrideWith(_Playback.new),
+                libraryCollectionsProvider.overrideWith(_EmptyCollections.new),
+                localLibraryProvider.overrideWith(_Library.new),
+                downloadHistoryProvider.overrideWith(_History.new),
+                localLibraryCoverProvider.overrideWith(
+                  (ref, request) async => null,
+                ),
+                localLibraryFirstCoverProvider.overrideWith(
+                  (ref, request) async => null,
+                ),
+              ],
+              child: MaterialApp(
+                theme: sistrum
+                    ? SistrumTheme.build(Brightness.dark)
+                    : AppTheme.light(),
+                localizationsDelegates: appLocalizationsDelegates,
+                supportedLocales: AppLocalizations.supportedLocales,
+                home: LibraryTracksFolderScreen(
+                  mode: mode,
+                  playlistId: mode == LibraryTracksFolderMode.playlist
+                      ? 'playlist'
+                      : null,
+                ),
               ),
             ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        final action = switch (mode) {
-          LibraryTracksFolderMode.wishlist => 'Add to Wishlist',
-          LibraryTracksFolderMode.loved => mornye ? 'Favorite' : 'Add to Loved',
-          LibraryTracksFolderMode.playlist => 'Add to playlist',
-        };
-        expect(find.byType(EmptyState), findsOneWidget);
-        expect(find.textContaining('Choose $action in'), findsOneWidget);
-        expect(find.textContaining('+'), findsNothing);
-        expect(tester.takeException(), isNull);
-      });
+          );
+          await tester.pumpAndSettle();
+          final action = switch (mode) {
+            LibraryTracksFolderMode.wishlist => 'Add to Wishlist',
+            LibraryTracksFolderMode.loved =>
+              sistrum ? 'Favorite' : 'Add to Loved',
+            LibraryTracksFolderMode.playlist => 'Add to playlist',
+          };
+          expect(find.byType(EmptyState), findsOneWidget);
+          expect(find.textContaining('Choose $action in'), findsOneWidget);
+          expect(find.textContaining('+'), findsNothing);
+          expect(tester.takeException(), isNull);
+        },
+      );
 
       testWidgets(
-        'selection dispatches one ${mode.name} removal (Mornye: $mornye)',
+        'selection dispatches one ${mode.name} removal (Sistrum: $sistrum)',
         (tester) async {
           tester.view.physicalSize = const Size(400, 850);
           tester.view.devicePixelRatio = 1;
@@ -877,8 +891,8 @@ void main() {
                 ),
               ],
               child: MaterialApp(
-                theme: mornye
-                    ? MornyeTheme.build(Brightness.dark)
+                theme: sistrum
+                    ? SistrumTheme.build(Brightness.dark)
                     : AppTheme.light(),
                 localizationsDelegates: appLocalizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
@@ -921,10 +935,10 @@ void main() {
     }
   }
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     for (final tapPlays in [false, true]) {
       testWidgets('playlist row queues its neighbors from '
-          '${tapPlays ? 'a tap' : 'its Play button'} (Mornye: $mornye)', (
+          '${tapPlays ? 'a tap' : 'its Play button'} (Sistrum: $sistrum)', (
         tester,
       ) async {
         final player = _Player();
@@ -952,8 +966,8 @@ void main() {
               ),
             ],
             child: MaterialApp(
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.dark)
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
                   : AppTheme.light(),
               localizationsDelegates: appLocalizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -997,7 +1011,7 @@ void main() {
       });
     }
 
-    testWidgets('playlist header shuffles every song (Mornye: $mornye)', (
+    testWidgets('playlist header shuffles every song (Sistrum: $sistrum)', (
       tester,
     ) async {
       // A narrow phone, so Play, Shuffle and Download all must share it.
@@ -1022,8 +1036,8 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.light(),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -1049,7 +1063,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('a playlist song with no file offers its preview ($mornye)', (
+    testWidgets('a playlist song with no file offers its preview ($sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(360, 780);
@@ -1072,8 +1086,8 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.light(),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -1100,7 +1114,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('header shuffle without files keeps shuffle off ($mornye)', (
+    testWidgets('header shuffle without files keeps shuffle off ($sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(360, 780);
@@ -1125,8 +1139,8 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.light(),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -1151,7 +1165,7 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     });
 
-    testWidgets('playlist loads with a skeleton, fails with Retry ($mornye)', (
+    testWidgets('playlist loads with a skeleton, fails with Retry ($sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(360, 780);
@@ -1177,8 +1191,8 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.light(),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -1212,7 +1226,7 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('playlist header mirrors in Arabic (Mornye: $mornye)', (
+    testWidgets('playlist header mirrors in Arabic (Sistrum: $sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(360, 780);
@@ -1236,8 +1250,8 @@ void main() {
           ],
           child: MaterialApp(
             locale: const Locale('ar'),
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.light(),
             localizationsDelegates: const [
               _EnglishStrings(),
@@ -1400,7 +1414,7 @@ void main() {
   test('external mode opens only the selected available file', () async {
     container.read(settingsProvider.notifier).setPlayerMode('external');
     final calls = <MethodCall>[];
-    const channel = MethodChannel('com.zarz.mornye/backend');
+    const channel = MethodChannel('com.amwolfstein.sistrum/backend');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     messenger.setMockMethodCallHandler(channel, (call) async {
@@ -1426,7 +1440,7 @@ void main() {
   test('external mode skips unavailable and CUE candidates lazily', () async {
     container.read(settingsProvider.notifier).setPlayerMode('external');
     playback.paths['Selected'] = '/album.cue#track02';
-    const channel = MethodChannel('com.zarz.mornye/backend');
+    const channel = MethodChannel('com.amwolfstein.sistrum/backend');
     final messenger =
         TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
     final calls = <MethodCall>[];

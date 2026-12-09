@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart'
     show ValueListenable, ValueNotifier, visibleForTesting;
-import 'package:mornye/services/autoplay_personalization.dart';
-import 'package:mornye/services/library_mixes.dart' show LibraryMixKind;
-import 'package:mornye/services/listening_statistics.dart' show listeningDay;
-import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
-import 'package:mornye/utils/logger.dart';
+import 'package:sistrum/services/autoplay_personalization.dart';
+import 'package:sistrum/services/library_mixes.dart' show LibraryMixKind;
+import 'package:sistrum/services/listening_statistics.dart' show listeningDay;
+import 'package:sistrum/services/sqlite_helpers.dart' as sqlite;
+import 'package:sistrum/utils/logger.dart';
 import 'package:sqflite/sqflite.dart';
 
 final _log = AppLogger('SuggestionOutcomes');

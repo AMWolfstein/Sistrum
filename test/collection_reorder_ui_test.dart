@@ -3,17 +3,17 @@ import 'dart:ui' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/library_tracks_folder_screen.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/collection_reorder_sliver.dart';
-import 'package:mornye/widgets/expressive_button.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/library_tracks_folder_screen.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/collection_reorder_sliver.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -106,7 +106,7 @@ void main() {
   Future<_Collections> open(
     WidgetTester tester, {
     bool desktop = false,
-    bool mornye = false,
+    bool sistrum = false,
     LibraryTracksFolderMode mode = LibraryTracksFolderMode.loved,
     bool editOrder = true,
   }) async {
@@ -132,7 +132,9 @@ void main() {
           ),
         ],
         child: MaterialApp(
-          theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+          theme: sistrum
+              ? SistrumTheme.build(Brightness.dark)
+              : AppTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: LibraryTracksFolderScreen(
@@ -189,19 +191,19 @@ void main() {
   }
 
   for (final desktop in [false]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       for (final mode in LibraryTracksFolderMode.values) {
         testWidgets(
-          'reorder ${mode.name} in place (desktop=$desktop, mornye=$mornye)',
+          'reorder ${mode.name} in place (desktop=$desktop, sistrum=$sistrum)',
           (tester) async {
-            final semantics = desktop && !mornye
+            final semantics = desktop && !sistrum
                 ? tester.ensureSemantics()
                 : null;
             try {
               final collections = await open(
                 tester,
                 desktop: desktop,
-                mornye: mornye,
+                sistrum: sistrum,
                 mode: mode,
               );
               await moveFirstToLast(
@@ -227,13 +229,13 @@ void main() {
     }
   }
 
-  for (final (desktop, mornye) in [(false, false), (false, true)]) {
+  for (final (desktop, sistrum) in [(false, false), (false, true)]) {
     testWidgets('playlist actions open from one More button '
-        '(desktop: $desktop, Mornye: $mornye)', (tester) async {
+        '(desktop: $desktop, Sistrum: $sistrum)', (tester) async {
       await open(
         tester,
         desktop: desktop,
-        mornye: mornye,
+        sistrum: sistrum,
         mode: LibraryTracksFolderMode.playlist,
         editOrder: false,
       );

@@ -5,19 +5,19 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/system_volume_provider.dart';
-import 'package:mornye/screens/now_playing_screen.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/player_artwork_theme.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/mini_player.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/system_volume_provider.dart';
+import 'package:sistrum/screens/now_playing_screen.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/player_artwork_theme.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/mini_player.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Hands out cover schemes without decoding images: [cached] answers a peek
@@ -419,7 +419,7 @@ void main() {
 
     Widget app(
       Widget home, {
-      required bool mornye,
+      required bool sistrum,
       Stream<MediaItem?>? items,
     }) => ProviderScope(
       overrides: [
@@ -430,7 +430,7 @@ void main() {
           (ref) => Stream.value(PlaybackState()),
         ),
         musicPlayerControllerProvider.overrideWithValue(_Controller()),
-        mornyeLiquidGlassProvider.overrideWithValue(false),
+        sistrumLiquidGlassProvider.overrideWithValue(false),
         backdropBlurEnabledProvider.overrideWithValue(false),
         systemVolumeProvider.overrideWith((ref) => Stream.value(0.5)),
         systemVolumeWriterProvider.overrideWithValue((value) async {}),
@@ -448,7 +448,9 @@ void main() {
         playQueueProvider.overrideWith((ref) => Stream.value(const [])),
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light(),
+        theme: sistrum
+            ? SistrumTheme.build(Brightness.light)
+            : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
@@ -460,7 +462,7 @@ void main() {
     ) async {
       palette.cached[_coverA] = cover;
       await tester.pumpWidget(
-        app(const Scaffold(bottomNavigationBar: MiniPlayer()), mornye: false),
+        app(const Scaffold(bottomNavigationBar: MiniPlayer()), sistrum: false),
       );
       await tester.pumpAndSettle();
       expect(Theme.of(tester.element(find.text('Song'))).colorScheme, cover);
@@ -481,7 +483,7 @@ void main() {
                 child: const MiniPlayer(),
               ),
             ),
-            mornye: false,
+            sistrum: false,
           ),
         );
         await tester.pumpAndSettle();
@@ -503,7 +505,7 @@ void main() {
               child: MiniPlayer(),
             ),
           ),
-          mornye: false,
+          sistrum: false,
         ),
       );
       await tester.pumpAndSettle();
@@ -540,7 +542,7 @@ void main() {
               ),
             ),
           ),
-          mornye: false,
+          sistrum: false,
           items: items.stream,
         ),
       );
@@ -588,18 +590,18 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-            const MethodChannel('com.zarz.mornye/backend'),
+            const MethodChannel('com.amwolfstein.sistrum/backend'),
             (_) async => null,
           );
       addTearDown(
         () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
             .setMockMethodCallHandler(
-              const MethodChannel('com.zarz.mornye/backend'),
+              const MethodChannel('com.amwolfstein.sistrum/backend'),
               null,
             ),
       );
       palette.cached[_coverA] = cover;
-      await tester.pumpWidget(app(const NowPlayingScreen(), mornye: false));
+      await tester.pumpWidget(app(const NowPlayingScreen(), sistrum: false));
       // The card, whose page shows the scheme's surface.
       ProviderScope.containerOf(
         tester.element(find.byType(NowPlayingScreen)),
@@ -622,9 +624,9 @@ void main() {
     for (final (name, home) in [
       ('mini player', const Scaffold(bottomNavigationBar: MiniPlayer())),
     ]) {
-      testWidgets('the Mornye $name keeps its own theme', (tester) async {
+      testWidgets('the Sistrum $name keeps its own theme', (tester) async {
         palette.cached[_coverA] = cover;
-        await tester.pumpWidget(app(home, mornye: true));
+        await tester.pumpWidget(app(home, sistrum: true));
         await tester.pumpAndSettle();
         expect(find.byType(PlayerArtworkTheme), findsNothing);
         expect(palette.requests, isEmpty);

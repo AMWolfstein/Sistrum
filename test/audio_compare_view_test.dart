@@ -5,14 +5,14 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/services/audio_compare_dsp.dart';
-import 'package:mornye/services/audio_compare_engine.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_content_card.dart';
-import 'package:mornye/widgets/audio_analysis_widget.dart';
-import 'package:mornye/widgets/mornye_chrome.dart' show MornyeGlassPanel;
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/services/audio_compare_dsp.dart';
+import 'package:sistrum/services/audio_compare_engine.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_content_card.dart';
+import 'package:sistrum/widgets/audio_analysis_widget.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart' show SistrumGlassPanel;
 import 'package:shared_preferences/shared_preferences.dart';
 
 const _reference = AudioCompareFileInfo(
@@ -91,9 +91,9 @@ class _FailingPicker extends FilePickerPlatform {
   }) async => throw Exception('picker unavailable');
 }
 
-Widget _host(Widget child, {required bool mornye}) => ProviderScope(
+Widget _host(Widget child, {required bool sistrum}) => ProviderScope(
   child: MaterialApp(
-    theme: mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light(),
+    theme: sistrum ? SistrumTheme.build(Brightness.light) : AppTheme.light(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(body: child),
@@ -115,8 +115,8 @@ Color? _noticeColor(WidgetTester tester, String key) => tester
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
 
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('$style: progress offers cancel', (tester) async {
       var cancelled = false;
@@ -126,7 +126,7 @@ void main() {
             stage: AudioCompareStage.measuring,
             onCancel: () => cancelled = true,
           ),
-          mornye: mornye,
+          sistrum: sistrum,
         ),
       );
       expect(find.text('Measuring the difference'), findsOneWidget);
@@ -144,7 +144,7 @@ void main() {
       await tester.pumpWidget(
         _host(
           AudioCompareView(result: result, onSeek: (s) => seeked = s),
-          mornye: mornye,
+          sistrum: sistrum,
         ),
       );
       expect(result.notices, isEmpty);
@@ -200,7 +200,7 @@ void main() {
       await tester.pumpWidget(
         _host(
           AudioCompareView(result: result, onSeek: (_) {}),
-          mornye: mornye,
+          sistrum: sistrum,
         ),
       );
       await tester.tap(find.byKey(const ValueKey('audio-compare-timeline')));
@@ -219,7 +219,7 @@ void main() {
       final result = _result();
       addTearDown(result.dispose);
       await tester.pumpWidget(
-        _host(AudioCompareView(result: result), mornye: mornye),
+        _host(AudioCompareView(result: result), sistrum: sistrum),
       );
       await tester.tap(find.byKey(const ValueKey('audio-compare-timeline')));
       await tester.pump();
@@ -242,7 +242,7 @@ void main() {
       );
       addTearDown(result.dispose);
       await tester.pumpWidget(
-        _host(AudioCompareView(result: result), mornye: mornye),
+        _host(AudioCompareView(result: result), sistrum: sistrum),
       );
       expect(
         result.notices,
@@ -284,7 +284,7 @@ void main() {
             ),
             onRetry: () => retried = true,
           ),
-          mornye: mornye,
+          sistrum: sistrum,
         ),
       );
       expect(find.byKey(const ValueKey('audio-compare-error')), findsOneWidget);
@@ -306,7 +306,7 @@ void main() {
           const AudioCompareView(
             error: UnsupportedAudioAnalysisCodecException('AC-4'),
           ),
-          mornye: mornye,
+          sistrum: sistrum,
         ),
       );
       expect(find.text('Unsupported audio format: AC-4'), findsOneWidget);
@@ -330,16 +330,16 @@ void main() {
               child: const Text('Compare'),
             ),
           ),
-          mornye: mornye,
+          sistrum: sistrum,
         ),
       );
       await tester.tap(find.text('Compare'));
       await tester.pumpAndSettle();
       final message = find.textContaining('picker unavailable');
       expect(message, findsOneWidget);
-      if (mornye) {
+      if (sistrum) {
         expect(
-          find.ancestor(of: message, matching: find.byType(MornyeGlassPanel)),
+          find.ancestor(of: message, matching: find.byType(SistrumGlassPanel)),
           findsOneWidget,
         );
       } else {
@@ -358,7 +358,7 @@ void main() {
       () => createTestImage(width: 16, height: 8),
     );
     await tester.pumpWidget(
-      _host(AudioCompareView(result: result), mornye: false),
+      _host(AudioCompareView(result: result), sistrum: false),
     );
     await tester.scrollUntilVisible(
       find.text('Spectrogram of the difference'),

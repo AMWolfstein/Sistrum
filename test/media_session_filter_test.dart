@@ -4,7 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:audio_service_platform_interface/audio_service_platform_interface.dart';
 import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/services/media_session_filter.dart';
+import 'package:sistrum/services/media_session_filter.dart';
 
 final _start = DateTime.utc(2026, 10, 30, 12);
 

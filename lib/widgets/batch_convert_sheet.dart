@@ -1,17 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/widgets/app_choice_chip.dart';
-import 'package:mornye/widgets/app_slider.dart';
-import 'package:mornye/widgets/slider_value_header.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/app_switch.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/utils/audio_conversion_utils.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/widgets/app_action_button.dart';
+import 'package:sistrum/widgets/app_choice_chip.dart';
+import 'package:sistrum/widgets/app_slider.dart';
+import 'package:sistrum/widgets/slider_value_header.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/app_switch.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/utils/audio_conversion_utils.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// Conversion options shared by the queue, album and single-track sheets.
 class BatchConvertSheet extends StatefulWidget {
@@ -235,7 +235,7 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
                     horizontal: 14,
                     vertical: 12,
                   ),
-                  decoration: context.isMornye
+                  decoration: context.isSistrum
                       ? null
                       : BoxDecoration(
                           color: cs.primaryContainer,
@@ -244,11 +244,11 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
                   child: Row(
                     children: [
                       Icon(
-                        context.isMornye
+                        context.isSistrum
                             ? CupertinoIcons.checkmark_seal
                             : Icons.verified,
                         size: 18,
-                        color: context.isMornye
+                        color: context.isSistrum
                             ? cs.primary
                             : cs.onPrimaryContainer,
                       ),
@@ -271,7 +271,7 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
                                 ),
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(
-                                color: context.isMornye
+                                color: context.isSistrum
                                     ? cs.primary
                                     : cs.onPrimaryContainer,
                               ),
@@ -349,8 +349,8 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
 
   Widget _sheetSurface({required Widget child}) {
     final content = SafeArea(child: child);
-    return context.isMornye
-        ? MornyeGlassPanel.overlay(refracts: false, child: content)
+    return context.isSistrum
+        ? SistrumGlassPanel.overlay(refracts: false, child: content)
         : content;
   }
 
@@ -447,7 +447,7 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
     required Widget child,
     bool showDivider = true,
   }) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 20),
         child: Column(
@@ -542,8 +542,8 @@ class _BatchConvertSheetState extends State<BatchConvertSheet> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    if (context.isMornye) {
-      return MornyeFilterChip(
+    if (context.isSistrum) {
+      return SistrumFilterChip(
         label: label,
         selected: selected,
         onTap: onTap,

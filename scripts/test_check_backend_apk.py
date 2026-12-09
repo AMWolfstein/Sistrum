@@ -20,7 +20,7 @@ class BackendApkAuditTest(unittest.TestCase):
             header[:6] = b"\x7fELF" + bytes([elf_class, 1])
             struct.pack_into("<H", header, 18, machine)
             for library in checker.CORE_LIBRARIES + (
-                "libmornye_mobile.so", "libjnidispatch.so",
+                "libsistrum_mobile.so", "libjnidispatch.so",
             ):
                 self.entries[f"lib/{abi}/{library}"] = bytes(header)
 
@@ -74,7 +74,7 @@ class BackendApkAuditTest(unittest.TestCase):
             checker.audit(self.apk, "rust", tuple(checker.ABI_LAYOUT))
 
     def test_missing_backend_fails(self):
-        for library in ("libmornye_mobile.so", "libjnidispatch.so"):
+        for library in ("libsistrum_mobile.so", "libjnidispatch.so"):
             with self.subTest(library=library):
                 path = f"lib/arm64-v8a/{library}"
                 data = self.entries.pop(path)
@@ -86,7 +86,7 @@ class BackendApkAuditTest(unittest.TestCase):
         header = bytearray(20)
         header[:6] = b"\x7fELF\x01\x01"
         struct.pack_into("<H", header, 18, 40)
-        self.entries["lib/arm64-v8a/libmornye_mobile.so"] = bytes(header)
+        self.entries["lib/arm64-v8a/libsistrum_mobile.so"] = bytes(header)
         with self.assertRaisesRegex(checker.AuditError, "ELF class"):
             self.audit()
 

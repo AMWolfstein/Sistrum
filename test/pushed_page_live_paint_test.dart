@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/widgets/animation_utils.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
 
 final _navigatorKey = GlobalKey<NavigatorState>();
 

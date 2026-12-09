@@ -1,20 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/home_layout.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/home_sections.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/app_switch.dart';
-import 'package:mornye/widgets/reorderable_priority_item.dart';
-import 'package:mornye/widgets/scaled_drag_proxy.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/home_layout.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/home_sections.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/app_switch.dart';
+import 'package:sistrum/widgets/reorderable_priority_item.dart';
+import 'package:sistrum/widgets/scaled_drag_proxy.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// Where the person arranges Home: which sections show and in what order.
 /// Every change applies at once.
@@ -50,9 +50,9 @@ class HomeLayoutPage extends ConsumerWidget {
       context: context,
       builder: (context) => AppAlertDialog(
         title: Text(l10n.homeReset),
-        // Mornye's Home has no Shortcuts to bring back.
+        // Sistrum's Home has no Shortcuts to bring back.
         content: Text(
-          context.isMornye
+          context.isSistrum
               ? l10n.homeResetMessageNoShortcuts
               : l10n.homeResetMessage,
         ),
@@ -78,11 +78,11 @@ class HomeLayoutPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final settings = ref.watch(settingsProvider);
     final player = ref.watch(playerUiEnabledProvider);
     bool available(HomeSection section) => section.availableIn(
-      mornye: mornye,
+      sistrum: sistrum,
       player: player,
       radio: settings.showRadioTab,
     );
@@ -199,7 +199,7 @@ class _SectionRow extends StatelessWidget {
             padding: const EdgeInsetsDirectional.fromSTEB(16, 10, 4, 10),
             child: Row(
               children: [
-                if (!context.isMornye) ...[
+                if (!context.isSistrum) ...[
                   AppIcon(
                     icon,
                     color: shown

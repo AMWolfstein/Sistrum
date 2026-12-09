@@ -1,17 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/hires_batch_check_sheet.dart';
-import 'package:mornye/widgets/library_selection_playback_actions.dart';
-import 'package:mornye/widgets/playlist_picker_sheet.dart';
-import 'package:mornye/widgets/song_share_sheet.dart' show showSongShare;
-import 'package:mornye/widgets/track_collection_quick_actions.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/hires_batch_check_sheet.dart';
+import 'package:sistrum/widgets/library_selection_playback_actions.dart';
+import 'package:sistrum/widgets/playlist_picker_sheet.dart';
+import 'package:sistrum/widgets/song_share_sheet.dart' show showSongShare;
+import 'package:sistrum/widgets/track_collection_quick_actions.dart';
 
 /// Context menu groups for library files (downloaded or scanned), acting on
 /// [items]: the selection the menu was opened on.
@@ -182,11 +182,11 @@ ContextMenuAction _favoriteAction(
   final l10n = context.l10n;
   final track = item.toTrack();
   final loved = ref.read(libraryCollectionsProvider).isLoved(track);
-  final mornye = context.isMornye;
+  final sistrum = context.isSistrum;
   return ContextMenuAction(
     icon: loved ? Icons.star_rounded : Icons.star_outline_rounded,
-    label: mornye
-        ? (loved ? l10n.mornyeFavorited : l10n.mornyeFavorite)
+    label: sistrum
+        ? (loved ? l10n.sistrumFavorited : l10n.sistrumFavorite)
         : (loved
               ? l10n.trackOptionRemoveFromLoved
               : l10n.trackOptionAddToLoved),

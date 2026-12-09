@@ -3,34 +3,34 @@ import 'dart:async';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/audiobook_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/screens/audiobooks/audiobook_folders_screen.dart';
-import 'package:mornye/screens/audiobooks/audiobook_screen.dart';
-import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/app_refresh_indicator.dart';
-import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/audiobooks/audiobook_add_folder.dart';
-import 'package:mornye/widgets/audiobooks/audiobook_view_data.dart';
-import 'package:mornye/widgets/audiobooks/audiobook_widgets.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/shared/hover_play_button.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/radio/radio_common.dart' show radioPageInset;
-import 'package:mornye/widgets/header_toolbar_actions.dart';
-import 'package:mornye/widgets/sliver_layout_info_builder.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/audiobook_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/screens/audiobooks/audiobook_folders_screen.dart';
+import 'package:sistrum/screens/audiobooks/audiobook_screen.dart';
+import 'package:sistrum/services/media_kind.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_progress_indicator.dart';
+import 'package:sistrum/widgets/app_refresh_indicator.dart';
+import 'package:sistrum/widgets/app_search_field.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/audiobooks/audiobook_add_folder.dart';
+import 'package:sistrum/widgets/audiobooks/audiobook_view_data.dart';
+import 'package:sistrum/widgets/audiobooks/audiobook_widgets.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/shared/hover_play_button.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/radio/radio_common.dart' show radioPageInset;
+import 'package:sistrum/widgets/header_toolbar_actions.dart';
+import 'package:sistrum/widgets/sliver_layout_info_builder.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 /// Audiobooks: the books found in the listener's audiobook folders.
 ///
@@ -140,7 +140,7 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
 
   Widget _moreButton({required bool withAdd}) => Builder(
     builder: (button) => HeaderCircleButton(
-      icon: context.isMornye ? CupertinoIcons.ellipsis : Icons.more_horiz,
+      icon: context.isSistrum ? CupertinoIcons.ellipsis : Icons.more_horiz,
       tooltip: MaterialLocalizations.of(context).showMenuTooltip,
       onPressed: () => showHeaderMenu(
         button,
@@ -158,7 +158,7 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
     final count = ref.watch(audiobooksProvider.select((s) => s.books.length));
     final scanning = ref.watch(audiobooksProvider.select((s) => s.isScanning));
     final inset = radioPageInset(context);
-    final gutter = (context.isMornye ? 20.0 : context.tokens.gapLg) + inset;
+    final gutter = (context.isSistrum ? 20.0 : context.tokens.gapLg) + inset;
 
     final List<Widget> body;
     if (!loaded) {
@@ -175,7 +175,7 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
         SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyState(
-            icon: audiobookIcon(mornye: context.isMornye),
+            icon: audiobookIcon(sistrum: context.isSistrum),
             title: context.l10n.audiobookEmptyTitle,
             message: context.l10n.audiobookEmptyMessage,
             action: ExpressiveButton(
@@ -195,7 +195,7 @@ class _AudiobooksViewState extends ConsumerState<AudiobooksView> {
           SliverFillRemaining(
             hasScrollBody: false,
             child: EmptyState(
-              icon: audiobookIcon(mornye: context.isMornye),
+              icon: audiobookIcon(sistrum: context.isSistrum),
               title: context.l10n.audiobookNoBooksTitle,
               message: context.l10n.audiobookNoBooksMessage,
               action: ExpressiveButton(
@@ -602,7 +602,7 @@ class _BookTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final progress = ref.watch(audiobookProgressProvider(book.id)).value;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final theme = Theme.of(context);
     final textTheme = theme.textTheme;
     final muted = theme.colorScheme.onSurfaceVariant;
@@ -628,7 +628,7 @@ class _BookTile extends ConsumerWidget {
                     AudiobookCover(
                       book: book,
                       size: size,
-                      radius: mornye ? 8 : context.tokens.radiusCover,
+                      radius: sistrum ? 8 : context.tokens.radiusCover,
                     ),
                     HoverPlayButton(
                       tooltip: started
@@ -644,7 +644,7 @@ class _BookTile extends ConsumerWidget {
                 book.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: mornye
+                style: sistrum
                     ? textTheme.bodyLarge?.copyWith(fontSize: 16)
                     : textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
@@ -655,7 +655,7 @@ class _BookTile extends ConsumerWidget {
                   book.author,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: (mornye ? textTheme.bodyMedium : textTheme.bodySmall)
+                  style: (sistrum ? textTheme.bodyMedium : textTheme.bodySmall)
                       ?.copyWith(color: muted),
                 ),
               const SizedBox(height: 6),

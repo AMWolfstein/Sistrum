@@ -4,15 +4,15 @@ import 'package:audio_service/audio_service.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/controllers/player_metadata_controller.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/utils/playback_seek_preview.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/player_lyrics.dart';
-import 'package:mornye/widgets/player_lyrics_section.dart';
+import 'package:sistrum/controllers/player_metadata_controller.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/utils/playback_seek_preview.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/player_lyrics.dart';
+import 'package:sistrum/widgets/player_lyrics_section.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/empty_lyrics_sidecar.dart';
@@ -71,9 +71,9 @@ void main() {
   final search = find.widgetWithText(ExpressiveButton, 'Search online');
 
   for (final desktop in [false, true]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       testWidgets(
-        'Search online saves found lyrics and reports write failure (desktop=$desktop, Mornye=$mornye)',
+        'Search online saves found lyrics and reports write failure (desktop=$desktop, Sistrum=$sistrum)',
         (tester) async {
           final saving = Completer<void>();
           final writes = <(String, String)>[];
@@ -103,8 +103,8 @@ void main() {
           await tester.pumpWidget(
             ProviderScope(
               child: MaterialApp(
-                theme: mornye
-                    ? MornyeTheme.build(Brightness.dark)
+                theme: sistrum
+                    ? SistrumTheme.build(Brightness.dark)
                     : AppTheme.light(),
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,

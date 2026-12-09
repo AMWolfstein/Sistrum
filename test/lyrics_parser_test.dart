@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
 
 String _tag(String kind, int time, String text) =>
     '[x-$kind:$time:${base64.encode(utf8.encode(text))}]';
@@ -194,7 +194,7 @@ ${_tag('translation', 2000, 'Second translation')}
     () {
       final lyrics = LyricsParser.parse('''
 [au:Example Writer, Another Writer]
-[by:Mornye-Mobile via Example Lyrics API (source: upstream)]
+[by:Sistrum-Mobile via Example Lyrics API (source: upstream)]
 [00:01.00]First line
 [00:04.00]Last line
 ''');
@@ -215,7 +215,7 @@ ${_tag('translation', 2000, 'Second translation')}
       expect(lyrics.provider, isNull);
       expect(
         LyricsParser.parse(
-          '[by:Mornye-Mobile (source: extension:example.lyrics)]\n[00:01]Line',
+          '[by:Sistrum-Mobile (source: extension:example.lyrics)]\n[00:01]Line',
         ).provider,
         'example.lyrics',
       );

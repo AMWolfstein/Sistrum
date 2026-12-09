@@ -226,7 +226,7 @@ class _AudioInfoCard extends StatelessWidget {
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,
-                child: context.isMornye
+                child: context.isSistrum
                     ? AppActionButton(
                         key: const ValueKey('audio-analysis-compare'),
                         outlined: true,

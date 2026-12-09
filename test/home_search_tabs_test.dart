@@ -4,35 +4,35 @@ import 'package:flutter/services.dart' show SystemChannels;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/recent_access_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/track_provider.dart';
-import 'package:mornye/screens/home_tab.dart';
-import 'package:mornye/screens/settings/extensions_page.dart';
-import 'package:mornye/services/music_player_service.dart'
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/explore_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/recent_access_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/track_provider.dart';
+import 'package:sistrum/screens/home_tab.dart';
+import 'package:sistrum/screens/settings/extensions_page.dart';
+import 'package:sistrum/services/music_player_service.dart'
     show PlayableMedia, PlaybackResumePreview;
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/lazy_tab_view.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/mornye_context_menu.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/app_search_field.dart';
+import 'package:sistrum/widgets/lazy_tab_view.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/sistrum_context_menu.dart';
 
 import 'support/tooltip_finder.dart';
 
 void main() {
   for (final desktop in [false]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       testWidgets('Home keeps Resume without a player '
-          '(desktop: $desktop, Mornye: $mornye)', (tester) async {
+          '(desktop: $desktop, Sistrum: $sistrum)', (tester) async {
         tester.platformDispatcher.accessibilityFeaturesTestValue =
             const FakeAccessibilityFeatures(disableAnimations: true);
         addTearDown(
@@ -48,7 +48,7 @@ void main() {
           tester,
           _StartupExtensions(),
           _StartupExplore(),
-          mornye: mornye,
+          sistrum: sistrum,
           feedDisabled: true,
           resume: const (
             media: PlayableMedia(
@@ -155,7 +155,7 @@ void main() {
   });
 
   for (final result in ['nothing played', 'load error']) {
-    testWidgets('Mornye Home holds the card until Recently Played settles '
+    testWidgets('Sistrum Home holds the card until Recently Played settles '
         '($result)', (tester) async {
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1;
@@ -208,7 +208,7 @@ void main() {
       tester,
       _StartupExtensions(),
       _StartupExplore(),
-      mornye: false,
+      sistrum: false,
       feedDisabled: true,
       resume: const (
         media: PlayableMedia(
@@ -241,13 +241,13 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  for (final (desktop, mornye) in [
+  for (final (desktop, sistrum) in [
     (false, false),
     (false, true),
     (true, false),
   ]) {
     testWidgets('Search keeps its feed layout through slow startup '
-        '(desktop: $desktop, Mornye: $mornye)', (tester) async {
+        '(desktop: $desktop, Sistrum: $sistrum)', (tester) async {
       tester.view.physicalSize = desktop
           ? const Size(1280, 800)
           : const Size(430, 932);
@@ -259,7 +259,7 @@ void main() {
         tester,
         extensions,
         explore,
-        mornye: mornye,
+        sistrum: sistrum,
         mode: HomeTabMode.search,
       );
 
@@ -309,15 +309,15 @@ void main() {
     });
   }
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('Home shows its own sections whatever the feed does '
-        '(Mornye=$mornye)', (tester) async {
+        '(Sistrum=$sistrum)', (tester) async {
       final extensions = _StartupExtensions();
       final explore = _StartupExplore();
-      await _pumpStartupHome(tester, extensions, explore, mornye: mornye);
+      await _pumpStartupHome(tester, extensions, explore, sistrum: sistrum);
       expect(find.byType(ShimmerLoading), findsNothing);
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Shortcuts'), mornye ? findsNothing : findsOneWidget);
+      expect(find.text('Shortcuts'), sistrum ? findsNothing : findsOneWidget);
 
       extensions.update(
         const ExtensionState(extensions: [_feedExtension], isInitialized: true),
@@ -341,32 +341,32 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Featured albums'), findsNothing);
       expect(find.byType(TextField), findsNothing);
-      expect(find.text('Shortcuts'), mornye ? findsNothing : findsOneWidget);
+      expect(find.text('Shortcuts'), sistrum ? findsNothing : findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
     });
   }
 
-  for (final (mornye, result) in [
-    for (final mornye in [false, true])
+  for (final (sistrum, result) in [
+    for (final sistrum in [false, true])
       for (final result in [
         'no extensions',
         'initialization error',
         'feed error',
         'empty feed',
       ])
-        (mornye, result),
+        (sistrum, result),
   ]) {
     testWidgets('Search leaves startup loading after $result '
-        '(Mornye=$mornye)', (tester) async {
+        '(Sistrum=$sistrum)', (tester) async {
       final extensions = _StartupExtensions();
       final explore = _StartupExplore();
       await _pumpStartupHome(
         tester,
         extensions,
         explore,
-        mornye: mornye,
+        sistrum: sistrum,
         mode: HomeTabMode.search,
       );
       expect(find.byType(ShimmerLoading), findsOneWidget);
@@ -415,15 +415,15 @@ void main() {
     });
   }
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets(
-      'Search with its feed disabled skips startup loading (Mornye=$mornye)',
+      'Search with its feed disabled skips startup loading (Sistrum=$sistrum)',
       (tester) async {
         await _pumpStartupHome(
           tester,
           _StartupExtensions(),
           _StartupExplore(),
-          mornye: mornye,
+          sistrum: sistrum,
           mode: HomeTabMode.search,
           feedDisabled: true,
         );
@@ -477,7 +477,7 @@ void main() {
         tester,
         extensions,
         _StartupExplore(),
-        mornye: false,
+        sistrum: false,
         mode: HomeTabMode.search,
         homeVisible: homeVisible,
         pages: pages,
@@ -565,7 +565,7 @@ void main() {
               trackProvider.overrideWith(_Search.new),
             ],
             child: MaterialApp(
-              theme: MornyeTheme.build(Brightness.dark),
+              theme: SistrumTheme.build(Brightness.dark),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: const HomeTab(mode: HomeTabMode.search),
@@ -603,7 +603,7 @@ void main() {
 
           expect(find.text('Download'), findsOneWidget);
           expect(find.text('Go to Album'), findsOneWidget);
-          final menu = tester.getRect(find.byType(MornyeContextMenu));
+          final menu = tester.getRect(find.byType(SistrumContextMenu));
           if (anchor.bottom + 8 + menu.height > size.height - 16 &&
               anchor.top - menu.height - 8 < 16) {
             // A tall featured card can leave no room on either side. The menu
@@ -624,7 +624,7 @@ void main() {
           expect(menu.bottom, lessThanOrEqualTo(size.height - 16));
           await tester.tapAt(const Offset(5, 5));
           await tester.pumpAndSettle();
-          expect(find.byType(MornyeContextMenu), findsNothing);
+          expect(find.byType(SistrumContextMenu), findsNothing);
         }
         expect(tester.takeException(), isNull);
       },
@@ -649,7 +649,7 @@ void main() {
             trackProvider.overrideWith(() => search),
           ],
           child: MaterialApp(
-            theme: MornyeTheme.build(Brightness.dark),
+            theme: SistrumTheme.build(Brightness.dark),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const _Tabs(),
@@ -724,7 +724,7 @@ void main() {
           trackProvider.overrideWith(() => search),
         ],
         child: MaterialApp(
-          theme: MornyeTheme.build(Brightness.dark),
+          theme: SistrumTheme.build(Brightness.dark),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const _Tabs(),
@@ -796,8 +796,8 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('Paste with an empty clipboard says so (Mornye: $mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('Paste with an empty clipboard says so (Sistrum: $sistrum)', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(430, 932);
@@ -825,8 +825,8 @@ void main() {
             trackProvider.overrideWith(() => search),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.dark(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -917,7 +917,7 @@ void main() {
           trackProvider.overrideWith(_CollectionSearch.new),
         ],
         child: MaterialApp(
-          theme: MornyeTheme.build(Brightness.dark),
+          theme: SistrumTheme.build(Brightness.dark),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const Scaffold(body: HomeTab(mode: HomeTabMode.search)),
@@ -988,7 +988,7 @@ void main() {
               trackProvider.overrideWith(() => search),
             ],
             child: MaterialApp(
-              theme: MornyeTheme.build(brightness),
+              theme: SistrumTheme.build(brightness),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: const HomeTab(mode: HomeTabMode.search),
@@ -1012,7 +1012,7 @@ void main() {
           find.descendant(
             of: find.ancestor(
               of: find.text('Found $itemType 0'),
-              matching: find.byType(MornyeGlassPanel),
+              matching: find.byType(SistrumGlassPanel),
             ),
             matching: find.byType(BackdropFilter),
           ),
@@ -1031,7 +1031,7 @@ void main() {
           find.descendant(
             of: find.ancestor(
               of: find.text('Found $itemType 119'),
-              matching: find.byType(MornyeGlassPanel),
+              matching: find.byType(SistrumGlassPanel),
             ),
             matching: find.byType(BackdropFilter),
           ),
@@ -1060,7 +1060,7 @@ void main() {
           trackProvider.overrideWith(_Search.new),
         ],
         child: MaterialApp(
-          theme: MornyeTheme.build(Brightness.dark),
+          theme: SistrumTheme.build(Brightness.dark),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: const HomeTab(mode: HomeTabMode.search),
@@ -1080,9 +1080,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('Quick Picks line up with the other feed sections on a '
-        'tablet (Mornye=$mornye)', (tester) async {
+        'tablet (Sistrum=$sistrum)', (tester) async {
       // Past both styles' centering widths, so the feed takes a side inset.
       tester.view.physicalSize = const Size(1800, 1000);
       tester.view.devicePixelRatio = 1;
@@ -1121,8 +1121,8 @@ void main() {
             trackProvider.overrideWith(_Search.new),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : AppTheme.dark(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -1171,7 +1171,7 @@ void main() {
   });
 
   for (final withSearchExtension in [false, true]) {
-    testWidgets('Mornye Home without a feed still shows local playback '
+    testWidgets('Sistrum Home without a feed still shows local playback '
         '(search extension: $withSearchExtension)', (tester) async {
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1;
@@ -1204,7 +1204,7 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: MornyeTheme.build(Brightness.dark),
+            theme: SistrumTheme.build(Brightness.dark),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const HomeTab(mode: HomeTabMode.browse),
@@ -1286,7 +1286,7 @@ Future<void> _pumpStartupHome(
   WidgetTester tester,
   _StartupExtensions extensions,
   _StartupExplore explore, {
-  bool mornye = true,
+  bool sistrum = true,
   HomeTabMode mode = HomeTabMode.browse,
   bool feedDisabled = false,
   ValueNotifier<bool>? homeVisible,
@@ -1324,7 +1324,7 @@ Future<void> _pumpStartupHome(
         }),
     ],
     child: MaterialApp(
-      theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.dark(),
+      theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.dark(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: homeVisible == null

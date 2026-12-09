@@ -5,7 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/services/preference_blob_store.dart';
+import 'package:sistrum/services/preference_blob_store.dart';
 
 int? _blobLength(Map<String, Object?> values) =>
     (values['blob'] as String?)?.length;

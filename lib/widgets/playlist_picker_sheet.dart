@@ -3,22 +3,22 @@ import 'dart:io';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_text_field.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/widgets/app_action_button.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_text_field.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
 
 final _log = AppLogger('PlaylistPicker');
 
@@ -54,18 +54,22 @@ Future<void> showAddTracksToPlaylistSheet(
   await showAppModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
-    showDragHandle: !context.isMornye,
+    showDragHandle: !context.isSistrum,
     isScrollControlled: true,
     // The picker keeps its lighter glass tint.
-    mornyeGlass: false,
+    sistrumGlass: false,
     builder: (sheetContext) {
       final content = _PlaylistPickerSheetContent(
         tracks: tracks,
         playlistNamePrefill: playlistNamePrefill,
         preserveOccurrences: preserveOccurrences,
       );
-      return sheetContext.isMornye
-          ? MornyeGlassPanel(tintOpacity: 0.78, refracts: false, child: content)
+      return sheetContext.isSistrum
+          ? SistrumGlassPanel(
+              tintOpacity: 0.78,
+              refracts: false,
+              child: content,
+            )
           : content;
     },
   );
@@ -201,7 +205,7 @@ class _PlaylistPickerSheetContentState
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (context.isMornye) ...[
+          if (context.isSistrum) ...[
             const AppSheetHandle(),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
@@ -233,13 +237,13 @@ class _PlaylistPickerSheetContentState
               title: Text(context.l10n.collectionAddToPlaylist),
               subtitle: Text(subtitle),
             ),
-          if (context.isMornye) const Divider(height: 1),
+          if (context.isSistrum) const Divider(height: 1),
           ConnectedGroupRow(
             index: 0,
             count: 1,
             child: _PlaylistPickerRow(
               leading: Icon(
-                context.isMornye
+                context.isSistrum
                     ? CupertinoIcons.add_circled
                     : Icons.add_circle_outline,
                 color: Theme.of(context).colorScheme.primary,
@@ -315,7 +319,7 @@ class _PlaylistPickerSheetContentState
                   return ListView.builder(
                     // Small lists hug their content; long lists scroll lazily.
                     shrinkWrap: playlists.length <= 8,
-                    padding: EdgeInsets.only(top: context.isMornye ? 0 : 8),
+                    padding: EdgeInsets.only(top: context.isSistrum ? 0 : 8),
                     itemCount: playlists.length,
                     itemBuilder: (context, index) {
                       final playlist = playlists[index];
@@ -332,7 +336,7 @@ class _PlaylistPickerSheetContentState
                         child: _PlaylistPickerRow(
                           leading: _PlaylistPickerThumbnail(
                             playlist: playlist,
-                            isSelected: !context.isMornye && isSelected,
+                            isSelected: !context.isSistrum && isSelected,
                           ),
                           title: Text(playlist.name),
                           subtitle: Text(
@@ -398,7 +402,7 @@ class _PlaylistPickerSheetContentState
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
             child: SizedBox(
               width: double.infinity,
-              child: context.isMornye
+              child: context.isSistrum
                   ? AppActionButton(
                       onPressed: _isSubmitting ? null : onDone,
                       icon: const Icon(CupertinoIcons.checkmark),
@@ -530,7 +534,7 @@ class _PlaylistPickerRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return ListTile(
         leading: leading,
         title: title,
@@ -715,7 +719,7 @@ class _PlaylistPickerThumbnail extends StatelessWidget {
         borderRadius: BorderRadius.circular(8),
       ),
       child: Icon(
-        context.isMornye ? CupertinoIcons.music_note_list : Icons.queue_music,
+        context.isSistrum ? CupertinoIcons.music_note_list : Icons.queue_music,
         color: colorScheme.onSurfaceVariant,
       ),
     );

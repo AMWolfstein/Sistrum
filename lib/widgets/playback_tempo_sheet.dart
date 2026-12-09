@@ -1,21 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/playback_deck.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_slider.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
-import 'package:mornye/widgets/player_timeline_pill.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/slider_value_header.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/playback_deck.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_slider.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/player_kinds/player_kind_state.dart';
+import 'package:sistrum/widgets/player_timeline_pill.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/slider_value_header.dart';
 
 /// The quick speed choices under the speed slider.
 const playbackTempoQuickSpeeds = [0.75, 1.0, 1.25, 1.5];
@@ -454,14 +454,14 @@ class PlaybackTempoBadge extends ConsumerWidget {
       ),
     ].join(', ');
     // Styled like the audio format label beside it.
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final radius = BorderRadius.circular(20);
     final pill = Container(
       padding: EdgeInsets.symmetric(
-        horizontal: mornye ? 8 : 10,
-        vertical: mornye ? 2 : 5,
+        horizontal: sistrum ? 8 : 10,
+        vertical: sistrum ? 2 : 5,
       ),
-      decoration: mornye
+      decoration: sistrum
           ? null
           : BoxDecoration(
               color: colorScheme.surfaceContainerHigh,
@@ -472,17 +472,17 @@ class PlaybackTempoBadge extends ConsumerWidget {
         children: [
           AppIcon.adaptive(
             Icons.speed,
-            size: mornye ? 12 : 14,
+            size: sistrum ? 12 : 14,
             color: colorScheme.onSurfaceVariant,
           ),
-          SizedBox(width: mornye ? 5 : 6),
+          SizedBox(width: sistrum ? 5 : 6),
           Flexible(
             child: Text(
               text,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                fontSize: mornye ? 11 : 12,
+                fontSize: sistrum ? 11 : 12,
                 color: colorScheme.onSurfaceVariant,
                 letterSpacing: 0.2,
               ),

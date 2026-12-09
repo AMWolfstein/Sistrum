@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/utils/logger.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/services/music_playback_deck.dart';
+import 'package:sistrum/utils/logger.dart';
 
 final _log = AppLogger('SpatialAudio');
 
@@ -113,7 +113,7 @@ String spatialAudioStatusLabel(
   SpatialAudioStatus.multichannelOnly => l10n.spatialAudioMultichannelOnly,
 };
 
-const _events = EventChannel('com.zarz.mornye/spatial_audio');
+const _events = EventChannel('com.amwolfstein.sistrum/spatial_audio');
 
 /// The current state on listen, then each spatializer change Android reports.
 /// Empty where nothing reports it.

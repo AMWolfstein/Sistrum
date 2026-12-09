@@ -5,8 +5,8 @@ const String kUseDynamicColorKey = 'use_dynamic_color';
 const String kSeedColorKey = 'seed_color';
 const String kUseAmoledKey = 'use_amoled';
 const String kThemeStyleKey = 'theme_style';
-const String kMornyeAccentKey = 'mornye_accent';
-const String kMornyeAccentMovedToBlueKey = 'mornye_accent_moved_to_blue';
+const String kSistrumAccentKey = 'sistrum_accent';
+const String kSistrumAccentMovedToBlueKey = 'sistrum_accent_moved_to_blue';
 const String kUseSystemFontKey = 'use_system_font';
 const String kCustomFontIdKey = 'custom_font_id';
 const String kCustomFontNameKey = 'custom_font_name';
@@ -16,7 +16,7 @@ double normalizeLyricsTextScale(num? value) =>
     value != null && value.isFinite ? value.toDouble().clamp(0.8, 1.4) : 1.0;
 const String kLyricsBlurKey = 'lyrics_blur';
 
-/// How strongly Mornye blurs the lyric lines around the current one: 0 turns
+/// How strongly Sistrum blurs the lyric lines around the current one: 0 turns
 /// it off, 1 is the default.
 double normalizeLyricsBlur(num? value) =>
     value != null && value.isFinite ? value.toDouble().clamp(0.0, 1.5) : 1.0;
@@ -29,23 +29,23 @@ const int kMaxLyricsOffsetMs = 2000;
 int normalizeLyricsOffsetMs(num? value) => value != null && value.isFinite
     ? value.round().clamp(-kMaxLyricsOffsetMs, kMaxLyricsOffsetMs)
     : 0;
-const String kMornyeGlassClarityKey = 'mornye_glass_clarity';
-const String kMornyeGlassOutlinesKey = 'mornye_glass_outlines';
-const double kDefaultMornyeGlassClarity = 0.75;
+const String kSistrumGlassClarityKey = 'sistrum_glass_clarity';
+const String kSistrumGlassOutlinesKey = 'sistrum_glass_outlines';
+const double kDefaultSistrumGlassClarity = 0.75;
 
-double normalizeMornyeGlassClarity(num? value) =>
+double normalizeSistrumGlassClarity(num? value) =>
     value != null && value.isFinite
     ? value.toDouble().clamp(0.0, 1.0)
-    : kDefaultMornyeGlassClarity;
+    : kDefaultSistrumGlassClarity;
 
-enum AppThemeStyle { material, mornye }
+enum AppThemeStyle { material, sistrum }
 
-enum MornyeAccent { red, orange, green, teal, blue, purple, pink }
+enum SistrumAccent { red, orange, green, teal, blue, purple, pink }
 
-MornyeAccent mornyeAccentFromString(String? value) =>
-    MornyeAccent.values.firstWhere(
+SistrumAccent sistrumAccentFromString(String? value) =>
+    SistrumAccent.values.firstWhere(
       (accent) => accent.name == value,
-      orElse: () => MornyeAccent.blue,
+      orElse: () => SistrumAccent.blue,
     );
 
 /// Style used until the person picks one: Material.
@@ -63,15 +63,15 @@ class ThemeSettings {
   final int seedColorValue;
   final bool useAmoled;
   final AppThemeStyle style;
-  final MornyeAccent mornyeAccent;
+  final SistrumAccent sistrumAccent;
   final bool useSystemFont;
   final String customFontId;
   final String customFontName;
   final double lyricsTextScale;
   final double lyricsBlur;
   final int lyricsOffsetMs;
-  final double mornyeGlassClarity;
-  final bool mornyeGlassOutlines;
+  final double sistrumGlassClarity;
+  final bool sistrumGlassOutlines;
 
   const ThemeSettings({
     this.themeMode = ThemeMode.system,
@@ -79,15 +79,15 @@ class ThemeSettings {
     this.seedColorValue = kDefaultSeedColor,
     this.useAmoled = false,
     this.style = AppThemeStyle.material,
-    this.mornyeAccent = MornyeAccent.blue,
+    this.sistrumAccent = SistrumAccent.blue,
     this.useSystemFont = false,
     this.customFontId = '',
     this.customFontName = '',
     this.lyricsTextScale = 1,
     this.lyricsBlur = 1,
     this.lyricsOffsetMs = 0,
-    this.mornyeGlassClarity = kDefaultMornyeGlassClarity,
-    this.mornyeGlassOutlines = true,
+    this.sistrumGlassClarity = kDefaultSistrumGlassClarity,
+    this.sistrumGlassOutlines = true,
   });
 
   Color get seedColor => Color(seedColorValue);
@@ -98,15 +98,15 @@ class ThemeSettings {
     int? seedColorValue,
     bool? useAmoled,
     AppThemeStyle? style,
-    MornyeAccent? mornyeAccent,
+    SistrumAccent? sistrumAccent,
     bool? useSystemFont,
     String? customFontId,
     String? customFontName,
     double? lyricsTextScale,
     double? lyricsBlur,
     int? lyricsOffsetMs,
-    double? mornyeGlassClarity,
-    bool? mornyeGlassOutlines,
+    double? sistrumGlassClarity,
+    bool? sistrumGlassOutlines,
   }) {
     return ThemeSettings(
       themeMode: themeMode ?? this.themeMode,
@@ -114,7 +114,7 @@ class ThemeSettings {
       seedColorValue: seedColorValue ?? this.seedColorValue,
       useAmoled: useAmoled ?? this.useAmoled,
       style: style ?? this.style,
-      mornyeAccent: mornyeAccent ?? this.mornyeAccent,
+      sistrumAccent: sistrumAccent ?? this.sistrumAccent,
       useSystemFont: useSystemFont ?? this.useSystemFont,
       customFontId: customFontId ?? this.customFontId,
       customFontName: customFontName ?? this.customFontName,
@@ -125,10 +125,10 @@ class ThemeSettings {
       lyricsOffsetMs: normalizeLyricsOffsetMs(
         lyricsOffsetMs ?? this.lyricsOffsetMs,
       ),
-      mornyeGlassClarity: normalizeMornyeGlassClarity(
-        mornyeGlassClarity ?? this.mornyeGlassClarity,
+      sistrumGlassClarity: normalizeSistrumGlassClarity(
+        sistrumGlassClarity ?? this.sistrumGlassClarity,
       ),
-      mornyeGlassOutlines: mornyeGlassOutlines ?? this.mornyeGlassOutlines,
+      sistrumGlassOutlines: sistrumGlassOutlines ?? this.sistrumGlassOutlines,
     );
   }
 
@@ -138,15 +138,15 @@ class ThemeSettings {
     kSeedColorKey: seedColorValue,
     kUseAmoledKey: useAmoled,
     kThemeStyleKey: style.name,
-    kMornyeAccentKey: mornyeAccent.name,
+    kSistrumAccentKey: sistrumAccent.name,
     kUseSystemFontKey: useSystemFont,
     kCustomFontIdKey: customFontId,
     kCustomFontNameKey: customFontName,
     kLyricsTextScaleKey: lyricsTextScale,
     kLyricsBlurKey: lyricsBlur,
     kLyricsOffsetKey: lyricsOffsetMs,
-    kMornyeGlassClarityKey: mornyeGlassClarity,
-    kMornyeGlassOutlinesKey: mornyeGlassOutlines,
+    kSistrumGlassClarityKey: sistrumGlassClarity,
+    kSistrumGlassOutlinesKey: sistrumGlassOutlines,
   };
 
   factory ThemeSettings.fromJson(Map<String, dynamic> json) {
@@ -156,7 +156,9 @@ class ThemeSettings {
       seedColorValue: json[kSeedColorKey] as int? ?? kDefaultSeedColor,
       useAmoled: json[kUseAmoledKey] as bool? ?? false,
       style: themeStyleFromString(json[kThemeStyleKey] as String?),
-      mornyeAccent: mornyeAccentFromString(json[kMornyeAccentKey] as String?),
+      sistrumAccent: sistrumAccentFromString(
+        json[kSistrumAccentKey] as String?,
+      ),
       useSystemFont: json[kUseSystemFontKey] as bool? ?? false,
       customFontId: json[kCustomFontIdKey] as String? ?? '',
       customFontName: json[kCustomFontNameKey] as String? ?? '',
@@ -165,10 +167,10 @@ class ThemeSettings {
       ),
       lyricsBlur: normalizeLyricsBlur(json[kLyricsBlurKey] as num?),
       lyricsOffsetMs: normalizeLyricsOffsetMs(json[kLyricsOffsetKey] as num?),
-      mornyeGlassClarity: normalizeMornyeGlassClarity(
-        json[kMornyeGlassClarityKey] as num?,
+      sistrumGlassClarity: normalizeSistrumGlassClarity(
+        json[kSistrumGlassClarityKey] as num?,
       ),
-      mornyeGlassOutlines: json[kMornyeGlassOutlinesKey] as bool? ?? true,
+      sistrumGlassOutlines: json[kSistrumGlassOutlinesKey] as bool? ?? true,
     );
   }
 
@@ -181,15 +183,15 @@ class ThemeSettings {
         other.seedColorValue == seedColorValue &&
         other.useAmoled == useAmoled &&
         other.style == style &&
-        other.mornyeAccent == mornyeAccent &&
+        other.sistrumAccent == sistrumAccent &&
         other.useSystemFont == useSystemFont &&
         other.customFontId == customFontId &&
         other.customFontName == customFontName &&
         other.lyricsTextScale == lyricsTextScale &&
         other.lyricsBlur == lyricsBlur &&
         other.lyricsOffsetMs == lyricsOffsetMs &&
-        other.mornyeGlassClarity == mornyeGlassClarity &&
-        other.mornyeGlassOutlines == mornyeGlassOutlines;
+        other.sistrumGlassClarity == sistrumGlassClarity &&
+        other.sistrumGlassOutlines == sistrumGlassOutlines;
   }
 
   @override
@@ -199,15 +201,15 @@ class ThemeSettings {
       seedColorValue.hashCode ^
       useAmoled.hashCode ^
       style.hashCode ^
-      mornyeAccent.hashCode ^
+      sistrumAccent.hashCode ^
       useSystemFont.hashCode ^
       customFontId.hashCode ^
       customFontName.hashCode ^
       lyricsTextScale.hashCode ^
       lyricsBlur.hashCode ^
       lyricsOffsetMs.hashCode ^
-      mornyeGlassClarity.hashCode ^
-      mornyeGlassOutlines.hashCode;
+      sistrumGlassClarity.hashCode ^
+      sistrumGlassOutlines.hashCode;
 }
 
 ThemeMode themeModeFromString(String? value) {

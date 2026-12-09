@@ -68,7 +68,7 @@ class _HomeHiResSection extends ConsumerWidget {
     child: _HomeLibraryAlbumsShelf(
       albums:
           ref.watch(homeHiResAlbumsProvider.select((s) => s.value)) ?? const [],
-      inset: context.isMornye ? inset + 8 : inset,
+      inset: context.isSistrum ? inset + 8 : inset,
     ),
   );
 }

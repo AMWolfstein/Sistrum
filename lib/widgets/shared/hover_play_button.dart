@@ -2,12 +2,12 @@ import 'dart:math' show Random;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/models/album_track_order.dart';
-import 'package:mornye/models/download_history.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/library_database.dart';
+import 'package:sistrum/models/album_track_order.dart';
+import 'package:sistrum/models/download_history.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/services/history_database.dart';
+import 'package:sistrum/services/library_database.dart';
 
 /// A play button that appears over artwork while the pointer is on it, on
 /// over the [CoverHover] feedback. Place it in the
@@ -31,7 +31,7 @@ class HoverPlayButton extends StatelessWidget {
 }
 
 /// Hover feedback for a clickable cover: the click cursor, an 8%
-/// state layer on Material (10% while pressed) or a dimming scrim on Mornye,
+/// state layer on Material (10% while pressed) or a dimming scrim on Sistrum,
 /// and a Play button in the bottom-leading corner when [onPlay] is set.
 /// Place it in the cover's [Stack], after the artwork; it fills the stack and
 /// lets clicks through to the tile. [borderRadius] matches the cover's

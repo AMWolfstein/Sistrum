@@ -2,37 +2,37 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_action_button.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/library_album_artwork_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/services/audio_analysis_cache.dart';
-import 'package:mornye/services/cache_maintenance_service.dart';
-import 'package:mornye/services/cover_cache_manager.dart';
-import 'package:mornye/providers/player_motion_artwork_provider.dart';
-import 'package:mornye/services/motion_artwork_store.dart';
-import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
-import 'package:mornye/services/explore_cache_store.dart';
-import 'package:mornye/services/library_cleanup.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/utils/string_utils.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/error_card.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/library_album_artwork_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/services/audio_analysis_cache.dart';
+import 'package:sistrum/services/cache_maintenance_service.dart';
+import 'package:sistrum/services/cover_cache_manager.dart';
+import 'package:sistrum/providers/player_motion_artwork_provider.dart';
+import 'package:sistrum/services/motion_artwork_store.dart';
+import 'package:sistrum/services/downloaded_embedded_cover_resolver.dart';
+import 'package:sistrum/services/explore_cache_store.dart';
+import 'package:sistrum/services/library_cleanup.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/utils/string_utils.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/error_card.dart';
 
 class CacheManagementPage extends ConsumerStatefulWidget {
   const CacheManagementPage({super.key});
@@ -359,16 +359,16 @@ class _CacheManagementPageState extends ConsumerState<CacheManagementPage> {
 
   Widget _overviewSurface({required Widget child}) {
     final scheme = Theme.of(context).colorScheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final content = Padding(padding: const EdgeInsets.all(16), child: child);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: mornye
+          color: sistrum
               ? scheme.surfaceContainer
               : scheme.primaryContainer.withValues(alpha: 0.28),
-          borderRadius: BorderRadius.circular(mornye ? 28 : 18),
+          borderRadius: BorderRadius.circular(sistrum ? 28 : 18),
         ),
         child: content,
       ),
@@ -378,10 +378,10 @@ class _CacheManagementPageState extends ConsumerState<CacheManagementPage> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final overview = _overview;
 
-    return MornyeSettingsTheme(
+    return SistrumSettingsTheme(
       child: Scaffold(
         body: CustomScrollView(
           slivers: [
@@ -433,7 +433,7 @@ class _CacheManagementPageState extends ConsumerState<CacheManagementPage> {
                         style: Theme.of(context).textTheme.titleMedium
                             ?.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: mornye
+                              color: sistrum
                                   ? colorScheme.onSurface
                                   : colorScheme.onPrimaryContainer,
                             ),
@@ -444,7 +444,7 @@ class _CacheManagementPageState extends ConsumerState<CacheManagementPage> {
                           formatBytes(overview.totalKnownDiskCacheBytes),
                         ),
                         style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: mornye
+                          color: sistrum
                               ? colorScheme.onSurface
                               : colorScheme.onPrimaryContainer,
                         ),
@@ -453,7 +453,7 @@ class _CacheManagementPageState extends ConsumerState<CacheManagementPage> {
                       Text(
                         context.l10n.cacheSummarySubtitle,
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: mornye
+                          color: sistrum
                               ? colorScheme.onSurfaceVariant
                               : colorScheme.onPrimaryContainer.withValues(
                                   alpha: 0.85,

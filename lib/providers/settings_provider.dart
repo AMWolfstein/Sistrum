@@ -2,22 +2,22 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/album_track_time.dart';
-import 'package:mornye/models/home_layout.dart';
-import 'package:mornye/models/library_layout.dart';
-import 'package:mornye/models/home_shortcut.dart';
-import 'package:mornye/models/metadata_separators.dart';
-import 'package:mornye/models/automix_options.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/folder_path_template.dart';
-import 'package:mornye/services/download_file_recovery.dart';
-import 'package:mornye/utils/artist_utils.dart';
-import 'package:mornye/utils/audio_format_utils.dart';
-import 'package:mornye/utils/audio_conversion_utils.dart';
-import 'package:mornye/utils/audio_quality_badge_policy.dart';
-import 'package:mornye/utils/file_access.dart';
-import 'package:mornye/utils/logger.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/album_track_time.dart';
+import 'package:sistrum/models/home_layout.dart';
+import 'package:sistrum/models/library_layout.dart';
+import 'package:sistrum/models/home_shortcut.dart';
+import 'package:sistrum/models/metadata_separators.dart';
+import 'package:sistrum/models/automix_options.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/services/folder_path_template.dart';
+import 'package:sistrum/services/download_file_recovery.dart';
+import 'package:sistrum/utils/artist_utils.dart';
+import 'package:sistrum/utils/audio_format_utils.dart';
+import 'package:sistrum/utils/audio_conversion_utils.dart';
+import 'package:sistrum/utils/audio_quality_badge_policy.dart';
+import 'package:sistrum/utils/file_access.dart';
+import 'package:sistrum/utils/logger.dart';
 
 const _settingsKey = 'app_settings';
 const _settingsCorruptBackupKey = 'app_settings_corrupt_backup';
@@ -912,12 +912,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
     }
   }
 
-  void setCheckForUpdates(bool enabled) =>
-      _commit(state.copyWith(checkForUpdates: enabled));
-
-  void setUpdateChannel(String channel) =>
-      _commit(state.copyWith(updateChannel: channel));
-
   void setHasSearchedBefore() {
     if (!state.hasSearchedBefore) {
       _commit(state.copyWith(hasSearchedBefore: true));
@@ -1020,7 +1014,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
     ),
   );
 
-  /// The Mornye Library overview's row order and the rows unchecked.
+  /// The Sistrum Library overview's row order and the rows unchecked.
   void setLibraryLayout(LibraryLayout layout) =>
       _commit(state.copyWith(libraryLayout: layout));
 

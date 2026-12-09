@@ -3,30 +3,30 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_content_card.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_content_card.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_progress_indicator.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:go_router/go_router.dart';
 import 'package:device_info_plus/device_info_plus.dart';
-import 'package:mornye/services/local_network_access.dart';
-import 'package:mornye/services/setup_progress_store.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/constants/language_choices.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/widgets/scroll_edge_fade.dart';
-import 'package:mornye/utils/logger.dart';
+import 'package:sistrum/services/local_network_access.dart';
+import 'package:sistrum/services/setup_progress_store.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/constants/language_choices.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/widgets/scroll_edge_fade.dart';
+import 'package:sistrum/utils/logger.dart';
 
 part 'setup_steps.dart';
 
@@ -402,7 +402,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
   }
 
   Future<String> _getDefaultDirectory() async {
-    final downloadDir = Directory('/storage/emulated/0/Download/Mornye');
+    final downloadDir = Directory('/storage/emulated/0/Download/Sistrum');
     try {
       if (!await downloadDir.exists()) {
         await downloadDir.create(recursive: true);
@@ -412,7 +412,7 @@ class _SetupScreenState extends ConsumerState<SetupScreen>
       debugPrint('Cannot create Download folder: $e');
     }
     final appDir = await getApplicationDocumentsDirectory();
-    return '${appDir.path}/Mornye';
+    return '${appDir.path}/Sistrum';
   }
 
   Future<void> _completeSetup() async {

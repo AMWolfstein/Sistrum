@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/lyrics_provider_picker.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/lyrics_provider_picker.dart';
 
 class _NoExtensions extends ExtensionNotifier {
   @override
@@ -56,16 +56,16 @@ void main() {
     expect(kind({'lyrics': '[ar:Only tags]'}), LyricsResultKind.none);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('lists each provider in order and returns the chosen lyrics '
-        '(${mornye ? 'Mornye' : 'Material'})', (tester) async {
+        '(${sistrum ? 'Sistrum' : 'Material'})', (tester) async {
       final slow = Completer<Map<String, dynamic>>();
       String? chosen;
       await tester.pumpWidget(
         ProviderScope(
           overrides: [extensionProvider.overrideWith(_NoExtensions.new)],
           child: MaterialApp(
-            theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+            theme: sistrum ? SistrumTheme.build(Brightness.dark) : ThemeData(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Builder(

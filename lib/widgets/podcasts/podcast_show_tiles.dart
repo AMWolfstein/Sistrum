@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/cover_caption.dart';
-import 'package:mornye/widgets/podcasts/podcast_common.dart';
-import 'package:mornye/widgets/shelf_tile_ink.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/screens/podcasts/podcast_show_screen.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/cover_caption.dart';
+import 'package:sistrum/widgets/podcasts/podcast_common.dart';
+import 'package:sistrum/widgets/shelf_tile_ink.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 /// Opens the show behind [feedUrl], followed or not.
 Future<void> openPodcastShow(BuildContext context, String feedUrl) =>
@@ -47,10 +47,10 @@ class PodcastShowRow extends StatelessWidget {
   }
 }
 
-/// The corner radius of a show cover in a grid or shelf: 6 on a Mornye
+/// The corner radius of a show cover in a grid or shelf: 6 on a Sistrum
 /// grid, as the reference app's station tiles.
 double podcastCoverRadius(BuildContext context) =>
-    !context.isMornye ? context.tokens.radiusCover : 10;
+    !context.isSistrum ? context.tokens.radiusCover : 10;
 
 /// A show cover with its title and one line under it, for the grid of
 /// followed shows and the chart shelf.
@@ -109,9 +109,9 @@ class PodcastShowTile extends StatelessWidget {
                   context,
                   theme.textTheme.labelLarge?.copyWith(
                     color: colorScheme.onSurface,
-                    // Small regular type under a cover in Mornye, as on Home.
-                    fontSize: context.isMornye ? 13 : null,
-                    fontWeight: context.isMornye ? FontWeight.w400 : null,
+                    // Small regular type under a cover in Sistrum, as on Home.
+                    fontSize: context.isSistrum ? 13 : null,
+                    fontWeight: context.isSistrum ? FontWeight.w400 : null,
                   ),
                 ),
               ),

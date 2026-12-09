@@ -2,10 +2,10 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/page_transitions.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/page_transitions.dart';
 
 final _navigatorKey = GlobalKey<NavigatorState>();
 
@@ -66,11 +66,11 @@ double _opacityAbove(WidgetTester tester, String label) => tester
 
 void main() {
   final material = AppTheme.light();
-  final mornye = MornyeTheme.build(Brightness.light);
+  final sistrum = SistrumTheme.build(Brightness.light);
 
   test('page pushes and pops follow the Animation speed', () {
     addTearDown(() => MotionPace.speed = 1);
-    for (final theme in [material, mornye]) {
+    for (final theme in [material, sistrum]) {
       final builder =
           theme.pageTransitionsTheme.builders[TargetPlatform.android]!;
       MotionPace.speed = 1;
@@ -88,11 +88,11 @@ void main() {
 
   test('Android has the phone builders in both styles', () {
     final materialBuilder = _builderFor(material, TargetPlatform.android);
-    final mornyeBuilder = _builderFor(mornye, TargetPlatform.android);
+    final sistrumBuilder = _builderFor(sistrum, TargetPlatform.android);
     expect(materialBuilder, isA<MaterialPhonePageTransitionsBuilder>());
-    expect(mornyeBuilder, isA<CupertinoPageTransitionsBuilder>());
+    expect(sistrumBuilder, isA<CupertinoPageTransitionsBuilder>());
     expect(materialBuilder, isNot(isA<PredictiveBackPageTransitionsBuilder>()));
-    expect(mornyeBuilder, isNot(isA<PredictiveBackPageTransitionsBuilder>()));
+    expect(sistrumBuilder, isNot(isA<PredictiveBackPageTransitionsBuilder>()));
   });
 
   testWidgets('a Material Android push that starts late does not leap in', (
@@ -199,10 +199,10 @@ void main() {
     expect(quality(), isNull);
   });
 
-  testWidgets('Mornye Android push uses the Cupertino transition', (
+  testWidgets('Sistrum Android push uses the Cupertino transition', (
     tester,
   ) async {
-    await _pumpApp(tester, mornye);
+    await _pumpApp(tester, sistrum);
     _push('page');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
@@ -216,11 +216,11 @@ void main() {
     await tester.pumpAndSettle();
   });
 
-  for (final style in ['Material', 'Mornye']) {
+  for (final style in ['Material', 'Sistrum']) {
     testWidgets('$style Android back closes a sheet before the page', (
       tester,
     ) async {
-      final theme = style == 'Material' ? material : mornye;
+      final theme = style == 'Material' ? material : sistrum;
       await _pumpApp(tester, theme);
       _push('page');
       await tester.pumpAndSettle();
@@ -478,7 +478,10 @@ void main() {
   });
 
   group('reduced motion', () {
-    for (final (style, theme) in [('Material', material), ('Mornye', mornye)]) {
+    for (final (style, theme) in [
+      ('Material', material),
+      ('Sistrum', sistrum),
+    ]) {
       testWidgets('$style Android pushes and pops at once', (tester) async {
         await _pumpApp(tester, theme, reducedMotion: true);
         _push('page');

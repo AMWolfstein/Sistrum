@@ -3,22 +3,22 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/radio_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/radio/radio_screen.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/browse_widgets.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/now_playing_indicator.dart';
-import 'package:mornye/widgets/radio/radio_common.dart';
-import 'package:mornye/widgets/radio/radio_services.dart';
-import 'package:mornye/widgets/radio/radio_station_cards.dart';
-import 'package:mornye/widgets/radio/radio_view.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/radio_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/radio/radio_screen.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/browse_widgets.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/now_playing_indicator.dart';
+import 'package:sistrum/widgets/radio/radio_common.dart';
+import 'package:sistrum/widgets/radio/radio_services.dart';
+import 'package:sistrum/widgets/radio/radio_station_cards.dart';
+import 'package:sistrum/widgets/radio/radio_view.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -166,7 +166,7 @@ class _Files extends RadioStationFiles {
 
 Future<void> _pump(
   WidgetTester tester, {
-  required bool mornye,
+  required bool sistrum,
   required _Radio radio,
   _Directory? directory,
   StreamProbe? probe,
@@ -204,7 +204,7 @@ Future<void> _pump(
         playbackLoadingProvider.overrideWith((ref) => false),
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         // Still skeletons and indicators, so the tree settles.
@@ -242,10 +242,10 @@ Future<void> _openMore(WidgetTester tester) async {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    group(mornye ? 'Mornye' : 'Material', () {
+  for (final sistrum in [false, true]) {
+    group(sistrum ? 'Sistrum' : 'Material', () {
       testWidgets('explains an empty Your stations', (tester) async {
-        await _pump(tester, mornye: mornye, radio: _Radio());
+        await _pump(tester, sistrum: sistrum, radio: _Radio());
         expect(find.text('Live radio'), findsWidgets);
         expect(find.text('Your stations'), findsOneWidget);
         // One line of help, not a page of it: the stations come next.
@@ -255,14 +255,14 @@ void main() {
         expect(find.text('Popular near you'), findsOneWidget);
         // A row of the country's list and a card of the world's.
         expect(find.text('Station A'), findsNWidgets(2));
-        // Mornye captions a card's cover in small regular type.
+        // Sistrum captions a card's cover in small regular type.
         final caption = tester.widget<Text>(
           find.descendant(
             of: find.byType(RadioStationShelf),
             matching: find.text('Station A'),
           ),
         );
-        expect(caption.style?.fontSize, mornye ? 13 : isNot(13));
+        expect(caption.style?.fontSize, sistrum ? 13 : isNot(13));
         expect(find.text('Popular worldwide'), findsOneWidget);
         // Country, two genres, then codec and bitrate.
         expect(
@@ -283,23 +283,23 @@ void main() {
           ),
           findsOneWidget,
         );
-        // Mornye lists them as plain rows over hairlines, Material as tiles.
+        // Sistrum lists them as plain rows over hairlines, Material as tiles.
         expect(
           find.descendant(
             of: find.byType(BrowseTileGrid),
             matching: find.byType(Divider),
           ),
-          mornye ? findsWidgets : findsNothing,
+          sistrum ? findsWidgets : findsNothing,
         );
       });
 
-      testWidgets('the country button ends the heading in Mornye and leads '
+      testWidgets('the country button ends the heading in Sistrum and leads '
           'the chips in Material', (tester) async {
-        await _pump(tester, mornye: mornye, radio: _Radio());
+        await _pump(tester, sistrum: sistrum, radio: _Radio());
         final button = find.byType(ExpressiveButton);
         expect(
           find.descendant(of: find.byType(ChoiceChipRow), matching: button),
-          mornye ? findsNothing : findsOneWidget,
+          sistrum ? findsNothing : findsOneWidget,
         );
         final heading = find.ancestor(
           of: find.text('Popular near you'),
@@ -310,15 +310,15 @@ void main() {
             of: heading,
             matching: find.byIcon(CupertinoIcons.chevron_up_chevron_down),
           ),
-          mornye ? findsOneWidget : findsNothing,
+          sistrum ? findsOneWidget : findsNothing,
         );
-        // A heading that opens a list is marked with a chevron in Mornye.
+        // A heading that opens a list is marked with a chevron in Sistrum.
         expect(
           find.descendant(
             of: heading,
             matching: find.byIcon(CupertinoIcons.forward),
           ),
-          mornye ? findsOneWidget : findsNothing,
+          sistrum ? findsOneWidget : findsNothing,
         );
       });
 
@@ -328,7 +328,7 @@ void main() {
         final directory = _Directory(stations: [_a, _b]);
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(),
           directory: directory,
         );
@@ -357,7 +357,7 @@ void main() {
       testWidgets('lists the saved stations in their order', (tester) async {
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(favorites: [_c, _a, _b]),
           directory: _Directory(),
         );
@@ -376,7 +376,7 @@ void main() {
         final radio = _Radio(favorites: [_a, _b, _c]);
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: radio,
           directory: _Directory(),
         );
@@ -394,7 +394,7 @@ void main() {
         final radio = _Radio(recents: [_b, _a]);
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: radio,
           directory: _Directory(),
         );
@@ -408,7 +408,7 @@ void main() {
         final radio = _Radio();
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: radio,
           directory: _Directory(stations: [_a]),
         );
@@ -432,7 +432,7 @@ void main() {
         final directory = _Directory(stations: [_a, _station('Jazz One')]);
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(),
           directory: directory,
         );
@@ -456,7 +456,7 @@ void main() {
         );
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(),
           directory: directory,
         );
@@ -477,7 +477,7 @@ void main() {
       testWidgets('a failed search words the failure', (tester) async {
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(),
           directory: _Directory(failure: RadioDirectoryFailure.timeout),
         );
@@ -497,7 +497,7 @@ void main() {
         final link = 'https://stream.example.com/live';
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: radio,
           directory: _Directory(),
           probed: probed,
@@ -527,7 +527,7 @@ void main() {
         final link = 'https://example.com/station';
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(),
           directory: _Directory(),
           probe: FailedStreamProbe(
@@ -559,7 +559,7 @@ void main() {
         final link = 'https://down.example.com/live';
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: radio,
           directory: _Directory(),
           probe: FailedStreamProbe(
@@ -593,7 +593,7 @@ void main() {
         final probed = <Uri>[];
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(),
           directory: _Directory(),
           probed: probed,
@@ -620,7 +620,7 @@ void main() {
         final radio = _Radio();
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: radio,
           directory: _Directory(),
           files: _Files(
@@ -643,7 +643,7 @@ void main() {
         final files = _Files('');
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(favorites: [_a]),
           directory: _Directory(),
           files: files,
@@ -657,7 +657,7 @@ void main() {
       testWidgets('marks the playing station', (tester) async {
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(favorites: [_a, _b]),
           directory: _Directory(),
           current: MediaItem(
@@ -668,8 +668,8 @@ void main() {
         );
         final context = tester.element(find.text('Station A'));
         final colors = Theme.of(context).colorScheme;
-        if (mornye) {
-          // Mornye marks the current row by the accent title alone.
+        if (sistrum) {
+          // Sistrum marks the current row by the accent title alone.
           final style = tester.widget<Text>(find.text('Station A')).style;
           final other = tester.widget<Text>(find.text('Station B')).style;
           expect(style?.color, colors.primary);
@@ -695,7 +695,7 @@ void main() {
         final radio = _Radio(favorites: [_a]);
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: radio,
           directory: _Directory(),
         );
@@ -711,7 +711,7 @@ void main() {
       ) async {
         await _pump(
           tester,
-          mornye: mornye,
+          sistrum: sistrum,
           radio: _Radio(),
           directory: _Directory(),
           showHeader: false,
@@ -727,7 +727,7 @@ void main() {
   testWidgets('radio header controls meet Android tap targets', (tester) async {
     await _pump(
       tester,
-      mornye: true,
+      sistrum: true,
       radio: _Radio(favorites: [_a, _b]),
       directory: _Directory(),
     );

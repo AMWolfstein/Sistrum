@@ -1,15 +1,15 @@
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/expressive_button_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/expressive_button_group.dart';
 
 /// Love all, download all and add to playlist buttons of a track collection
-/// header, laid out for wide, Mornye or Material. All three are disabled
+/// header, laid out for wide, Sistrum or Material. All three are disabled
 /// while [tracks] is empty.
 class CollectionHeaderActions extends StatelessWidget {
   const CollectionHeaderActions({
@@ -26,7 +26,7 @@ class CollectionHeaderActions extends StatelessWidget {
   final List<Track> tracks;
   final VoidCallback onLoveAll;
 
-  /// The Material download glyph; Mornye uses its filled arrow.
+  /// The Material download glyph; Sistrum uses its filled arrow.
   final IconData downloadIcon;
   final VoidCallback onDownloadAll;
   final bool tonalDownload;
@@ -36,7 +36,7 @@ class CollectionHeaderActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = tracks.isNotEmpty;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final love = Consumer(
       builder: (context, ref, _) {
         ref.watch(libraryCollectionsProvider.select((state) => state.loved));
@@ -56,9 +56,9 @@ class CollectionHeaderActions extends StatelessWidget {
       },
     );
     final download = HeaderFilledButton(
-      icon: mornye ? CupertinoIcons.arrow_down_circle_fill : downloadIcon,
+      icon: sistrum ? CupertinoIcons.arrow_down_circle_fill : downloadIcon,
       tonal: tonalDownload,
-      label: mornye
+      label: sistrum
           ? context.l10n.dialogDownload
           : context.l10n.downloadAllCount(tracks.length),
       onPressed: enabled ? onDownloadAll : null,
@@ -70,7 +70,7 @@ class CollectionHeaderActions extends StatelessWidget {
       onPressed: enabled ? onAddToPlaylist : null,
     );
 
-    if (mornye) {
+    if (sistrum) {
       return Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

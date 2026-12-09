@@ -14,7 +14,7 @@
   "usbBitPerfectDescription": "Conservez la précision de la source sur les sorties compatibles. Choisissez ci-dessous « USB direct » ou « AAudio exclusif » ; sinon, la sortie USB Android nécessite Android 14 ou une version ultérieure. S'applique à partir du morceau suivant, sans AutoMix ni normalisation. Le volume système peut ne pas contrôler la sortie USB directe.",
   "usbHardwareVolume": "Volume du matériel DAC",
   "usbVolumeWarningTitle": "Vérifiez le volume de votre appareil audio",
-  "usbVolumeWarning": "Le son USB direct peut être beaucoup plus fort qu'une lecture normale, et les boutons de volume du téléphone peuvent ne pas permettre de le régler. Baissez le volume de votre DAC ou de votre amplificateur avant de commencer. Lorsque cette fonctionnalité est prise en charge, Mornye règle le DAC à −40 dB au maximum lors de la connexion ; cela ne garantit toutefois pas un niveau d'écoute sûr sur tous les amplificateurs ou casques.",
+  "usbVolumeWarning": "Le son USB direct peut être beaucoup plus fort qu'une lecture normale, et les boutons de volume du téléphone peuvent ne pas permettre de le régler. Baissez le volume de votre DAC ou de votre amplificateur avant de commencer. Lorsque cette fonctionnalité est prise en charge, Sistrum règle le DAC à −40 dB au maximum lors de la connexion ; cela ne garantit toutefois pas un niveau d'écoute sûr sur tous les amplificateurs ou casques.",
   "usbVolumeAccept": "Je comprends",
   "usbVolumeUnavailable": "La lecture est en pause car ce DAC ne dispose pas d'un contrôle du volume matériel vérifié. Baissez le volume du DAC ou de l'amplificateur, puis activez la sortie à volume fixe si nécessaire et sélectionnez à nouveau la piste.",
   "usbFixedVolume": "Autoriser la sortie USB à volume fixe",
@@ -38,7 +38,7 @@
   "cacheMotionArtworkDesc": "Les clips vidéo des albums sont enregistrés avec les téléchargements. Si vous les supprimez, vos fichiers musicaux et vos pochettes d'album resteront intacts.",
   "nowPlayingVolume": "Volume",
   "@nowPlayingVolume": {
-    "description": "System volume control label in the Mornye player"
+    "description": "System volume control label in the Sistrum player"
   },
   "appearanceStyle": "Style de l'application",
   "appearanceAccentRed": "Rouge (par défaut)",
@@ -50,14 +50,14 @@
   "appearanceAccentPink": "Rose",
   "appearanceGlassClarity": "Transparence du verre",
   "appearanceGlassOutlines": "Glass outlines",
-  "appearanceGlassOutlinesSubtitle": "Show decorative edges around Mornye glass. Turning this off keeps blur and refraction.",
-  "appearanceGlassClaritySubtitle": "Régler la transparence des menus et de la navigation dans Mornye. Le contraste du texte est conservé.",
+  "appearanceGlassOutlinesSubtitle": "Show decorative edges around Sistrum glass. Turning this off keeps blur and refraction.",
+  "appearanceGlassClaritySubtitle": "Régler la transparence des menus et de la navigation dans Sistrum. Le contraste du texte est conservé.",
   "appearanceGlassTinted": "Teinté",
   "appearanceGlassClear": "Effacer",
   "appearanceGlassClearPerformance": "Very clear glass may use more power and feel less smooth on older devices. Lower clarity if needed.",
   "appearanceGlassClarityBlurOff": "Le verre est opaque sur cet appareil. Activez « {setting} » pour régler la transparence.",
   "@appearanceGlassClarityBlurOff": {
-    "description": "Shown under the disabled glass clarity slider when the device renders Mornye glass without blur. The placeholder is the name of the force-blur toggle.",
+    "description": "Shown under the disabled glass clarity slider when the device renders Sistrum glass without blur. The placeholder is the name of the force-blur toggle.",
     "placeholders": {
       "setting": {
         "type": "String"
@@ -80,7 +80,7 @@
   },
   "@@locale": "fr",
   "@@last_modified": "2026-04-28",
-  "appName": "Mornye",
+  "appName": "Sistrum",
   "@appName": {
     "description": "App name - DO NOT TRANSLATE"
   },
@@ -339,7 +339,7 @@
   "trackRemoveReplayGainSuccess": "Suppression des balises ReplayGain",
   "trackRemoveReplayGainFailed": "Impossible de supprimer les balises ReplayGain",
   "replayGainRemoving": "Suppression de ReplayGain...",
-  "replayGainRemoveConfirmMessage": "Souhaitez-vous supprimer les balises ReplayGain des {count} titres ? Les données audio, les pochettes et les autres métadonnées seront conservées.",
+  "replayGainRemoveConfirmMessage": "Remove track and album ReplayGain tags from {count} {count, plural, =1{track} other{tracks}}? Audio, artwork, and other metadata will be preserved.",
   "@replayGainRemoveConfirmMessage": {
     "placeholders": {
       "count": {
@@ -380,7 +380,7 @@
   "@replayGainBatchConfirmTitle": {
     "description": "Title of the batch ReplayGain confirmation dialog"
   },
-  "replayGainBatchConfirmMessage": "Analyser le niveau sonore et ajouter des balises ReplayGain à {count} piste(s) ?",
+  "replayGainBatchConfirmMessage": "Analyze loudness and write ReplayGain tags to {count} {count, plural, =1{track} other{tracks}}?",
   "@replayGainBatchConfirmMessage": {
     "description": "Message of the batch ReplayGain confirmation dialog",
     "placeholders": {
@@ -455,30 +455,6 @@
   "@optionsExtensionStoreSubtitle": {
     "description": "Subtitle for extension repo toggle"
   },
-  "optionsCheckUpdates": "Vérifier les mises à jour",
-  "@optionsCheckUpdates": {
-    "description": "Auto update check toggle"
-  },
-  "optionsCheckUpdatesSubtitle": "M'avertir lorsqu'une nouvelle version est disponible",
-  "@optionsCheckUpdatesSubtitle": {
-    "description": "Subtitle for update check"
-  },
-  "optionsUpdateChannel": "Chaîne de mise à jour",
-  "@optionsUpdateChannel": {
-    "description": "Stable vs preview releases"
-  },
-  "optionsUpdateChannelStable": "Uniquement les versions stables",
-  "@optionsUpdateChannelStable": {
-    "description": "Only stable updates"
-  },
-  "optionsUpdateChannelPreview": "Accédez aux versions préliminaires",
-  "@optionsUpdateChannelPreview": {
-    "description": "Include beta/preview updates"
-  },
-  "optionsUpdateChannelWarning": "La version préliminaire peut contenir des bogues ou des fonctionnalités incomplètes",
-  "@optionsUpdateChannelWarning": {
-    "description": "Warning about preview channel"
-  },
   "optionsClearHistory": "Effacer l'historique des téléchargements",
   "@optionsClearHistory": {
     "description": "Delete all download history"
@@ -544,75 +520,6 @@
   "@aboutTitle": {
     "description": "About page title"
   },
-  "aboutContributors": "Contributeurs",
-  "@aboutContributors": {
-    "description": "Section for contributors"
-  },
-  "aboutMobileDeveloper": "Développeur de la version mobile",
-  "@aboutMobileDeveloper": {
-    "description": "Role description for mobile dev"
-  },
-  "aboutTranslators": "Traducteurs",
-  "@aboutTranslators": {
-    "description": "Section for translators"
-  },
-  "aboutSpecialThanks": "Remerciements particuliers",
-  "@aboutSpecialThanks": {
-    "description": "Section for special thanks"
-  },
-  "aboutRadioBrowserDesc": "Annuaire de stations de radio en direct tenu à jour par la communauté.",
-  "aboutLinks": "Liens",
-  "@aboutLinks": {
-    "description": "Section for external links"
-  },
-  "aboutMobileSource": "Code source pour mobile",
-  "@aboutMobileSource": {
-    "description": "Link to mobile GitHub repo"
-  },
-  "aboutLyricsWebsite": "Site web de paroles de chansons",
-  "@aboutLyricsWebsite": {
-    "description": "Link to the Zarz-LRC website for searching and saving word-timed lyrics"
-  },
-  "aboutServiceStatus": "État du service",
-  "@aboutServiceStatus": {
-    "description": "Link to the status page of the Mornye online services"
-  },
-  "aboutReportIssue": "Signaler un problème",
-  "@aboutReportIssue": {
-    "description": "Link to report bugs"
-  },
-  "aboutReportIssueSubtitle": "Signalez tout problème que vous rencontrez",
-  "@aboutReportIssueSubtitle": {
-    "description": "Subtitle for report issue"
-  },
-  "aboutFeatureRequest": "Demande de fonctionnalité",
-  "@aboutFeatureRequest": {
-    "description": "Link to suggest features"
-  },
-  "aboutFeatureRequestSubtitle": "Proposez de nouvelles fonctionnalités pour l'application",
-  "@aboutFeatureRequestSubtitle": {
-    "description": "Subtitle for feature request"
-  },
-  "aboutTelegramChannel": "Chaîne Telegram",
-  "@aboutTelegramChannel": {
-    "description": "Link to Telegram channel"
-  },
-  "aboutTelegramChannelSubtitle": "Annonces et mises à jour",
-  "@aboutTelegramChannelSubtitle": {
-    "description": "Subtitle for Telegram channel"
-  },
-  "aboutTelegramChat": "Communauté Telegram",
-  "@aboutTelegramChat": {
-    "description": "Link to Telegram chat group"
-  },
-  "aboutTelegramChatSubtitle": "Discutez avec d'autres utilisateurs",
-  "@aboutTelegramChatSubtitle": {
-    "description": "Subtitle for Telegram chat"
-  },
-  "aboutSocial": "Réseaux sociaux",
-  "@aboutSocial": {
-    "description": "Section for social links"
-  },
   "aboutApp": "Application",
   "@aboutApp": {
     "description": "Section for app info"
@@ -620,26 +527,6 @@
   "aboutVersion": "Version",
   "@aboutVersion": {
     "description": "Version info label"
-  },
-  "aboutBinimumDesc": "Créateur de QQDL et de l'API HiFi. Ce projet a contribué à mettre en place la prise en charge des téléchargements sans perte.",
-  "@aboutBinimumDesc": {
-    "description": "Credit description for binimum"
-  },
-  "aboutSachinsenalDesc": "Le créateur du projet HiFi original. Une base pour l'intégration de sources sans perte.",
-  "@aboutSachinsenalDesc": {
-    "description": "Credit description for sachinsenal0x64"
-  },
-  "aboutUnituneDesc": "Résolveur de liens musicaux open source développé par Flaze, utilisé pour la correspondance de repli multiplateforme.",
-  "@aboutUnituneDesc": {
-    "description": "Credit for the UniTune resolver"
-  },
-  "aboutMusicBrainzDesc": "Base de données musicale ouverte gérée par MetaBrainz et sa communauté, utilisée pour enregistrer des références croisées.",
-  "@aboutMusicBrainzDesc": {
-    "description": "Credit for the MusicBrainz database"
-  },
-  "aboutSquiglyDesc": "Service de liens musicaux universel développé par Liam Macmillan, utilisé comme solution de secours finale pour la résolution multiplateforme.",
-  "@aboutSquiglyDesc": {
-    "description": "Credit for the Squigly resolver"
   },
   "aboutAppDescription": "Recherchez des métadonnées musicales, gérez les extensions et organisez votre bibliothèque.",
   "@aboutAppDescription": {
@@ -750,7 +637,7 @@
   "@setupStorageRequired": {
     "description": "Title when storage permission needed"
   },
-  "setupStorageDescription": "Mornye a besoin d'une autorisation d'accès au stockage pour enregistrer vos fichiers musicaux téléchargés.",
+  "setupStorageDescription": "Sistrum a besoin d'une autorisation d'accès au stockage pour enregistrer vos fichiers musicaux téléchargés.",
   "@setupStorageDescription": {
     "description": "Explanation for storage permission"
   },
@@ -919,7 +806,7 @@
   "@dialogDeleteSelectedTitle": {
     "description": "Dialog title - delete selected items"
   },
-  "dialogDeleteSelectedMessage": "Supprimer {count} {count, plural, =1{titre} other{titres}} de l'historique ?\n\nCela supprimera également les fichiers du stockage.",
+  "dialogDeleteSelectedMessage": "Supprimer {count} {count, plural, =1{track} other{tracks}} de l'historique ?\n\nCela supprimera également les fichiers du stockage.",
   "@dialogDeleteSelectedMessage": {
     "description": "Dialog message - delete selected tracks",
     "placeholders": {
@@ -932,7 +819,7 @@
   "@dialogImportPlaylistTitle": {
     "description": "Dialog title - import CSV playlist"
   },
-  "dialogImportPlaylistMessage": "{count} titres ont été trouvés dans le fichier de la playlist. Voulez-vous les ajouter à la file d'attente de téléchargement ?",
+  "dialogImportPlaylistMessage": "{count, plural, =1{Found 1 track in the playlist file. Add it to the download queue?} other{Found {count} tracks in the playlist file. Add them to download queue?}}",
   "collectionExportM3u": "Exporter au format M3U8",
   "@collectionExportM3u": {
     "description": "Tooltip on the collection screen action that exports the track list as an M3U8 playlist file"
@@ -989,7 +876,7 @@
   "@duplicatesKeepBestAll": {
     "description": "Button that keeps the highest-quality copy in every duplicate group and deletes the rest"
   },
-  "duplicatesKeepBestAllMessage": "Conserver la meilleure copie parmi {groupCount} {groupCount, plural, =1{piste} other{pistes}} et supprimer {count} copies de moindre qualité parmi {count, plural, =1{copie} other{copies}} ?\n\nLes fichiers supprimés seront retirés de l'espace de stockage.",
+  "duplicatesKeepBestAllMessage": "Conserver la meilleure copie parmi {groupCount} {groupCount, plural, =1{track} other{tracks}} et supprimer {count} copies de moindre qualité parmi {count, plural, =1{copy} other{copies}} ?\n\nLes fichiers supprimés seront retirés de l'espace de stockage.",
   "@duplicatesKeepBestAllMessage": {
     "description": "Confirmation message for keeping the best copy across every duplicate group",
     "placeholders": {
@@ -1039,7 +926,7 @@
       }
     }
   },
-  "snackbarAddedTracksToQueue": "{count} titres ont été ajoutés à la file d'attente",
+  "snackbarAddedTracksToQueue": "{count, plural, =1{Added 1 track to queue} other{Added {count} tracks to queue}}",
   "@snackbarAddedTracksToQueue": {
     "description": "Snackbar - multiple tracks added to queue",
     "placeholders": {
@@ -1070,7 +957,7 @@
   "@snackbarHistoryCleared": {
     "description": "Snackbar - history deleted"
   },
-  "snackbarDeletedTracks": "Supprimé {count} {count, plural, =1{titre} other{titres}}",
+  "snackbarDeletedTracks": "Supprimé {count} {count, plural, =1{track} other{tracks}}",
   "@snackbarDeletedTracks": {
     "description": "Snackbar - tracks deleted",
     "placeholders": {
@@ -1106,7 +993,7 @@
   "@snackbarFileNotFound": {
     "description": "Snackbar - file doesn't exist"
   },
-  "snackbarSelectExtFile": "Veuillez sélectionner un fichier .mornye-ext",
+  "snackbarSelectExtFile": "Veuillez sélectionner un fichier .sistrum-ext",
   "@snackbarSelectExtFile": {
     "description": "Snackbar - wrong file type selected"
   },
@@ -1360,70 +1247,13 @@
   "@folderOrganizationByArtistAlbumSubtitle": {
     "description": "Subtitle for nested folder option"
   },
-  "updateAvailable": "Mise à jour disponible",
-  "@updateAvailable": {
-    "description": "Update dialog title"
-  },
-  "updateLater": "Plus tard",
-  "@updateLater": {
-    "description": "Update button - dismiss"
-  },
-  "updateStartingDownload": "Début du téléchargement...",
-  "@updateStartingDownload": {
-    "description": "Update status - initializing"
-  },
   "updateDownloadFailed": "Échec du téléchargement",
   "@updateDownloadFailed": {
     "description": "Update error title"
   },
-  "updateFailedMessage": "Échec du téléchargement de la mise à jour",
-  "@updateFailedMessage": {
-    "description": "Update error message"
-  },
-  "updateNewVersionReady": "Une nouvelle version est disponible",
-  "@updateNewVersionReady": {
-    "description": "Update subtitle"
-  },
-  "updateRequiredTitle": "Mise à jour requise",
-  "@updateRequiredTitle": {
-    "description": "Title of the mandatory update dialog shown when the installed version is too old"
-  },
-  "updateRequiredNotice": "Cette version a {count} versions de retard et n'est plus prise en charge. Effectuez la mise à jour pour continuer à utiliser l'application.",
-  "@updateRequiredNotice": {
-    "description": "Subtitle of the mandatory update dialog; explains why the dialog cannot be dismissed",
-    "placeholders": {
-      "count": {
-        "type": "int"
-      }
-    }
-  },
-  "updateCurrent": "Actuel",
-  "@updateCurrent": {
-    "description": "Label for current version"
-  },
-  "updateNew": "Nouveau",
-  "@updateNew": {
-    "description": "Label for new version"
-  },
   "updateDownloading": "Téléchargement en cours...",
   "@updateDownloading": {
     "description": "Update status - downloading"
-  },
-  "updateWhatsNew": "Quoi de neuf ?",
-  "@updateWhatsNew": {
-    "description": "Changelog section title"
-  },
-  "updateDownloadInstall": "Télécharger & Installer",
-  "@updateDownloadInstall": {
-    "description": "Update button - download and install"
-  },
-  "updateDontRemind": "Ne plus me le rappeler",
-  "@updateDontRemind": {
-    "description": "Update button - skip this version"
-  },
-  "updateViewRelease": "Consulter le communiqué de presse",
-  "@updateViewRelease": {
-    "description": "Update button - open the release page when this install cannot update itself (deb, Flatpak, no matching package)"
   },
   "providerPriorityTitle": "Priorité accordée aux prestataires",
   "@providerPriorityTitle": {
@@ -1522,14 +1352,6 @@
         "type": "int"
       }
     }
-  },
-  "channelStable": "Stable",
-  "@channelStable": {
-    "description": "Update channel - stable releases"
-  },
-  "channelPreview": "Aperçu",
-  "@channelPreview": {
-    "description": "Update channel - beta/preview releases"
   },
   "sectionSearchSource": "Rechercher dans la source",
   "@sectionSearchSource": {
@@ -2048,7 +1870,7 @@
   "@extensionsNoExtensions": {
     "description": "Empty state - no extensions"
   },
-  "extensionsNoExtensionsSubtitle": "Installez les fichiers .mornye-ext pour ajouter de nouveaux fournisseurs",
+  "extensionsNoExtensionsSubtitle": "Installez les fichiers .sistrum-ext pour ajouter de nouveaux fournisseurs",
   "@extensionsNoExtensionsSubtitle": {
     "description": "Empty state subtitle"
   },
@@ -2375,7 +2197,7 @@
   "@downloadedAlbumDeleteSelected": {
     "description": "Button - delete selected tracks"
   },
-  "downloadedAlbumDeleteMessage": "Souhaitez-vous supprimer {count} {count, plural, =1{piste} other{pistes}} de cet album ?\n\nCela supprimera également les fichiers de l'espace de stockage.",
+  "downloadedAlbumDeleteMessage": "Souhaitez-vous supprimer {count} {count, plural, =1{track} other{tracks}} de cet album ?\n\nCela supprimera également les fichiers de l'espace de stockage.",
   "@downloadedAlbumDeleteMessage": {
     "description": "Delete confirmation with count",
     "placeholders": {
@@ -2397,7 +2219,7 @@
   "@downloadedAlbumTapToSelect": {
     "description": "Selection hint"
   },
-  "downloadedAlbumDeleteCount": "Supprimer {count} {count, plural, =1{piste} other{pistes}}",
+  "downloadedAlbumDeleteCount": "Supprimer {count} {count, plural, =1{track} other{tracks}}",
   "@downloadedAlbumDeleteCount": {
     "description": "Delete button text with count",
     "placeholders": {
@@ -2466,7 +2288,7 @@
   "@discographyDownloadAll": {
     "description": "Option - download entire discography"
   },
-  "discographyDownloadAllSubtitle": "{count} titres issus de {albumCount} albums",
+  "discographyDownloadAllSubtitle": "{count, plural, =1{1 track} other{{count} tracks}} from {albumCount, plural, =1{1 release} other{{albumCount} releases}}",
   "@discographyDownloadAllSubtitle": {
     "description": "Subtitle showing total tracks and albums",
     "placeholders": {
@@ -2482,7 +2304,7 @@
   "@discographyAlbumsOnly": {
     "description": "Option - download only albums"
   },
-  "discographyAlbumsOnlySubtitle": "{count} titres issus de {albumCount} albums",
+  "discographyAlbumsOnlySubtitle": "{count, plural, =1{1 track} other{{count} tracks}} from {albumCount, plural, =1{1 album} other{{albumCount} albums}}",
   "@discographyAlbumsOnlySubtitle": {
     "description": "Subtitle showing album tracks count",
     "placeholders": {
@@ -2498,7 +2320,7 @@
   "@discographySinglesOnly": {
     "description": "Option - download only singles"
   },
-  "discographySinglesOnlySubtitle": "{count} titres issus de {albumCount} singles",
+  "discographySinglesOnlySubtitle": "{count, plural, =1{1 track} other{{count} tracks}} from {albumCount, plural, =1{1 single} other{{albumCount} singles}}",
   "@discographySinglesOnlySubtitle": {
     "description": "Subtitle showing singles tracks count",
     "placeholders": {
@@ -2665,7 +2487,7 @@
   "@libraryRemoveFolder": {
     "description": "Action to remove one indexed library source"
   },
-  "libraryRemoveFolderMessage": "Supprimer ce dossier et les morceaux indexés qu'il contient de Mornye ? Les fichiers audio présents sur le périphérique de stockage ne seront pas supprimés.",
+  "libraryRemoveFolderMessage": "Supprimer ce dossier et les morceaux indexés qu'il contient de Sistrum ? Les fichiers audio présents sur le périphérique de stockage ne seront pas supprimés.",
   "@libraryRemoveFolderMessage": {
     "description": "Confirmation shown before removing a library source"
   },
@@ -2779,7 +2601,7 @@
   "@libraryAboutDescription": {
     "description": "Description of local library feature"
   },
-  "libraryTracksUnit": "{count, plural, =1{piste} other{pistes}}",
+  "libraryTracksUnit": "{count, plural, =1{track} other{tracks}}",
   "@libraryTracksUnit": {
     "description": "Unit label for tracks count (without the number itself)",
     "placeholders": {
@@ -2788,7 +2610,7 @@
       }
     }
   },
-  "libraryFilesUnit": "{count, plural, =1{fichier} other{fichiers}}",
+  "libraryFilesUnit": "{count, plural, =1{file} other{files}}",
   "@libraryFilesUnit": {
     "description": "Unit label for files count during library scanning",
     "placeholders": {
@@ -2838,7 +2660,7 @@
   "@libraryInLibrary": {
     "description": "Badge shown on tracks that exist in local library"
   },
-  "libraryRemovedMissingFiles": "{count} fichiers manquants ont été supprimés de la bibliothèque",
+  "libraryRemovedMissingFiles": "{count, plural, =1{Removed 1 missing file from library} other{Removed {count} missing files from library}}",
   "@libraryRemovedMissingFiles": {
     "description": "Snackbar after cleanup",
     "placeholders": {
@@ -2855,13 +2677,13 @@
   "@libraryStorageAccessRequired": {
     "description": "Dialog title for storage permission"
   },
-  "libraryStorageAccessMessage": "Mornye a besoin d'un accès au stockage pour analyser votre bibliothèque musicale. Veuillez lui accorder l'autorisation dans les paramètres.",
+  "libraryStorageAccessMessage": "Sistrum a besoin d'un accès au stockage pour analyser votre bibliothèque musicale. Veuillez lui accorder l'autorisation dans les paramètres.",
   "@libraryStorageAccessMessage": {
     "description": "Dialog message for storage permission"
   },
   "librarySourceDownloaded": "Téléchargé",
   "@librarySourceDownloaded": {
-    "description": "Badge for tracks downloaded via Mornye"
+    "description": "Badge for tracks downloaded via Sistrum"
   },
   "librarySourceLocal": "Locale",
   "@librarySourceLocal": {
@@ -3013,11 +2835,11 @@
       }
     }
   },
-  "tutorialWelcomeTitle": "Bienvenue sur Mornye !",
+  "tutorialWelcomeTitle": "Bienvenue sur Sistrum !",
   "@tutorialWelcomeTitle": {
     "description": "Tutorial welcome page title"
   },
-  "tutorialWelcomeDesc": "Découvrez comment rechercher de la musique avec des extensions, choisir la qualité souhaitée et gérer vos téléchargements dans Mornye.",
+  "tutorialWelcomeDesc": "Découvrez comment rechercher de la musique avec des extensions, choisir la qualité souhaitée et gérer vos téléchargements dans Sistrum.",
   "@tutorialWelcomeDesc": {
     "description": "Tutorial welcome page description"
   },
@@ -3129,7 +2951,7 @@
   "@cleanupOrphanedDownloadsSubtitle": {
     "description": "Subtitle for orphaned cleanup button"
   },
-  "cleanupOrphanedDownloadsResult": "{count} entrées orphelines ont été supprimées de l'historique",
+  "cleanupOrphanedDownloadsResult": "{count, plural, =1{Removed 1 orphaned entry from history} other{Removed {count} orphaned entries from history}}",
   "@cleanupOrphanedDownloadsResult": {
     "description": "Snackbar after orphan cleanup",
     "placeholders": {
@@ -3277,7 +3099,7 @@
   "@cacheNoData": {
     "description": "Label when cache category has no data"
   },
-  "cacheSizeWithFiles": "{size} dans {count} fichiers",
+  "cacheSizeWithFiles": "{size} in {count, plural, =1{1 file} other{{count} files}}",
   "@cacheSizeWithFiles": {
     "description": "Cache size and file count",
     "placeholders": {
@@ -3298,7 +3120,7 @@
       }
     }
   },
-  "cacheEntries": "{count} entrées",
+  "cacheEntries": "{count, plural, =1{1 entry} other{{count} entries}}",
   "@cacheEntries": {
     "description": "Track cache entry count",
     "placeholders": {
@@ -3341,7 +3163,7 @@
   "@cacheCleanupUnused": {
     "description": "Action title for cleaning unused entries"
   },
-  "cacheCleanupResult": "Nettoyage terminé : {downloadCount} téléchargements orphelins, {libraryCount} entrées de bibliothèque manquantes",
+  "cacheCleanupResult": "Cleanup completed: {downloadCount, plural, =1{1 orphaned download} other{{downloadCount} orphaned downloads}}, {libraryCount, plural, =1{1 missing library entry} other{{libraryCount} missing library entries}}",
   "@cacheCleanupResult": {
     "description": "Snackbar after unused data cleanup",
     "placeholders": {
@@ -3457,7 +3279,7 @@
   "@trackReEnrichReviewTitle": {
     "description": "Title of the batch metadata review sheet"
   },
-  "trackReEnrichReviewSubtitle": "{changeCount} modifications proposées sur {trackCount} titres",
+  "trackReEnrichReviewSubtitle": "{changeCount, plural, =1{1 proposed change} other{{changeCount} proposed changes}} across {trackCount, plural, =1{1 track} other{{trackCount} tracks}}",
   "@trackReEnrichReviewSubtitle": {
     "description": "Summary shown above proposed batch metadata changes",
     "placeholders": {
@@ -3544,7 +3366,7 @@
   "@queueFlacNoReliableMatches": {
     "description": "Snackbar when no safe FLAC redownload matches were found"
   },
-  "queueFlacQueuedWithSkipped": "{addedCount} titres ajoutés à la file d'attente, {skippedCount} titres ignorés",
+  "queueFlacQueuedWithSkipped": "{addedCount, plural, =1{Added 1 track to queue} other{Added {addedCount} tracks to queue}}, skipped {skippedCount}",
   "@queueFlacQueuedWithSkipped": {
     "description": "Snackbar when some selected local tracks were queued for FLAC redownload and some were skipped",
     "placeholders": {
@@ -3675,7 +3497,7 @@
       }
     }
   },
-  "cueSplitTrackCount": "{count} titres",
+  "cueSplitTrackCount": "{count, plural, =1{1 track} other{{count} tracks}}",
   "@cueSplitTrackCount": {
     "description": "Number of tracks in CUE sheet",
     "placeholders": {
@@ -3712,7 +3534,7 @@
       }
     }
   },
-  "cueSplitSuccess": "Le fichier a été divisé en {count} pistes avec succès",
+  "cueSplitSuccess": "{count, plural, =1{Split into 1 track successfully} other{Split into {count} tracks successfully}}",
   "@cueSplitSuccess": {
     "description": "Snackbar after successful CUE split",
     "placeholders": {
@@ -3939,7 +3761,7 @@
   "@collectionPlaylistRemoveCover": {
     "description": "Bottom sheet action to remove custom cover image from a playlist"
   },
-  "selectionConvertCount": "Convertir {count} {count, plural, =1{titre} other{titres}}",
+  "selectionConvertCount": "Convertir {count} {count, plural, =1{track} other{tracks}}",
   "@selectionConvertCount": {
     "description": "Convert button text with count in selection mode",
     "placeholders": {
@@ -3956,7 +3778,7 @@
   "@selectionBatchConvertConfirmTitle": {
     "description": "Confirmation dialog title for batch conversion"
   },
-  "selectionBatchConvertConfirmMessage": "Convertir {count} {count, plural, =1{titre} other{titres}} au format {format} avec un débit binaire de {bitrate} ?\n\nLes fichiers d'origine seront supprimés après la conversion.",
+  "selectionBatchConvertConfirmMessage": "Convertir {count} {count, plural, =1{track} other{tracks}} au format {format} avec un débit binaire de {bitrate} ?\n\nLes fichiers d'origine seront supprimés après la conversion.",
   "@selectionBatchConvertConfirmMessage": {
     "description": "Confirmation dialog message for batch conversion",
     "placeholders": {
@@ -3971,7 +3793,7 @@
       }
     }
   },
-  "selectionBatchConvertConfirmMessageLossless": "Convertir {count} {count, plural, =1{titre} other{titres}} au format {format} ? (Sans perte — aucune perte de qualité)\n\nLes fichiers d'origine seront supprimés après la conversion.",
+  "selectionBatchConvertConfirmMessageLossless": "Convertir {count} {count, plural, =1{track} other{tracks}} au format {format} ? (Sans perte — aucune perte de qualité)\n\nLes fichiers d'origine seront supprimés après la conversion.",
   "@selectionBatchConvertConfirmMessageLossless": {
     "description": "Confirmation dialog message for lossless batch conversion",
     "placeholders": {
@@ -3983,7 +3805,7 @@
       }
     }
   },
-  "selectionBatchConvertConfirmKeepOriginal": "Convertir {count} {count, plural, =1{titre} other{titres}} au format {format} ?\n\nLes fichiers d'origine seront conservés et les fichiers convertis seront ajoutés sous forme d'entrées distinctes dans la bibliothèque.",
+  "selectionBatchConvertConfirmKeepOriginal": "Convertir {count} {count, plural, =1{track} other{tracks}} au format {format} ?\n\nLes fichiers d'origine seront conservés et les fichiers convertis seront ajoutés sous forme d'entrées distinctes dans la bibliothèque.",
   "@selectionBatchConvertConfirmKeepOriginal": {
     "description": "Batch conversion confirmation when source files will be preserved",
     "placeholders": {
@@ -3995,7 +3817,7 @@
       }
     }
   },
-  "selectionBatchConvertSuccess": "{success} pistes sur {total} ont été converties au format {format}",
+  "selectionBatchConvertSuccess": "Converted {success} of {total} {total, plural, =1{track} other{tracks}} to {format}",
   "@selectionBatchConvertSuccess": {
     "description": "Snackbar after batch conversion completes",
     "placeholders": {
@@ -4109,14 +3931,6 @@
   "@lyricsProviderExtensionDesc": {
     "description": "Generic description for extension-based lyrics providers"
   },
-  "settingsDonate": "Soutien au développement",
-  "@settingsDonate": {
-    "description": "Settings menu item - donate page"
-  },
-  "settingsDonateSubtitle": "Offrez un café au développeur",
-  "@settingsDonateSubtitle": {
-    "description": "Subtitle for donate menu item"
-  },
   "settingsBackup": "Sauvegarde & Restauration",
   "@settingsBackup": {
     "description": "Settings menu item - backup and restore page"
@@ -4177,7 +3991,7 @@
   "@backupRestoreFailed": {
     "description": "Snackbar when restore fails"
   },
-  "backupInvalidFile": "Ce fichier n'est pas une sauvegarde Mornye valide",
+  "backupInvalidFile": "Ce fichier n'est pas une sauvegarde Sistrum valide",
   "@backupInvalidFile": {
     "description": "Snackbar when the chosen file is not a valid backup"
   },
@@ -4201,7 +4015,7 @@
   "@backupContentsSettings": {
     "description": "Backup contents row label for settings"
   },
-  "backupContentsHistory": "{count} historique {count, plural, one {}=1{élément} other{éléments}}",
+  "backupContentsHistory": "{count} historique {count, plural, =1{item} other{items}}",
   "@backupContentsHistory": {
     "description": "Backup contents row for history count",
     "placeholders": {
@@ -4210,7 +4024,7 @@
       }
     }
   },
-  "backupContentsLiked": "{count} favoris {count, plural, one {}=1{titre} other{titres}}",
+  "backupContentsLiked": "{count} favoris {count, plural, =1{track} other{tracks}}",
   "@backupContentsLiked": {
     "description": "Backup contents row for liked tracks count",
     "placeholders": {
@@ -4219,7 +4033,7 @@
       }
     }
   },
-  "backupContentsWishlist": "{count} liste de souhaits {count, plural, one {}=1{titre} other{titres}}",
+  "backupContentsWishlist": "{count} liste de souhaits {count, plural, =1{track} other{tracks}}",
   "@backupContentsWishlist": {
     "description": "Backup contents row for wishlist tracks count",
     "placeholders": {
@@ -4237,7 +4051,7 @@
       }
     }
   },
-  "backupContentsArtists": "{count, plural, one {}=1{1 artiste préféré} other{{count} artistes préférés}}",
+  "backupContentsArtists": "{count, plural, =1{1 artiste préféré} other{{count} artistes préférés}}",
   "@backupContentsArtists": {
     "description": "Backup contents row for favorite artists count",
     "placeholders": {
@@ -4280,7 +4094,7 @@
   "@tooltipAddToPlaylist": {
     "description": "Tooltip for the Add to Playlist button"
   },
-  "snackbarRemovedTracksFromLoved": "{count} titres supprimés des Favoris",
+  "snackbarRemovedTracksFromLoved": "{count, plural, =1{Removed 1 track from Loved} other{Removed {count} tracks from Loved}}",
   "@snackbarRemovedTracksFromLoved": {
     "description": "Snackbar after removing multiple tracks from Loved folder",
     "placeholders": {
@@ -4289,7 +4103,7 @@
       }
     }
   },
-  "snackbarAddedTracksToLoved": "{count} titres ajoutés aux Favoris",
+  "snackbarAddedTracksToLoved": "{count, plural, =1{Added 1 track to Loved} other{Added {count} tracks to Loved}}",
   "@snackbarAddedTracksToLoved": {
     "description": "Snackbar after adding multiple tracks to Loved folder",
     "placeholders": {
@@ -4302,7 +4116,7 @@
   "@dialogDownloadAllTitle": {
     "description": "Dialog title for bulk download confirmation"
   },
-  "dialogDownloadAllMessage": "Télécharger {count} titres ?",
+  "dialogDownloadAllMessage": "{count, plural, =1{Download 1 track?} other{Download {count} tracks?}}",
   "@dialogDownloadAllMessage": {
     "description": "Body of the Download All confirmation dialog",
     "placeholders": {
@@ -4361,9 +4175,9 @@
     "description": "Subtitle shown in the download location picker sheet"
   },
   "storageAutomaticFolder": "Dossier automatique",
-  "storageAutomaticDownloadFolder": "Utilise « Download/Mornye » si l'espace de stockage est accessible en écriture, sinon le stockage de l'application",
+  "storageAutomaticDownloadFolder": "Utilise « Download/Sistrum » si l'espace de stockage est accessible en écriture, sinon le stockage de l'application",
   "storageSafRecommended": "Choisir un dossier (recommandé)",
-  "storageDownloadFolderHint": "Dans le sélecteur de dossiers Android, ouvrez le dossier « Téléchargements » et sélectionnez « Mornye ». S'il n'existe pas, créez-le à l'aide de l'option « Nouveau dossier », puis appuyez sur « Utiliser ce dossier » pour autoriser l'accès.",
+  "storageDownloadFolderHint": "Dans le sélecteur de dossiers Android, ouvrez le dossier « Téléchargements » et sélectionnez « Sistrum ». S'il n'existe pas, créez-le à l'aide de l'option « Nouveau dossier », puis appuyez sur « Utiliser ce dossier » pour autoriser l'accès.",
   "downloadFolderAccessLostTitle": "Accès au dossier de téléchargement perdu",
   "@downloadFolderAccessLostTitle": {
     "description": "Title of the warning banner shown in Files settings when the saved SAF folder grant is no longer valid"
@@ -4564,7 +4378,7 @@
   "@cacheRefresh": {
     "description": "Tooltip for refresh button on cache management page"
   },
-  "dialogDownloadPlaylistsMessage": "Télécharger {trackCount} {trackCount, plural, =1{titre} other{titres}} depuis {playlistCount} {playlistCount, plural, =1{playlist} other{playlists}} ?",
+  "dialogDownloadPlaylistsMessage": "Télécharger {trackCount} {trackCount, plural, =1{track} other{tracks}} depuis {playlistCount} {playlistCount, plural, =1{playlist} other{playlists}} ?",
   "@dialogDownloadPlaylistsMessage": {
     "description": "Dialog message for bulk playlist download confirmation",
     "placeholders": {
@@ -4593,7 +4407,7 @@
   "@snackbarSelectedPlaylistsEmpty": {
     "description": "Snackbar when selected playlists contain no tracks"
   },
-  "playlistsCount": "{count, plural, one {}=1{1 playlist} other{{count} playlists}}",
+  "playlistsCount": "{count, plural, =1{1 playlist} other{{count} playlists}}",
   "@playlistsCount": {
     "description": "Playlist count display",
     "placeholders": {
@@ -4639,7 +4453,7 @@
   "@editMetadataAutoFillApply": {
     "description": "Button label for applying the previewed metadata"
   },
-  "editMetadataAutoFillDoneFromSource": "Rempli {count} {count, plural, one {}=1{champ} other{champs}} ont été renseignés à partir de {source}",
+  "editMetadataAutoFillDoneFromSource": "Rempli {count} {count, plural, =1{field} other{fields}} ont été renseignés à partir de {source}",
   "@editMetadataAutoFillDoneFromSource": {
     "description": "Snackbar confirming fields applied from a selected metadata source",
     "placeholders": {
@@ -4786,7 +4600,7 @@
       }
     }
   },
-  "queueAlbumCount": "{count, plural, one {}=1{1 album} other{{count} albums}}",
+  "queueAlbumCount": "{count, plural, =1{1 album} other{{count} albums}}",
   "@queueAlbumCount": {
     "description": "Album count label with plural support",
     "placeholders": {
@@ -5295,7 +5109,7 @@
   "@notifLibraryScanComplete": {
     "description": "Notification title when library scan finishes"
   },
-  "notifLibraryScanCompleteBody": "{count} titres indexés",
+  "notifLibraryScanCompleteBody": "{count, plural, =1{1 track indexed} other{{count} tracks indexed}}",
   "@notifLibraryScanCompleteBody": {
     "description": "Notification body for library scan complete - number of indexed tracks",
     "placeholders": {
@@ -5351,7 +5165,7 @@
       }
     }
   },
-  "notifDownloadingUpdate": "Télécharger Mornye v{version}",
+  "notifDownloadingUpdate": "Télécharger Sistrum v{version}",
   "@notifDownloadingUpdate": {
     "description": "Notification title while downloading an app update",
     "placeholders": {
@@ -5379,7 +5193,7 @@
   "@notifUpdateReady": {
     "description": "Notification title when app update download is complete"
   },
-  "notifUpdateReadyBody": "Mornye v{version} a été téléchargé. Appuyez pour l'installer.",
+  "notifUpdateReadyBody": "Sistrum v{version} a été téléchargé. Appuyez pour l'installer.",
   "@notifUpdateReadyBody": {
     "description": "Notification body when app update is ready to install",
     "placeholders": {
@@ -5541,7 +5355,7 @@
   "@nowPlayingRepeatOne": {
     "description": "Repeat toggle tooltip when the current track repeats"
   },
-  "queueNetworkFailedOffline": "{count} téléchargements ont échoué en mode hors ligne",
+  "queueNetworkFailedOffline": "{count, plural, =1{1 download failed while offline} other{{count} downloads failed while offline}}",
   "@queueNetworkFailedOffline": {
     "description": "Snackbar shown when connectivity returns and network-failed downloads can be retried",
     "placeholders": {
@@ -5927,7 +5741,7 @@
       }
     }
   },
-  "collectionAddedTracksToPlaylist": "Ajout de {count} {count, plural, =1{titre} other{titres}} à {playlistName}",
+  "collectionAddedTracksToPlaylist": "Ajout de {count} {count, plural, =1{track} other{tracks}} à {playlistName}",
   "@collectionAddedTracksToPlaylist": {
     "description": "Snackbar after adding multiple tracks to a playlist",
     "placeholders": {
@@ -5939,7 +5753,7 @@
       }
     }
   },
-  "collectionAddedTracksToPlaylistWithExisting": "Ajout de {count} {count, plural, =1{titre} other{titres}} à {playlistName} ({alreadyCount} titres déjà présents dans la playlist)",
+  "collectionAddedTracksToPlaylistWithExisting": "Ajout de {count} {count, plural, =1{track} other{tracks}} à {playlistName} ({alreadyCount} titres déjà présents dans la playlist)",
   "@collectionAddedTracksToPlaylistWithExisting": {
     "description": "Snackbar after adding multiple tracks to a playlist when some were already present",
     "placeholders": {
@@ -5954,7 +5768,7 @@
       }
     }
   },
-  "itemCount": "{count} {count, plural, =1{élément} other{éléments}}",
+  "itemCount": "{count} {count, plural, =1{item} other{items}}",
   "@itemCount": {
     "description": "Generic item count label",
     "placeholders": {
@@ -5978,7 +5792,7 @@
       }
     }
   },
-  "selectionDeleteTracksCount": "Supprimer {count} {count, plural, =1{titre} other{titres}}",
+  "selectionDeleteTracksCount": "Supprimer {count} {count, plural, =1{track} other{tracks}}",
   "@selectionDeleteTracksCount": {
     "description": "Button label for deleting selected tracks",
     "placeholders": {
@@ -6028,7 +5842,7 @@
       }
     }
   },
-  "storeExtensionsCount": "{count} {count, plural, one {}=1{extension} other{extensions}}",
+  "storeExtensionsCount": "{count} {count, plural, =1{extension} other{extensions}}",
   "@storeExtensionsCount": {
     "description": "Store extension result count",
     "placeholders": {
@@ -6101,7 +5915,7 @@
   "@extensionServiceHealth": {
     "description": "Extension capability label for service health checks"
   },
-  "extensionHealthChecksConfigured": "{count} {count, plural, =1{vérification} other{vérifications}} configurées",
+  "extensionHealthChecksConfigured": "{count} {count, plural, =1{check} other{checks}} configurées",
   "@extensionHealthChecksConfigured": {
     "description": "Extension service health check count",
     "placeholders": {
@@ -6135,11 +5949,11 @@
   "@extensionCustomUrlHandlingSubtitle": {
     "description": "Extension detail subtitle for custom URL handling"
   },
-  "extensionCustomUrlHandlingShareHint": "Partagez des liens provenant de ces sites vers Mornye et cette extension s'en chargera.",
+  "extensionCustomUrlHandlingShareHint": "Partagez des liens provenant de ces sites vers Sistrum et cette extension s'en chargera.",
   "@extensionCustomUrlHandlingShareHint": {
     "description": "Extension detail hint explaining share-to-app URL handling"
   },
-  "extensionSettingsCount": "{count} {count, plural, =1{paramètre} other{paramètres}}",
+  "extensionSettingsCount": "{count} {count, plural, =1{setting} other{settings}}",
   "@extensionSettingsCount": {
     "description": "Count of settings exposed by an extension quality option",
     "placeholders": {
@@ -6341,7 +6155,7 @@
   "@libraryBuiltInPreviewPlayer": {
     "description": "Setting option to use the built-in preview player"
   },
-  "libraryBuiltInPreviewPlayerSubtitle": "Écoutez votre musique directement dans Mornye",
+  "libraryBuiltInPreviewPlayerSubtitle": "Écoutez votre musique directement dans Sistrum",
   "@libraryBuiltInPreviewPlayerSubtitle": {
     "description": "Subtitle for built-in preview player option"
   },
@@ -6411,7 +6225,7 @@
       }
     }
   },
-  "nowPlayingSleepTimerMinutes": "{minutes, plural, one {}=1{1 minute} other{{minutes} minutes}}",
+  "nowPlayingSleepTimerMinutes": "{minutes, plural, =1{1 minute} other{{minutes} minutes}}",
   "@nowPlayingSleepTimerMinutes": {
     "description": "Duration choice for the playback sleep timer",
     "placeholders": {
@@ -6811,7 +6625,7 @@
       }
     }
   },
-  "selectionBatchConvertConfirmMessageLosslessCapped": "Convertir {count} {count, plural, =1{titre} other{titres}} en {format} ({quality}) ?\n\nLe fichier de sortie conservera un codec sans perte, mais la profondeur de bits et la fréquence d'échantillonnage seront limitées. Les fichiers d'origine seront supprimés après la conversion.",
+  "selectionBatchConvertConfirmMessageLosslessCapped": "Convertir {count} {count, plural, =1{track} other{tracks}} en {format} ({quality}) ?\n\nLe fichier de sortie conservera un codec sans perte, mais la profondeur de bits et la fréquence d'échantillonnage seront limitées. Les fichiers d'origine seront supprimés après la conversion.",
   "@selectionBatchConvertConfirmMessageLosslessCapped": {
     "description": "Confirmation dialog message for capped lossless batch conversion",
     "placeholders": {
@@ -6856,10 +6670,6 @@
       }
     }
   },
-  "aboutPaxsenixSubtitle": "Proxy de paroles pour Musixmatch, Netease, Apple Music, QQ Music, Spotify, Deezer, YouTube, Kugou et Genius",
-  "@aboutPaxsenixSubtitle": {
-    "description": "Subtitle for Paxsenix special thanks entry on the about page"
-  },
   "snackbarPlayingNext": "Prochainement",
   "@snackbarPlayingNext": {
     "description": "Snackbar when a track is inserted as the next queue item"
@@ -6868,7 +6678,7 @@
   "@snackbarAddedToQueueGeneric": {
     "description": "Snackbar when a track is added to the playback queue without naming it"
   },
-  "selectionDeletePlaylistsCount": "Supprimer {count} {count, plural, one {}=1{playlist} other{playlists}}",
+  "selectionDeletePlaylistsCount": "Supprimer {count} {count, plural, =1{playlist} other{playlists}}",
   "@selectionDeletePlaylistsCount": {
     "description": "Button label for deleting multiple selected playlists",
     "placeholders": {
@@ -6936,10 +6746,6 @@
   "trackConvertResamplerSoxr": "SoXr",
   "@trackConvertResamplerSoxr": {
     "description": "Lossless conversion SoX resampler option"
-  },
-  "updateSeeReleaseNotes": "Pour plus de détails, consultez les notes de mise à jour.",
-  "@updateSeeReleaseNotes": {
-    "description": "Fallback changelog text when release notes cannot be parsed"
   },
   "unknownTitle": "Titre inconnu",
   "@unknownTitle": {
@@ -7101,11 +6907,11 @@
   "@extensionVerificationHelpTitleWaiting": {
     "description": "Dialog title when verification is taking longer than expected"
   },
-  "extensionVerificationHelpMessageManual": "Mornye n'a pas pu ouvrir automatiquement le navigateur. Ouvrez ce lien dans votre navigateur ou copiez-le manuellement.",
+  "extensionVerificationHelpMessageManual": "Sistrum n'a pas pu ouvrir automatiquement le navigateur. Ouvrez ce lien dans votre navigateur ou copiez-le manuellement.",
   "@extensionVerificationHelpMessageManual": {
     "description": "Dialog message when automatic browser launch for verification fails"
   },
-  "extensionVerificationHelpMessageWaiting": "Si le navigateur ne s'est pas ouvert, ou si la vérification s'est terminée sans que vous ne soyez redirigé vers Mornye, ouvrez à nouveau ce lien ou copiez-le manuellement.",
+  "extensionVerificationHelpMessageWaiting": "Si le navigateur ne s'est pas ouvert, ou si la vérification s'est terminée sans que vous ne soyez redirigé vers Sistrum, ouvrez à nouveau ce lien ou copiez-le manuellement.",
   "@extensionVerificationHelpMessageWaiting": {
     "description": "Dialog message when verification may need manual browser help"
   },
@@ -7197,8 +7003,8 @@
   "@metadataCopyField": {
     "description": "Metadata menu action that copies the selected key and value"
   },
-  "mornyeSearch": "Rechercher",
-  "mornyeContinuePlaying": "Continuer à lire",
+  "sistrumSearch": "Rechercher",
+  "sistrumContinuePlaying": "Continuer à lire",
   "metadataCopyAll": "Copier toutes les métadonnées",
   "@metadataCopyAll": {
     "description": "Metadata menu action that copies every visible key and value"
@@ -7211,13 +7017,13 @@
   "@optionsEmbeddedCoverSizeDescription": {
     "description": "Description shown in the embedded cover size picker"
   },
-  "mornyeFavorite": "Favoris",
-  "mornyeGoToArtist": "Aller à la page de l'artiste",
-  "@mornyeFavorite": {
+  "sistrumFavorite": "Favoris",
+  "sistrumGoToArtist": "Aller à la page de l'artiste",
+  "@sistrumFavorite": {
     "description": "Compact context menu action that adds a track to Loved"
   },
-  "mornyeFavorited": "Ajouté aux favoris",
-  "@mornyeFavorited": {
+  "sistrumFavorited": "Ajouté aux favoris",
+  "@sistrumFavorited": {
     "description": "Selected state of the compact favorite action"
   },
   "autoMixDescription": "Mélangez des morceaux grâce à la synchronisation des rythmes et à l'ajustement du tempo tout en conservant la hauteur tonale. Utilise un fondu enchaîné lorsque les rythmes ne peuvent pas être synchronisés.",
@@ -7261,7 +7067,7 @@
   "@playerCoverStyleFullScreen": {
     "description": "Cover art style: artwork fills the top of the player"
   },
-  "playerCoverStyleFullScreenDescription": "Artwork fills the top of the player and fades into a blur. Motion artwork is always full screen in Mornye",
+  "playerCoverStyleFullScreenDescription": "Artwork fills the top of the player and fades into a blur. Motion artwork is always full screen in Sistrum",
   "@playerCoverStyleFullScreenDescription": {
     "description": "Subtitle of the full screen cover art style"
   },
@@ -7906,7 +7712,7 @@
   "equalizerPresetName": "Preset name",
   "equalizerImport": "Import preset",
   "equalizerExport": "Share preset",
-  "equalizerImportInvalid": "Choose a valid Mornye equalizer preset (JSON, up to 64 KB).",
+  "equalizerImportInvalid": "Choose a valid Sistrum equalizer preset (JSON, up to 64 KB).",
   "equalizerSaved": "Preset saved",
   "equalizerResetTitle": "Reset equalizer?",
   "equalizerResetDescription": "Restore a flat curve, default tone and dynamics settings. Saved presets are kept.",
@@ -8013,7 +7819,7 @@
   "audioInfoOff": "Désactivé",
   "audioInfoBypassed": "Bypassed by direct output",
   "audioInfoPlayer": "Lecteur",
-  "audioInfoPlayerValue": "Mornye built-in player",
+  "audioInfoPlayerValue": "Sistrum built-in player",
   "audioInfoSignalPath": "Signal path",
   "audioInfoPathSystem": "System mixer",
   "audioInfoPathDirect": "Direct USB, bypasses the system mixer",
@@ -8074,7 +7880,7 @@
   "lyricsTextPreview": "Follow every line of your favorite song",
   "lyricsBlur": "Lyrics blur",
   "@lyricsBlur": {
-    "description": "Mornye setting: how strongly lyric lines around the current one are blurred"
+    "description": "Sistrum setting: how strongly lyric lines around the current one are blurred"
   },
   "lyricsBlurSubtitle": "How much the lines around the current one soften",
   "lyricsBlurOff": "Off",
@@ -8315,7 +8121,7 @@
   "@recognizePermissionTitle": {
     "description": "Title when microphone permission was denied"
   },
-  "recognizePermissionMessage": "Mornye uses the microphone only while you identify a song.",
+  "recognizePermissionMessage": "Sistrum uses the microphone only while you identify a song.",
   "@recognizePermissionMessage": {
     "description": "Explanation when microphone permission was denied"
   },
@@ -8323,11 +8129,11 @@
   "@recognizePermissionAllow": {
     "description": "Button that asks for microphone permission again"
   },
-  "recognizePlay": "Play in Mornye",
+  "recognizePlay": "Play in Sistrum",
   "@recognizePlay": {
     "description": "Button that plays the identified song from the downloads or library"
   },
-  "recognizeSearch": "Search in Mornye",
+  "recognizeSearch": "Search in Sistrum",
   "@recognizeSearch": {
     "description": "Button that searches for the identified song when it is not in the library"
   },
@@ -8385,7 +8191,7 @@
   },
   "reorganizeLibraryScanning": "Checking your files…",
   "@reorganizeLibraryScanning": {
-    "description": "Shown while Mornye works out which downloaded files need to move"
+    "description": "Shown while Sistrum works out which downloaded files need to move"
   },
   "reorganizeLibraryBusy": "Wait for active downloads to finish before reorganizing files",
   "@reorganizeLibraryBusy": {
@@ -8395,7 +8201,7 @@
   "@reorganizeLibraryNothingTitle": {
     "description": "Dialog title when every downloaded file already follows the rules"
   },
-  "reorganizeLibraryNothingMessage": "{count, plural, =0{There are no tracks in your download folder to reorganize. Files Mornye did not download are included once the folder is added and scanned in Local Library.} =1{The track in your download folder already follows the current rules.} other{All {count} tracks in your download folder already follow the current rules.}}",
+  "reorganizeLibraryNothingMessage": "{count, plural, =0{There are no tracks in your download folder to reorganize. Files Sistrum did not download are included once the folder is added and scanned in Local Library.} =1{The track in your download folder already follows the current rules.} other{All {count} tracks in your download folder already follow the current rules.}}",
   "@reorganizeLibraryNothingMessage": {
     "description": "Dialog message when there is nothing to move",
     "placeholders": {
@@ -8466,15 +8272,15 @@
       }
     }
   },
-  "reorganizeLibraryScanHint": "Files Mornye did not download are only included after their folder is added and scanned in Local Library.",
+  "reorganizeLibraryScanHint": "Files Sistrum did not download are only included after their folder is added and scanned in Local Library.",
   "@reorganizeLibraryScanHint": {
     "description": "Hint in the reorganize confirmation dialog about which files are covered"
   },
-  "reorganizeLibraryKeepsPlaylistFolders": "Your folder rule uses the playlist name, which Mornye doesn't keep for past downloads, so files stay in their current folder and are only renamed.",
+  "reorganizeLibraryKeepsPlaylistFolders": "Your folder rule uses the playlist name, which Sistrum doesn't keep for past downloads, so files stay in their current folder and are only renamed.",
   "@reorganizeLibraryKeepsPlaylistFolders": {
     "description": "Warning in the reorganize confirmation dialog when the folder rule depends on the playlist"
   },
-  "reorganizeLibraryDropsPlaylistFolders": "Mornye doesn't keep which playlist a past download came from, so tracks inside playlist folders will be moved out of them.",
+  "reorganizeLibraryDropsPlaylistFolders": "Sistrum doesn't keep which playlist a past download came from, so tracks inside playlist folders will be moved out of them.",
   "@reorganizeLibraryDropsPlaylistFolders": {
     "description": "Warning in the reorganize confirmation dialog when playlist folders are enabled"
   },
@@ -8529,7 +8335,7 @@
   "playingOn": "Playing on {name}",
   "fileReading": "Reading tags...",
   "settingsPodcastFolder": "Dossier des épisodes",
-  "settingsPodcastFolderApp": "Dans l’application, où seul Mornye les lit",
+  "settingsPodcastFolderApp": "Dans l’application, où seul Sistrum les lit",
   "settingsPodcastFolderUseApp": "Conserver les nouveaux épisodes dans l’application",
   "settingsPodcastFolderInLibrary": "Ce dossier fait partie de votre bibliothèque ; ses épisodes apparaîtraient donc comme des chansons. Choisissez un dossier en dehors.",
   "backupSelectLearning": "Historique d’écoute et recommandations",
@@ -8547,8 +8353,8 @@
   "podcastSelectionAllSelected": "Tous les épisodes sont sélectionnés",
   "podcastSelectionDownloadCount": "Télécharger ({count})",
   "podcastSelectionRemoveDownloadCount": "Supprimer le téléchargement ({count})",
-  "podcastSelectionDownloadStarted": "{count, plural, one{Téléchargement de {count} épisode} other{Téléchargement de {count} épisodes}}",
-  "podcastSelectionRemoveDownloadMessage": "{count, plural, one{Supprimer le fichier téléchargé de {count} épisode ?} other{Supprimer les fichiers téléchargés de {count} épisodes ?}}",
+  "podcastSelectionDownloadStarted": "{count, plural, =1{Downloading 1 episode} other{Downloading {count} episodes}}",
+  "podcastSelectionRemoveDownloadMessage": "{count, plural, =1{Remove the downloaded file of 1 episode?} other{Remove the downloaded files of {count} episodes?}}",
   "trackConvertResamplerQualityUltra": "Ultra",
   "trackArtworkFolder": "Dossier des pochettes",
   "trackArtworkFolderHint": "Faites correspondre le nom du fichier de la chanson à un JPG, PNG, GIF ou WebP. Utilisez des sous-dossiers Artiste/Album pour les chansons portant le même nom.",
@@ -8556,8 +8362,1173 @@
   "trackArtworkDisconnect": "Ne plus utiliser ce dossier de pochettes",
   "playbackShuffleWhenEmpty": "Lire la bibliothèque en lecture aléatoire quand la file est vide",
   "playbackShuffleWhenEmptyDescription": "Quand une voiture, un casque ou le système demande la lecture et qu’aucune file n’est à reprendre, lisez votre bibliothèque en lecture aléatoire. Si désactivé, rien ne se lit. Les demandes vocales fonctionnent toujours. Lecteur intégré uniquement.",
-  "albumFooterLength": "{count, plural, one{{count} titre} other{{count} titres}}, {minutes, plural, one{{minutes} minute} other{{minutes} minutes}}",
+  "albumFooterLength": "{count, plural, =1{1 song} other{{count} songs}}, {minutes, plural, =1{1 minute} other{{minutes} minutes}}",
   "playbackStopWhenCleared": "Arrêter lors du retrait des applications récentes",
-  "playbackStopWhenClearedDescription": "Retirer Mornye des applications récentes arrête la lecture et supprime la notification du lecteur, qu’une chanson soit en cours ou en pause. Si désactivé, la musique continue. Lecteur intégré uniquement.",
-  "backupArtistPicturesTooMany": "{count, plural, one{{count} image d’artiste choisie ne tient pas dans une sauvegarde. Supprimez quelques images et réessayez.} other{{count} images d’artiste choisies ne tiennent pas dans une sauvegarde. Supprimez quelques images et réessayez.}}"
+  "playbackStopWhenClearedDescription": "Retirer Sistrum des applications récentes arrête la lecture et supprime la notification du lecteur, qu’une chanson soit en cours ou en pause. Si désactivé, la musique continue. Lecteur intégré uniquement.",
+  "backupArtistPicturesTooMany": "{count, plural, =1{1 chosen artist picture is} other{{count} chosen artist pictures are}} too many or too large for one backup. Remove some pictures and try again.",
+  "libraryLyricsSearchDescription": "Recherchez les paroles enregistrées dans vos chansons. La première recherche peut prendre un certain temps ; vous pouvez changer de filtre pour l'arrêter.",
+  "libraryLyricsIndexing": "Préparation de la recherche de paroles : {count} chansons cochées",
+  "libraryLyricsSearchIncomplete": "Certaines chansons n'ont pas pu être lues. Les résultats peuvent être incomplets.",
+  "libraryLyricsRefresh": "Actualiser la recherche de paroles",
+  "extensionsStorageRecoveredTitle": "Les connexions aux extensions ont été réinitialisées",
+  "extensionsStorageRecoveredMessage": "Cet appareil a perdu la clé qui protège les paramètres d'extension et les connexions, et n'a donc pas pu être lue. Vos extensions sont toujours installées. Configurez-les et reconnectez-vous.",
+  "libraryFolderSongsLoadFailed": "Impossible de lire les chansons de ce dossier",
+  "openAudioNoFiles": "Aucun fichier audio pris en charge n'y est trouvé. Choisissez un autre dossier ou des fichiers other.",
+  "settingsPlaybackExternalSubtitle": "Chansons ouvertes dans une autre application musicale",
+  "playbackExternalHidden": "Les chansons s'ouvrent dans une autre application musicale, afin que le lecteur et ses paramètres soient masqués dans l'application. Choisissez Lecteur intégré pour les ramener.",
+  "newPlaybackEngine": "Nouveau moteur de lecture",
+  "newPlaybackEngineDescription": "Lit via le propre moteur de l'application au lieu du lecteur multimédia du téléphone. Désactivez-le si les chansons ne parviennent pas à être lues ou si le son est faux. S'applique à partir de la chanson suivante.",
+  "skipSilence": "Passer le silence",
+  "skipSilenceDescription": "Saute par-dessus les parties silencieuses des chansons. Sur ,, les chansons sont décodées en 16 bits.",
+  "skipSilenceNeedsEngine": "Activez le nouveau moteur de lecture pour l'utiliser.",
+  "skipSilenceAutoMix": "Désactivé lorsque l'AutoMix est activé.",
+  "spatialAudio": "Audio spatial",
+  "spatialAudioDescription": "Permet au système de spatialiser les chansons sur les écouteurs et haut-parleurs qui le prennent en charge. Off joue toutes les chansons sans cela.",
+  "spatialAudioNextSong": "Avec l'ancien moteur de lecture ,, un changement s'applique à partir de la chanson suivante.",
+  "spatialAudioSystemOff": "L'audio spatial est désactivé dans les paramètres système.",
+  "spatialAudioUnavailable": "Non disponible sur cet appareil ou cette sortie.",
+  "spatialAudioStereo": "La musique stéréo est spatialisée.",
+  "spatialAudioStereoHeadTracking": "La musique stéréo est spatialisée, avec suivi de tête disponible.",
+  "spatialAudioMultichannelOnly": "Seules les chansons multicanaux (comme le 5.1 ou le Dolby Atmos) sont spatialisées sur cet appareil.",
+  "spatialAudioDirectUsb": "Non utilisé avec une sortie USB directe.",
+  "spatialAudioDirectAAudio": "Non utilisé avec la sortie exclusive AAudio.",
+  "playbackTempoTitle": "Vitesse et tangage",
+  "playbackTempoDescription": "Jouez des chansons plus rapidement ou plus lentement , ou dans une autre tonalité",
+  "playbackTempoSpeed": "Vitesse",
+  "playbackTempoSpeedValue": "{speed}x",
+  "playbackTempoKeepPitch": "Gardez le ton",
+  "playbackTempoKeepPitchDescription": "Off permet au pitch de suivre la vitesse, comme un disque joué plus vite ou plus lentement",
+  "playbackTempoPitch": "Emplacement",
+  "playbackTempoSemitones": "{count, plural, =1{{value} demi-ton} other{{value} demi-tons}}",
+  "playbackTempoPitchFollows": "Le pas suit la vitesse",
+  "playbackTempoReset": "Réinitialiser",
+  "playbackTempoUnavailable": "L'audio ne passe pas par l'application sur cette sortie, par exemple lors de la diffusion ou avec une sortie USB directe, donc la vitesse et la hauteur ne peuvent pas changer.",
+  "playbackTempoSpeedOnly": "Seule la vitesse peut changer sur cette sortie ; le pitch reste tel qu'enregistré.",
+  "sectionPlaybackQueue": "File d'attente",
+  "queueNoDuplicates": "Aucun doublon dans la file d'attente",
+  "queueNoDuplicatesDescription": "L'ajout d'une chanson déjà en cours la déplace au lieu de la mettre en file d'attente deux fois. La chanson en cours et les chansons déjà jouées restent là où elles se trouvent.",
+  "queueLock": "Verrouiller la file d'attente",
+  "queueSaveAsPlaylist": "Enregistrer la file d'attente en tant que playlist",
+  "queueUnlock": "Déverrouiller la file d'attente",
+  "queueRemoveEntry": "Supprimer de la file d'attente",
+  "queueLockDescription": "Empêche les chansons de la file d'attente d'être glissées ou glissées. L'ajout de chansons fonctionne toujours. La file d'attente a le même commutateur.",
+  "usbMaxSampleRate": "Taux d'échantillonnage le plus élevé",
+  "usbMaxSampleRateDescription": "Les chansons au-dessus de ce taux y sont converties. Réglez-le lorsqu'un DAC reste silencieux sur les chansons haute résolution. S'applique à partir de la piste suivante.",
+  "usbMaxSampleRateAuto": "Automatique",
+  "usbDitherType": "Type de tramage",
+  "usbDitherPlainDescription": "Utilisé lorsque la fréquence d'échantillonnage d'une chanson est convertie pour une sortie 16 bits. Le TPDF simple répartit le bruit ajouté uniformément sur toutes les fréquences. S'applique à partir de la piste suivante.",
+  "usbDitherHighPassDescription": "Utilisé lorsque la fréquence d'échantillonnage d'une chanson est convertie pour une sortie 16 bits. Le TPDF passe-haut déplace le bruit ajouté vers les hautes fréquences où il est plus difficile à entendre. S'applique à partir de la piste suivante.",
+  "usbPermissionDeclined": "L'accès USB a été refusé. Éteignez et rallumez le pilote Direct USB, ou rebranchez le DAC, pour être invité à nouveau. Utilisation de la lecture normale.",
+  "usbOutputReady": "La sortie USB est prête. Démarrez la lecture pour l’activer.",
+  "usbOutputPreparing": "Préparation de la sortie audio USB...",
+  "usbOutputCancelled": "La préparation USB a été annulée. Sélectionnez une piste pour réessayer.",
+  "usbFormatUnsupported": "Le format de ce morceau ({format}) ne peut pas encore être envoyé directement au DAC. Utilisation de la lecture normale.",
+  "usbFormatUnsupportedGeneric": "Le format de cette chanson ne peut pas encore être envoyé directement au DAC. Utilisation de la lecture normale.",
+  "usbDecoderUnavailable": "Ce téléphone n'a pas de décodeur {codec} pour la sortie DAC directe. Utilisation de la lecture normale.",
+  "usbChannelsUnsupported": "Cette chanson possède des canaux {channels}. La sortie DAC directe joue uniquement en mono et stéréo. Utilisation de la lecture normale.",
+  "usbDacFormatRejected": "La DAC a refusé {format}. Utilisation de la lecture normale.",
+  "usbDacFormatRejectedGeneric": "La DAC a refusé le format de cette chanson. Utilisation de la lecture normale.",
+  "usbFormatMono": "mono {format}",
+  "usbDacUnsupported": "Ce DAC ne fonctionne pas encore avec le pilote USB direct. Utilisation de la lecture normale.",
+  "usbDacOpenFailed": "Impossible d'ouvrir le DAC. Une autre application l'utilise peut-être. Utilisation de la lecture normale.",
+  "usbPrepareTimeout": "La chanson a mis trop de temps à démarrer sur le DAC. Utilisation de la lecture normale.",
+  "usbDecodeFailed": "Cette chanson a arrêté le décodage pendant la lecture directe. Lecture interrompue ; select une piste pour continuer.",
+  "usbAndroidVersion": "La sortie USB Bit-Perfect nécessite Android 14 ou version ultérieure. Essayez le pilote USB direct. Utilisation de la lecture normale.",
+  "usbOutputLossySource": "{codec}, source avec perte",
+  "usbOutputResampled": "{rate}, rééchantillonné en {output}",
+  "navRadio": "Radio",
+  "homeNothingYetTitle": "Rien ici encore",
+  "homeNothingYetMessage": "Les chansons que vous ajoutez à votre bibliothèque ou que vous écoutez s'affichent ici.",
+  "homeFindMusic": "Trouver de la musique",
+  "libraryAddedThisMonth": "Ce mois-ci",
+  "libraryAddedLastMonths": "{months} derniers mois",
+  "libraryEditSections": "Modifier la bibliothèque",
+  "libraryPodcasts": "Baladodiffusions",
+  "libraryAudiobooks": "Livres audio",
+  "libraryLiveRadio": "Radio en direct",
+  "homeSectionSpokenContinue": "Reprenez là où vous vous étiez arrêté",
+  "homeSectionAboutSpokenContinue": "Épisodes et livres audio que vous avez commencés et que vous n'avez pas terminés",
+  "homeSectionNewEpisodes": "Nouveaux épisodes",
+  "homeSectionAboutNewEpisodes": "Les derniers épisodes des émissions que vous suivez",
+  "homeSectionStations": "Vos gares",
+  "homeSectionAboutStations": "Vos stations de radio en direct préférées",
+  "spokenTimeLeft": "{time} gauche",
+  "spokenSeconds": "{count, plural, =1{1 seconde} other{{count} secondes}}",
+  "settingsSpokenSection": "Podcasts et livres audio",
+  "settingsSpokenSubtitle": "Onglet Radio, nouveaux épisodes, téléchargements et dossiers de livres audio",
+  "settingsSkipBack": "Revenir en arrière",
+  "settingsSkipBackSubtitle": "Jusqu'où le bouton de rembobinage remonte-t-il",
+  "settingsSkipForward": "Avancer",
+  "settingsSkipForwardSubtitle": "À quelle distance le bouton avant saute-t-il",
+  "settingsResumeRewind": "Rembobinez un peu à la reprise",
+  "settingsResumeRewindSubtitle": "Après une pause, démarrez un few secondes avant l'endroit où vous vous êtes arrêté",
+  "settingsRadioTab": "Onglet Radios",
+  "settingsRadioTabSubtitle": "Radio en direct, podcasts et livres audio dans leur propre onglet",
+  "settingsRadioTabMovesSettings": "Radio en direct, podcasts et livres audio dans leur propre onglet. Les paramètres s'ouvrent ensuite à partir du bouton de profil sur Accueil.",
+  "settingsPodcastAutoRefresh": "Rechercher de nouveaux épisodes",
+  "settingsPodcastAutoRefreshSubtitle": "Recherchez de nouveaux épisodes à l'ouverture de l'application et toutes les few heures",
+  "settingsPodcastNotice": "Notifier les nouveaux épisodes",
+  "settingsPodcastNoticeSubtitle": "Afficher une notification lorsqu'une émission que vous suivez a un nouvel épisode",
+  "settingsPodcastAutoDownload": "Téléchargez de nouveaux épisodes",
+  "settingsPodcastAutoDownloadSubtitle": "Enregistrez les épisodes les plus récents de chaque émission pour les écouter hors ligne",
+  "settingsPodcastRemovePlayed": "Supprimer les téléchargements après avoir écouté",
+  "settingsPodcastRemovePlayedSubtitle": "Supprimez le téléchargement d'un épisode une fois que vous l'avez entendu",
+  "settingsPodcastDownloads": "Téléchargements d'épisodes",
+  "settingsPodcastDownloadsSize": "{size} utilisé",
+  "settingsPodcastDownloadsNone": "Aucun épisode téléchargé",
+  "settingsAudiobookFolders": "Dossiers de livres audio",
+  "settingsAudiobookFoldersSubtitle": "Choisissez les dossiers dans lesquels se trouvent vos livres audio",
+  "backupSelectListening": "Podcasts, livres audio et radio en direct",
+  "backupSelectListeningDescription": "Émissions suivies , dossiers de livres audio et stations préférées",
+  "backupContentsShows": "{count, plural, =1{1 émission suivie} other{{count} émissions suivies}}",
+  "backupContentsAudiobookFolders": "{count, plural, =1{1 dossier de livres audio} other{{count} dossiers de livres audio}}",
+  "backupContentsStations": "{count, plural, =1{1 station préférée} other{{count} stations préférées}}",
+  "libraryGenres": "Genre",
+  "libraryGenresEmpty": "Les genres apparaissent ici une fois que vos chansons téléchargées ou numérisées comportent une balise de genre.",
+  "downloadSaveFolderCover": "Enregistrer les couvertures d'album",
+  "downloadSaveFolderCoverSubtitle": "Ajoute la couverture de l'album à son dossier sous le nom dossier.jpg, pour les albums qui ont leur propre dossier",
+  "downloadFolderCoverSize": "Taille du fichier de couverture de l'album",
+  "downloadFolderCoverSizeDescription": "Réduisez la couverture avant de l’enregistrer sous dossier.jpg. Les images déjà dans la limite restent inchangées.",
+  "downloadSaveMotionArtwork": "Enregistrer les couvertures animées",
+  "downloadSaveMotionArtworkSubtitle": "Ajoute la couverture animée de l'album à son dossier sous le nom cover.mp4, pour les albums qui ont leur propre dossier",
+  "optionsStartupTab": "Onglet Démarrage",
+  "optionsStartupTabSubtitle": "Choisissez quel onglet s'ouvre lorsque vous lancez Sistrum.",
+  "optionsAutoUpdateExtensions": "Mettre à jour automatiquement les extensions",
+  "optionsAutoUpdateExtensionsSubtitle": "Installe les mises à jour pour les extensions activées en arrière-plan lorsqu'aucun téléchargement n'est en cours.",
+  "extensionsAutoUpdatedCount": "{count, plural, =1{Updated 1 extension} other{Updated {count} extensions}}",
+  "lyricsProviderBuiltInProxyDesc": "Source intégrée (via proxy)",
+  "lyricsProviderLineSyncedDirectDesc": "Paroles synchronisées en ligne (directes)",
+  "lyricsProviderPlainDirectDesc": "Paroles simples sans timing (direct)",
+  "downloadFallbackNeedsAutoFallback": "Utilisé uniquement lorsque le repli automatique est activé.",
+  "lyricsAiTestNeedsKey": "Ajoutez d'abord une clé API.",
+  "lyricsSettingNeedsSwitch": "Utilisé uniquement lorsque {setting} est activé.",
+  "lyricsAiRomanizeNeedsRomanize": "Utilisé uniquement lorsque {setting} est activé dans les paramètres Paroles.",
+  "lyricsAiModelNeeded": "Entrez d'abord un identifiant de modèle.",
+  "lyricsAiTestNeedsUrl": "Définissez d'abord l'URL du serveur.",
+  "lyricsAiTestNeedsModel": "Choisissez d'abord un modèle.",
+  "backupRestorePartlyFailed": "La restauration s'est arrêtée à mi-chemin. Certaines de vos données ont déjà été remplacées ; essayez à nouveau de restaurer la sauvegarde.",
+  "backupNothingToRestore": "Cette sauvegarde n'a rien à restaurer.",
+  "artistNoReleasesTitle": "Aucune version trouvée",
+  "artistNoReleasesMessage": "Cette source ne contient aucun album ou chanson de cet artiste.",
+  "trackAddedToLibrary": "Ajouté",
+  "trackShareFailed": "Impossible de partager cette chanson",
+  "artistLatestRelease": "Dernière version",
+  "storeRequiresNewerApp": "Cette version nécessite la version de l'application {version} ou une version plus récente. Mettez d'abord à jour l'application.",
+  "extensionPermissionAllDomains": "Accès réseau à tous les domaines",
+  "extensionPermissionHttp": "Connexions HTTP non chiffrées autorisées",
+  "extensionPermissionNetwork": "Accès réseau à {domain}",
+  "extensionPermissionStorage": "Accès au stockage : {scope}",
+  "extensionBrowserOpenFailed": "Impossible d'ouvrir le navigateur.",
+  "cacheLoadFailed": "Impossible de lire les tailles du cache : {error}",
+  "cacheCleanupNothing": "Rien à nettoyer. Chaque téléchargement et chanson de la bibliothèque a toujours son fichier.",
+  "extensionSettingSaveFailed": "Impossible d'enregistrer {setting} : {error}",
+  "setupNearbyDescription": "Cast l'utilise pour rechercher des enceintes sur le même réseau.",
+  "collectionPlaylistsLoadFailed": "Impossible de charger vos playlists",
+  "playlistCreateFailed": "Impossible de créer la playlist. Essayer à nouveau.",
+  "trackOpenOnLoadFailed": "Impossible de rechercher les liens pour cette piste. Vérifiez votre connexion et réessayez.",
+  "downloadNoQualityChoices": "Ce fournisseur n'a pas de choix de qualité",
+  "duplicatesCopiesNotDeleted": "{count, plural, =1{1 copie n'a pas pu être supprimée} other{{count} copies n'ont pas pu être supprimées}}",
+  "searchFailed": "La recherche a échoué. Vérifiez votre connexion et réessayez.",
+  "searchNoResults": "Aucun résultat",
+  "searchGetExtensions": "Obtenir des extensions",
+  "searchFeedLoadFailed": "Impossible de charger le flux",
+  "queuePausedCount": "En pause ({count})",
+  "queueFailedCount": "{count, plural, =1{1 échec} other{{count} échec}}",
+  "queueStoppedCount": "Arrêté ({count})",
+  "snackbarAllAlreadyQueued": "{count, plural, =1{Cette piste est déjà téléchargée ou mise en file d'attente} other{Toutes les pistes {count} sont déjà téléchargées ou mises en file d'attente}}",
+  "trackNoFolderAccess": "Aucun accès à ce dossier",
+  "storeActionFailedReason": "{message} : {reason}",
+  "extensionRemoved": "{extensionName} supprimé",
+  "extensionRemoveFailed": "Impossible de supprimer {extensionName} : {error}",
+  "editMetadataAutoFillNeedsQuery": "Saisissez d'abord un titre,, un artiste ou un album.",
+  "editMetadataAutoFillNoProvider": "Installer une extension de métadonnées pour le remplissage automatique",
+  "clickableLookingUpAlbum": "Recherche d'album...",
+  "logLevelAll": "Tout",
+  "logShareSubject": "{appName} journaux",
+  "lyricsLockScreen": "Paroles sur l'écran de verrouillage",
+  "lyricsLockScreenSubtitle": "Afficher la ligne chantée à la place du titre de la chanson lorsque le téléphone est verrouillé. Les voitures et les montres le montrent aussi.",
+  "lyricsLockScreenKeepTitle": "Gardez le titre de la chanson",
+  "lyricsLockScreenKeepTitleSubtitle": "La ligne prend la place de l'artiste",
+  "lyricsLockScreenNotification": "Également dans la notification",
+  "lyricsLockScreenNotificationSubtitle": "Afficher également la ligne lorsque le téléphone est déverrouillé",
+  "lyricsLockScreenWidget": "Également dans le widget",
+  "lyricsLockScreenWidgetSubtitle": "Afficher la ligne dans le widget du lecteur sur l'écran d'accueil",
+  "lyricsPlayerPreview": "Ligne de paroles dans le lecteur",
+  "lyricsPlayerPreviewSubtitle": "Montrez la ligne chantée sous le titre de la chanson. Appuyez dessus pour ouvrir les paroles complètes.",
+  "lyricsPlayerPreviewTranslation": "Traduction en ligne lyrique",
+  "lyricsPlayerPreviewTranslationSubtitle": "Afficher la traduction au lieu de la ligne originale lorsque la chanson contient one.",
+  "lyricsRomanize": "Paroles de Romaniser",
+  "lyricsRomanizeSubtitle": "Montrez comment le coréen, cyrillique, hindi, punjabi, les paroles kana chinoises et japonaises sont chantées, élaborées sur cet appareil. La traduction IA peut romaniser le reste.",
+  "lyricsRomanizedMainLine": "La romanisation comme ligne principale",
+  "lyricsRomanizedMainLineSubtitle": "Afficher le texte romanisé à la place de chaque ligne, avec l'original en dessous.",
+  "trackSectionRelease": "Libération",
+  "trackSectionAudio": "Audio",
+  "libraryQualityLabelSimple": "Simple",
+  "libraryQualityLabelSimpleSubtitle": "Lossless, Hi-Res ou le nom du format, dans le lecteur également",
+  "storeRepositoriesTitle": "Dépôts",
+  "storeRemoveRepoTooltip": "Supprimer le référentiel",
+  "storeRemoveRepoMessage": "{name} et ses extensions quittent le magasin. Les extensions installées restent installées et reçoivent des mises à jour d'un autre référentiel qui les répertorie.",
+  "storeRepoAlreadyAdded": "Ce référentiel est déjà ajouté",
+  "storeRepoUrlEmpty": "Entrez d'abord l'adresse du référentiel",
+  "storeRepoUrlInvalid": "Ce n'est pas une adresse de référentiel. Collez le lien complet, commençant par https://",
+  "storeExtensionRepository": "Référentiel",
+  "storeSourceMissing": "Cette extension n'est plus dans son référentiel, et ne reçoit donc aucune mise à jour. Remplacez le référentiel par one qui le répertorie.",
+  "storeSourceMissingNoOther": "Cette extension n'est plus dans son référentiel, et ne reçoit donc aucune mise à jour.",
+  "storeSourceMissingShort": "Pas dans son référentiel",
+  "storeRepositoryChanged": "{name} se met désormais à jour à partir de {repository}",
+  "searchPasteEmpty": "Rien à coller. Copiez d'abord un lien ou un nom de chanson.",
+  "a11yOpenTitleDetails": "Ouvrir {title}, {details}",
+  "downloadAutoConvertAlacSubtitle": "Audio Apple sans perte dans un fichier M4A, avec les mêmes limites de qualité que FLAC.",
+  "appearanceContinueListeningSubtitle": "Afficher la dernière chanson sur Accueil",
+  "appearanceRecommendationsSubtitle": "Afficher des chansons comme celles que vous écoutez et téléchargez sur Accueil",
+  "appearanceInterfaceSize": "Taille de l'interface",
+  "appearanceInterfaceSizeDescription": "Rend tout ce qui se trouve dans l'application plus petit ou plus grand. Des tailles plus petites rendent également les boutons plus petits à exploiter.",
+  "appearanceInterfaceSizeSmaller": "Plus petit",
+  "appearanceInterfaceSizeLarger": "Plus grand",
+  "appearanceAnimationSpeed": "Vitesse d'animation",
+  "appearanceAnimationSpeedDescription": "À quelle vitesse les pages,, les feuilles et les contrôles se déplacent. Les paroles suivent le rythme de la chanson.",
+  "appearanceAnimationSpeedSlower": "Plus lent",
+  "appearanceAnimationSpeedFaster": "Plus rapide",
+  "libraryFindMovedDownloads": "Rechercher des téléchargements déplacés",
+  "libraryFindMovedDownloadsSubtitle": "Reliez les téléchargements que vous avez déplacés dans le dossier de téléchargement actuel, sans rien supprimer",
+  "libraryFindMovedDownloadsNone": "Aucun téléchargement à rechercher pour l'instant",
+  "libraryFindMovedDownloadsResult": "{relinked, plural, =0{Aucun téléchargement déplacé trouvé} =1{Relinked 1 téléchargement} other{Relinked {relinked} téléchargements}}{missing, plural, =0{} =1{ · 1 fichier toujours manquant} other{ · {missing} fichiers toujours manquants}}",
+  "libraryFiltersNoMatch": "Rien ne correspond à ces filtres",
+  "libraryFiltersNoMatchMessage": "Supprimez les filtres pour voir toute votre bibliothèque.",
+  "libraryClearFilters": "Effacer les filtres",
+  "libraryScanFailedEmpty": "Impossible d'analyser votre dossier de musique",
+  "libraryScanFailedEmptyMessage": "Vérifiez ce qui n'a pas fonctionné et effectuez une nouvelle analyse dans les paramètres de la bibliothèque locale.",
+  "libraryOpenSettings": "Ouvrir les paramètres de la bibliothèque locale",
+  "libraryArtistsLoadFailed": "Impossible de lire vos artistes",
+  "libraryGenresLoadFailed": "Impossible de lire vos genres",
+  "libraryFindArtwork": "Trouver des œuvres d'art manquantes",
+  "libraryFindArtworkSubtitle": "Recherchez des pochettes d'albums sans one. Vos fichiers musicaux restent inchangés.",
+  "libraryFindArtworkCovers": "Couvertures manquantes",
+  "libraryFindArtworkCoversSubtitle": "Albums dont les chansons n'ont pas de pochette",
+  "libraryFindArtworkMotion": "Couvertures manquantes et couvertures animées",
+  "libraryFindArtworkMotionSubtitle": "Vérifie chaque album, donc cela prend plus de temps",
+  "libraryFindArtworkRunning": "Trouver des œuvres d'art...",
+  "libraryFindArtworkProgress": "{done} sur {total} albums",
+  "libraryFindArtworkStopping": "Arrêter...",
+  "libraryFindArtworkNoProvider": "Activez une extension de métadonnées pour rechercher des illustrations.",
+  "libraryFindArtworkNothing": "Chaque album a déjà sa pochette.",
+  "libraryFindArtworkResult": "{covers, plural, =0{No new covers} =1{Found 1 cover} other{Found {covers} covers}}{motion, plural, =0{} =1{ · 1 animated cover} other{ · {motion} animated covers}}{failed, plural, =0{} =1{ · 1 album not checked} other{ · {failed} albums not checked}}",
+  "albumFindArtwork": "Trouver une œuvre d'art",
+  "albumFindArtworkNotFound": "Aucun album correspondant trouvé",
+  "albumRemoveFoundArtwork": "Supprimer les illustrations trouvées",
+  "albumRemoveFoundArtworkDone": "Supprimé. Find Missing Artwork laisse cet album tranquille maintenant.",
+  "libraryFilterSortYearAsc": "Année (la plus ancienne en premier)",
+  "libraryFilterSortYearDesc": "Année (le plus récent en premier)",
+  "playbackNormalizationPreampHintBoost": "Les valeurs inférieures jouent plus silencieusement.",
+  "playbackNormalizationBoost": "Montez les chansons calmes",
+  "playbackNormalizationBoostSubtitle": "Les chansons maîtrisées plus doucement que la cible sont également relevées. Leurs moments les plus bruyants peuvent sembler compressés ou coupés.",
+  "confirmLoudVolume": "Confirmer le volume fort",
+  "confirmLoudVolumeDescription": "Demandez avant que la barre de volume ne dépasse le niveau que vous choisissez. Les boutons de volume ne sont pas affectés.",
+  "confirmLoudVolumeLevel": "Demandez ci-dessus",
+  "confirmLoudVolumeTitle": "Augmenter le volume ?",
+  "confirmLoudVolumeMessage": "Un volume supérieur à {level} peut nuire à votre audition. Voulez-vous continuer ?",
+  "confirmLoudVolumeContinue": "Continuer",
+  "setupNotificationSkipped": "Les notifications sont désactivées. Vous pourrez les activer ultérieurement dans les paramètres système.",
+  "cacheClearAllExceptMotionMessage": "Cela efface toutes les catégories de cette page, à l'exception des couvertures de mouvements hors ligne. Les fichiers musicaux téléchargés ne seront pas supprimés.",
+  "logNoFilterMatches": "Aucune entrée ne correspond à ce filtre",
+  "playbackOffWhileBitPerfect": "Désactivé lorsque la sortie bit-perfect est activée.",
+  "playbackNotUsedBySistrumStyle": "Non utilisé par le style Sistrum.",
+  "metadataProviderOrderInfo": "Les fournisseurs sont interrogés dans cet ordre, de haut en bas.",
+  "setupNoFolderUseDefault": "Aucun dossier sélectionné. Utiliser le dossier par défaut ci-dessous ?",
+  "trackRedownload": "Re-télécharger",
+  "trackRedownloadConfirmMessage": "Trouve cette chanson en ligne et la télécharge à nouveau avec vos paramètres de téléchargement.\n\nLe fichier actuel est conservé. Le nouveau one est enregistré dans votre dossier de téléchargement.\n\nSeule une correspondance sûre est mise en file d'attente.",
+  "trackRedownloadNoMatch": "Aucune correspondance en ligne fiable trouvée pour cette chanson",
+  "trackRedownloadAlreadyQueued": "Cette chanson est déjà dans la file d'attente de téléchargement",
+  "trackReEnrichReviewSelected": "{selected} des {total} modifications sélectionnées",
+  "trackReEnrichAlreadyMatches": "Ce résultat correspond aux métadonnées actuelles de la chanson, il n'y a donc rien à changer.",
+  "trackReEnrichSmallerCover": "Plus petit que la couverture actuelle",
+  "trackReEnrichHasLyrics": "A des paroles",
+  "trackReEnrichUndo": "Annuler le réenrichissement",
+  "trackReEnrichUndoAction": "Annuler",
+  "trackReEnrichUndoAll": "Tout annuler",
+  "trackReEnrichUndoConfirmTitle": "Annuler le réenrichissement ?",
+  "trackReEnrichUndoConfirmMessage": "Les tags,, la couverture et les paroles modifiées lors du dernier réenrichissement reviennent à ce que la chanson avait auparavant. Les modifications qui leur ont été apportées depuis sont remplacées.",
+  "trackReEnrichUndoProgress": "Restauration des métadonnées précédentes...",
+  "trackReEnrichUndoDone": "Métadonnées précédentes restaurées",
+  "trackReEnrichUndoAllDone": "{count} des chansons {total} restaurées",
+  "trackReEnrichUndoCoverKept": "La pochette réenrichit les séjours ajoutés, car une pochette ne peut pas être supprimée d'une chanson qui n'en avait pas.",
+  "reEnrichBestMatches": "Meilleurs matchs",
+  "reEnrichOtherResults": "Autres résultats",
+  "reEnrichNoCloseMatch": "Pas de match serré",
+  "reEnrichShowOtherResults": "Afficher {count, plural, =1{1 résultat supplémentaire} other{{count} plus de résultats}}",
+  "reEnrichMatchExact": "Même ISRC",
+  "reEnrichMatchStrong": "Même titre, artiste et album",
+  "reEnrichMatchWeak": "Même titre et même artiste",
+  "reEnrichChooseMatch": "Choisissez un résultat",
+  "reEnrichChooseMatchSubtitle": "Aucun résultat suffisamment bien ajusté pour être appliqué seul",
+  "reEnrichChangeMatch": "Modifier le résultat",
+  "reEnrichNoResults": "Aucun résultat trouvé en ligne pour cette chanson",
+  "trackCueSplitFirst": "Cette piste fait partie d'une feuille CUE. Utilisez {action} en premier.",
+  "collectionPlaylistLoadError": "Impossible de charger les chansons de cette playlist",
+  "collectionRemovedTracks": "{count, plural, =1{1 piste supprimée} other{{count} pistes supprimées}}",
+  "collectionWishlistEmptyHint": "Choisissez {action} dans le menu d'une chanson pour la sauvegarder pour plus tard",
+  "collectionLovedEmptyHint": "Choisissez {action} dans le menu d'une chanson pour la conserver ici",
+  "collectionPlaylistEmptyHint": "Choisissez {action} dans le menu d'une chanson pour l'ajouter ici",
+  "libraryBrowseNoMatches": "Rien ne correspond",
+  "libraryMixEmpty": "Il n'y a plus de chansons ici",
+  "collectionNothingPlayable": "Aucune de ces chansons n'est sur cet appareil",
+  "collectionDeleteFilesMessage": "Supprimer définitivement {count} {count, plural, =1{fichier audio} other{fichiers audio}} du stockage ? Cela affecte toutes les playlists qui utilisent {count, plural, =1{ce fichier} other{ces fichiers}}.",
+  "selectionBatchConvertStopped": "{converted, plural, =0{Conversion arrêtée} other{Arrêté après la conversion de {converted} de {total}}}",
+  "selectionBatchConvertFailedTracks": "{count, plural, =1{Impossible de convertir {name}} other{Impossible de convertir {count} pistes}}",
+  "discographyFetchFailedAll": "Impossible de charger ces albums. Essayer à nouveau.",
+  "lyricsPreferBestTiming": "Meilleur timing d’abord",
+  "lyricsPreferBestTimingEnabled": "Les paroles synchronisées avec les mots battent les paroles synchronisées , et le texte brut synchronisé , de n'importe quel fournisseur activé. Peut demander plus de fournisseurs par chanson.",
+  "lyricsPreferBestTimingDisabled": "Ordre du fournisseur uniquement : le premier fournisseur avec les paroles est utilisé.",
+  "backupIncludeSecretsNeedsExtensions": "Utilisé uniquement lorsque {setting} est activé.",
+  "downloadErrorNotFoundOnProvider": "Introuvable sur {provider}",
+  "playlistImportReading": "Lecture du fichier de playlist...",
+  "hiResReportSummary": "Lit l'intégralité du fichier et vérifie son intégrité, profondeur de bits réelle, plage de fréquences et traces de compression avec perte.",
+  "hiResReportChecking": "Lecture de tout le dossier. Les pistes longues prennent un peu plus de temps.",
+  "hiResReportGradeCorrupt": "Fichier endommagé",
+  "hiResReportGradeCorruptBody": "L'audio de ce fichier n'est pas celui qui a été écrit lors de sa création. Obtenez une nouvelle copie.",
+  "hiResReportGradeLossy": "Fabriqué à partir d'un fichier avec perte",
+  "hiResReportGradeLossyBody": "L'audio transporte le modèle d'image de compression {codec}. C'était avec perte avant d'être enregistré sans perte, et ce détail ne revient pas.",
+  "hiResReportGradeUpscaledBody": "Le fichier revendique une résolution supérieure à celle de son audio.",
+  "hiResReportGradeSuspect": "Signes d'une source de moindre qualité",
+  "hiResReportGradeSuspectBody": "Certaines preuves indiquent une source avec perte ou à résolution inférieure. Il ne suffit pas d'en être sûr.",
+  "hiResReportGradeClean": "Aucun problème trouvé",
+  "hiResReportGradeCleanBody": "Rien dans l'audio n'indique un dommage à la mise à l'échelle ou à la compression avec perte.",
+  "hiResReportIntegrity": "Intégrité",
+  "hiResReportIntegrityVerified": "L'audio correspond à la somme de contrôle stockée dans le fichier.",
+  "hiResReportIntegrityUnverified": "Le fichier ne stocke aucune somme de contrôle à comparer. Tout cela a été décodé sans erreur.",
+  "hiResReportIntegrityMismatch": "L'audio décodé ne correspond pas à la somme de contrôle stockée dans le fichier.",
+  "hiResReportIntegrityLength": "Le fichier contient {decoded} des {declared} qu'il déclare.",
+  "hiResReportIntegrityDecodeError": "Le décodage s'est arrêté à {position}. Le fichier est raccourci ou endommagé.",
+  "hiResReportChecksum": "Somme de contrôle (MD5)",
+  "hiResReportBitDepth": "Profondeur de bits",
+  "hiResReportBitDepthFull": "Tous les bits {bits} transportent de l'audio.",
+  "hiResReportBitDepthCoarse": "Chaque bit est utilisé , mais les échantillons silencieux sont espacés comme l'audio {bits}-bit. Le fichier a probablement été redimensionné à partir d’une résolution inférieure.",
+  "hiResReportBitDepthNear16": "Les échantillons sont placés sur une grille de 16 bits avec un bruit de faible niveau au-dessus : une source de 16 bits stockée sous forme de {declared}-bit.",
+  "hiResReportBitDepthFloat": "L'audio en virgule flottante n'a pas de profondeur de bits fixe à vérifier.",
+  "hiResReportBitDepthUnmeasured": "Trop few échantillons silencieux pour mesurer la résolution réelle.",
+  "hiResReportMeasuredResolution": "Résolution mesurée",
+  "hiResReportBitsValue": "{bits} bits",
+  "hiResReportFrequency": "Gamme de fréquence",
+  "hiResReportLowpass": "Passe-bas",
+  "hiResReportLowpassValue": "{frequency}, {drop} baisse de dB",
+  "hiResReportLowpassNone": "Aucune coupure nette ne se démarque dans le spectre.",
+  "hiResReportLowpassFormat": "Couper à {frequency}, juste en dessous de la limite de cette fréquence d'échantillonnage : le filtre propre au format.",
+  "hiResReportLowpassSourceRate": "Couper à {frequency}, là où se termine un enregistrement à 44,1 ou 48 kHz. La fréquence d’échantillonnage plus élevée ne contient aucune musique au-dessus.",
+  "hiResReportLowpassHigh": "Couper à {frequency}. Un filtre de mastering fait cela,, tout comme le MP3 à 320 kbps et Opus.",
+  "hiResReportLowpassMedium": "Coupez à {frequency}, là où les encodeurs avec perte proches de 192 kbit/s coupent. Un maître de pleine qualité arrête rarement ce niveau bas.",
+  "hiResReportLowpassLow": "Coupez à {frequency}, là où les encodeurs avec perte proches de 128 kbit/s coupent.",
+  "hiResReportLossy": "Compression avec perte",
+  "hiResReportLossyFound": "Trouvé le modèle de trame de {codec} : one bloque tous les {samples} échantillons, étape par étape dans l'ensemble du fichier. L'audio qui n'a jamais été compressé ne l'a pas.",
+  "hiResReportLossySuspectedPattern": "Un léger motif d'image MP3 montrait , trop faible pour en être sûr.",
+  "hiResReportLossySuspectedLowpass": "Aucun modèle de trame n'a été trouvé , mais le passe-bas ci-dessus est l'endroit où un encodeur avec perte couperait.",
+  "hiResReportLossyNotFound": "Aucun modèle de trame AAC, Vorbis ou MP3 n'a été trouvé. Opus n'en laisse aucun, et le rééchantillonnage après décodage efface les autres, donc cela n'exclut pas une source avec perte.",
+  "hiResReportLossyHighRate": "Pas vérifié. Au-dessus de 48 kHz, une source avec perte aurait été rééchantillonnée,, ce qui masquerait son modèle de trame.",
+  "hiResReportLossyTooShort": "Non coché : trop peu d'audio pour mesurer.",
+  "hiResReportPatternStrength": "Force du motif",
+  "hiResReportPatternStrengthValue": "{score} (trouvé dans {threshold})",
+  "hiResReportSpectrum": "Spectre moyen",
+  "hiResReportSpectrumSemantics": "Contenu moyen du spectre, jusqu'à {frequency}",
+  "hiResReportWholeFile": "Lisez l'intégralité des {duration} de l'audio. Aucune analyse ne peut certifier le master original.",
+  "hiResReportShare": "Partager le rapport",
+  "hiResBatchAction": "Authenticité",
+  "hiResBatchProgress": "Lecture de la chanson {current} de {total}",
+  "hiResBatchWaiting": "En attente",
+  "hiResBatchReading": "Lire tout le dossier",
+  "hiResBatchSummary": "{flagged, plural, =0{Aucun problème trouvé dans {total, plural, =1{1 chanson} other{{total} chansons}}.} =1{1 des chansons de {total} doit être examinée.} other{{flagged} des chansons de {total} doivent être examinées.}}",
+  "hiResBatchFailed": "{count, plural, =1{1 chanson n'a pas pu être lue.} other{{count} les chansons n'ont pas pu être lues.}}",
+  "hiResBatchSkipped": "{count, plural, =1{1 chanson dans un autre format a été laissée de côté.} other{{count} les chansons aux formats other ont été laissées de côté.}} Seuls FLAC et WAV peuvent être vérifiés.",
+  "hiResBatchMixedFormats": "Les chansons ne partagent pas le format one : {formats}. Un album du master one le fait généralement.",
+  "hiResBatchSpectrumSemantics": "Spectre moyen de {count} chansons, one ligne pour chaque",
+  "notifVerificationRequiredBodyNamed": "Ouvrez l'application pour terminer la vérification {extension} et reprendre les téléchargements.",
+  "notifNewEpisodes": "{count, plural, =1{1 nouvel épisode} other{{count} nouveaux épisodes}}",
+  "podcastTitle": "Baladodiffusions",
+  "podcastSearchHint": "Rechercher des émissions ou coller un lien de flux",
+  "podcastSearchClear": "Effacer la recherche",
+  "podcastOpenFeed": "Ouvrir ce flux",
+  "podcastSearchNoResults": "Aucune émission trouvée pour \"{query}\"",
+  "podcastContinueListening": "Continuer à écouter",
+  "podcastYourShows": "Vos spectacles",
+  "podcastNewEpisodes": "Nouveaux épisodes",
+  "podcastPopular": "Populaire",
+  "podcastPopularTitle": "Spectacles populaires",
+  "podcastBrowseCategories": "Parcourir les catégories",
+  "podcastCategoryArts": "Arts",
+  "podcastCategoryBusiness": "Affaires",
+  "podcastCategoryComedy": "Comédie",
+  "podcastCategoryEducation": "Éducation",
+  "podcastCategoryFiction": "Fiction",
+  "podcastCategoryGovernment": "Gouvernement",
+  "podcastCategoryHistory": "Histoire",
+  "podcastCategoryHealth": "Santé et remise en forme",
+  "podcastCategoryKids": "Enfants et famille",
+  "podcastCategoryLeisure": "Loisirs",
+  "podcastCategoryMusic": "Musique",
+  "podcastCategoryNews": "Actualités",
+  "podcastCategoryReligion": "Religion et spiritualité",
+  "podcastCategoryScience": "Sciences",
+  "podcastCategorySociety": "Société et culture",
+  "podcastCategorySports": "Sport",
+  "podcastCategoryTechnology": "Technologie",
+  "podcastCategoryTrueCrime": "Vrai crime",
+  "podcastCategoryTvFilm": "Télévision et cinéma",
+  "podcastEmptyTitle": "Pas de spectacle pour l'instant",
+  "podcastEmptyMessage": "Recherchez ci-dessus ou collez un lien de flux pour trouver les émissions à suivre.",
+  "podcastNewCount": "{count, plural, =1{1 nouveau} other{{count} nouveau}}",
+  "podcastShowNewLabel": "{title}, {count, plural, =1{1 nouvel épisode} other{{count} nouveaux épisodes}}",
+  "podcastRefresh": "Actualiser",
+  "podcastRefreshing": "Rechercher de nouveaux épisodes",
+  "podcastRefreshFailed": "{count, plural, =1{Impossible d'actualiser 1 émission} other{Impossible d'actualiser {count} émissions}}",
+  "podcastAddByLink": "Ajouter par lien",
+  "podcastFeedLink": "Lien vers le flux",
+  "podcastOpen": "Ouvert",
+  "podcastImportOpml": "Importer OPML",
+  "podcastExportOpml": "Exporter OPML",
+  "podcastImporting": "Suite des émissions dans le dossier",
+  "podcastImportResult": "{count, plural, =0{Aucune nouvelle émission à suivre} =1{A suivi 1 émission} other{A suivi {count} émissions}}",
+  "podcastImportFailures": "{count, plural, =1{1 flux n'a pas pu être lu} other{{count} les flux n'ont pas pu être lus}}",
+  "podcastImportInvalid": "Ce fichier n'est pas une liste d'émissions OPML.",
+  "podcastExported": "Spectacles exportés",
+  "podcastExportEmpty": "Suivez une émission avant de l'exporter.",
+  "podcastDownloads": "Téléchargements",
+  "podcastDownloadsTotal": "{size} en tout",
+  "podcastDownloading": "Téléchargement",
+  "podcastDownloadsEmptyTitle": "Aucun épisode téléchargé",
+  "podcastDownloadsEmptyMessage": "Téléchargez un épisode pour l'écouter sans connexion.",
+  "podcastFollow": "Suivre",
+  "podcastFollowing": "Suite",
+  "podcastUnfollow": "Ne plus suivre",
+  "podcastUnfollowTitle": "Ne plus suivre {title} ?",
+  "podcastUnfollowMessage": "Ses épisodes téléchargés et sa progression d'écoute seront supprimés.",
+  "podcastMarkAllPlayed": "Marquer tout comme joué",
+  "podcastSort": "Trier",
+  "podcastSortNewest": "Le plus récent en premier",
+  "podcastSortOldest": "Le plus ancien en premier",
+  "podcastFilter": "Filtrer",
+  "podcastFilterAll": "Tous les épisodes",
+  "podcastFilterUnplayed": "Non joué",
+  "podcastFilterDownloaded": "Téléchargé",
+  "podcastFilterUnplayedEmpty": "Vous avez joué chaque épisode",
+  "podcastShowNoEpisodes": "Cette série n'a pas encore d'épisodes",
+  "podcastOpenWebsite": "Ouvrir le site Web",
+  "podcastCopyFeedLink": "Copier le lien du flux",
+  "podcastFeedLinkCopied": "Lien de flux copié",
+  "podcastEpisodeCount": "{count, plural, =1{1 épisode} other{{count} épisodes}}",
+  "podcastNew": "Nouveau",
+  "podcastPlayed": "Joué",
+  "podcastMarkPlayed": "Marquer comme joué",
+  "podcastMarkUnplayed": "Marquer comme non joué",
+  "podcastTimeLeft": "{time} gauche",
+  "podcastHoursMinutes": "{hours} h {minutes} min",
+  "podcastMinutes": "{minutes} min",
+  "podcastDownloadEpisode": "Télécharger",
+  "podcastDownloadNeedsFollow": "Suivez l'émission pour télécharger",
+  "podcastDownloadCancel": "Annuler le téléchargement",
+  "podcastDownloadQueued": "En attente de téléchargement",
+  "podcastDownloadWaitingWifi": "En attente du Wi-Fi",
+  "podcastDownloadProgress": "Téléchargement de, {percent}%",
+  "podcastDownloaded": "Téléchargé",
+  "podcastRemoveDownload": "Supprimer le téléchargement",
+  "podcastRemoveDownloadMessage": "Supprimer le fichier téléchargé de \"{title}\" ?",
+  "podcastDownloadFailed": "Le téléchargement a échoué",
+  "podcastDownloadErrorNetwork": "La connexion a été interrompue.",
+  "podcastDownloadErrorStatus": "Le serveur a répondu avec une erreur.",
+  "podcastDownloadErrorNotAudio": "Le lien menait vers une page web, non audio.",
+  "podcastDownloadErrorStorage": "Il n'y a pas assez de place pour le sauvegarder.",
+  "podcastTryAgain": "Réessayez",
+  "podcastShareEpisode": "Partager le lien de l'épisode",
+  "podcastEpisodeDetails": "Détails de l'épisode",
+  "podcastShowNotes": "Afficher les notes",
+  "podcastChapters": "Chapitres",
+  "podcastPlayFromChapter": "Lire depuis {title}",
+  "podcastPublished": "Publié",
+  "podcastLength": "Longueur",
+  "podcastSize": "Taille",
+  "podcastFeedErrorTitle": "Impossible d'ouvrir cette émission",
+  "podcastFeedErrorInvalidUrl": "Ce n'est pas une adresse Web.",
+  "podcastFeedErrorNetwork": "Impossible d'accéder au flux. Vérifiez votre connexion.",
+  "podcastFeedErrorTimeout": "Le flux a mis trop de temps à répondre.",
+  "podcastFeedErrorStatus": "Le serveur du flux a répondu avec l'erreur {status}.",
+  "podcastFeedErrorTooLarge": "Ce flux est trop volumineux pour être lu.",
+  "podcastFeedErrorNotAFeed": "Ce lien ne mène pas à un flux podcast.",
+  "podcastFeedErrorNoEpisodes": "Ce flux ne contient aucun épisode à lire.",
+  "podcastDirectoryErrorNetwork": "Impossible d'accéder au répertoire du spectacle. Vérifiez votre connexion.",
+  "podcastDirectoryErrorStatus": "Le répertoire show a répondu avec l'erreur {status}.",
+  "podcastDirectoryErrorBadAnswer": "Le répertoire show a envoyé une réponse que l'application n'a pas pu lire.",
+  "queueWaitingForVerificationNamed": "En attente de la vérification de {extension}...",
+  "shareSongName": "Partager le nom",
+  "shareSongLink": "Partager le lien",
+  "shareSongLinkSubtitle": "Retrouvez cette chanson sur vos services",
+  "shareAlbumLinkSubtitle": "Retrouvez cet album sur vos services",
+  "shareSongLinkNoServices": "Aucune extension installée ne peut rechercher les liens de chansons",
+  "filenameFormatInvalid": "Entrez un nom de fichier en utilisant les balises ci-dessous , épelée exactement comme indiqué.",
+  "reorganizeLibraryStopped": "Stopped after moving {moved} of {total} {total, plural, =1{file} other{files}}{failed, plural, =0{} other{ · {failed} failed}}",
+  "folderExamplePlaylistName": "Nom de la liste de lecture",
+  "folderExampleArtistName": "Nom de l'artiste",
+  "folderExampleAlbumName": "Nom de l'album",
+  "folderExampleTrack": "Suivre",
+  "playerLiveBadge": "En direct",
+  "playerLiveConnecting": "Connexion",
+  "playerLiveRadio": "Radio en direct",
+  "playerPreviousStation": "Gare précédente",
+  "playerNextStation": "Gare suivante",
+  "playerStationAdd": "Ajoutez à vos stations",
+  "playerStationRemove": "Supprimer de vos stations",
+  "playerSkipBack": "{seconds, plural, =1{Retour 1 seconde} other{Retour {seconds} secondes}}",
+  "playerSkipForward": "{seconds, plural, =1{Avance 1 seconde} other{Avance {seconds} secondes}}",
+  "playerPreviousChapter": "Chapitre précédent",
+  "playerNextChapter": "Chapitre suivant",
+  "playerPreviousEpisode": "Épisode précédent",
+  "playerNextEpisode": "Épisode suivant",
+  "playerPreviousPart": "Partie précédente",
+  "playerNextPart": "Partie suivante",
+  "playerChapters": "Chapitres",
+  "playerShowChapters": "Afficher les chapitres",
+  "playerChapterNumber": "Chapitre {number}",
+  "playerPartOf": "Partie {part} de {count}",
+  "playerSpeedForShow": "Vitesse pour ce spectacle",
+  "playerSpeedForBook": "Rapidité pour ce livre",
+  "playerUseAppSpeed": "Utiliser la vitesse de l'application ({speed})",
+  "playerSleepEndOfEpisode": "Fin de l'épisode",
+  "playerSleepEndOfPart": "Fin de cette partie",
+  "playerSleepEndOfChapter": "Fin du chapitre",
+  "playerSleepEndOfEpisodeActive": "Se termine après cet épisode",
+  "playerSleepEndOfPartActive": "Se termine après cette partie",
+  "playerSleepEndOfChapterActive": "Se termine après ce chapitre",
+  "playerSleepEndOfEpisodeSet": "La lecture s'arrête à la fin de cet épisode",
+  "playerSleepEndOfPartSet": "La lecture s'arrête à la fin de cette partie",
+  "playerSleepEndOfChapterSet": "La lecture s'arrête à la fin de ce chapitre",
+  "playerAddBookmark": "Ajouter un signet",
+  "playerBookmarkAdded": "Signet ajouté à {position}",
+  "playerMarkPlayed": "Marquer comme joué",
+  "playerMarkedPlayed": "Marqué comme joué",
+  "playerGoToShow": "Aller au spectacle",
+  "playerGoToBook": "Aller réserver",
+  "playerShowUnavailable": "Cette émission ne peut pas être ouverte",
+  "playerBookUnavailable": "Ce livre n'est plus dans vos livres audio",
+  "nowPlayingSleepTimerEndOfSong": "Fin de la chanson",
+  "nowPlayingSleepTimerEndOfSongActive": "Se termine après cette chanson",
+  "nowPlayingSleepTimerEndOfSongSet": "La lecture s'interrompt à la fin de cette chanson",
+  "nowPlayingTranslateLyricsTo": "Traduire en {language}",
+  "nowPlayingTranslateOtherLanguage": "Autre langue…",
+  "nowPlayingTranslateInto": "Traduire en…",
+  "nowPlayingSaveTranslation": "Enregistrer la traduction dans un fichier",
+  "nowPlayingTranslationSaved": "Traduction enregistrée dans le fichier de la chanson",
+  "nowPlayingTranslationSavedMlrc": "Traduction enregistrée dans un fichier .mlrc",
+  "lyricsTranslationEditTitle": "Modifier la traduction",
+  "lyricsTranslationAddTitle": "Ajouter une traduction",
+  "lyricsTranslationEditSubtitle": "Traduction en {language}",
+  "lyricsTranslationEditWordTimingNote": "La modification d'une ligne supprime son timing mot par mot pour cette ligne. Un champ vide efface la traduction de cette ligne.",
+  "lyricsTranslationEditSaved": "Traduction enregistrée",
+  "lyricsAiSectionFiles": "Fichiers",
+  "lyricsAiSaveTo": "Enregistrer dans",
+  "lyricsAiSaveToSongFile": "Fichier de chanson",
+  "lyricsAiSaveToSongFileDescription": "Dans les paroles de la chanson. Les paroles en TTML ou sans timing vont dans un fichier .mlrc, car les applications other afficheraient les lignes ajoutées.",
+  "lyricsAiSaveToMlrc": "Fichier .mlrc",
+  "lyricsAiSaveToMlrcDescription": "Un fichier séparé à côté de la chanson avec ses paroles, traduction et prononciation. Le fichier de chanson reste tel quel.",
+  "lyricsAiAutoSave": "Enregistrer automatiquement",
+  "lyricsAiAutoSaveSubtitle": "Enregistre chaque traduction une fois affichée, afin qu'elle reste avec la chanson",
+  "lyricsAiTranslateDownloads": "Traduire les téléchargements",
+  "lyricsAiTranslateDownloadsSubtitle": "Traduit les paroles de chaque chanson téléchargée et les enregistre avec , afin qu'elles s'affichent hors ligne. Chaque téléchargement utilise votre clé API",
+  "artistSavedCopyNotice": "Vous êtes hors ligne. Ceci est la page de l'artiste telle que vous l'avez vue pour la dernière fois.",
+  "libraryArtistPage": "Page d'artiste",
+  "albumSortSongs": "Trier les chansons",
+  "albumSortAlbumOrder": "Ordre des albums",
+  "albumSortMostPlayed": "Les plus joués",
+  "albumSortCustom": "Commande personnalisée",
+  "lyricsAiSecondLanguage": "Langue seconde",
+  "lyricsAiSecondLanguageSubtitle": "Pour les chansons déjà dans votre langue maternelle",
+  "lyricsAiSecondLanguageOff": "Aucun",
+  "lyricsTranslateSongDefault": "Par défaut ({language})",
+  "lyricsAiMode": "Mode de traduction",
+  "lyricsAiModeFast": "Rapide",
+  "lyricsAiModeFastDescription": "Traduit par ligne sans timing de mot. Utilise moins de temps et de rendement.",
+  "lyricsAiModeSynced": "Synchronisé",
+  "lyricsAiModeSyncedDescription": "Aligne les traductions et la romanisation sur les mots et phrases chantés. Prend plus de temps et nécessite des paroles chronométrées.",
+  "nowPlayingNothingQueuedAfter": "Rien n'était en attente après cette chanson",
+  "equalizerFiltersImported": "Filtres importés",
+  "equalizerPresetLimit": "Vous pouvez conserver jusqu'à {count} préréglages. Supprimez one pour en ajouter un autre.",
+  "equalizerFiltersFull": "Jusqu'à {count} filtres. Supprimez one pour en ajouter un autre.",
+  "audioOutputCastNothingFound": "Aucun appareil trouvé pour l'instant. Vérifiez que le téléviseur ou l'enceinte est allumé et sur le même réseau Wi-Fi que cet appareil.",
+  "nowPlayingLyricsSearchFailed": "Impossible d'accéder aux services de paroles. Vérifiez votre connexion et réessayez.",
+  "snackbarPlaybackFileMissing": "Le fichier de {title} a disparu, il a donc été retiré de la file d'attente",
+  "artistShuffleEmpty": "Aucune chanson de cet artiste dans votre bibliothèque pour le moment",
+  "trackConvertDitherSmart": "Intelligent",
+  "trackConvertDitherSmartDescription": "Applique automatiquement le tramage uniquement lors de la réduction de la profondeur de bits.",
+  "downloadAutoConvertSmartDither": "Dithering intelligent",
+  "trackConvertDitherSmartType": "Type de tramage intelligent",
+  "trackConvertDitherPlainDescription": "Smart Dither ajoute du simple TPDF, qui répartit le bruit ajouté uniformément sur toutes les fréquences.",
+  "trackConvertDitherHighPassDescription": "Smart Dither ajoute un TPDF passe-haut, qui déplace le bruit ajouté vers les hautes fréquences où il est plus difficile à entendre.",
+  "trackConvertResamplerQuality": "Qualité",
+  "trackConvertResamplerQualityFast": "Rapide",
+  "trackConvertResamplerQualityMedium": "Moyen",
+  "trackConvertResamplerQualityHigh": "Élevé",
+  "trackConvertResamplerQualityVeryHigh": "Très élevé",
+  "trackConvertResamplerQualityBest": "Meilleur",
+  "trackConvertResamplerQualityDescription": "Les niveaux plus élevés rééchantillonnent avec plus de précision et prennent plus de temps.",
+  "trackConvertResamplerSwrDetail": "{taps}-tap filtre",
+  "trackConvertResamplerSoxrDetail": "Précision de {bits} bits ({decibels} dB)",
+  "trackConvertResamplerSoxrPresetDetail": "Précision {bits}-bit ({decibels} dB), SoX {preset}",
+  "swipeToQueue": "Faites glisser les chansons pour les mettre en file d'attente",
+  "swipeToQueueSubtitle": "Faites glisser une chanson de la manière one pour la lire ensuite et de la manière other pour l'ajouter à la file d'attente.",
+  "librarySongTap": "Appuyer sur une chanson",
+  "librarySongTapOpenDetails": "Ouvrir les détails",
+  "librarySongTapPlaySong": "Jouer une chanson",
+  "librarySongTapPlayDescription": "Un tapotement joue la chanson. Le bouton à côté ouvre ses détails.",
+  "librarySongTapDetailsDescription": "Un clic ouvre les détails de la chanson. Le bouton de lecture le joue.",
+  "extensionVerificationRequestedBy": "Demandé par {extension}",
+  "extensionVerificationNoCallback": "Aucun rappel de vérification trouvé dans le presse-papiers. Copiez-le depuis le navigateur, puis collez-le à nouveau.",
+  "extensionVerificationCallbackMismatch": "Ce rappel ne correspond pas à la vérification actuelle",
+  "extensionVerificationCompleted": "Vérification terminée",
+  "extensionVerificationFailed": "La vérification a échoué",
+  "extensionVerificationCallbackError": "Échec du rappel de vérification : {error}",
+  "trackOptionCopyLink": "Copier le lien {service}",
+  "librarySearchShowMore": "Afficher plus",
+  "autoHideLyricsControls": "Paroles automatiques en plein écran",
+  "autoHideLyricsControlsDescription": "Masquer les commandes du lecteur après 5 secondes lorsque les paroles sont ouvertes. Désactivez-le pour garder les commandes visibles lorsque vous êtes inactif",
+  "autoHideLyricsControlsAccessibilityDescription": "Les contrôles restent visibles par défaut lorsque l'accessibilité est active. Activez-les pour les masquer après 5 secondes lorsque les paroles sont ouvertes. Appuyez sur les paroles pour les afficher à nouveau",
+  "playerCoverFade": "Fondu de la couverture",
+  "playerCoverFadeDescription": "Jusqu'où le flou atteint la couverture plein écran",
+  "playerCoverFadeShort": "Court",
+  "playerCoverFadeMedium": "Moyen",
+  "playerCoverFadeLong": "Longue",
+  "playerCoverWhole": "Couverture entière",
+  "playerCoverWholeDescription": "Conservez les côtés d’une couverture plein écran. Il se termine ensuite au-dessus du titre",
+  "playerCoverSize": "Taille de la couverture",
+  "playerCoverSizeDescription": "Quelle est la taille du couvercle de la carte dans le lecteur. La taille de l'interface ne le change pas.",
+  "autoplayRandomness": "Caractère aléatoire de la lecture automatique",
+  "autoplayRandomnessDescription": "Les valeurs inférieures favorisent les chansons associées qui n'ont pas été jouées ou suggérées récemment. Des valeurs plus élevées élargissent le mix. Fonctionne avec ou sans lecture automatique personnalisée.",
+  "autoplayLeastRecent": "Le moins récent",
+  "autoplayMoreRandom": "Plus aléatoire",
+  "suggestionOutcomesTitle": "Mélanges et recommandations",
+  "suggestionOutcomesMixes": "Mixages : {percent} % de chansons jouées plutôt que ignorées",
+  "suggestionOutcomesRecommendations": "Recommandé pour vous : {percent}% des chansons prévisualisées, ouvertes ou enregistrées",
+  "songAnalysisProgressWithSkipped": "{analyzed} des {total} chansons analysées ; {skipped} ignoré (manquant, illisible ou silencieux)",
+  "profileEditAction": "Modifier le profil",
+  "profileNowPlaying": "Je joue en ce moment",
+  "profileListeningSince": "En écoute depuis {date}",
+  "profileHours": "{hours} h",
+  "profileAllTime": "Tout le temps",
+  "profileStatListening": "Temps d'écoute",
+  "profileStatSongs": "Chansons jouées",
+  "profileStatArtists": "Les artistes ont joué",
+  "profileStatActiveDays": "Journées d'écoute",
+  "profileStatStreak": "Série actuelle",
+  "profileDays": "{count, plural, =1{1 jour} other{{count} jours}}",
+  "profileLast30Days": "30 derniers jours",
+  "profileTaste": "Goût musical",
+  "profileTasteNote": "Partage de votre temps d'écoute, pour les chansons dont votre bibliothèque connaît le genre.",
+  "profileTasteEmpty": "Les chansons que vous avez écoutées n'ont pas encore de genre dans votre bibliothèque.",
+  "profileTasteMostly": "Principalement {genre}",
+  "profileTasteMostlyWith": "Principalement {genre}, avec {others}",
+  "profileTasteMix": "Un mélange de {genres}",
+  "profileHabits": "Habitudes d'écoute",
+  "profileAverageDay": "Lors d'une journée d'écoute",
+  "profileTopAlbums": "Meilleurs albums",
+  "profileCollection": "Votre collection",
+  "profileListeningOff": "L'écoute d'enregistrement est désactivée,, votre écoute n'est donc pas affichée ici.",
+  "profileWeekdayChart": "Temps d'écoute par jour de la semaine, le plus sur {day}",
+  "profileRecentChart": "Durée d'écoute sur chacun des 30 derniers jours",
+  "profileNowPlayingProgress": "{position} sur {duration}",
+  "profileTasteOther": "Autre",
+  "profileTasteChart": "Part de temps d'écoute par genre",
+  "profileLast12Months": "12 derniers mois",
+  "profileBestMonth": "Meilleur mois",
+  "profileMonthChart": "Temps d'écoute au cours de chacun des 12 derniers mois",
+  "profileTraits": "Type d'auditeur",
+  "profileTraitStreak": "Sur une séquence",
+  "profileTraitStreakBody": "{count, plural, =1{1 jour consécutif avec de la musique} other{{count} jours consécutifs avec de la musique}}",
+  "profileTraitAudiophile": "Audiophile",
+  "profileTraitAudiophileBody": "{percent} de votre écoute est en Hi-Res",
+  "profileTraitNightOwl": "Oiseau de nuit",
+  "profileTraitNightOwlBody": "{percent} de vos chansons sont diffusées tard dans la nuit",
+  "profileTraitEarlyBird": "Lève-tôt",
+  "profileTraitEarlyBirdBody": "{percent} de vos chansons sont jouées le matin",
+  "profileTraitWeekender": "Auditeur du week-end",
+  "profileTraitWeekenderBody": "{percent} de votre écoute tombe le samedi et le dimanche",
+  "profileTraitLoyal": "Fan fidèle",
+  "profileTraitLoyalBody": "{artist} prend {percent} de votre écoute",
+  "profileTraitExplorer": "Explorateur",
+  "profileTraitExplorerBody": "{count, plural, =1{1 nouvel artiste au cours des 30 derniers jours} other{{count} nouveaux artistes au cours des 30 derniers jours}}",
+  "profileTraitEclectic": "Éclectique",
+  "profileTraitEclecticBody": "{count} genres, les plus grands de {percent}",
+  "profileTraitOnRepeat": "En répétition",
+  "profileTraitOnRepeatBody": "{title}, {count} fois en one jour",
+  "profileTraitDailyRitual": "Rituel quotidien",
+  "profileTraitDailyRitualBody": "Musique les {percent} jours depuis que vous avez commencé",
+  "profileTraitMarathon": "Auditeur marathonien",
+  "profileTraitMarathonBody": "{duration} de musique en une seule journée",
+  "profileTraitOnTheRise": "En hausse",
+  "profileTraitOnTheRiseBody": "{percent} plus d'écoute que les 30 jours précédents",
+  "profileTraitLosslessPurist": "Puriste sans perte",
+  "profileTraitLosslessPuristBody": "{percent} de votre écoute est sans perte",
+  "profileTraitDaytime": "Auditeur de jour",
+  "profileTraitDaytimeBody": "{percent} de vos chansons sont diffusées l'après-midi",
+  "profileTraitSunset": "Auditeur du coucher du soleil",
+  "profileTraitSunsetBody": "{percent} de vos chansons sont jouées le soir",
+  "profileTraitWorkday": "Bande-son d'une journée de travail",
+  "profileTraitWorkdayBody": "{percent} de votre écoute tombe en semaine",
+  "profileTraitDevotee": "{genre} au cœur",
+  "profileTraitDevoteeBody": "{percent} de votre écoute est {genre}",
+  "profileTraitSongHunter": "Chasseur de chansons",
+  "profileTraitSongHunterBody": "{count, plural, =1{1 chanson différente au cours des 30 derniers jours} other{{count} chansons différentes au cours des 30 derniers jours}}",
+  "profileTraitThrowback": "Amant de retour",
+  "profileTraitThrowbackBody": "{percent} de votre écoute est sorti avant 2000",
+  "profileTraitFreshEars": "Des oreilles fraîches",
+  "profileTraitFreshEarsBody": "{percent} de vos écoutes sont sortis au cours des dernières two années",
+  "profileTraitPatient": "Laisse-le jouer",
+  "profileTraitPatientBody": "{percent} de vos chansons sont lues sans saut",
+  "profileTraitQuickSkipper": "Skipper rapide",
+  "profileTraitQuickSkipperBody": "Vous sautez {percent} de vos chansons",
+  "profileDecades": "Des décennies",
+  "profileDecade": "{decade}s",
+  "profileEra": "Décennie la plus jouée",
+  "profileDecadeChart": "Durée d'écoute par décennie de sortie, la plus importante dans la {decade}",
+  "profileDecadesNote": "Pour les chansons dont votre bibliothèque connaît l’année de sortie.",
+  "profileSound": "Qualité sonore",
+  "profileQualityHiRes": "Haute résolution",
+  "profileQualityLossless": "Sans perte",
+  "profileQualityLossy": "Avec perte",
+  "profileTopFormat": "Format le plus joué",
+  "profileSoundNote": "Partage de votre temps d'écoute, pour les chansons dont votre bibliothèque connaît le fichier.",
+  "profileSoundChart": "Part de temps d'écoute selon la qualité sonore",
+  "profileTimeOfDay": "Heure de la journée",
+  "profilePeakHour": "Heure la plus chargée",
+  "profileMostActive": "Le plus actif",
+  "profileDaypartMorning": "Matin",
+  "profileDaypartAfternoon": "Après-midi",
+  "profileDaypartEvening": "Soirée",
+  "profileDaypartNight": "Nuit",
+  "profileNotSkipped": "Chansons non sautées",
+  "profileHourChart": "Chansons jouées à chaque heure de la journée, le plus souvent à {hour}",
+  "profileRhythmNote": "{count, plural, =1{De votre dernière chanson.} other{De vos dernières {count} chansons.}}",
+  "profileArtistsHalf": "{count, plural, =1{La moitié de votre écoute va à 1 artiste.} other{La moitié de votre écoute va à {count} artistes.}}",
+  "profileShare": "Partager le profil",
+  "profileShareShow": "Afficher",
+  "profileShareIdentity": "Nom et photo",
+  "profileShareHighlights": "Points forts",
+  "profileShareHeadline": "Mon écoute",
+  "profileShareText": "Mon profil d'écoute",
+  "profileShareSaved": "Carte de profil enregistrée",
+  "profileShareError": "Impossible de créer l'image de profil",
+  "scrobbleNeedsScrobbling": "Activez d'abord le scrobble.",
+  "homeStatusAddedSinceYesterday": "{count, plural, =1{1 chanson ajoutée depuis hier} other{{count} chansons ajoutées depuis hier}}",
+  "homeStatusAddedSinceLastVisit": "{count, plural, =1{1 chanson ajoutée depuis votre dernière visite} other{{count} chansons ajoutées depuis votre dernière visite}}",
+  "homeStatusDownloading": "{count, plural, other{{count} téléchargement}}",
+  "homeDownloadsNothing": "Rien à télécharger",
+  "homeDownloadsPaused": "Téléchargements suspendus",
+  "homeDownloadsWaiting": "{count, plural, other{{count} en attente}}",
+  "homeDownloadsFinishedToday": "{count, plural, other{{count} terminé aujourd'hui}}",
+  "homeDownloadsFailed": "{count, plural, other{{count} a échoué}}",
+  "homeRecommendedForYou": "Recommandé pour vous",
+  "homeHiResInYourLibrary": "Haute résolution dans votre bibliothèque",
+  "homeRecentlyPlayed": "Joué récemment",
+  "homeFromYourLibrary": "Depuis votre bibliothèque",
+  "homeFromSource": "De {source}",
+  "homeRecommendedFromLibrary": "Basé sur votre bibliothèque",
+  "homeUnfinishedTitle": "Terminez votre collection",
+  "homeUnfinishedWishlist": "{count, plural, =1{1 chanson sur votre liste de souhaits} other{{count} chansons sur votre liste de souhaits}}",
+  "homeUnfinishedAlbums": "{count, plural, =1{1 album manque de chansons} other{{count} il manque des chansons dans les albums}}",
+  "homeUnfinishedRecognized": "{count, plural, =1{1 chanson reconnue n'est pas dans votre bibliothèque} other{{count} les chansons reconnues ne sont pas dans votre bibliothèque}}",
+  "homeUnfinishedFailed": "{count, plural, =1{1 échec de téléchargement} other{{count} échec des téléchargements}}",
+  "homeUnfinishedAlbumProgress": "{present} sur {expected} {expected, plural, =1{song} other{songs}}",
+  "homeUnfinishedAlbumSomeMissing": "{count, plural, =1{1 chanson, plus manquante} other{{count} chansons, plus manquantes}}",
+  "homeQuickPlay": "Jeu rapide",
+  "homeShortcutChange": "Changer de raccourci",
+  "homeShortcutChangeSubtitle": "Un raccourci déjà présent sur Accueil échange sa place avec ce one",
+  "homeShortcutsReset": "Réinitialiser les raccourcis",
+  "homeShortcutRemove": "Supprimer le raccourci",
+  "homeShortcutAdd": "Ajouter un raccourci",
+  "homePinAdd": "Épingler à la maison",
+  "homePinRemove": "Désépingler de la maison",
+  "homePinUnpin": "Désépingler",
+  "homePinMoveToFront": "Se déplacer vers l'avant",
+  "homePinned": "Épinglé",
+  "homePinLimit": "Home peut contenir jusqu'à {count} broches. Détachez d'abord one.",
+  "homePinMissing": "Ceci n'est plus dans votre bibliothèque",
+  "homePinFolder": "Dossier",
+  "searchResults": "Résultats de la recherche",
+  "homeTopPicks": "Meilleurs choix pour vous",
+  "homeMadeForYou": "Fait pour vous",
+  "homeNewRelease": "Nouvelle version",
+  "homeMixYearTitle": "{year} Mélanger",
+  "homeMixDeepCutsTitle": "Mélange de coupes profondes",
+  "homeMixRadioTitle": "{artist} et artistes similaires",
+  "homeMixRadioSubtitle": "Station de radio",
+  "radioTitle": "Radio en direct",
+  "radioSearchHint": "Rechercher des stations",
+  "radioYourStations": "Vos gares",
+  "radioYourStationsEmptyMessage": "Appuyez sur le cœur d'une station pour le conserver ici, ou ajoutez one par son lien.",
+  "radioRecentlyPlayed": "Joué récemment",
+  "radioClearRecents": "Effacer récemment joué",
+  "radioRemoveFromRecents": "Supprimer des jeux récemment joués",
+  "radioPopularNearYou": "Populaire près de chez vous",
+  "radioPopularIn": "Populaire dans {country}",
+  "radioPopularWorldwide": "Populaire dans le monde entier",
+  "radioWorldwide": "Dans le monde entier",
+  "radioChangeCountry": "Changer de pays",
+  "radioChooseCountry": "Choisissez un pays",
+  "radioSearchCountries": "Rechercher des pays",
+  "radioSearchGenres": "Rechercher des genres",
+  "radioBrowse": "Parcourir",
+  "radioBrowseGenres": "Par genre",
+  "radioBrowseCountries": "Par pays",
+  "radioGenres": "Genre",
+  "radioCountries": "Pays",
+  "radioStationCount": "{count, plural, =1{1 station} other{{count} stations}}",
+  "radioBitrate": "{kbps} kbit/s",
+  "radioAddFavorite": "Ajoutez à vos stations",
+  "radioRemoveFavorite": "Supprimer de vos stations",
+  "radioRemoved": "Supprimé {name}",
+  "radioUndo": "Annuler",
+  "radioShareStation": "Partager la station",
+  "radioOpenWebsite": "Ouvrir le site Web",
+  "radioWebsiteFailed": "Could not open the website",
+  "radioCopyStreamLink": "Copier le lien du flux",
+  "radioStreamLinkCopied": "Lien de diffusion copié",
+  "radioPlayFailed": "Could not play this station",
+  "radioEditOrder": "Modifier la commande",
+  "radioEditOrderHint": "Faites glisser les stations pour modifier leur ordre.",
+  "radioAddStation": "Ajouter une gare",
+  "radioStationLink": "Lien gare",
+  "radioStationName": "Nom (facultatif)",
+  "radioCheckLink": "Vérifier le lien",
+  "radioCheckingLink": "Vérification du lien",
+  "radioSaveStation": "Ajouter une gare",
+  "radioAddAnyway": "Ajouter quand même",
+  "radioFoundStream": "J'ai trouvé une diffusion en direct",
+  "radioFoundStreamNamed": "Trouvé {name}",
+  "radioFoundPlaylist": "Ce lien est une playlist. Choisissez le flux à ajouter.",
+  "radioProbeInvalidUrl": "Saisissez un lien commençant par http:// ou https://.",
+  "radioProbeNetwork": "Impossible d'accéder à ce lien. Vérifiez votre connexion et réessayez.",
+  "radioProbeUnavailable": "Le serveur n'a pas envoyé de flux pour ce lien.",
+  "radioProbeUnavailableCode": "Le serveur n'a pas envoyé de flux pour ce lien (erreur {code}).",
+  "radioProbeNotAudio": "Ce lien ne mène pas à l'audio. Collez le lien du flux , et non la page Web de la station.",
+  "radioProbeEmptyPlaylist": "Cette playlist ne contient aucun flux.",
+  "radioProbeTooDeep": "Ce lien mène également aux many playlists à suivre.",
+  "radioStationAdded": "Ajout de {name} à vos stations",
+  "radioImport": "Stations d'importation",
+  "radioExport": "Stations d'exportation",
+  "radioImported": "{count, plural, =0{Aucune nouvelle station dans ce fichier} =1{Ajout de 1 station} other{Ajout de {count} stations}}",
+  "radioImportNoStations": "Ce fichier ne contient aucun lien de station.",
+  "radioImportFailed": "Impossible de lire ce fichier.",
+  "radioExportEmpty": "Enregistrez d'abord une station, puis exportez-la.",
+  "radioExportFailed": "Impossible d'exporter vos stations.",
+  "radioLoadFailed": "Impossible de charger les stations",
+  "radioListLoadFailed": "Impossible de charger cette liste",
+  "radioErrorOffline": "Vous êtes hors ligne. Connectez-vous à Internet et réessayez.",
+  "radioErrorTimeout": "L'annuaire de la station a mis trop de temps à répondre.",
+  "radioErrorServer": "Le répertoire des stations n'est pas disponible pour le moment.",
+  "radioErrorBadAnswer": "L'annuaire de la station a envoyé une réponse que l'application n'a pas pu lire.",
+  "radioTryAgain": "Réessayez",
+  "radioNoResults": "Aucune station trouvée",
+  "radioNoResultsMessage": "Essayez un autre nom, ou parcourez par genre ou par pays.",
+  "radioNoStationsHere": "Aucune station ici",
+  "homeEdit": "Modifier la maison",
+  "homeEditSubtitle": "Quelles sections affichent, et dans quel ordre",
+  "homeEditHint": "Faites glisser pour réorganiser. Une section sans rien à afficher reste hors Accueil.",
+  "homeAllHiddenTitle": "La maison est vide",
+  "homeAllHiddenMessage": "Les sections contenant quelque chose à afficher sont désactivées.",
+  "homePinSectionOff": "Épinglé, mais la section {section} est désactivée sur Accueil.",
+  "homeUnfinishedAlbumsNone": "Aucun album ne manque de chansons",
+  "albumGapsDownload": "Télécharger les chansons manquantes",
+  "albumGapsSearching": "Recherche de l'album {done} de {total}",
+  "albumGapsFound": "{songs, plural, =1{1 chanson manquante} other{{songs} chansons manquantes}} dans {albums, plural, =1{1 album} other{{albums} albums}}",
+  "albumGapsUnmatched": "{count, plural, =1{1 album n'a pas été trouvé dans l'édition que vous possédez} other{{count} les albums n'ont pas été trouvés dans l'édition que vous avez}}",
+  "albumGapsNone": "Aucune chanson manquante n'a été trouvée",
+  "albumGapsNoCatalog": "Activez d'abord une extension capable de rechercher des albums",
+  "albumGapsDownloadCount": "{count, plural, =1{Télécharger 1 chanson} other{Télécharger {count} chansons}}",
+  "weeklyReleasesNoFavoritesMessage": "Les nouveaux albums et singles de vos artistes préférés s'affichent ici. Appuyez sur le cœur d'une page d'artiste pour ajouter one.",
+  "homeResetMessageNoShortcuts": "Les sections de Home reviennent à l'ordre dans lequel elles sont entrées et à montrer ou à cacher comme elles le faisaient au début. Ce que vous avez épinglé reste.",
+  "homeSectionAboutShortcutsNoPins": "Accès rapide aux outils et aux collections",
+  "homeNothingYetMessageNoPlayer": "Les chansons que vous ajoutez à votre bibliothèque s'affichent ici.",
+  "homeContinueListeningGone": "Les chansons de votre dernière session ne sont plus disponibles.",
+  "homeSectionAboutDownloads": "Qu'est-ce que le téléchargement, attend et est terminé aujourd'hui",
+  "homeSectionAboutTopPicks": "Les mix et playlists du jour sous forme de bannières",
+  "homeSectionAboutRecentlyPlayed": "Albums que vous avez écoutés récemment",
+  "homeSectionAboutQuickPlay": "Chansons que vous écoutez le plus et sélections du jour dans votre bibliothèque., one appuyez pour jouer",
+  "homeSectionAboutShortcuts": "Accès rapide aux outils et aux collections, et à ce que vous avez épinglé",
+  "homeSectionAboutPins": "Albums, playlists, artistes, genres et dossiers que vous avez épinglés",
+  "homeSectionAboutHiRes": "Vos albums Hi-Res, pendant la lecture d'un DAC ou d'une sortie exclusive",
+  "homeSectionAboutMixes": "Mixages quotidiens de vos propres chansons",
+  "homeSectionAboutRecentlyAdded": "Les chansons les plus récentes de votre bibliothèque",
+  "homeSectionAboutUnfinished": "Chansons de la liste de souhaits, albums chansons manquantes et échecs de téléchargement",
+  "homeSectionAboutNewReleases": "Nouvelle musique de vos artistes préférés",
+  "homeSectionAboutOnRepeat": "Vos chansons les plus écoutées , ou vos albums de la bibliothèque pendant l'écoute ne sont pas enregistrés",
+  "homeReset": "Réinitialiser la maison",
+  "homeResetMessage": "Les sections d'accueil reviennent à l'ordre dans lequel elles sont entrées et s'affichent ou se cachent comme elles l'ont fait au début, et les raccourcis d'origine reviennent. Ce que vous avez épinglé reste.",
+  "listeningStatsRecordingOff": "L'écoute d'enregistrement est désactivée, donc rien de ce que vous jouez n'est ajouté ici. Activez-le ci-dessus pour démarrer votre récapitulatif d'écoute.",
+  "lyricsEditNotPlaying": "Cette chanson n'est plus en cours de lecture ,, le réglage de l'heure et la lecture sont donc désactivés jusqu'à ce qu'elle soit à nouveau jouée.",
+  "lyricsTranslationEditNotPlaying": "Cette chanson n'est plus lue,, la traduction ne peut donc pas être enregistrée jusqu'à ce qu'elle soit à nouveau lue.",
+  "listeningRewindRecordingOff": "Pas encore assez d'écoute pendant cette période, et l'écoute d'enregistrement est désactivée, donc rien de nouveau n'est ajouté. Activez-le dans les statistiques d'écoute.",
+  "listeningRewindShareCard": "Partager la fiche récapitulative",
+  "listeningRewindShareSlide": "Partagez cette diapositive",
+  "motionArtworkFullScreen": "Illustration animée en plein écran",
+  "motionArtworkFullScreenDescription": "Des illustrations animées remplissent l'écran et les commandes se cachent après 5 secondes. Appuyez sur l'illustration pour les ramener.",
+  "motionArtworkHideStatusBar": "Masquer la barre d'état",
+  "motionArtworkHideStatusBarDescription": "Tandis que des illustrations animées remplissent l'écran",
+  "playerMovingBackground": "Arrière-plan en mouvement",
+  "playerMovingBackgroundDescription": "Les couleurs de la couverture dérivent lentement derrière les paroles et la file d'attente du lecteur,. Ils restent immobiles pendant que la musique est en pause.",
+  "nowPlayingShowControls": "Afficher les contrôles",
+  "nowPlayingHideControls": "Masquer les contrôles",
+  "autoMixMatching": "Correspondance des battements",
+  "autoMixMatchingStandard": "Norme",
+  "autoMixMatchingStandardHint": "Seulement des chansons avec un rythme clair",
+  "autoMixMatchingMore": "Plus souvent",
+  "autoMixMatchingMoreHint": "Aussi des chansons avec un rythme moins clair",
+  "autoMixMatchingMost": "Le plus souvent",
+  "autoMixMatchingMostHint": "Autant de chansons many que possible. Un mixage peut parfois paraître faux.",
+  "snackbarPlaybackFormatUnsupported": "Ce format ne peut pas être lu sur cet appareil : {format}",
+  "snackbarPlaybackFormatUnsupportedSkipped": "Ce format ne peut pas être lu sur cet appareil : {format}. Jouer la chanson suivante.",
+  "playbackResumeOnReconnectDescription": "Si les écouteurs, d'une voiture ou d'un autre appareil Bluetooth se déconnectent pendant la lecture de musique,, la lecture reprend lorsque one se reconnecte dans les 30 minutes. Les chansons que vous avez mises en pause restent en pause. Lecteur intégré uniquement.",
+  "playbackHeadphonesOff": "Désactivé",
+  "playbackHeadphonesAfterDisconnect": "Reconnecter",
+  "playbackHeadphonesAlways": "Toujours",
+  "playbackHeadphonesOffDescription": "La connexion d'un casque ou d'une voiture ne démarre pas la lecture.",
+  "playbackHeadphonesChoices": "Désactivé, après une déconnexion, ou à chaque fois qu'un casque ou une voiture se connecte.",
+  "equalizerReplacePresetTitle": "Remplacer \"{name}\" ?",
+  "equalizerReplacePresetMessage": "Un préréglage portant ce nom est déjà enregistré. Le remplacer conserve le son actuel sous ce nom.",
+  "equalizerReplacePreset": "Remplacer",
+  "equalizerDeletePresetTitle": "Supprimer \"{name}\" ?",
+  "equalizerValueInvalid": "Saisissez un numéro compris entre {min} et {max}",
+  "equalizerBalanceCenter": "Centre",
+  "equalizerBalanceLeft": "{percent}% restants",
+  "equalizerBalanceRight": "{percent}% à droite",
+  "equalizerModeGraphic": "Graphique",
+  "equalizerModeParametric": "Paramétrique",
+  "equalizerFilters": "Filtres",
+  "equalizerFilterCount": "{count, plural, =1{1 filtre} other{{count} filtres}}",
+  "equalizerFilterNumber": "Filtrer {number}",
+  "equalizerAddFilter": "Ajouter un filtre",
+  "equalizerRemoveFilter": "Supprimer le filtre",
+  "equalizerFiltersEmpty": "Pas encore de filtres. Ajoutez one, ou importez une liste de filtres.",
+  "equalizerFilterPeak": "Pic",
+  "equalizerFilterLowShelf": "Etagère basse",
+  "equalizerFilterHighShelf": "Etagère haute",
+  "equalizerFilterFrequency": "Fréquence",
+  "equalizerFilterGain": "Gagner",
+  "equalizerFilterQ": "Q",
+  "equalizerFilterTypeValue": "Tapez la valeur",
+  "equalizerNeedsEngine": "Les filtres paramétriques sont lus via le nouveau moteur de lecture. Allumez-le pour les entendre. S'applique à partir de la chanson suivante.",
+  "equalizerNeedsEngineAction": "Allumer",
+  "equalizerExportFilters": "Partager la liste de filtres",
+  "equalizerImportSkipped": "{count, plural, =1{Importé. 1 filtre d'un type non pris en charge a été laissé de côté.} other{Importé. {count} les filtres d'un type non pris en charge ont été laissés de côté.}}",
+  "lyricsSharePaneLines": "Paroles",
+  "lyricsSharePaneStyle": "Style",
+  "lyricsShareBackground": "Contexte",
+  "lyricsShareShape": "Forme",
+  "lyricsShareShapeStory": "Histoire",
+  "lyricsShareShapeSquare": "Carré",
+  "lyricsShareShapeWide": "Large",
+  "lyricsShareTextSize": "Taille du texte",
+  "lyricsShareTextSmall": "Petit",
+  "lyricsShareTextAuto": "Automatique",
+  "lyricsShareTextLarge": "Grand",
+  "lyricsShareAlign": "Alignement",
+  "lyricsShareAlignSide": "Côté",
+  "lyricsShareAlignCenter": "Centre",
+  "lyricsShareSave": "Enregistrer",
+  "lyricsShareSaved": "Carte de paroles enregistrée",
+  "audioInfoBitPerfectLossy": "Non, décodé à partir d'une source avec perte",
+  "audioInfoBitPerfectResampled": "Non, rééchantillonné à un taux accepté par le DAC",
+  "audioInfoBluetoothUnavailable": "Indisponible pour cette application",
+  "audioInfoBluetoothUnavailableHint": "Android peut afficher le codec actif dans les paramètres Bluetooth sans le rendre disponible à Sistrum. Ceci est distinct du format de fichier de la chanson.",
+  "audioAnalysisFileBitrate": "Débit moyen des fichiers",
+  "audioAnalysisFileBitrateHint": "Comprend les balises et les frais généraux du conteneur. Il peut différer du débit binaire du flux audio et ne correspond pas au débit binaire Bluetooth.",
+  "audioCompareAction": "Comparer avec un autre fichier",
+  "audioCompareActionHint": "Test nul : aligne une autre version de cette chanson et montre ce qui diffère.",
+  "audioCompareUnavailable": "La comparaison avec un autre fichier nécessite un sélecteur de fichiers, que cet appareil ne possède pas.",
+  "audioComparePickTitle": "Choisissez le fichier à comparer",
+  "audioCompareSameFile": "C'est le même fichier. Choisissez une autre version de la chanson.",
+  "audioCompareTitle": "Comparer les fichiers",
+  "audioCompareStagePreparing": "Lecture des deux fichiers",
+  "audioCompareStageAligning": "Aligner les fichiers",
+  "audioCompareStageMeasuring": "Mesurer la différence",
+  "audioCompareStageSpectrogram": "Dessiner la différence",
+  "audioCompareStepLabel": "Étape {step} de {total}",
+  "audioCompareErrorUnreadable": "{file} n'a pas pu être lu comme audio.",
+  "audioCompareErrorTooShort": "Les deux fichiers nécessitent au moins two secondes d'audio.",
+  "audioCompareErrorDecode": "L'un des fichiers n'a pas pu être décodé.",
+  "audioCompareErrorGeneric": "La comparaison a échoué : {error}",
+  "audioCompareLevelIdentical": "Les fichiers sont identiques : l'audio s'annule complètement.",
+  "audioCompareLevelNearlyIdentical": "Les fichiers sont les mêmes audio, à part des différences bien en dessous de l'audition.",
+  "audioCompareLevelMostlyIdentical": "Les fichiers sont le même audio avec de petites différences, telles que le rééchantillonnage ou le tramage.",
+  "audioCompareLevelModerate": "Les fichiers partagent une source mais diffèrent clairement, comme le fait un codage avec perte ou un filtre.",
+  "audioCompareLevelLarge": "Les fichiers diffèrent beaucoup, comme le fait un remaster ou un mix différent.",
+  "audioCompareBandHigh": "La plus grande différence réside dans les hautes fréquences.",
+  "audioCompareBandLow": "La majeure partie de la différence est inférieure à 8 kHz.",
+  "audioCompareBandBroadband": "La différence s'étend sur toute la gamme.",
+  "audioComparePeak": "Plus grande différence à {time} : {level}",
+  "audioCompareNoticeTitle": "Cette comparaison ne veut peut-être pas dire grand-chose",
+  "audioCompareNoticeWeakAlignment": "Les fichiers n'ont pas pu être alignés avec confiance,, il se peut donc qu'il ne s'agisse pas du même enregistrement.",
+  "audioCompareNoticeResidualHigh": "La différence reste aussi forte que la musique de la chanson entière,, il s'agit donc probablement d'enregistrements ou de mixages différents.",
+  "audioCompareNoticeDrift": "Le timing dérive de {ms} ms entre le début et plus tard dans la chanson, donc le fichier one est lu à une vitesse légèrement différente.",
+  "audioCompareNoticeDuration": "Les longueurs diffèrent selon {seconds} s, donc le fichier one contient de l'audio supplémentaire ou manquant.",
+  "audioCompareNoticeFooter": "Les chiffres ci-dessous sont présentés tels que mesurés.",
+  "audioCompareTimelineTitle": "Différence dans le temps",
+  "audioCompareTimelineHint": "Appuyez ou faites glisser sur le graphique pour lire un instant.",
+  "audioCompareTimelineCaption": "Niveau de l'écart par rapport à la musique, en dB. Le bas est plus proche ; -120 dB signifie que les fichiers sont annulés.",
+  "audioComparePlayFromHere": "Jouez à partir d'ici",
+  "audioCompareChannelBoth": "Les deux",
+  "audioCompareChannelLeft": "Gauche",
+  "audioCompareChannelRight": "À droite",
+  "audioCompareSummaryTitle": "Résumé",
+  "audioCompareReference": "Cette chanson",
+  "audioCompareOther": "Fichier comparé",
+  "audioCompareOffset": "Décalage",
+  "audioCompareOffsetValue": "{samples} échantillons ({ms} ms)",
+  "audioCompareOffsetLater": "L'audio commence beaucoup plus tard dans le fichier comparé.",
+  "audioCompareOffsetEarlier": "L'audio commence beaucoup plus tôt dans le fichier comparé.",
+  "audioCompareGain": "Correspondance de niveau",
+  "audioCompareGainDetail": "Appliqué au fichier comparé avant la soustraction.",
+  "audioCompareGainInverted": "Appliqué au fichier comparé avant la soustraction. Sa polarité est inversée.",
+  "audioCompareOverall": "Différence globale",
+  "audioCompareOverallDetail": "Énergie de la différence par rapport à la musique sur toute la chanson.",
+  "audioCompareMatch": "Correspondance d'alignement",
+  "audioCompareNoteResampled": "Les fichiers ont été comparés à {rate} ; one a été rééchantillonné,, ce qui ajoute une petite différence en soi.",
+  "audioCompareNoteChannels": "Les fichiers ont des configurations de canaux différentes et ont été mixés dans le même one.",
+  "audioCompareSpectrogramTitle": "Spectrogramme de la différence",
+  "audioCompareSpectrogramCaption": "Ce qui reste après soustraction des fichiers. Sombre signifie qu'ils annulent.",
+  "audioCompareExplainTitle": "Qu'est-ce qu'un test nul ?",
+  "audioCompareExplainBody": "Un test nul aligne les two versions d'une chanson, correspond à leur niveau, puis soustrait one du other. Ce qui reste, c'est la différence entre eux. Un son identique s'annule en silence. L'encodage avec perte laisse un résidu discret, principalement dans les aigus. Un master ou un mixage différent laisse presque la musique elle-même. Un petit résidu ne signifie pas que vous pouvez l'entendre, et un fichier peut avoir le même son tout en étant mesuré différemment.",
+  "reEnrichPickFailed": "Ce résultat n'a pas pu être chargé. Réessayez ou choisissez un autre one.",
+  "lyricsOffsetThisSong": "Cette chanson",
+  "lyricsOffsetAllSongs": "Toutes les chansons",
+  "lyricsOffsetOptions": "Options de paroles",
+  "albumMoreByArtist": "Plus de {artist}",
+  "albumFeaturedOn": "Présenté sur",
+  "albumYouMightAlsoLike": "Vous aimerez peut-être aussi",
+  "lastfmDescription": "Suivez votre écoute et montrez ce qui est diffusé sur Last.fm.",
+  "lastfmConnect": "Connectez-vous à Last.fm",
+  "lastfmConnecting": "Connexion à Last.fm...",
+  "lastfmFinishConnection": "Terminer la connexion",
+  "lastfmAuthorizeHelp": "Approuvez l'accès dans votre navigateur, puis revenez sur Sistrum. S'il ne se connecte pas tout seul, , choisissez Terminer la connexion.",
+  "lastfmScrobbling": "Scrobbler",
+  "lastfmScrobblingDescription": "Envoyez les chansons que vous écoutez dans le lecteur intégré à Last.fm.",
+  "lastfmNowPlaying": "Afficher en cours de lecture",
+  "lastfmNowPlayingDescription": "Affichez la chanson actuelle sur votre profil Last.fm.",
+  "lastfmDisconnect": "Déconnecter Last.fm",
+  "lastfmConnectionError": "Last.fm n'a pas pu être atteint. Les scrobbles enregistrés seront réessayés automatiquement.",
+  "lastfmStorageError": "Les paramètres Last.fm n'ont pas pu être enregistrés. Vérifiez l'accès au stockage sécurisé de cet appareil et réessayez.",
+  "lastfmAuthorizationPending": "L'accès n'a pas encore été approuvé. Terminez d'autoriser Sistrum dans votre navigateur.",
+  "lastfmAuthorizationExpired": "Cette demande de connexion a expiré. Reconnectez-vous pour continuer.",
+  "lastfmReauthenticate": "Votre connexion Last.fm a expiré. Reconnectez-vous pour reprendre le srobbling.",
+  "lastfmUnavailable": "Last.fm n'est pas disponible dans cette version.",
+  "lastfmRejected": "Last.fm a rejeté un scrobble. Vérifiez le titre de la chanson et les tags d'artiste.",
+  "lastfmPending": "{count, plural, =1{1 scrobble en attente de synchronisation} other{{count} scrobbles en attente de synchronisation}}",
+  "scrobbleServiceDescription": "Suivez votre écoute et affichez ce qui est diffusé sur {service}.",
+  "scrobbleServiceConnect": "Connectez {service}",
+  "scrobbleServiceConnecting": "Connexion à {service}...",
+  "scrobbleServiceScrobblingDescription": "Envoyez les chansons que vous écoutez dans le lecteur intégré à {service}.",
+  "scrobbleServiceNowPlayingDescription": "Affichez la chanson actuelle sur votre profil {service}.",
+  "scrobbleServiceDisconnect": "Déconnecter {service}",
+  "scrobbleServiceConnectionError": "{service} n'a pas pu être atteint. Les scrobbles enregistrés seront réessayés automatiquement.",
+  "scrobbleServiceStorageError": "Les paramètres {service} n'ont pas pu être enregistrés. Vérifiez l'accès au stockage sécurisé de cet appareil et réessayez.",
+  "scrobbleServiceReauthenticate": "Votre connexion {service} a expiré. Reconnectez-vous pour reprendre le srobbling.",
+  "scrobbleServiceUnavailable": "{service} n'accepte pas les scrobbles de Sistrum pour le moment.",
+  "scrobbleServiceRejected": "{service} a rejeté un scrobble. Vérifiez le titre de la chanson et les tags d'artiste.",
+  "listenBrainzConnectHelp": "Collez le jeton utilisateur depuis votre page de paramètres ListenBrainz.",
+  "listenBrainzToken": "Jeton utilisateur",
+  "listenBrainzOpenSettings": "Ouvrir les paramètres de ListenBrainz",
+  "listenBrainzServer": "Adresse du serveur (facultatif)",
+  "listenBrainzServerHelp": "Laissez vide pour utiliser ListenBrainz, ou entrez l'adresse d'un serveur compatible.",
+  "listenBrainzServerInvalid": "Saisissez une adresse commençant par http:// ou https://.",
+  "listenBrainzServerInsecure": "Utilisez une adresse https://. http:// simple fonctionne uniquement pour un serveur sur cet appareil ou sur votre réseau local.",
+  "listenBrainzServerSubtitle": "Serveur : {server}",
+  "listenBrainzInvalidToken": "Ce jeton n'a pas été accepté. Vérifiez-le et réessayez.",
+  "audioOutputSystem": "Cet appareil et Bluetooth",
+  "audioOutputCast": "Diffusé sur la télévision",
+  "audioOutputCastDescription": "{kinds} appareils sur le même réseau Wi-Fi",
+  "audioOutputCastOther": "Autres téléviseurs et enceintes",
+  "audioOutputCastKindList": "{first} et {last}",
+  "audioOutputStopCasting": "Arrêter la diffusion",
+  "audioOutputCastUnavailable": "Impossible d'ouvrir Google Cast. Vérifiez les services Google Play et l'accès au réseau local.",
+  "audioOutputCastNetworkUnavailable": "Impossible d'atteindre les appareils Cast. Vérifiez l'accès au réseau local.",
+  "audioOutputCastSearching": "Recherche d'appareils {kinds}…",
+  "audioOutputCastConnectFailed": "Impossible de se connecter à {device}",
+  "removeEmptyFoldersTitle": "Supprimer les dossiers vides",
+  "removeEmptyFoldersSubtitle": "Lorsque vous supprimez la dernière chanson d'un album ou d'un dossier d'artiste, , supprimez également le dossier.",
+  "offlineSave": "Enregistrer hors ligne",
+  "openAudio": "Ouvrir l'audio",
+  "openAudioFiles": "Ouvrir des fichiers audio",
+  "openAudioFolder": "Lire le dossier",
+  "lyricsEditTitle": "Modifier les paroles",
+  "lyricsEditWrite": "Écrire des paroles",
+  "lyricsEditSetTime": "Régler l'heure",
+  "lyricsEditSetTimeTooltip": "Donner à la ligne sélectionnée la position actuelle",
+  "lyricsEditEarlier": "−0,1",
+  "lyricsEditLater": "+0,1",
+  "lyricsEditEarlierTooltip": "Déplacer 0,1 s plus tôt",
+  "lyricsEditLaterTooltip": "Déplacer 0,1 s plus tard",
+  "lyricsEditNoTime": "Pas le temps",
+  "lyricsEditPlayFrom": "Lire depuis {time}",
+  "lyricsEditOutOfOrder": "Plus tôt que la ligne qui le précède",
+  "lyricsEditLineHint": "Ligne lyrique",
+  "lyricsEditAddLine": "Ajouter une ligne",
+  "lyricsEditInsertBelow": "Insérer une ligne ci-dessous",
+  "lyricsEditRemoveTime": "Supprimer l'heure",
+  "lyricsEditDeleteLine": "Supprimer la ligne",
+  "lyricsEditLineActions": "Actions de ligne",
+  "lyricsEditSaved": "Paroles enregistrées",
+  "lyricsEditSaveFailed": "Impossible d'enregistrer les paroles dans ce fichier",
+  "lyricsEditReadOnly": "Les paroles ne peuvent pas être enregistrées dans le fichier de cette chanson",
+  "audiobookTitle": "Livres audio",
+  "audiobookEmptyTitle": "Ajoutez vos livres audio",
+  "audiobookEmptyMessage": "Choisissez un dossier dans lequel chaque sous-dossier, ou chaque fichier unique, est un livre one. Les livres audio restent séparés de votre bibliothèque musicale.",
+  "audiobookAddFolder": "Ajouter un dossier",
+  "audiobookAddFolderOnDevice": "Sur cet appareil",
+  "audiobookAddFolderOnDeviceSubtitle": "Un dossier dans le stockage de cet appareil",
+  "audiobookAddFolderFailed": "Ce dossier n'a pas pu être ajouté",
+  "audiobookNoBooksTitle": "Aucun livre trouvé",
+  "audiobookNoBooksMessage": "Chaque sous-dossier ou fichier audio unique de vos dossiers de livres audio devient un livre. Vérifiez les dossiers , puis réanalysez.",
+  "audiobookContinueShelf": "Continuer",
+  "audiobookAllBooks": "Tous les livres",
+  "audiobookTimeLeft": "{time} gauche",
+  "audiobookFinished": "Terminé",
+  "audiobookListened": "{percent}% écouté",
+  "audiobookSearchHint": "Rechercher des livres audio",
+  "audiobookSearchEmpty": "Aucun livre ne correspond à votre recherche",
+  "audiobookSort": "Trier",
+  "audiobookSortRecent": "Récemment ajouté",
+  "audiobookSortTitle": "Titre",
+  "audiobookSortAuthor": "Auteur",
+  "audiobookScanLooking": "À la recherche de livres",
+  "audiobookScanReading": "Lecture de {read} de {total}",
+  "audiobookFolderProblem": "{count, plural, =1{1 dossier ne peut pas être lu} other{{count} les dossiers ne peuvent pas être lus}}",
+  "audiobookRescan": "Nouvelle analyse",
+  "audiobookFolders": "Dossiers de livres audio",
+  "audiobookBookCount": "{count, plural, =0{Aucun livre} =1{1 livre} other{{count} livres}}",
+  "audiobookFolderRemoveTitle": "Supprimer ce dossier ?",
+  "audiobookFolderRemoveMessage": "Ses livres quittent Audiobooks, avec leurs favoris et leur progression. Les fichiers eux-mêmes ne sont pas supprimés.",
+  "audiobookFolderUnavailable": "Impossible à lire pour le moment. Vérifiez que le stockage est connecté et toujours partagé avec l'application.",
+  "audiobookFolderFailed": "La dernière analyse de ce dossier s'est arrêtée avec une erreur.",
+  "audiobookFolderChooseAgain": "Choisir à nouveau",
+  "audiobookFolderAddAnother": "Ajouter un autre dossier",
+  "audiobookStart": "Commencer",
+  "audiobookResume": "Continuer",
+  "audiobookListenAgain": "Écoute à nouveau",
+  "audiobookReadBy": "Lu par {name}",
+  "audiobookChapters": "Chapitres",
+  "audiobookChapterNumber": "Chapitre {number}",
+  "audiobookPlayed": "Joué",
+  "audiobookStoppedHere": "Tu t'es arrêté ici",
+  "audiobookFileMissing": "Fichier manquant",
+  "audiobookFilesMissing": "Certains fichiers de ce livre sont introuvables. Effectuez une nouvelle numérisation pour mettre le livre à jour.",
+  "audiobookBookmarks": "Signets",
+  "audiobookBookmarksEmpty": "Aucun favori pour l'instant. Pendant que ce livre joue, , ajoutez one pour revenir à un moment.",
+  "audiobookAddBookmark": "Ajouter un signet",
+  "audiobookBookmarkAdded": "Signet ajouté",
+  "audiobookEditNote": "Modifier la note",
+  "audiobookNote": "Remarque",
+  "audiobookNoteHint": "Que se passe-t-il ici",
+  "audiobookDeleteBookmark": "Supprimer le favori",
+  "audiobookBookmarkDeleted": "Favoris supprimé",
+  "audiobookMarkFinished": "Marquer comme terminé",
+  "audiobookMarkNotFinished": "Marquer comme non terminé",
+  "audiobookStartOver": "Recommencer",
+  "audiobookStartOverTitle": "Recommencer ce livre ?",
+  "audiobookStartOverMessage": "L'endroit où vous vous êtes arrêté et les marques jouées sont effacées. Les signets restent.",
+  "audiobookBookGone": "Ce livre n'est plus dans vos dossiers de livres audio",
+  "audiobookOpenBook": "Livre ouvert",
+  "audiobookHoursMinutes": "{hours} h {minutes} min",
+  "audiobookMinutes": "{minutes} min"
 }

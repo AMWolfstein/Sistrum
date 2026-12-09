@@ -141,7 +141,7 @@ fn stage_names_have_no_leading_dot_and_a_partial_suffix() {
     // A dot name can become a hidden attribute that the rename keeps.
     assert_eq!(names.len(), 1, "{names:?}");
     assert!(
-        names[0].starts_with("mornye-") && names[0].ends_with(".partial"),
+        names[0].starts_with("sistrum-") && names[0].ends_with(".partial"),
         "{names:?}"
     );
 }

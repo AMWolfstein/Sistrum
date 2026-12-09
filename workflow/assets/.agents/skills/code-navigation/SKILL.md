@@ -10,8 +10,8 @@ known file/symbol and widen only as needed. Run from the repository root:
 
 ```sh
 python3 workflow/codegraph/code_tools.py update
-python3 workflow/codegraph/code_tools.py query --file lib/theme/mornye_theme.dart
-python3 workflow/codegraph/code_tools.py query --symbol MornyeTheme --limit 30
+python3 workflow/codegraph/code_tools.py query --file lib/theme/sistrum_theme.dart
+python3 workflow/codegraph/code_tools.py query --symbol SistrumTheme --limit 30
 ```
 
 Refresh the ignored `.work/codegraph/map.json` if missing or after edits; the graph itself lives
@@ -34,9 +34,9 @@ For semantic verification of the indexed snapshot, use the existing LSP client o
 on `PATH`:
 
 ```sh
-python3 workflow/codegraph/code_tools.py lsp symbols --file lib/theme/mornye_theme.dart --depth 1
-python3 workflow/codegraph/code_tools.py lsp definition --file lib/theme/mornye_theme.dart --symbol MornyeTheme --body
-python3 workflow/codegraph/code_tools.py lsp references --file lib/theme/mornye_theme.dart --symbol MornyeTheme
+python3 workflow/codegraph/code_tools.py lsp symbols --file lib/theme/sistrum_theme.dart --depth 1
+python3 workflow/codegraph/code_tools.py lsp definition --file lib/theme/sistrum_theme.dart --symbol SistrumTheme --body
+python3 workflow/codegraph/code_tools.py lsp references --file lib/theme/sistrum_theme.dart --symbol SistrumTheme
 python3 workflow/codegraph/code_tools.py lsp version
 ```
 

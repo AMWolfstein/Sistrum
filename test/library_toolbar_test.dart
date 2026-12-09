@@ -6,34 +6,34 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_3_expressive/material_3_expressive.dart'
     show M3EButton, M3EButtonGroup, M3EButtonGroupType;
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/download_item.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/library_browse_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/library_directory_provider.dart';
-import 'package:mornye/providers/library_genres_provider.dart';
-import 'package:mornye/providers/library_search_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/library_mix_screen.dart';
-import 'package:mornye/screens/library_tracks_folder_screen.dart';
-import 'package:mornye/screens/queue_tab.dart';
-import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/library_directory_index.dart';
-import 'package:mornye/services/library_search.dart';
-import 'package:mornye/services/playable_media.dart' show PlayableMedia;
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/animated_library_sliver_grid.dart';
-import 'package:mornye/widgets/library_directory_view.dart';
-import 'package:mornye/widgets/song_row_tap.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/download_item.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/library_browse_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/library_directory_provider.dart';
+import 'package:sistrum/providers/library_genres_provider.dart';
+import 'package:sistrum/providers/library_search_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/library_mix_screen.dart';
+import 'package:sistrum/screens/library_tracks_folder_screen.dart';
+import 'package:sistrum/screens/queue_tab.dart';
+import 'package:sistrum/services/history_database.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/library_directory_index.dart';
+import 'package:sistrum/services/library_search.dart';
+import 'package:sistrum/services/playable_media.dart' show PlayableMedia;
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_search_field.dart';
+import 'package:sistrum/widgets/animated_library_sliver_grid.dart';
+import 'package:sistrum/widgets/library_directory_view.dart';
+import 'package:sistrum/widgets/song_row_tap.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -193,7 +193,7 @@ void main() {
   Future<void> pumpLibrary(
     WidgetTester tester, {
     bool desktop = false,
-    bool mornye = false,
+    bool sistrum = false,
     bool reduceMotion = false,
     List<DateTime>? dates,
     List<UserPlaylistCollection> playlists = const [],
@@ -206,9 +206,9 @@ void main() {
     LocalLibraryState? local,
     ValueNotifier<bool>? style,
   }) async {
-    // Whether the Mornye style is on; a test may change it while it runs.
-    final mornyeStyle = style ?? ValueNotifier(mornye);
-    if (style == null) addTearDown(mornyeStyle.dispose);
+    // Whether the Sistrum style is on; a test may change it while it runs.
+    final sistrumStyle = style ?? ValueNotifier(sistrum);
+    if (style == null) addTearDown(sistrumStyle.dispose);
     final preferences = await SharedPreferences.getInstance();
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1;
@@ -254,10 +254,10 @@ void main() {
           ...overrides,
         ],
         child: ValueListenableBuilder<bool>(
-          valueListenable: mornyeStyle,
-          builder: (context, styleMornye, _) => MaterialApp(
-            theme: styleMornye
-                ? MornyeTheme.build(Brightness.light)
+          valueListenable: sistrumStyle,
+          builder: (context, styleSistrum, _) => MaterialApp(
+            theme: styleSistrum
+                ? SistrumTheme.build(Brightness.light)
                 : AppTheme.light(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
@@ -267,10 +267,10 @@ void main() {
               ).copyWith(disableAnimations: reduceMotion),
               child: child!,
             ),
-            // Mornye opens Songs as a section page from its Library root.
+            // Sistrum opens Songs as a section page from its Library root.
             home: Scaffold(
               body: QueueTab(
-                librarySection: librarySection ?? (mornye ? 'all' : null),
+                librarySection: librarySection ?? (sistrum ? 'all' : null),
               ),
             ),
           ),
@@ -287,19 +287,19 @@ void main() {
   AppLocalizations l10nOf(WidgetTester tester) =>
       AppLocalizations.of(tester.element(find.byType(QueueTab)));
 
-  /// What opens the sort choices: Material's Sort tool, Mornye's Filters
+  /// What opens the sort choices: Material's Sort tool, Sistrum's Filters
   /// button, which on a computer is the toolbar's Filters disc.
   Finder sortMenuButton(
     WidgetTester tester, {
     required bool desktop,
-    required bool mornye,
+    required bool sistrum,
   }) {
     final l10n = l10nOf(tester);
-    if (desktop && mornye) {
+    if (desktop && sistrum) {
       return findByTooltip(l10n.libraryFilterTitle).hitTestable();
     }
     return find
-        .text(mornye ? l10n.libraryFilterTitle : l10n.libraryFilterSortLatest)
+        .text(sistrum ? l10n.libraryFilterTitle : l10n.libraryFilterSortLatest)
         .hitTestable();
   }
 
@@ -449,13 +449,13 @@ void main() {
   });
 
   for (final desktop in [false]) {
-    for (final mornye in [false, true]) {
+    for (final sistrum in [false, true]) {
       testWidgets('title sort survives a fresh Library and settings scope '
-          '(desktop: $desktop, Mornye: $mornye)', (tester) async {
-        await pumpLibrary(tester, desktop: desktop, mornye: mornye);
+          '(desktop: $desktop, Sistrum: $sistrum)', (tester) async {
+        await pumpLibrary(tester, desktop: desktop, sistrum: sistrum);
         final l10n = l10nOf(tester);
         await tester.tap(
-          sortMenuButton(tester, desktop: desktop, mornye: mornye),
+          sortMenuButton(tester, desktop: desktop, sistrum: sistrum),
         );
         for (var i = 0; i < 10; i++) {
           await tester.pump(const Duration(milliseconds: 50));
@@ -464,7 +464,7 @@ void main() {
         await tester.ensureVisible(choice);
         await tester.pump(const Duration(milliseconds: 300));
         await tester.tap(choice);
-        if (mornye) {
+        if (sistrum) {
           await tester.ensureVisible(find.text(l10n.libraryFilterApply));
           await tester.pump(const Duration(milliseconds: 300));
           await tester.tap(find.text(l10n.libraryFilterApply));
@@ -476,7 +476,7 @@ void main() {
         expect(loadBootstrapSettings(preferences).historySortMode, 'a-z');
         await tester.pumpWidget(const SizedBox.shrink());
         queries.clear();
-        await pumpLibrary(tester, desktop: desktop, mornye: mornye);
+        await pumpLibrary(tester, desktop: desktop, sistrum: sistrum);
         final container = ProviderScope.containerOf(
           tester.element(find.byType(QueueTab)),
         );
@@ -485,7 +485,7 @@ void main() {
           queries.any((sql) => sql.contains('ORDER BY sort_track ASC')),
           isTrue,
         );
-        if (!mornye) {
+        if (!sistrum) {
           expect(
             find.text(l10n.searchSortTitleAZ).hitTestable(),
             findsOneWidget,
@@ -496,8 +496,8 @@ void main() {
       });
 
       testWidgets('size sort applies from the Library menu '
-          '(desktop: $desktop, Mornye: $mornye)', (tester) async {
-        await pumpLibrary(tester, desktop: desktop, mornye: mornye);
+          '(desktop: $desktop, Sistrum: $sistrum)', (tester) async {
+        await pumpLibrary(tester, desktop: desktop, sistrum: sistrum);
         final l10n = l10nOf(tester);
         // The search field scrolls with the page over its plain background.
         expect(
@@ -508,12 +508,12 @@ void main() {
           findsNothing,
         );
         await tester.tap(
-          sortMenuButton(tester, desktop: desktop, mornye: mornye),
+          sortMenuButton(tester, desktop: desktop, sistrum: sistrum),
         );
         for (var i = 0; i < 10; i++) {
           await tester.pump(const Duration(milliseconds: 50));
         }
-        if (mornye) {
+        if (sistrum) {
           await tester.ensureVisible(
             find.text(l10n.libraryFilterSortSizeLargest),
           );
@@ -521,7 +521,7 @@ void main() {
         expect(find.text(l10n.libraryFilterSortSizeLargest), findsOneWidget);
         expect(find.text(l10n.libraryFilterSortSizeSmallest), findsOneWidget);
         await tester.tap(find.text(l10n.libraryFilterSortSizeLargest));
-        if (mornye) {
+        if (sistrum) {
           await tester.ensureVisible(find.text(l10n.libraryFilterApply));
           await tester.tap(find.text(l10n.libraryFilterApply));
         }
@@ -530,7 +530,7 @@ void main() {
         }
         expect(queries.any((sql) => sql.contains('sort_size DESC')), isTrue);
         expect(find.text(l10n.libraryFilterSortSizeSmallest), findsNothing);
-        if (!mornye) {
+        if (!sistrum) {
           await tester.tap(
             find.descendant(
               of: find.byType(TabBar),
@@ -562,7 +562,7 @@ void main() {
       });
 
       testWidgets('album grid preserves year order across local and downloads '
-          '(desktop: $desktop, Mornye: $mornye)', (tester) async {
+          '(desktop: $desktop, Sistrum: $sistrum)', (tester) async {
         albumRows.addAll([
           ['local', 'new|artist', 'New', 'Artist', 2, 1, '/new.flac', 2026],
           [
@@ -589,7 +589,7 @@ void main() {
         await pumpLibrary(
           tester,
           desktop: desktop,
-          mornye: mornye,
+          sistrum: sistrum,
           librarySection: 'albums',
         );
         final container = ProviderScope.containerOf(
@@ -622,17 +622,17 @@ void main() {
 
       for (final newest in [false, true]) {
         testWidgets('year sort applies and restores from the Library menu '
-            '(desktop: $desktop, Mornye: $mornye, newest: $newest)', (
+            '(desktop: $desktop, Sistrum: $sistrum, newest: $newest)', (
           tester,
         ) async {
-          await pumpLibrary(tester, desktop: desktop, mornye: mornye);
+          await pumpLibrary(tester, desktop: desktop, sistrum: sistrum);
           final l10n = l10nOf(tester);
           final label = newest
               ? l10n.libraryFilterSortYearDesc
               : l10n.libraryFilterSortYearAsc;
           final mode = newest ? 'year-desc' : 'year-asc';
           await tester.tap(
-            sortMenuButton(tester, desktop: desktop, mornye: mornye),
+            sortMenuButton(tester, desktop: desktop, sistrum: sistrum),
           );
           for (var i = 0; i < 10; i++) {
             await tester.pump(const Duration(milliseconds: 50));
@@ -641,7 +641,7 @@ void main() {
           await tester.ensureVisible(choice);
           await tester.pump(const Duration(milliseconds: 300));
           await tester.tap(choice);
-          if (mornye) {
+          if (sistrum) {
             await tester.ensureVisible(find.text(l10n.libraryFilterApply));
             await tester.pump(const Duration(milliseconds: 300));
             await tester.tap(find.text(l10n.libraryFilterApply));
@@ -660,7 +660,7 @@ void main() {
             isTrue,
           );
           await tester.pumpWidget(const SizedBox.shrink());
-          await pumpLibrary(tester, desktop: desktop, mornye: mornye);
+          await pumpLibrary(tester, desktop: desktop, sistrum: sistrum);
           final container = ProviderScope.containerOf(
             tester.element(find.byType(QueueTab)),
           );
@@ -799,7 +799,7 @@ void main() {
     await settle();
     expect(page(), 1);
 
-    // Mornye shows its own Library root; Material builds its pager anew.
+    // Sistrum shows its own Library root; Material builds its pager anew.
     style.value = true;
     await settle();
     style.value = false;
@@ -854,14 +854,14 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('a playlist card names its playlist in the main text colour '
-        '(mornye=$mornye)', (tester) async {
+        '(sistrum=$sistrum)', (tester) async {
       final now = DateTime(2026);
       await pumpLibrary(
         tester,
-        mornye: mornye,
-        librarySection: mornye ? 'playlists' : null,
+        sistrum: sistrum,
+        librarySection: sistrum ? 'playlists' : null,
         size: const Size(390, 844),
         settings: const AppSettings(
           defaultLibraryView: 'last',
@@ -1137,9 +1137,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('a searched song plays on into the Songs list in its sort '
-        'and filters (Mornye: $mornye)', (tester) async {
+        'and filters (Sistrum: $sistrum)', (tester) async {
       UnifiedLibraryItem song(String id) => UnifiedLibraryItem.fromLocalLibrary(
         LocalLibraryItem(
           id: id,
@@ -1154,7 +1154,7 @@ void main() {
       final player = _Playback();
       await pumpLibrary(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         overrides: [
           playbackProvider.overrideWith(() => player),
           librarySearchProvider.overrideWith(
@@ -1233,14 +1233,14 @@ void main() {
     });
   }
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('an unsearched song plays on into the loaded Songs list '
-        '(Mornye: $mornye)', (tester) async {
+        '(Sistrum: $sistrum)', (tester) async {
       final lists = <LibrarySongListRequest>[];
       final player = _Playback();
       await pumpLibrary(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         dates: [DateTime(2026, 1, 12), DateTime(2026, 1, 11), DateTime(2026)],
         overrides: [
           playbackProvider.overrideWith(() => player),
@@ -1265,18 +1265,18 @@ void main() {
     });
   }
 
-  testWidgets('Mornye keeps its filter button', (tester) async {
-    await pumpLibrary(tester, mornye: true);
+  testWidgets('Sistrum keeps its filter button', (tester) async {
+    await pumpLibrary(tester, sistrum: true);
     final l10n = l10nOf(tester);
 
     expect(find.byType(M3EButtonGroup), findsNothing);
     expect(find.text(l10n.libraryFilterTitle), findsOneWidget);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('an empty Playlists page offers Create playlist '
-        '(Mornye: $mornye)', (tester) async {
-      await pumpLibrary(tester, mornye: mornye, librarySection: 'playlists');
+        '(Sistrum: $sistrum)', (tester) async {
+      await pumpLibrary(tester, sistrum: sistrum, librarySection: 'playlists');
       final l10n = l10nOf(tester);
 
       expect(find.text(l10n.collectionNoPlaylistsYet), findsOneWidget);
@@ -1284,7 +1284,7 @@ void main() {
         find.text(l10n.collectionCreatePlaylist).hitTestable(),
         findsOneWidget,
       );
-      expect(find.text(l10n.mornyeSearch), findsNothing);
+      expect(find.text(l10n.sistrumSearch), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -1397,12 +1397,12 @@ void main() {
     localLibraryEnabled: true,
   );
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('an empty Library shows a running first scan '
-        '(Mornye: $mornye)', (tester) async {
+        '(Sistrum: $sistrum)', (tester) async {
       await pumpLibrary(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         dates: const [],
         withQueueItem: false,
         settings: localLibrarySettings,
@@ -1421,10 +1421,10 @@ void main() {
     });
 
     testWidgets('an empty Library after a failed scan points to the Library '
-        'settings (Mornye: $mornye)', (tester) async {
+        'settings (Sistrum: $sistrum)', (tester) async {
       await pumpLibrary(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         dates: const [],
         withQueueItem: false,
         settings: localLibrarySettings,

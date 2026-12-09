@@ -7,20 +7,20 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/cover_palette.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/player_artwork_theme.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/mini_player.dart';
-import 'package:mornye/widgets/material_player_backdrop.dart';
-import 'package:mornye/widgets/mornye_player_background.dart';
-import 'package:mornye/widgets/player_artwork.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/cover_palette.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/player_artwork_theme.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/mini_player.dart';
+import 'package:sistrum/widgets/material_player_backdrop.dart';
+import 'package:sistrum/widgets/sistrum_player_background.dart';
+import 'package:sistrum/widgets/player_artwork.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -38,20 +38,20 @@ class _StaticPalette extends PlayerArtworkPalette {
 Widget _player(
   Stream<MediaItem?> items, {
   ValueListenable<bool>? shown,
-  bool mornye = true,
+  bool sistrum = true,
   String coverStyle = 'default',
 }) => ProviderScope(
   overrides: [
     currentMediaItemProvider.overrideWithBuild((ref, notifier) => items),
     playbackStateProvider.overrideWith((ref) => const Stream.empty()),
-    mornyeLiquidGlassProvider.overrideWithValue(false),
+    sistrumLiquidGlassProvider.overrideWithValue(false),
     backdropBlurEnabledProvider.overrideWithValue(false),
     settingsProvider.overrideWith(
       () => FixedSettingsNotifier(AppSettings(playerCoverStyle: coverStyle)),
     ),
   ],
   child: MaterialApp(
-    theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+    theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light(),
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: AppLocalizations.supportedLocales,
     home: Scaffold(
@@ -123,7 +123,7 @@ void main() {
       )!.obtainKey(ImageConfiguration.empty);
       final cache = PaintingBinding.instance.imageCache;
       await tester.pumpWidget(
-        _player(Stream.value(item), mornye: false, coverStyle: coverStyle),
+        _player(Stream.value(item), sistrum: false, coverStyle: coverStyle),
       );
       final fullProvider = coverImageProvider(
         item.artUri.toString(),
@@ -173,7 +173,7 @@ void main() {
     });
   }
 
-  testWidgets('Mornye prepares the full player\'s cover before opening', (
+  testWidgets('Sistrum prepares the full player\'s cover before opening', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(720, 1600);
@@ -206,7 +206,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Mornye mini player resolves the cover colour on track change', (
+  testWidgets('Sistrum mini player resolves the cover colour on track change', (
     tester,
   ) async {
     final teal = await _writeCover(tester, Colors.teal);
@@ -229,7 +229,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Mornye mini player resolves the cover colour of the track it '
+  testWidgets('Sistrum mini player resolves the cover colour of the track it '
       'mounts with', (tester) async {
     final cover = await _writeCover(tester, Colors.teal);
     final shown = ValueNotifier(false);
@@ -265,8 +265,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
-        theme: MornyeTheme.build(Brightness.dark),
-        home: MornyePlayerBackground(artUri: artUri),
+        theme: SistrumTheme.build(Brightness.dark),
+        home: SistrumPlayerBackground(artUri: artUri),
       ),
     );
     final decoration =
@@ -274,7 +274,7 @@ void main() {
                 .widget<DecoratedBox>(
                   find
                       .descendant(
-                        of: find.byType(MornyePlayerBackground),
+                        of: find.byType(SistrumPlayerBackground),
                         matching: find.byType(DecoratedBox),
                       )
                       .first,
@@ -286,12 +286,12 @@ void main() {
     // cover still being read.
     expect(
       gradient.colors.first.toARGB32(),
-      mornyePlayerGradient(source, fullBleed: false).colors.first.toARGB32(),
+      sistrumPlayerGradient(source, fullBleed: false).colors.first.toARGB32(),
     );
     expect(
       gradient.colors.first.toARGB32(),
       isNot(
-        mornyePlayerGradient(null, fullBleed: false).colors.first.toARGB32(),
+        sistrumPlayerGradient(null, fullBleed: false).colors.first.toARGB32(),
       ),
     );
     await tester.pumpWidget(const SizedBox.shrink());

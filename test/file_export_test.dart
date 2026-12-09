@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/services/file_export.dart';
+import 'package:sistrum/services/file_export.dart';
 import 'package:share_plus/share_plus.dart';
 
 void main() {

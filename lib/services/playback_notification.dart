@@ -1,12 +1,12 @@
 import 'package:audio_service/audio_service.dart';
-import 'package:mornye/services/media_kind.dart';
+import 'package:sistrum/services/media_kind.dart';
 
 /// Presentation only; every transport action still uses the audio handler.
 class PlaybackNotification {
-  static const favoriteAction = 'mornye.favorite';
-  static const shuffleAction = 'mornye.shuffle';
+  static const favoriteAction = 'sistrum.favorite';
+  static const shuffleAction = 'sistrum.shuffle';
 
-  final bool mornye;
+  final bool sistrum;
   final String? mediaId;
   final String? source;
   final bool loved;
@@ -16,7 +16,7 @@ class PlaybackNotification {
   final String shuffleOffLabel;
 
   const PlaybackNotification({
-    this.mornye = false,
+    this.sistrum = false,
     this.mediaId,
     this.source,
     this.loved = false,
@@ -30,7 +30,7 @@ class PlaybackNotification {
 
   PlaybackNotification withFavorite(MediaItem item, bool loved) =>
       PlaybackNotification(
-        mornye: mornye,
+        sistrum: sistrum,
         mediaId: item.id,
         source: item.extras?['source']?.toString(),
         loved: loved,
@@ -72,19 +72,19 @@ class PlaybackNotification {
             : 'drawable/ic_notification_star',
         label: current && loved ? unfavoriteLabel : favoriteLabel,
       ),
-      mornye
+      sistrum
           ? MediaControl.skipToPrevious.copyWith(
               androidIcon: 'drawable/ic_widget_previous',
             )
           : MediaControl.skipToPrevious,
-      mornye
+      sistrum
           ? playPause.copyWith(
               androidIcon: playing
                   ? 'drawable/ic_widget_pause'
                   : 'drawable/ic_widget_play',
             )
           : playPause,
-      mornye
+      sistrum
           ? MediaControl.skipToNext.copyWith(
               androidIcon: 'drawable/ic_widget_next',
             )
@@ -99,19 +99,19 @@ class PlaybackNotification {
     ];
   }
 
-  MediaControl get _previous => mornye
+  MediaControl get _previous => sistrum
       ? MediaControl.skipToPrevious.copyWith(
           androidIcon: 'drawable/ic_widget_previous',
         )
       : MediaControl.skipToPrevious;
 
-  MediaControl get _next => mornye
+  MediaControl get _next => sistrum
       ? MediaControl.skipToNext.copyWith(androidIcon: 'drawable/ic_widget_next')
       : MediaControl.skipToNext;
 
   MediaControl _playPause(bool playing) {
     final control = playing ? MediaControl.pause : MediaControl.play;
-    if (!mornye) return control;
+    if (!sistrum) return control;
     return control.copyWith(
       androidIcon: playing
           ? 'drawable/ic_widget_pause'

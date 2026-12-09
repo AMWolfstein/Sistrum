@@ -1,25 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/services/cast_output.dart';
-import 'package:mornye/services/local_network_access.dart';
-import 'package:mornye/services/music_player_service.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/cast_device_picker.dart';
-import 'package:mornye/widgets/expressive_icon_button.dart';
-import 'package:mornye/widgets/output_waves_glyph.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/services/cast_output.dart';
+import 'package:sistrum/services/local_network_access.dart';
+import 'package:sistrum/services/music_player_service.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/cast_device_picker.dart';
+import 'package:sistrum/widgets/expressive_icon_button.dart';
+import 'package:sistrum/widgets/output_waves_glyph.dart';
 
 enum _OutputChoice { system, cast, otherCast, disconnect }
 
 /// The glyph for this device's own outputs: the pointer under rings in the
-/// Mornye style, the speaker group in Material on Android.
+/// Sistrum style, the speaker group in Material on Android.
 Widget systemOutputGlyph(BuildContext context, {double? size, Color? color}) =>
-    context.isMornye
+    context.isSistrum
     ? OutputWavesGlyph(size: size, color: color)
     : AppIcon(Icons.speaker_group_outlined, size: size, color: color);
 
@@ -52,7 +52,9 @@ class AudioOutputButton extends StatefulWidget {
 }
 
 class _AudioOutputButtonState extends State<AudioOutputButton> {
-  static const _systemChannel = MethodChannel('com.zarz.mornye/audio_output');
+  static const _systemChannel = MethodChannel(
+    'com.amwolfstein.sistrum/audio_output',
+  );
   bool _opening = false;
 
   CastOutput get _output => widget.output ?? CastOutput.instance;

@@ -5,10 +5,10 @@ import 'dart:async';
 
 import 'package:audio_session/audio_session.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/services/autoplay_personalization.dart'
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/services/autoplay_personalization.dart'
     show AutoplayOutput;
-import 'package:mornye/services/playback_automation.dart';
+import 'package:sistrum/services/playback_automation.dart';
 
 AudioDevice device(String id, AudioDeviceType type, {bool output = true}) =>
     AudioDevice(

@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/services/cast_output.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/widgets/cast_device_picker.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/services/cast_output.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/widgets/cast_device_picker.dart';
 
 /// Records every call; closed by the test that made it.
 class _FakeTransport implements CastTransport {
@@ -222,13 +222,11 @@ void main() {
 
   group('castKindNames', () {
     final en = lookupAppLocalizations(const Locale('en'));
-    final id = lookupAppLocalizations(const Locale('id'));
 
     test('names the listed kinds in plain words', () {
       expect(castKindNames(en), 'Google Cast, DLNA and FCast');
       expect(castKindNames(en, {CastKind.cast}), 'Google Cast');
       expect(castKindNames(en, CastKind.others), 'DLNA and FCast');
-      expect(castKindNames(id, CastKind.others), 'DLNA dan FCast');
     });
 
     test('a kind left out of the named list still has its name', () {
@@ -242,8 +240,8 @@ void main() {
         'Google Cast, DLNA and FCast devices on the same Wi-Fi network',
       );
       expect(
-        id.audioOutputCastSearching(castKindNames(id, CastKind.others)),
-        'Mencari perangkat DLNA dan FCast…',
+        en.audioOutputCastSearching(castKindNames(en, CastKind.others)),
+        'Looking for DLNA and FCast devices…',
       );
     });
   });

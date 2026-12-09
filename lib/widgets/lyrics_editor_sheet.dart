@@ -5,27 +5,27 @@ import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/controllers/player_metadata_controller.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/lyrics_draft.dart';
-import 'package:mornye/utils/string_utils.dart';
-import 'package:mornye/utils/text_direction.dart';
-import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/discard_changes_dialog.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/expressive_button_group.dart';
-import 'package:mornye/widgets/playback_seek_slider.dart';
+import 'package:sistrum/controllers/player_metadata_controller.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/utils/lyrics_draft.dart';
+import 'package:sistrum/utils/string_utils.dart';
+import 'package:sistrum/utils/text_direction.dart';
+import 'package:sistrum/widgets/app_action_button.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/discard_changes_dialog.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/expressive_button_group.dart';
+import 'package:sistrum/widgets/playback_seek_slider.dart';
 
 final _log = AppLogger('LyricsEditor');
 
@@ -189,11 +189,11 @@ class _LyricsEditorSheetState extends ConsumerState<LyricsEditorSheet> {
       if (context == null || !context.mounted) return;
       // The list moves as content, on a spring that stops at its place
       // instead of scrolling past it: Material's slow spatial spring is
-      // critically damped, and Mornye's standard one has no bounce.
+      // critically damped, and Sistrum's standard one has no bounce.
       final motion = AppMotion.spatialSlow(
         context,
         const AppMotionSpec(Duration.zero, Curves.linear),
-        mornye: MornyeMotion.standard,
+        sistrum: SistrumMotion.standard,
       );
       Scrollable.ensureVisible(
         context,
@@ -469,7 +469,7 @@ class _LyricsEditorSheetState extends ConsumerState<LyricsEditorSheet> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final controller = ref.read(musicPlayerControllerProvider);
     final active = _editingCurrentTrack;
     final playing = ref.watch(playbackPlayingProvider) && active;
@@ -493,10 +493,10 @@ class _LyricsEditorSheetState extends ConsumerState<LyricsEditorSheet> {
       isSelected: playing,
       onPressed: active ? () => controller.togglePlayPause(playing) : null,
       icon: AppIcon.adaptive(
-        mornye ? CupertinoIcons.play_fill : Icons.play_arrow,
+        sistrum ? CupertinoIcons.play_fill : Icons.play_arrow,
       ),
       selectedIcon: AppIcon.adaptive(
-        mornye ? CupertinoIcons.pause_fill : Icons.pause,
+        sistrum ? CupertinoIcons.pause_fill : Icons.pause,
       ),
     );
     final setTime = Tooltip(
@@ -504,7 +504,7 @@ class _LyricsEditorSheetState extends ConsumerState<LyricsEditorSheet> {
       child: AppActionButton(
         key: const ValueKey('lyrics-editor-set-time'),
         tonal: true,
-        outlined: mornye,
+        outlined: sistrum,
         onPressed: _saving || !active ? null : _setTime,
         icon: const AppIcon(Icons.timer_outlined),
         label: Text(l10n.lyricsEditSetTime),
@@ -564,7 +564,7 @@ class _LyricsEditorSheetState extends ConsumerState<LyricsEditorSheet> {
                 ),
               ),
             const SizedBox(height: 4),
-            if (mornye)
+            if (sistrum)
               Row(
                 children: [
                   for (final (index, tool) in tools.indexed) ...[
@@ -583,7 +583,7 @@ class _LyricsEditorSheetState extends ConsumerState<LyricsEditorSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
-                mornye
+                sistrum
                     ? AppActionButton(
                         outlined: true,
                         glass: false,
@@ -619,9 +619,9 @@ class _LyricsEditorSheetState extends ConsumerState<LyricsEditorSheet> {
     );
   }
 
-  /// Mornye's seek bar is white for the player: here it takes the sheet's ink.
+  /// Sistrum's seek bar is white for the player: here it takes the sheet's ink.
   Widget _seekInk(BuildContext context, Widget slider) {
-    if (!context.isMornye) return slider;
+    if (!context.isSistrum) return slider;
     final ink = Theme.of(context).colorScheme.onSurface;
     return SliderTheme(
       data: SliderTheme.of(context).copyWith(
@@ -637,7 +637,7 @@ class _LyricsEditorSheetState extends ConsumerState<LyricsEditorSheet> {
     required IconData icon,
     required String label,
     required VoidCallback onPressed,
-  }) => context.isMornye
+  }) => context.isSistrum
       ? AppActionButton(
           outlined: true,
           glass: false,
@@ -685,7 +685,7 @@ class _LyricsEditorRow extends StatelessWidget {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final tokens = context.tokens;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final outer = Radius.circular(tokens.radiusCard);
     final inner = Radius.circular(tokens.radiusThumb);
     final radius = selected
@@ -696,8 +696,8 @@ class _LyricsEditorRow extends StatelessWidget {
           );
     final fill = selected
         ? scheme.secondaryContainer
-        : mornye
-        ? MornyeTheme.controlFill(context)
+        : sistrum
+        ? SistrumTheme.controlFill(context)
         : scheme.surfaceContainerHighest;
     final onFill = selected ? scheme.onSecondaryContainer : scheme.onSurface;
     final time = line.time;
@@ -806,7 +806,7 @@ class _LyricsEditorRow extends StatelessWidget {
                       contextMenuPositionBelow(buttonContext) ?? Offset.zero,
                     ),
                     icon: AppIcon.adaptive(
-                      mornye ? CupertinoIcons.ellipsis : Icons.more_vert,
+                      sistrum ? CupertinoIcons.ellipsis : Icons.more_vert,
                     ),
                   ),
                 ),

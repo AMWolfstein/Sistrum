@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the arm64-v8a Android release APK for Mornye.
+# Build the arm64-v8a Android release APK for Sistrum.
 
 set -euo pipefail
 
@@ -52,7 +52,7 @@ BUILD_GIT_COMMIT="$(git rev-parse --short=8 HEAD)"
   --split-debug-info "$PROJECT_DIR/build/symbols/android" \
   --target-platform android-arm64 \
   --dart-define="GIT_COMMIT=$BUILD_GIT_COMMIT" \
-  --dart-define="MORNYE_MOBILE=true" \
+  --dart-define="SISTRUM_MOBILE=true" \
   ${FLUTTER_ARGS[@]+"${FLUTTER_ARGS[@]}"}
 
 if [[ ! -f "$OUTPUT_DIR/$APK_NAME" ]]; then

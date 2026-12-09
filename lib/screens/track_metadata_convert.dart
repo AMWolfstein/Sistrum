@@ -239,7 +239,7 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
       useRootNavigator: true,
       isScrollControlled: true,
       // The sheet draws its own glass.
-      mornyeGlass: false,
+      sistrumGlass: false,
       builder: (sheetContext) => BatchConvertSheet(
         formats: formats,
         title: context.l10n.trackConvertTitle,
@@ -536,14 +536,14 @@ extension _TrackMetadataConvertAndCueSplit on _TrackMetadataScreenState {
     final externalDir = await getExternalStorageDirectory();
     if (externalDir != null) {
       final musicDir = Directory(
-        '${externalDir.parent.parent.parent.parent.path}/Music/Mornye',
+        '${externalDir.parent.parent.parent.parent.path}/Music/Sistrum',
       );
       await musicDir.create(recursive: true);
       return musicDir;
     }
 
     final docsDir = await getApplicationDocumentsDirectory();
-    final fallbackDir = Directory('${docsDir.path}/Mornye');
+    final fallbackDir = Directory('${docsDir.path}/Sistrum');
     await fallbackDir.create(recursive: true);
     return fallbackDir;
   }

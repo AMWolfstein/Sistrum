@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:mornye/services/podcasts/podcast_models.dart';
-import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
+import 'package:sistrum/services/podcasts/podcast_models.dart';
+import 'package:sistrum/services/sqlite_helpers.dart' as sqlite;
 import 'package:sqflite/sqflite.dart';
 
 /// What the app knows about a stored episode besides its feed data.

@@ -2,17 +2,17 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/repo_provider.dart';
-import 'package:mornye/screens/repo/extension_details_screen.dart';
-import 'package:mornye/screens/repo/repositories_screen.dart';
-import 'package:mornye/screens/repo_tab.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/extension_repo_card.dart';
-import 'package:mornye/widgets/extension_row.dart';
-import 'package:mornye/widgets/profile_avatar.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/repo_provider.dart';
+import 'package:sistrum/screens/repo/extension_details_screen.dart';
+import 'package:sistrum/screens/repo/repositories_screen.dart';
+import 'package:sistrum/screens/repo_tab.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/extension_repo_card.dart';
+import 'package:sistrum/widgets/extension_row.dart';
+import 'package:sistrum/widgets/profile_avatar.dart';
 
 import 'support/tooltip_finder.dart';
 
@@ -148,13 +148,15 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     Widget app(_Repo repo, Widget home) => ProviderScope(
       overrides: [repoProvider.overrideWith(() => repo)],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light(),
+        theme: sistrum
+            ? SistrumTheme.build(Brightness.light)
+            : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
@@ -297,8 +299,8 @@ void main() {
               extensionProvider.overrideWith(() => extensions),
             ],
             child: MaterialApp(
-              theme: mornye
-                  ? MornyeTheme.build(Brightness.light)
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.light)
                   : AppTheme.light(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -412,7 +414,7 @@ void main() {
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMethodCallHandler(
         paths,
-        (_) async => '/tmp/mornye-repo-test',
+        (_) async => '/tmp/sistrum-repo-test',
       );
       addTearDown(() => messenger.setMockMethodCallHandler(paths, null));
       final repo = _Repo(urls: const []);
@@ -448,7 +450,7 @@ void main() {
             TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
         messenger.setMockMethodCallHandler(
           paths,
-          (_) async => '/tmp/mornye-repo-test',
+          (_) async => '/tmp/sistrum-repo-test',
         );
         addTearDown(() => messenger.setMockMethodCallHandler(paths, null));
         final repo = _Repo(urls: urls);
@@ -460,7 +462,7 @@ void main() {
           urls.length > 1 ? findsOne : findsNothing,
         );
         // The row says its version and that it is installed in both
-        // styles; Mornye lists it on the page, with no card or outline.
+        // styles; Sistrum lists it on the page, with no card or outline.
         final row = find.ancestor(
           of: find.text('Example extension'),
           matching: find.byType(ExtensionRow),
@@ -473,15 +475,15 @@ void main() {
           find.descendant(of: row, matching: find.text('Installed')),
           findsOneWidget,
         );
-        if (mornye) {
+        if (sistrum) {
           expect(find.byType(ExtensionRepoCard), findsNothing);
           expect(find.byType(OutlinedButton), findsNothing);
         }
-        // Mornye ends the title's line with the profile, as on every tab,
+        // Sistrum ends the title's line with the profile, as on every tab,
         // and the repositories button sits before it.
         final profile = find.byType(HomeProfileButton);
-        expect(profile, mornye ? findsOneWidget : findsNothing);
-        if (mornye) {
+        expect(profile, sistrum ? findsOneWidget : findsNothing);
+        if (sistrum) {
           final repositories = findByTooltip('Repositories');
           expect(repositories, findsOneWidget);
           expect(

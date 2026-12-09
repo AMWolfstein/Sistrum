@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/material_symbols.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/theme/material_symbols.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 
 /// [widget] as an adaptive [AppIcon] when it is a plain [Icon], so shared
-/// components draw Material Symbols in Material and Cupertino glyphs in Mornye.
+/// components draw Material Symbols in Material and Cupertino glyphs in Sistrum.
 Widget symbolIconWidget(Widget widget) {
   if (widget case Icon(:final icon?)) {
     return AppIcon.adaptive(
@@ -23,7 +23,7 @@ Widget symbolIconWidget(Widget widget) {
 
 /// [Icon] that draws the Material theme with rounded Material Symbols.
 ///
-/// Mornye keeps [icon] unchanged, or its Cupertino counterpart with
+/// Sistrum keeps [icon] unchanged, or its Cupertino counterpart with
 /// [AppIcon.adaptive]. Icons without a symbol fall back to [icon].
 class AppIcon extends StatelessWidget {
   const AppIcon(
@@ -37,7 +37,7 @@ class AppIcon extends StatelessWidget {
     this.textDirection,
   }) : _adaptive = false;
 
-  /// Uses [mornyeIconFor] when the Mornye theme is on.
+  /// Uses [sistrumIconFor] when the Sistrum theme is on.
   const AppIcon.adaptive(
     this.icon, {
     super.key,
@@ -63,9 +63,9 @@ class AppIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final icon = this.icon;
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return Icon(
-        _adaptive && icon != null ? mornyeIconFor(icon) : icon,
+        _adaptive && icon != null ? sistrumIconFor(icon) : icon,
         size: size,
         color: color,
         semanticLabel: semanticLabel,

@@ -5,13 +5,13 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
-import 'package:mornye/constants/music_services.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/services/extension_link_resolver.dart';
-import 'package:mornye/services/m3u_playlist_service.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/service_track_link.dart';
+import 'package:sistrum/constants/music_services.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/services/extension_link_resolver.dart';
+import 'package:sistrum/services/m3u_playlist_service.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/utils/service_track_link.dart';
 
 List<Track> _parsePlaylistInBackground(Map<String, dynamic> request) {
   final content = utf8.decode(request['bytes'] as Uint8List);

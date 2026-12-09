@@ -3,20 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/podcasts/podcast_downloads_screen.dart';
-import 'package:mornye/screens/podcasts/podcast_list_screens.dart';
-import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/services/media_progress.dart';
-import 'package:mornye/services/playable_media.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/podcasts/podcast_common.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/podcasts/podcast_downloads_screen.dart';
+import 'package:sistrum/screens/podcasts/podcast_list_screens.dart';
+import 'package:sistrum/services/media_kind.dart';
+import 'package:sistrum/services/media_progress.dart';
+import 'package:sistrum/services/playable_media.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/podcasts/podcast_common.dart';
+import 'package:sistrum/widgets/track_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -178,7 +178,7 @@ class _World {
 Future<void> _pump(
   WidgetTester tester,
   _World world, {
-  required bool mornye,
+  required bool sistrum,
   Widget home = const PodcastLatestScreen(),
 }) async {
   SharedPreferences.setMockInitialValues({});
@@ -189,7 +189,7 @@ Future<void> _pump(
     ProviderScope(
       overrides: world.overrides,
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home,
@@ -211,8 +211,8 @@ Future<void> _menuOf(WidgetTester tester, String title) async {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    group(mornye ? 'Mornye' : 'Material', () {
+  for (final sistrum in [false, true]) {
+    group(sistrum ? 'Sistrum' : 'Material', () {
       testWidgets('rows show new, started, played and each download state', (
         tester,
       ) async {
@@ -246,7 +246,7 @@ void main() {
             ),
           },
         );
-        await _pump(tester, world, mornye: mornye);
+        await _pump(tester, world, sistrum: sistrum);
 
         expect(find.textContaining('New ·'), findsOneWidget);
         expect(find.textContaining('20 min left'), findsOneWidget);
@@ -278,7 +278,7 @@ void main() {
 
       testWidgets('the row menu queues, marks and downloads', (tester) async {
         final world = _World(latest: [_view(1), _view(2, finished: true)]);
-        await _pump(tester, world, mornye: mornye);
+        await _pump(tester, world, sistrum: sistrum);
 
         await _menuOf(tester, 'Episode 1');
         for (final label in [
@@ -327,7 +327,7 @@ void main() {
             ),
           },
         );
-        await _pump(tester, world, mornye: mornye);
+        await _pump(tester, world, sistrum: sistrum);
 
         await _menuOf(tester, 'Episode 1');
         expect(find.text('Show in File Manager'), findsNothing);
@@ -363,7 +363,7 @@ void main() {
             ),
           ],
         );
-        await _pump(tester, world, mornye: mornye);
+        await _pump(tester, world, sistrum: sistrum);
 
         await _menuOf(tester, 'Episode 1');
         await tester.tap(find.text('Episode details'));
@@ -392,7 +392,7 @@ void main() {
           latest: [_view(1), _view(2)],
           current: _episode(2).id,
         );
-        await _pump(tester, world, mornye: mornye);
+        await _pump(tester, world, sistrum: sistrum);
 
         final cards = tester.widgetList<TrackCard>(find.byType(TrackCard));
         expect([for (final card in cards) card.isCurrent], [false, true]);
@@ -434,7 +434,7 @@ void main() {
         await _pump(
           tester,
           world,
-          mornye: mornye,
+          sistrum: sistrum,
           home: const PodcastDownloadsScreen(),
         );
 
@@ -461,7 +461,7 @@ void main() {
         await _pump(
           tester,
           _World(),
-          mornye: mornye,
+          sistrum: sistrum,
           home: const PodcastDownloadsScreen(),
         );
         expect(find.text('No downloaded episodes'), findsOneWidget);

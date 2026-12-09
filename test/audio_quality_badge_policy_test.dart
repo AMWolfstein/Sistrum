@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/utils/audio_quality_badge_policy.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/utils/audio_quality_badge_policy.dart';
 
 void main() {
   test(
@@ -257,7 +257,7 @@ void main() {
       expect(shouldHighlightAudioQualityBadge('Hi-Res'), isTrue);
       expect(shouldHighlightAudioQualityBadge('Lossless'), isFalse);
       expect(formatLibraryGridAudioQualityLabel('Hi-Res'), 'Hi-Res');
-      // The Mornye player says that its Hi-Res tier is lossless too.
+      // The Sistrum player says that its Hi-Res tier is lossless too.
       expect(playerQualityBadgeLabel('Hi-Res'), 'Hi-Res Lossless');
       expect(playerQualityBadgeLabel('Lossless'), 'Lossless');
       expect(playerQualityBadgeLabel('Dolby'), 'Dolby');

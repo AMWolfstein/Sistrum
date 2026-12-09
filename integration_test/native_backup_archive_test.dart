@@ -7,9 +7,9 @@ import 'package:archive/archive_io.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:mornye/services/backup_service.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/user_profile_store.dart';
+import 'package:sistrum/services/backup_service.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/services/user_profile_store.dart';
 
 Future<void> _dartWrite(String path, List<Map<String, dynamic>> files) =>
     Isolate.run(() async {
@@ -104,7 +104,7 @@ void main() {
       final hasExtensions = mask & 8 != 0;
       final output = await Directory('${root.path}/backup-$mask').create();
       final backup = await BackupService.writeBackupArchive(
-        settings: hasSettings ? {'theme': 'mornye'} : null,
+        settings: hasSettings ? {'theme': 'sistrum'} : null,
         includeHistory: hasHistory,
         loadHistoryPage: (_, _) async =>
             throw StateError('Native history export must bypass Dart loader'),
@@ -223,7 +223,7 @@ void main() {
         },
       ]) {
         final archiveFile = await BackupService.writeBackupArchive(
-          settings: const {'theme': 'mornye', 'nil': null},
+          settings: const {'theme': 'sistrum', 'nil': null},
           includeHistory: false,
           loadHistoryPage: (_, _) async =>
               throw StateError('Disabled history must not be loaded'),

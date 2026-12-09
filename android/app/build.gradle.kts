@@ -19,11 +19,11 @@ val rawDartDefines = providers.exec {
         project.findProperty("dart-defines")?.toString().orEmpty(),
     )
 }.standardOutput.asText.get().trim()
-val mobileDefine = Base64.getEncoder().encodeToString("MORNYE_MOBILE=true".toByteArray())
+val mobileDefine = Base64.getEncoder().encodeToString("SISTRUM_MOBILE=true".toByteArray())
 val existingDefines = rawDartDefines.split(",").filter { it.isNotBlank() }
 val hasMobileDefine = existingDefines.any { entry ->
     runCatching { String(Base64.getDecoder().decode(entry)) }.getOrNull()
-        ?.startsWith("MORNYE_MOBILE=") == true
+        ?.startsWith("SISTRUM_MOBILE=") == true
 }
 val buildDartDefines = (if (hasMobileDefine) existingDefines else existingDefines + mobileDefine)
     .joinToString(",")
@@ -47,12 +47,12 @@ val dolbyDecoderDir = layout.buildDirectory.dir("generated/dolbyDecoder")
 val rustAndroidAbis = listOf("arm64-v8a")
 
 android {
-    namespace = "com.zarz.mornye"
+    namespace = "com.amwolfstein.sistrum"
     compileSdk = 37
     ndkVersion = "30.0.16248370"
 
     androidResources {
-        // Keep only Android resources for Mornye's active UI locales.
+        // Keep only Android resources for Sistrum's active UI locales.
         localeFilters += listOf(
             "en",
             "ko",
@@ -141,7 +141,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.zarz.mornye"
+        applicationId = "com.amwolfstein.sistrum"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = flutter.minSdkVersion
         targetSdk = 37

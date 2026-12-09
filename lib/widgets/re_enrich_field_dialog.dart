@@ -2,20 +2,20 @@ import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/user_facing_error.dart';
-import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/widgets/app_checkbox.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_text_field.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/user_facing_error.dart';
+import 'package:sistrum/widgets/app_action_button.dart';
+import 'package:sistrum/widgets/app_checkbox.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_text_field.dart';
 import '../l10n/app_localizations.dart';
-import 'package:mornye/services/batch_metadata_re_enrich.dart';
-import 'package:mornye/services/cover_image_picker.dart';
-import 'package:mornye/services/metadata_cover_resources.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/services/batch_metadata_re_enrich.dart';
+import 'package:sistrum/services/cover_image_picker.dart';
+import 'package:sistrum/services/metadata_cover_resources.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// With [covers], which owns a picked image until the caller's writes end,
 /// Set common values also offers a cover for every song.
@@ -321,7 +321,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
                     if (index > 0) const Divider(height: 1),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                      child: context.isMornye
+                      child: context.isSistrum
                           ? Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -346,7 +346,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
                                     vertical: 12,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: MornyeTheme.controlFill(context),
+                                    color: SistrumTheme.controlFill(context),
                                     borderRadius: BorderRadius.circular(16),
                                   ),
                                 ),
@@ -418,7 +418,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
     final name = cover?.name ?? l10n.trackCoverPick;
     final onPick = _pickingCover ? null : _pickCover;
     final error = _coverError;
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return ListTile(
         leading: _coverThumbnail(scheme),
         title: Text(l10n.editMetadataFieldCover),
@@ -450,7 +450,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
           const SizedBox(height: 6),
           DecoratedBox(
             decoration: BoxDecoration(
-              color: MornyeTheme.controlFill(context),
+              color: SistrumTheme.controlFill(context),
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -513,10 +513,10 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
   Widget _coverThumbnail(ColorScheme scheme) {
     const size = 40.0;
     final icon = Icon(
-      context.isMornye
-          ? mornyeIconFor(Icons.image_outlined)
+      context.isSistrum
+          ? sistrumIconFor(Icons.image_outlined)
           : Icons.image_outlined,
-      color: context.isMornye ? scheme.primary : null,
+      color: context.isSistrum ? scheme.primary : null,
     );
     final cover = _cover;
     if (cover == null) {
@@ -545,7 +545,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
   }
 
   Widget _options({required List<Widget> children, bool grouped = true}) {
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return SettingsGroup(
         connected: true,
         children: [
@@ -559,7 +559,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
       padding: EdgeInsets.symmetric(horizontal: grouped ? 16 : 4, vertical: 4),
       child: grouped
           ? Material(
-              color: MornyeTheme.controlFill(context),
+              color: SistrumTheme.controlFill(context),
               borderRadius: BorderRadius.circular(28),
               clipBehavior: Clip.antiAlias,
               child: content,
@@ -576,7 +576,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
   }) {
     void select() => setState(() => _mode = mode);
     final scheme = Theme.of(context).colorScheme;
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return ListTile(
         leading: Icon(icon),
         title: Text(title),
@@ -596,7 +596,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
         onPressed: select,
         child: Row(
           children: [
-            Icon(mornyeIconFor(icon), color: scheme.primary, size: 24),
+            Icon(sistrumIconFor(icon), color: scheme.primary, size: 24),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -636,7 +636,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
     required ValueChanged<bool?> onChanged,
     IconData? icon,
   }) {
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return AppCheckboxListTile(
         title: Text(title),
         value: value,
@@ -666,7 +666,7 @@ class _ReEnrichFieldSheetState extends State<_ReEnrichFieldSheet> {
             ),
             if (icon != null)
               Icon(
-                mornyeIconFor(icon),
+                sistrumIconFor(icon),
                 color: scheme.onSurfaceVariant,
                 size: 20,
               ),

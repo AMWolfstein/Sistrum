@@ -4,8 +4,8 @@ import 'dart:io';
 /// Generates compact `lib/l10n/app_localizations*.dart` from `lib/l10n/arb`:
 ///
 /// 1. Only locales enabled in `lib/l10n/supported_locales.dart`
-///    (`filteredLocaleCodes`) are generated; incomplete Crowdin ARBs remain in
-///    `lib/l10n/arb/` for translators without bloating release binaries.
+///    (`filteredLocaleCodes`) are generated; incomplete ARBs remain in
+///    `lib/l10n/arb/` without bloating release binaries.
 /// 2. Non-English classes extend `AppLocalizationsEn` and omit every override
 ///    whose generated body is identical to English, letting Dart AOT drop
 ///    thousands of duplicate fallback getters and methods.
@@ -42,7 +42,7 @@ Future<void> generateCompactL10n({required Directory projectRoot}) async {
   final flutterBin = _findFlutterExecutable();
   final dartBin = Platform.resolvedExecutable;
 
-  final tempRoot = await Directory.systemTemp.createTemp('mornye_l10n_');
+  final tempRoot = await Directory.systemTemp.createTemp('sistrum_l10n_');
   try {
     final tempArb = Directory('${tempRoot.path}/arb')..createSync();
     final tempOut = Directory('${tempRoot.path}/out')..createSync();
@@ -50,7 +50,7 @@ Future<void> generateCompactL10n({required Directory projectRoot}) async {
     // Minimal staging project so `flutter gen-l10n` runs cleanly without
     // requiring `generate: true` in the root pubspec.yaml.
     File('${tempRoot.path}/pubspec.yaml').writeAsStringSync(
-      'name: mornye_l10n_gen\n'
+      'name: sistrum_l10n_gen\n'
       'environment:\n'
       '  sdk: ^3.10.0\n'
       'flutter:\n'

@@ -344,8 +344,8 @@ extension _TrackMetadataCards on _TrackMetadataScreenState {
             color: colorScheme.onSurfaceVariant,
           )
         : null;
-    if (context.isMornye) {
-      return MornyeMetadataRow(
+    if (context.isSistrum) {
+      return SistrumMetadataRow(
         label: item.label,
         value: item.value,
         showDivider: showDivider,
@@ -399,7 +399,7 @@ extension _TrackMetadataCards on _TrackMetadataScreenState {
       MusicServices.qobuz => l10n.trackOpenInService('Qobuz'),
       _ => l10n.trackOpenInSpotify,
     };
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return HeaderFilledButton(
         icon: CupertinoIcons.arrow_up_right_square,
         label: label,
@@ -475,19 +475,19 @@ extension _TrackMetadataCards on _TrackMetadataScreenState {
             children: [
               SettingsItem(
                 icon: Icons.content_copy_rounded,
-                showIconInMornye: true,
+                showIconInSistrum: true,
                 title: sheetContext.l10n.metadataCopyValue,
                 onTap: () => Navigator.pop(sheetContext, 'value'),
               ),
               SettingsItem(
                 icon: Icons.label_outline_rounded,
-                showIconInMornye: true,
+                showIconInSistrum: true,
                 title: sheetContext.l10n.metadataCopyField,
                 onTap: () => Navigator.pop(sheetContext, 'field'),
               ),
               SettingsItem(
                 icon: Icons.copy_all_rounded,
-                showIconInMornye: true,
+                showIconInSistrum: true,
                 title: sheetContext.l10n.metadataCopyAll,
                 showDivider: false,
                 onTap: () => Navigator.pop(sheetContext, 'all'),

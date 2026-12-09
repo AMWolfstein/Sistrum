@@ -2,21 +2,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/screens/audiobooks/audiobooks_screen.dart';
-import 'package:mornye/screens/podcasts/podcasts_screen.dart';
-import 'package:mornye/screens/settings/playback_settings_page.dart';
-import 'package:mornye/screens/settings/podcasts_settings_page.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/settings_search_catalog.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/screens/audiobooks/audiobooks_screen.dart';
+import 'package:sistrum/screens/podcasts/podcasts_screen.dart';
+import 'package:sistrum/screens/settings/playback_settings_page.dart';
+import 'package:sistrum/screens/settings/podcasts_settings_page.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/settings_search_catalog.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 class _Library extends LocalLibraryNotifier {
   _Library({this.sources = const [], this.late = false});
@@ -51,7 +51,7 @@ class _Extensions extends ExtensionNotifier {
 Future<ProviderContainer> _pump(
   WidgetTester tester,
   Widget page, {
-  bool mornye = false,
+  bool sistrum = false,
   AppSettings settings = const AppSettings(),
   bool permission = true,
   int downloadsSize = 0,
@@ -92,7 +92,7 @@ Future<ProviderContainer> _pump(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light(),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: page,
@@ -127,8 +127,8 @@ Future<AppLocalizations> _l10n(WidgetTester tester) async {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('the podcast switches write their settings ($style)', (
       tester,
@@ -136,7 +136,7 @@ void main() {
       final container = await _pump(
         tester,
         const PodcastsSettingsPage(),
-        mornye: mornye,
+        sistrum: sistrum,
       );
       AppSettings settings() => container.read(settingsProvider);
       expect(settings().podcastAutoRefresh, isTrue);
@@ -159,7 +159,7 @@ void main() {
       final container = await _pump(
         tester,
         const PodcastsSettingsPage(),
-        mornye: mornye,
+        sistrum: sistrum,
         librarySources: const [
           LocalLibrarySource(
             id: 'music',
@@ -176,7 +176,7 @@ void main() {
       );
       AppSettings settings() => container.read(settingsProvider);
       expect(
-        find.text('Inside the app, where only Mornye plays them'),
+        find.text('Inside the app, where only Sistrum plays them'),
         findsOne,
       );
 
@@ -201,7 +201,7 @@ void main() {
       final container = await _pump(
         tester,
         const PodcastsSettingsPage(),
-        mornye: mornye,
+        sistrum: sistrum,
         lateLibrarySources: true,
         librarySources: const [
           LocalLibrarySource(
@@ -236,7 +236,7 @@ void main() {
       final container = await _pump(
         tester,
         const PodcastsSettingsPage(),
-        mornye: mornye,
+        sistrum: sistrum,
         settings: const AppSettings(
           podcastFolder: current,
           podcastFolderLabel: 'Old',
@@ -260,14 +260,14 @@ void main() {
       final container = await _pump(
         tester,
         const PodcastsSettingsPage(),
-        mornye: mornye,
+        sistrum: sistrum,
       );
       AppSettings settings() => container.read(settingsProvider);
       expect(settings().showsRadioTab, isFalse);
       // Only a Material phone gives the tab Settings' place in the bar.
       expect(
         find.textContaining('profile button'),
-        mornye ? findsNothing : findsOneWidget,
+        sistrum ? findsNothing : findsOneWidget,
       );
 
       await _tap(tester, 'Radio tab');
@@ -287,7 +287,7 @@ void main() {
       final container = await _pump(
         tester,
         const PodcastsSettingsPage(),
-        mornye: mornye,
+        sistrum: sistrum,
         permission: false,
         asked: asked,
       );
@@ -334,13 +334,13 @@ void main() {
     expect(find.byType(AudiobooksScreen), findsOneWidget);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('Playback sets the skips and the resume rewind '
-        '(${mornye ? 'Mornye' : 'Material'})', (tester) async {
+        '(${sistrum ? 'Sistrum' : 'Material'})', (tester) async {
       final container = await _pump(
         tester,
         const PlaybackSettingsPage(),
-        mornye: mornye,
+        sistrum: sistrum,
       );
       AppSettings settings() => container.read(settingsProvider);
       expect(settings().skipBackSeconds, 15);

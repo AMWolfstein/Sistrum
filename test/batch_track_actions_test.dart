@@ -1,16 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/models/library_database_models.dart';
-import 'package:mornye/services/batch_track_actions.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_action_button.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/models/library_database_models.dart';
+import 'package:sistrum/services/batch_track_actions.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_action_button.dart';
 
 void main() {
-  for (final mornye in [false, true]) {
-    testWidgets('mixed batch retains the 48 kHz option ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('mixed batch retains the 48 kHz option ($sistrum)', (
       tester,
     ) async {
       final items = [
@@ -32,7 +32,7 @@ void main() {
       await tester.pumpWidget(
         ProviderScope(
           child: MaterialApp(
-            theme: mornye ? MornyeTheme.build(Brightness.light) : ThemeData(),
+            theme: sistrum ? SistrumTheme.build(Brightness.light) : ThemeData(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: _BatchConvertHarness(items: items),
@@ -72,16 +72,6 @@ void main() {
     );
     expect(
       batchConvertResultMessage(
-        lookupAppLocalizations(const Locale('id')),
-        successCount: 0,
-        total: 1,
-        targetFormat: 'MP3',
-        failures: ['Song'],
-      ),
-      'Tidak dapat mengubah format Song',
-    );
-    expect(
-      batchConvertResultMessage(
         l10n,
         successCount: 1,
         total: 1,
@@ -95,11 +85,7 @@ void main() {
   test('a stopped batch says it stopped', () {
     for (final (locale, none, some) in [
       ('en', 'Conversion stopped', 'Stopped after converting 2 of 5'),
-      (
-        'id',
-        'Perubahan format dihentikan',
-        'Dihentikan setelah mengubah format 2 dari 5',
-      ),
+      ('fr', 'Conversion arrêtée', 'Arrêté après la conversion de 2 de 5'),
     ]) {
       final l10n = lookupAppLocalizations(Locale(locale));
       String message(int converted) => batchConvertResultMessage(

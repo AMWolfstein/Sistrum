@@ -1,22 +1,22 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/services/audio_analysis_jobs.dart';
-import 'package:mornye/services/hires_check_service.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/file_access.dart';
-import 'package:mornye/utils/string_utils.dart';
-import 'package:mornye/utils/user_facing_error.dart';
-import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/hires_check_card.dart';
-import 'package:mornye/widgets/hires_report_content.dart';
-import 'package:mornye/widgets/hires_report_view.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/services/audio_analysis_jobs.dart';
+import 'package:sistrum/services/hires_check_service.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/file_access.dart';
+import 'package:sistrum/utils/string_utils.dart';
+import 'package:sistrum/utils/user_facing_error.dart';
+import 'package:sistrum/widgets/app_action_button.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_progress_indicator.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/hires_check_card.dart';
+import 'package:sistrum/widgets/hires_report_content.dart';
+import 'package:sistrum/widgets/hires_report_view.dart';
 import 'package:share_plus/share_plus.dart';
 
 /// The songs among [items] the check can read: FLAC and WAV files.
@@ -215,7 +215,7 @@ class _HiResBatchCheckState extends State<HiResBatchCheck> {
     final cs = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     final tokens = context.tokens;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final total = _entries.length;
     final secondary = TextStyle(
       color: cs.onSurfaceVariant,
@@ -293,7 +293,7 @@ class _HiResBatchCheckState extends State<HiResBatchCheck> {
                 tokens.gapXl,
                 0,
               ),
-              child: mornye
+              child: sistrum
                   ? AppActionButton(
                       outlined: true,
                       tonal: true,

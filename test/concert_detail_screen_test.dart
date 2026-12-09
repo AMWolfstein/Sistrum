@@ -5,20 +5,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/artist_concert.dart';
-import 'package:mornye/screens/artist_concerts_screen.dart';
-import 'package:mornye/screens/concert_detail_screen.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/animation_utils.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/artist_concert.dart';
+import 'package:sistrum/screens/artist_concerts_screen.dart';
+import 'package:sistrum/screens/concert_detail_screen.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
 
 import 'support/tooltip_finder.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const backend = MethodChannel('com.zarz.mornye/backend');
-  const calendar = MethodChannel('com.zarz.mornye/concert_calendar');
+  const backend = MethodChannel('com.amwolfstein.sistrum/backend');
+  const calendar = MethodChannel('com.amwolfstein.sistrum/concert_calendar');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -38,7 +38,7 @@ void main() {
   Widget app(Widget home, {Brightness brightness = Brightness.light}) =>
       ProviderScope(
         child: MaterialApp(
-          theme: MornyeTheme.build(brightness),
+          theme: SistrumTheme.build(brightness),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: home,
@@ -161,9 +161,9 @@ void main() {
     },
   );
 
-  for (final mornye in [true, false]) {
+  for (final sistrum in [true, false]) {
     testWidgets(
-      'a concert without a venue shows its place alone (mornye: $mornye)',
+      'a concert without a venue shows its place alone (sistrum: $sistrum)',
       (tester) async {
         tester.view.physicalSize = const Size(390, 1000);
         tester.view.devicePixelRatio = 1;
@@ -193,7 +193,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             child: MaterialApp(
-              theme: mornye ? MornyeTheme.build(Brightness.light) : ThemeData(),
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.light)
+                  : ThemeData(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: ConcertDetailScreen(

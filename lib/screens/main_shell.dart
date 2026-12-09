@@ -1,67 +1,63 @@
 import 'dart:async';
 import 'dart:ui' show ImageFilter;
-import 'package:mornye/controllers/open_audio_controller.dart';
-import 'package:mornye/services/audio_file_open_service.dart';
+import 'package:sistrum/controllers/open_audio_controller.dart';
+import 'package:sistrum/services/audio_file_open_service.dart';
 import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/extension_auto_update_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/media_kinds_wiring.dart' show podcastFeedLink;
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/screens/podcasts/podcast_show_screen.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/playback_notification_provider.dart';
-import 'package:mornye/providers/repo_provider.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/providers/track_provider.dart';
-import 'package:mornye/providers/preview_player_provider.dart';
-import 'package:mornye/screens/home_tab.dart';
-import 'package:mornye/screens/repo_tab.dart';
-import 'package:mornye/screens/queue_tab.dart';
-import 'package:mornye/screens/settings/settings_tab.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/shell_navigation_service.dart';
-import 'package:mornye/services/share_intent_service.dart';
-import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/services/listening_statistics.dart';
-import 'package:mornye/services/notification_service.dart';
-import 'package:mornye/services/app_remote_config_service.dart';
-import 'package:mornye/services/update_checker.dart';
-import 'package:mornye/widgets/app_announcement_dialog.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/download_queue_feedback.dart';
-import 'package:mornye/widgets/open_audio_button.dart';
-import 'package:mornye/widgets/update_dialog.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/nav_destination_icons.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/mini_player.dart';
-import 'package:mornye/widgets/player_underlay.dart';
-import 'package:mornye/widgets/lazy_tab_view.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/screens/radio_tab.dart';
-import 'package:mornye/widgets/expressive_navigation_bar.dart';
-import 'package:mornye/widgets/mornye_bottom_bar.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/page_transitions.dart';
-import 'package:mornye/theme/player_artwork_theme.dart';
-import 'package:mornye/widgets/selection_bottom_bar.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/saf_download_tree.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/explore_provider.dart';
+import 'package:sistrum/providers/extension_auto_update_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/media_kinds_wiring.dart' show podcastFeedLink;
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/screens/podcasts/podcast_show_screen.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/playback_notification_provider.dart';
+import 'package:sistrum/providers/repo_provider.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/providers/track_provider.dart';
+import 'package:sistrum/providers/preview_player_provider.dart';
+import 'package:sistrum/screens/home_tab.dart';
+import 'package:sistrum/screens/repo_tab.dart';
+import 'package:sistrum/screens/queue_tab.dart';
+import 'package:sistrum/screens/settings/settings_tab.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/services/shell_navigation_service.dart';
+import 'package:sistrum/services/share_intent_service.dart';
+import 'package:sistrum/services/music_playback_deck.dart';
+import 'package:sistrum/services/listening_statistics.dart';
+import 'package:sistrum/services/notification_service.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/download_queue_feedback.dart';
+import 'package:sistrum/widgets/open_audio_button.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/nav_destination_icons.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/mini_player.dart';
+import 'package:sistrum/widgets/player_underlay.dart';
+import 'package:sistrum/widgets/lazy_tab_view.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/screens/radio_tab.dart';
+import 'package:sistrum/widgets/expressive_navigation_bar.dart';
+import 'package:sistrum/widgets/sistrum_bottom_bar.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/page_transitions.dart';
+import 'package:sistrum/theme/player_artwork_theme.dart';
+import 'package:sistrum/widgets/selection_bottom_bar.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/saf_download_tree.dart';
 
 part 'main_shell_startup_prompts.dart';
 
@@ -87,7 +83,7 @@ class MainShell extends ConsumerStatefulWidget {
 class _MainShellState extends ConsumerState<MainShell>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   late int _currentIndex;
-  final _mornyeChrome = MornyeChromeController();
+  final _sistrumChrome = SistrumChromeController();
   // Preserves the tab view element (and its kept-alive tabs) when the body
   // structure swaps between rail and bottom-bar layouts on rotation.
   final GlobalKey _pageViewKey = GlobalKey();
@@ -120,8 +116,6 @@ class _MainShellState extends ConsumerState<MainShell>
     begin: 0.92,
     end: 1,
   ).animate(_tabJumpScaleCurve);
-  bool _hasCheckedUpdate = false;
-  bool _hasCheckedAppAnnouncement = false;
   bool _initialSafRepairComplete = false;
   bool _safRepairDialogVisible = false;
   bool _usbVolumeWarningShown = false;
@@ -150,18 +144,18 @@ class _MainShellState extends ConsumerState<MainShell>
   ]);
 
   /// The style the current tab index was chosen under.
-  bool? _indexStyleMornye;
+  bool? _indexStyleSistrum;
 
   /// A style change keeps the tab. Material builds its pager anew, and a
   /// pager opens on the page its controller started with: give it one that
   /// starts on the current tab.
   void _keepTabAcrossStyles() {
-    final mornye = context.isMornye;
-    final previous = _indexStyleMornye;
-    _indexStyleMornye = mornye;
-    if (previous == null || previous == mornye) return;
+    final sistrum = context.isSistrum;
+    final previous = _indexStyleSistrum;
+    _indexStyleSistrum = sistrum;
+    if (previous == null || previous == sistrum) return;
     _followTabOrder(_tabs);
-    if (mornye) return;
+    if (sistrum) return;
     final stale = _pageController;
     _pageController = PageController(initialPage: _currentIndex);
     WidgetsBinding.instance.addPostFrameCallback((_) => stale.dispose());
@@ -209,7 +203,7 @@ class _MainShellState extends ConsumerState<MainShell>
   /// it as a page. Reads the style noted in [didChangeDependencies], since
   /// tab requests also arrive outside a build.
   bool get _settingsTab => shellSettingsIsTab(
-    mornye: _indexStyleMornye ?? false,
+    sistrum: _indexStyleSistrum ?? false,
     showRadio: ref.read(settingsProvider).showsRadioTab,
   );
 
@@ -339,10 +333,6 @@ class _MainShellState extends ConsumerState<MainShell>
       // the writable connections are known.
       _setupShareListener();
       if (!mounted) return;
-      final updateDialogShown = await _checkForUpdates();
-      if (!updateDialogShown) {
-        await _checkAppAnnouncement();
-      }
     });
   }
 
@@ -507,7 +497,7 @@ class _MainShellState extends ConsumerState<MainShell>
     _tabJumpScaleCurve.dispose();
     _tabJumpTransitionController.dispose();
     _tabExitController.dispose();
-    _mornyeChrome.dispose();
+    _sistrumChrome.dispose();
     _libraryDepthObserver.dispose();
     super.dispose();
   }
@@ -529,7 +519,7 @@ class _MainShellState extends ConsumerState<MainShell>
     ref.read(trackProvider.notifier).clear();
   }
 
-  /// The Mornye bar's search button opens Search on its feed; pressed there,
+  /// The Sistrum bar's search button opens Search on its feed; pressed there,
   /// or with no feed to open on, it goes to the field.
   void _openSearchFromBar() {
     final index = _indexOf(ShellTab.search)!;
@@ -553,14 +543,14 @@ class _MainShellState extends ConsumerState<MainShell>
 
   bool _settingsPageOpen = false;
 
-  /// Settings on a phone or tablet: Mornye's page sheet, or a Material page.
+  /// Settings on a phone or tablet: Sistrum's page sheet, or a Material page.
   Future<void> _openProfileSettings() async {
     if (_settingsPageOpen) return;
     _settingsPageOpen = true;
     FocusManager.instance.primaryFocus?.unfocus();
     ref.read(previewPlayerProvider.notifier).stop();
     try {
-      if (context.isMornye) {
+      if (context.isSistrum) {
         await showSettingsSheet(context);
       } else {
         await Navigator.of(context, rootNavigator: true).push(
@@ -575,8 +565,8 @@ class _MainShellState extends ConsumerState<MainShell>
   }
 
   void _onNavTap(int index, {bool resetHome = true}) {
-    _mornyeChrome.expand();
-    if (index == 0 && resetHome && (context.isMornye || _currentIndex == 0)) {
+    _sistrumChrome.expand();
+    if (index == 0 && resetHome && (context.isSistrum || _currentIndex == 0)) {
       _resetHomeToMain();
     }
     if (index == 0 && _currentIndex == 0) {
@@ -602,7 +592,7 @@ class _MainShellState extends ConsumerState<MainShell>
         tabs: _tabs,
       );
       FocusManager.instance.primaryFocus?.unfocus();
-      if (context.isMornye) {
+      if (context.isSistrum) {
         // The glass pill owns the tab transition. Sliding/fading the whole
         // page at the same time continuously invalidates its live backdrop.
         _tabJumpTransitionController.value = 1;
@@ -688,7 +678,7 @@ class _MainShellState extends ConsumerState<MainShell>
   }
 
   void _onPageChanged(int index) {
-    _mornyeChrome.expand();
+    _sistrumChrome.expand();
     if (_currentIndex != index) {
       ref.read(previewPlayerProvider.notifier).stop();
       _tabLeftBehind = null;
@@ -708,9 +698,9 @@ class _MainShellState extends ConsumerState<MainShell>
     return media.data.viewInsets.bottom > 0;
   }
 
-  /// Whether scrolling may collapse the Mornye tab bar at [width].
+  /// Whether scrolling may collapse the Sistrum tab bar at [width].
   bool _canMinimizeChromeAt(double width, TextScaler textScaler) =>
-      context.isMornye &&
+      context.isSistrum &&
       !useNavigationRailForWidth(width) &&
       textScaler.scale(15) <= 20;
 
@@ -855,7 +845,7 @@ class _MainShellState extends ConsumerState<MainShell>
       settingsProvider.select((s) => s.heroAnimationsEnabled),
     );
     final settingsTab = shellSettingsIsTab(
-      mornye: context.isMornye,
+      sistrum: context.isSistrum,
       showRadio: showRadio,
     );
     final order = shellTabOrder(
@@ -933,7 +923,7 @@ class _MainShellState extends ConsumerState<MainShell>
             if (_canMinimizeChrome &&
                 index == _currentIndex &&
                 !_keyboardVisible) {
-              return _mornyeChrome.handleScroll(notification);
+              return _sistrumChrome.handleScroll(notification);
             }
             return false;
           },
@@ -942,17 +932,17 @@ class _MainShellState extends ConsumerState<MainShell>
 
     final pageView = KeyedSubtree(
       key: _pageViewKey,
-      child: context.isMornye
+      child: context.isSistrum
           ? LazyTabView(
               index: selectedDestination,
               preloadKeys: {const ValueKey('tab-search')},
               // A phone cross-fades its tabs as the platform's music app
               // does, briefly, so the glass bar's backdrop settles soon.
-              fade: context.isMornye
+              fade: context.isSistrum
                   ? AppMotion.effectsFast(
                       context,
                       const AppMotionSpec(Duration.zero, Curves.linear),
-                      mornye: MornyeMotion.effectsFast,
+                      sistrum: SistrumMotion.effectsFast,
                     )
                   : null,
               children: [
@@ -1030,9 +1020,9 @@ class _MainShellState extends ConsumerState<MainShell>
       ),
     );
     return DownloadQueueFeedback(
-      // Mornye's glass bar is the costly part of a page under a moving
+      // Sistrum's glass bar is the costly part of a page under a moving
       // player. Material flies its cover as a Hero out of the live page.
-      child: PlayerUnderlay(enabled: context.isMornye, child: shell),
+      child: PlayerUnderlay(enabled: context.isSistrum, child: shell),
     );
   }
 
@@ -1043,20 +1033,20 @@ class _MainShellState extends ConsumerState<MainShell>
     required int repoUpdatesCount,
   }) {
     final l10n = context.l10n;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     return <NavigationDestination>[
       for (final tab in tabs)
         switch (tab) {
           ShellTab.home => NavigationDestination(
             icon: AppIcon(
-              mornye ? CupertinoIcons.house_fill : Icons.home_outlined,
+              sistrum ? CupertinoIcons.house_fill : Icons.home_outlined,
             ),
             selectedIcon: BouncingIcon(child: const AppIcon(Icons.home)),
             label: l10n.navHome,
           ),
           ShellTab.library => NavigationDestination(
-            icon: mornye
-                ? MornyeNavigationIcon(
+            icon: sistrum
+                ? SistrumNavigationIcon(
                     icon: CupertinoIcons.square_stack_fill,
                     badgeCount: queuedCount,
                   )
@@ -1082,7 +1072,7 @@ class _MainShellState extends ConsumerState<MainShell>
           ),
           ShellTab.radio => NavigationDestination(
             icon: AppIcon(
-              mornye
+              sistrum
                   ? CupertinoIcons.dot_radiowaves_left_right
                   : Icons.radio_outlined,
             ),
@@ -1090,8 +1080,8 @@ class _MainShellState extends ConsumerState<MainShell>
             label: l10n.navRadio,
           ),
           ShellTab.repository => NavigationDestination(
-            icon: mornye
-                ? MornyeNavigationIcon(
+            icon: sistrum
+                ? SistrumNavigationIcon(
                     icon: CupertinoIcons.square_grid_2x2,
                     badgeCount: repoUpdatesCount,
                   )
@@ -1116,20 +1106,20 @@ class _MainShellState extends ConsumerState<MainShell>
             label: l10n.navStore,
           ),
           ShellTab.search =>
-            mornye
+            sistrum
                 ? NavigationDestination(
                     icon: const Icon(CupertinoIcons.search),
-                    label: l10n.mornyeSearch,
+                    label: l10n.sistrumSearch,
                   )
                 : NavigationDestination(
                     icon: const AppIcon(Icons.search),
                     selectedIcon: BouncingIcon(
                       child: const AppIcon(Icons.search),
                     ),
-                    label: l10n.mornyeSearch,
+                    label: l10n.sistrumSearch,
                   ),
           ShellTab.settings =>
-            mornye
+            sistrum
                 ? NavigationDestination(
                     icon: const Icon(CupertinoIcons.gear_alt),
                     label: l10n.navSettings,
@@ -1158,14 +1148,14 @@ class _MainShellState extends ConsumerState<MainShell>
     final screenSize = MediaQuery.sizeOf(context);
     final isTablet = screenSize.shortestSide >= 600;
     // Material follows its expanded window class: landscape tablets get the
-    // rail, portrait tablets keep the bottom bar. Mornye keeps a bottom tab
+    // rail, portrait tablets keep the bottom bar. Sistrum keeps a bottom tab
     // bar on tablets, compact and centered once the window is expanded, and
     // reserves the rail for wide windows.
-    final useNavigationRail = context.isMornye
+    final useNavigationRail = context.isSistrum
         ? useNavigationRailForWidth(screenSize.width)
         : useMaterialNavigationRailForWidth(screenSize.width);
-    final compactMornyeChrome =
-        context.isMornye && screenSize.width >= expandedLayoutBreakpoint;
+    final compactSistrumChrome =
+        context.isSistrum && screenSize.width >= expandedLayoutBreakpoint;
     final canMinimizeChrome = _canMinimizeChromeAt(
       screenSize.width,
       MediaQuery.textScalerOf(context),
@@ -1225,14 +1215,14 @@ class _MainShellState extends ConsumerState<MainShell>
       bottomNavigationBar: Builder(
         key: _bottomBarKey,
         builder: (context) {
-          if (context.isMornye) {
-            final mornyeBlurEnabled = ref.watch(mornyeBlurEnabledProvider);
+          if (context.isSistrum) {
+            final sistrumBlurEnabled = ref.watch(sistrumBlurEnabledProvider);
             return ListenableBuilder(
               listenable: _chromeSurfaceListenable,
               builder: (context, child) => Theme(
                 data: ShellNavigationService.chromeBrightness.value == null
                     ? Theme.of(context)
-                    : MornyeTheme.fromContext(
+                    : SistrumTheme.fromContext(
                         context,
                         brightness:
                             ShellNavigationService.chromeBrightness.value!,
@@ -1250,15 +1240,15 @@ class _MainShellState extends ConsumerState<MainShell>
                   heightFactor: 1,
                   child: ConstrainedBox(
                     constraints: BoxConstraints(
-                      maxWidth: compactMornyeChrome ? 600 : double.infinity,
+                      maxWidth: compactSistrumChrome ? 600 : double.infinity,
                     ),
                     child: useNavigationRail
                         ? const MiniPlayer()
                         : _KeyboardOpenProvider(
                             child: ValueListenableBuilder<bool>(
-                              valueListenable: _mornyeChrome,
+                              valueListenable: _sistrumChrome,
                               builder: (context, collapsed, _) =>
-                                  MornyeBottomBar(
+                                  SistrumBottomBar(
                                     collapsed:
                                         canMinimizeChrome &&
                                         collapsed &&
@@ -1268,7 +1258,7 @@ class _MainShellState extends ConsumerState<MainShell>
                                     onSelected: _onNavTap,
                                     onHome: () => _onNavTap(0),
                                     onSearch: _openSearchFromBar,
-                                    blurEnabled: mornyeBlurEnabled,
+                                    blurEnabled: sistrumBlurEnabled,
                                   ),
                             ),
                           ),
@@ -1352,7 +1342,7 @@ class _MainShellState extends ConsumerState<MainShell>
   }
 }
 
-/// Tells the Mornye bottom bar only whether the keyboard is open, so the
+/// Tells the Sistrum bottom bar only whether the keyboard is open, so the
 /// frames of the keyboard's own animation do not rebuild the bar.
 class _KeyboardOpenProvider extends StatelessWidget {
   const _KeyboardOpenProvider({required this.child});

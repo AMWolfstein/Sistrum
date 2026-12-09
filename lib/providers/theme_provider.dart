@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/models/theme_settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
 
 final initialThemeSettingsProvider = Provider<ThemeSettings>(
   (ref) => ThemeSettings(style: defaultAppThemeStyle()),
@@ -76,17 +76,17 @@ class DynamicColors {
 /// The accent to load, moving an install off the old default once. Every
 /// theme save wrote the accent, so a stored red usually only means red was
 /// the default. Red picked after this stays.
-MornyeAccent _loadMornyeAccent(SharedPreferences prefs) {
-  final stored = prefs.getString(kMornyeAccentKey);
-  if (prefs.getBool(kMornyeAccentMovedToBlueKey) ?? false) {
-    return mornyeAccentFromString(stored);
+SistrumAccent _loadSistrumAccent(SharedPreferences prefs) {
+  final stored = prefs.getString(kSistrumAccentKey);
+  if (prefs.getBool(kSistrumAccentMovedToBlueKey) ?? false) {
+    return sistrumAccentFromString(stored);
   }
-  unawaited(prefs.setBool(kMornyeAccentMovedToBlueKey, true));
-  if (stored == MornyeAccent.red.name) {
-    unawaited(prefs.setString(kMornyeAccentKey, MornyeAccent.blue.name));
-    return MornyeAccent.blue;
+  unawaited(prefs.setBool(kSistrumAccentMovedToBlueKey, true));
+  if (stored == SistrumAccent.red.name) {
+    unawaited(prefs.setString(kSistrumAccentKey, SistrumAccent.blue.name));
+    return SistrumAccent.blue;
   }
-  return mornyeAccentFromString(stored);
+  return sistrumAccentFromString(stored);
 }
 
 ThemeSettings loadBootstrapThemeSettings(SharedPreferences prefs) {
@@ -96,7 +96,7 @@ ThemeSettings loadBootstrapThemeSettings(SharedPreferences prefs) {
     seedColorValue: prefs.getInt(kSeedColorKey) ?? kDefaultSeedColor,
     useAmoled: prefs.getBool(kUseAmoledKey) ?? false,
     style: themeStyleFromString(prefs.getString(kThemeStyleKey)),
-    mornyeAccent: _loadMornyeAccent(prefs),
+    sistrumAccent: _loadSistrumAccent(prefs),
     useSystemFont: prefs.getBool(kUseSystemFontKey) ?? false,
     customFontId: prefs.getString(kCustomFontIdKey) ?? '',
     customFontName: prefs.getString(kCustomFontNameKey) ?? '',
@@ -105,10 +105,10 @@ ThemeSettings loadBootstrapThemeSettings(SharedPreferences prefs) {
     ),
     lyricsBlur: normalizeLyricsBlur(prefs.getDouble(kLyricsBlurKey)),
     lyricsOffsetMs: normalizeLyricsOffsetMs(prefs.getInt(kLyricsOffsetKey)),
-    mornyeGlassClarity: normalizeMornyeGlassClarity(
-      prefs.getDouble(kMornyeGlassClarityKey),
+    sistrumGlassClarity: normalizeSistrumGlassClarity(
+      prefs.getDouble(kSistrumGlassClarityKey),
     ),
-    mornyeGlassOutlines: prefs.getBool(kMornyeGlassOutlinesKey) ?? true,
+    sistrumGlassOutlines: prefs.getBool(kSistrumGlassOutlinesKey) ?? true,
   );
 }
 
@@ -183,9 +183,10 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
       if (previous == null || previous.style != snapshot.style) {
         writes.add(prefs.setString(kThemeStyleKey, snapshot.style.name));
       }
-      if (previous == null || previous.mornyeAccent != snapshot.mornyeAccent) {
+      if (previous == null ||
+          previous.sistrumAccent != snapshot.sistrumAccent) {
         writes.add(
-          prefs.setString(kMornyeAccentKey, snapshot.mornyeAccent.name),
+          prefs.setString(kSistrumAccentKey, snapshot.sistrumAccent.name),
         );
       }
       if (previous == null ||
@@ -215,15 +216,21 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
         writes.add(prefs.setInt(kLyricsOffsetKey, snapshot.lyricsOffsetMs));
       }
       if (previous == null ||
-          previous.mornyeGlassClarity != snapshot.mornyeGlassClarity) {
+          previous.sistrumGlassClarity != snapshot.sistrumGlassClarity) {
         writes.add(
-          prefs.setDouble(kMornyeGlassClarityKey, snapshot.mornyeGlassClarity),
+          prefs.setDouble(
+            kSistrumGlassClarityKey,
+            snapshot.sistrumGlassClarity,
+          ),
         );
       }
       if (previous == null ||
-          previous.mornyeGlassOutlines != snapshot.mornyeGlassOutlines) {
+          previous.sistrumGlassOutlines != snapshot.sistrumGlassOutlines) {
         writes.add(
-          prefs.setBool(kMornyeGlassOutlinesKey, snapshot.mornyeGlassOutlines),
+          prefs.setBool(
+            kSistrumGlassOutlinesKey,
+            snapshot.sistrumGlassOutlines,
+          ),
         );
       }
       if (writes.isNotEmpty) {
@@ -260,8 +267,8 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
     await _saveToStorage();
   }
 
-  Future<void> setMornyeAccent(MornyeAccent accent) async {
-    _editState((current) => current.copyWith(mornyeAccent: accent));
+  Future<void> setSistrumAccent(SistrumAccent accent) async {
+    _editState((current) => current.copyWith(sistrumAccent: accent));
     await _saveToStorage();
   }
 
@@ -292,16 +299,16 @@ class ThemeNotifier extends Notifier<ThemeSettings> {
     if (persist) await _saveToStorage();
   }
 
-  Future<void> setMornyeGlassClarity(
+  Future<void> setSistrumGlassClarity(
     double value, {
     bool persist = true,
   }) async {
-    _editState((current) => current.copyWith(mornyeGlassClarity: value));
+    _editState((current) => current.copyWith(sistrumGlassClarity: value));
     if (persist) await _saveToStorage();
   }
 
-  Future<void> setMornyeGlassOutlines(bool value) async {
-    _editState((current) => current.copyWith(mornyeGlassOutlines: value));
+  Future<void> setSistrumGlassOutlines(bool value) async {
+    _editState((current) => current.copyWith(sistrumGlassOutlines: value));
     await _saveToStorage();
   }
 }

@@ -1,12 +1,12 @@
 # Home screen player widget
 
-Mornye includes a native Android home screen player, inspired by Apple Music.
+Sistrum includes a native Android home screen player, inspired by Apple Music.
 The widget shares the existing playback queue and audio handler. It displays
 the current artwork, track, artist, and playback state.
 
 ## Adding and customizing
 
-- Open the launcher's widget picker and add **Mornye Player**.
+- Open the launcher's widget picker and add **Sistrum Player**.
   Resize it for a compact, horizontal, or large artwork layout. Open the widget's
   configuration to choose artwork colors, light, or dark, and toggle the artist
   name. Reconfiguration availability depends on the launcher.
@@ -20,7 +20,7 @@ The operating system controls when widget updates appear.
 ## Native integration
 
 `PlayerWidgetService` publishes presentation data through
-`com.zarz.mornye/player_widget`. Artwork loading discards stale results when
+`com.amwolfstein.sistrum/player_widget`. Artwork loading discards stale results when
 tracks change. Commands are serialized and publish the latest state before
 acknowledging completion. A restored session starts paused and uses the same
 audio handler as the app.

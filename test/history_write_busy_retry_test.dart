@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/models/download_history.dart';
-import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/history_schema.dart';
-import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
+import 'package:sistrum/models/download_history.dart';
+import 'package:sistrum/services/history_database.dart';
+import 'package:sistrum/services/history_schema.dart';
+import 'package:sistrum/services/sqlite_helpers.dart' as sqlite;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/sqlite_process_database.dart';

@@ -1,30 +1,30 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/weekly_releases_provider.dart';
-import 'package:mornye/screens/listening_statistics_screen.dart';
-import 'package:mornye/screens/weekly_releases_screen.dart';
-import 'package:mornye/services/listening_statistics.dart';
-import 'package:mornye/services/weekly_releases.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/player_artwork.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/weekly_releases_provider.dart';
+import 'package:sistrum/screens/listening_statistics_screen.dart';
+import 'package:sistrum/screens/weekly_releases_screen.dart';
+import 'package:sistrum/services/listening_statistics.dart';
+import 'package:sistrum/services/weekly_releases.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/player_artwork.dart';
 
 import 'support/fixed_settings.dart';
 
 void main() {
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     Widget app(Widget page) => MaterialApp(
-      theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+      theme: sistrum ? SistrumTheme.build(Brightness.dark) : ThemeData(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: page,
     );
     testWidgets(
-      'listening recap shows totals and supports annual view ($mornye)',
+      'listening recap shows totals and supports annual view ($sistrum)',
       (tester) async {
         final requested = <({int days, int year})>[];
         await tester.pumpWidget(
@@ -79,7 +79,7 @@ void main() {
     );
 
     testWidgets(
-      'a period with no listening shows no empty top lists ($mornye)',
+      'a period with no listening shows no empty top lists ($sistrum)',
       (tester) async {
         await tester.pumpWidget(
           ProviderScope(
@@ -104,7 +104,7 @@ void main() {
     );
 
     testWidgets(
-      'a period with no listening says when recording is off ($mornye)',
+      'a period with no listening says when recording is off ($sistrum)',
       (tester) async {
         await tester.pumpWidget(
           ProviderScope(
@@ -132,7 +132,7 @@ void main() {
     );
 
     testWidgets(
-      'new releases supports week/month and explains incomplete providers ($mornye)',
+      'new releases supports week/month and explains incomplete providers ($sistrum)',
       (tester) async {
         final now = DateTime.now();
         await tester.pumpWidget(
@@ -170,7 +170,7 @@ void main() {
     );
 
     testWidgets(
-      'new releases without favorite artists says how to add one ($mornye)',
+      'new releases without favorite artists says how to add one ($sistrum)',
       (tester) async {
         await tester.pumpWidget(
           ProviderScope(

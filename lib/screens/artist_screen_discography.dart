@@ -31,7 +31,7 @@ extension _ArtistScreenDiscography on _ArtistScreenState {
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
               child: Row(
                 children: [
-                  if (!context.isMornye) ...[
+                  if (!context.isSistrum) ...[
                     Icon(Icons.download, color: colorScheme.primary),
                     const SizedBox(width: 12),
                   ],
@@ -39,7 +39,7 @@ extension _ArtistScreenDiscography on _ArtistScreenState {
                     child: Text(
                       context.l10n.discographyDownload,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        fontWeight: context.isMornye
+                        fontWeight: context.isSistrum
                             ? FontWeight.w600
                             : FontWeight.bold,
                       ),
@@ -48,8 +48,8 @@ extension _ArtistScreenDiscography on _ArtistScreenState {
                 ],
               ),
             ),
-            // Material sheets separate the header by space; dividers are Mornye's.
-            if (context.isMornye) const Divider(height: 1),
+            // Material sheets separate the header by space; dividers are Sistrum's.
+            if (context.isSistrum) const Divider(height: 1),
             ..._discographyOptions(context, [
               if (albums.isNotEmpty)
                 _DiscographyOptionTile(
@@ -112,14 +112,14 @@ extension _ArtistScreenDiscography on _ArtistScreenState {
       useRootNavigator: true,
       isScrollControlled: true,
       // The sheet forces the dark theme on its own glass.
-      mornyeGlass: false,
-      builder: (sheetContext) => sheetContext.isMornye
+      sistrumGlass: false,
+      builder: (sheetContext) => sheetContext.isSistrum
           ? Theme(
-              data: MornyeTheme.fromContext(
+              data: SistrumTheme.fromContext(
                 sheetContext,
                 brightness: Brightness.dark,
               ),
-              child: MornyeGlassPanel(
+              child: SistrumGlassPanel(
                 tintOpacity: 0.78,
                 refracts: false,
                 child: Builder(builder: buildSheet),
@@ -400,9 +400,9 @@ String discographyFetchMessage(
       : outcome;
 }
 
-/// The options as Mornye's plain list or as one Material connected group.
+/// The options as Sistrum's plain list or as one Material connected group.
 List<Widget> _discographyOptions(BuildContext context, List<Widget> rows) =>
-    context.isMornye ? rows : [SettingsGroup(connected: true, children: rows)];
+    context.isSistrum ? rows : [SettingsGroup(connected: true, children: rows)];
 
 class _DiscographyOptionTile extends StatelessWidget {
   final IconData icon;
@@ -422,7 +422,7 @@ class _DiscographyOptionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    if (context.isMornye) {
+    if (context.isSistrum) {
       final textTheme = Theme.of(context).textTheme;
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -453,7 +453,7 @@ class _DiscographyOptionTile extends StatelessWidget {
                   ),
                   const SizedBox(width: 16),
                   Icon(
-                    mornyeIconFor(icon),
+                    sistrumIconFor(icon),
                     size: 22,
                     color: colorScheme.onSurface,
                   ),

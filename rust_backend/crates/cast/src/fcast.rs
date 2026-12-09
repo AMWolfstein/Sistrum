@@ -223,8 +223,8 @@ pub(crate) async fn connect_with(
     actor.version = theirs.min(VERSION);
     if actor.version >= 3 {
         let initial = json!({
-            "displayName": "Mornye",
-            "appName": "Mornye",
+            "displayName": "Sistrum",
+            "appName": "Sistrum",
             "appVersion": env!("CARGO_PKG_VERSION"),
         });
         actor

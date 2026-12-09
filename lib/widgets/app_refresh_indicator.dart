@@ -4,15 +4,15 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoSliverRefreshControl;
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 
 /// Pull-to-refresh with the expressive shape-morphing indicator on Material.
 /// Reduced motion keeps Flutter's [RefreshIndicator].
 ///
-/// Mornye phones, whose lists bounce, use the iOS refresh control instead.
+/// Sistrum phones, whose lists bounce, use the iOS refresh control instead.
 /// It is a sliver, so a [CustomScrollView] under this widget places
-/// [AppRefreshIndicator.sliver] right after its large title. Mornye on
+/// [AppRefreshIndicator.sliver] right after its large title. Sistrum on
 /// wide, or with bouncing off (low-end phones), keeps [RefreshIndicator].
 ///
 class AppRefreshIndicator extends StatefulWidget {
@@ -82,7 +82,7 @@ class _AppRefreshIndicatorState extends State<AppRefreshIndicator> {
   @override
   Widget build(BuildContext context) {
     _usesExpressive = materialExpressiveEnabled(context);
-    if (context.isMornye && _bounces(context)) {
+    if (context.isSistrum && _bounces(context)) {
       return _RefreshScope(onRefresh: widget.onRefresh, child: widget.child);
     }
     if (!_usesExpressive) {

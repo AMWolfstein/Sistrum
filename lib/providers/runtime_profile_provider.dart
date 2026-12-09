@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/providers/settings_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
 
 /// True on low-end hardware (low-RAM, resolved at startup in main.dart via a
 /// ProviderScope override). UI uses it to skip expensive
@@ -25,14 +25,14 @@ final backdropBlurEnabledProvider = Provider<bool>((ref) {
 /// Flutter also reports Android's medium contrast as high contrast. Respect
 /// that request unless the user explicitly forces glass; this only controls
 /// decorative surfaces, never the inherited text or reduced-motion settings.
-final mornyeGlassContrastBlockedProvider = Provider.family<bool, bool>(
+final sistrumGlassContrastBlockedProvider = Provider.family<bool, bool>(
   (ref, highContrast) =>
       highContrast &&
       !ref.watch(settingsProvider.select((s) => s.forceBackdropBlur)),
 );
 
-/// How much of Mornye's glass the device renders.
-enum MornyeGlassLevel {
+/// How much of Sistrum's glass the device renders.
+enum SistrumGlassLevel {
   /// Opaque surfaces; no backdrop sampling.
   flat,
 
@@ -43,22 +43,22 @@ enum MornyeGlassLevel {
   liquid,
 }
 
-final mornyeGlassLevelProvider = Provider<MornyeGlassLevel>((ref) {
+final sistrumGlassLevelProvider = Provider<SistrumGlassLevel>((ref) {
   final lowEnd = ref.watch(lowEndDeviceProvider);
   if (!lowEnd && ref.watch(deviceSupportsLiquidGlassProvider)) {
-    return MornyeGlassLevel.liquid;
+    return SistrumGlassLevel.liquid;
   }
   // The user's "always use blur effects" override restores the full material.
-  if (ref.watch(backdropBlurEnabledProvider)) return MornyeGlassLevel.liquid;
-  return lowEnd ? MornyeGlassLevel.flat : MornyeGlassLevel.frosted;
+  if (ref.watch(backdropBlurEnabledProvider)) return SistrumGlassLevel.liquid;
+  return lowEnd ? SistrumGlassLevel.flat : SistrumGlassLevel.frosted;
 });
 
-/// Backdrop blur for Mornye surfaces (frosted or liquid).
-final mornyeBlurEnabledProvider = Provider<bool>(
-  (ref) => ref.watch(mornyeGlassLevelProvider) != MornyeGlassLevel.flat,
+/// Backdrop blur for Sistrum surfaces (frosted or liquid).
+final sistrumBlurEnabledProvider = Provider<bool>(
+  (ref) => ref.watch(sistrumGlassLevelProvider) != SistrumGlassLevel.flat,
 );
 
 /// Higher-quality glass and continuously filtered artwork / lyric effects.
-final mornyeLiquidGlassProvider = Provider<bool>(
-  (ref) => ref.watch(mornyeGlassLevelProvider) == MornyeGlassLevel.liquid,
+final sistrumLiquidGlassProvider = Provider<bool>(
+  (ref) => ref.watch(sistrumGlassLevelProvider) == SistrumGlassLevel.liquid,
 );

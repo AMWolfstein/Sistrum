@@ -429,7 +429,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
               if (!isNext)
                 SettingsItem(
                   icon: Icons.skip_next,
-                  showIconInMornye: true,
+                  showIconInSistrum: true,
                   title: context.l10n.queueDownloadNext,
                   onTap: () {
                     Navigator.of(ctx).pop();
@@ -438,7 +438,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
                 ),
               SettingsItem(
                 icon: Icons.arrow_upward,
-                showIconInMornye: true,
+                showIconInSistrum: true,
                 title: context.l10n.queueMoveUp,
                 onTap: () {
                   Navigator.of(ctx).pop();
@@ -447,7 +447,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
               ),
               SettingsItem(
                 icon: Icons.arrow_downward,
-                showIconInMornye: true,
+                showIconInSistrum: true,
                 title: context.l10n.queueMoveDown,
                 onTap: () {
                   Navigator.of(ctx).pop();
@@ -457,7 +457,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
             ],
             SettingsItem(
               icon: Icons.album_outlined,
-              showIconInMornye: true,
+              showIconInSistrum: true,
               title: context.l10n.homeGoToAlbum,
               onTap: () {
                 Navigator.of(ctx).pop();
@@ -466,7 +466,7 @@ extension _QueueTabItemWidgets on _QueueTabState {
             ),
             SettingsItem(
               icon: Icons.copy_all_rounded,
-              showIconInMornye: true,
+              showIconInSistrum: true,
               title: context.l10n.trackOptionCopyTrackAndArtist,
               showDivider: false,
               onTap: () {
@@ -1326,7 +1326,7 @@ class _LibraryPlaybackButton extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     // Material draws a filled tonal icon button: a solid role pair rather
     // than a faded primary container.
-    final material = !context.isMornye;
+    final material = !context.isSistrum;
     return AppIconButton(
       onPressed: onPressed,
       icon: Icon(

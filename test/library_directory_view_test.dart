@@ -1,23 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/download_history.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/library_directory_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/library_directory_screen.dart';
-import 'package:mornye/services/library_directory_index.dart';
-import 'package:mornye/services/playable_media.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/library_directory_view.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/library_track_selection_bar.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/download_history.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/library_directory_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/library_directory_screen.dart';
+import 'package:sistrum/services/library_directory_index.dart';
+import 'package:sistrum/services/playable_media.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/library_directory_view.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/library_track_selection_bar.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 import 'support/fixed_settings.dart';
 import 'support/tooltip_finder.dart';
@@ -71,7 +71,7 @@ Future<_Playback> _pump(
   LibraryDirectoryIndex? index,
   UnifiedLibraryItem Function(String id) song = _item,
   Widget? home,
-  bool mornye = false,
+  bool sistrum = false,
 }) async {
   tester.view.physicalSize = const Size(1000, 1600);
   tester.view.devicePixelRatio = 1;
@@ -98,7 +98,9 @@ Future<_Playback> _pump(
         playbackProvider.overrideWith(() => playback),
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light(),
+        theme: sistrum
+            ? SistrumTheme.build(Brightness.light)
+            : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: home ?? const LibraryDirectoryScreen(),
@@ -277,14 +279,14 @@ void main() {
     expect(find.text('This folder is no longer in your Library'), findsOne);
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('songs that fail to load say so (Mornye: $mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('songs that fail to load say so (Sistrum: $sistrum)', (
       tester,
     ) async {
       var fail = true;
       await _pump(
         tester,
-        mornye: mornye,
+        sistrum: sistrum,
         song: (id) => fail ? throw StateError('unreadable') : _item(id),
       );
 
@@ -298,8 +300,8 @@ void main() {
     });
   }
 
-  testWidgets('Mornye lists folders and songs as flat rows', (tester) async {
-    await _pump(tester, mornye: true);
+  testWidgets('Sistrum lists folders and songs as flat rows', (tester) async {
+    await _pump(tester, sistrum: true);
 
     final rows = tester.widgetList<TrackCard>(find.byType(TrackCard));
     expect(rows, isNotEmpty);

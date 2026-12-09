@@ -3,16 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/providers/theme_provider.dart';
-import 'package:mornye/screens/settings/appearance_settings_page.dart';
-import 'package:mornye/theme/dynamic_color_wrapper.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_slider.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/providers/theme_provider.dart';
+import 'package:sistrum/screens/settings/appearance_settings_page.dart';
+import 'package:sistrum/theme/dynamic_color_wrapper.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_slider.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 import 'support/app_icon_finder.dart';
 import 'support/tooltip_finder.dart';
@@ -21,11 +21,11 @@ void main() {
   test(
     'old themes retain outlines and new themes serialize the preference',
     () {
-      expect(ThemeSettings.fromJson({}).mornyeGlassOutlines, isTrue);
-      const settings = ThemeSettings(mornyeGlassOutlines: false);
+      expect(ThemeSettings.fromJson({}).sistrumGlassOutlines, isTrue);
+      const settings = ThemeSettings(sistrumGlassOutlines: false);
       expect(ThemeSettings.fromJson(settings.toJson()), settings);
       expect(
-        settings.copyWith(mornyeGlassClarity: 1).mornyeGlassOutlines,
+        settings.copyWith(sistrumGlassClarity: 1).sistrumGlassOutlines,
         isFalse,
       );
       expect(settings, isNot(const ThemeSettings()));
@@ -33,18 +33,18 @@ void main() {
   );
   test('glass clarity restores safely from old and invalid settings', () {
     expect(
-      ThemeSettings.fromJson({}).mornyeGlassClarity,
-      kDefaultMornyeGlassClarity,
+      ThemeSettings.fromJson({}).sistrumGlassClarity,
+      kDefaultSistrumGlassClarity,
     );
     for (final (saved, expected) in [
       (0, 0.0),
       (1, 1.0),
       (-1, 0.0),
       (2, 1.0),
-      (double.nan, kDefaultMornyeGlassClarity),
+      (double.nan, kDefaultSistrumGlassClarity),
     ]) {
-      final settings = ThemeSettings.fromJson({kMornyeGlassClarityKey: saved});
-      expect(settings.mornyeGlassClarity, expected);
+      final settings = ThemeSettings.fromJson({kSistrumGlassClarityKey: saved});
+      expect(settings.sistrumGlassClarity, expected);
       expect(ThemeSettings.fromJson(settings.toJson()), settings);
     }
   });
@@ -60,8 +60,8 @@ void main() {
       final cell = brightness == Brightness.dark
           ? const Color(0xff1c1c1e)
           : Colors.white;
-      for (final accent in MornyeAccent.values) {
-        final scheme = MornyeTheme.build(
+      for (final accent in SistrumAccent.values) {
+        final scheme = SistrumTheme.build(
           brightness,
           accent: accent,
         ).colorScheme;
@@ -108,7 +108,7 @@ void main() {
             themeMode: mode,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
-            home: const MornyeSettingsTheme(child: AppearanceSettingsPage()),
+            home: const SistrumSettingsTheme(child: AppearanceSettingsPage()),
           ),
         ),
       ),
@@ -140,7 +140,9 @@ void main() {
     );
     final before = tester.state(find.byKey(const ValueKey('app-state')));
 
-    await container.read(themeProvider.notifier).setStyle(AppThemeStyle.mornye);
+    await container
+        .read(themeProvider.notifier)
+        .setStyle(AppThemeStyle.sistrum);
     await tester.pumpAndSettle();
     expect(tester.state(find.byKey(const ValueKey('app-state'))), before);
 
@@ -151,10 +153,10 @@ void main() {
     expect(tester.state(find.byKey(const ValueKey('app-state'))), before);
   });
 
-  testWidgets('the Mornye style preview titles its page as a real page does', (
+  testWidgets('the Sistrum style preview titles its page as a real page does', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({kThemeStyleKey: 'mornye'});
+    SharedPreferences.setMockInitialValues({kThemeStyleKey: 'sistrum'});
     final prefs = await SharedPreferences.getInstance();
     await openSettings(tester, prefs);
     TextStyle resolved(Finder text) {
@@ -177,37 +179,37 @@ void main() {
       'glass outlines toggle survives restart and local themes ($mode)',
       (tester) async {
         SharedPreferences.setMockInitialValues({
-          kThemeStyleKey: 'mornye',
+          kThemeStyleKey: 'sistrum',
           kThemeModeKey: mode.name,
         });
         final prefs = await SharedPreferences.getInstance();
         await openSettings(tester, prefs);
-        final toggle = find.byKey(const ValueKey('mornye-glass-outlines'));
+        final toggle = find.byKey(const ValueKey('sistrum-glass-outlines'));
         await tester.ensureVisible(toggle);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Glass outlines'));
         await tester.pumpAndSettle();
-        expect(prefs.getBool(kMornyeGlassOutlinesKey), isFalse);
+        expect(prefs.getBool(kSistrumGlassOutlinesKey), isFalse);
         final context = tester.element(toggle);
-        expect(MornyeTheme.glassOutlinesOf(context), isFalse);
-        final local = MornyeTheme.fromContext(
+        expect(SistrumTheme.glassOutlinesOf(context), isFalse);
+        final local = SistrumTheme.fromContext(
           context,
           brightness: Brightness.dark,
         );
-        expect(local.extension<MornyeTheme>()!.glassOutlines, isFalse);
+        expect(local.extension<SistrumTheme>()!.glassOutlines, isFalse);
         expect(
-          local.extension<MornyeTheme>()!.glassClarity,
-          kDefaultMornyeGlassClarity,
+          local.extension<SistrumTheme>()!.glassClarity,
+          kDefaultSistrumGlassClarity,
         );
         await tester.pumpWidget(const SizedBox());
         await openSettings(tester, prefs);
-        expect(MornyeTheme.glassOutlinesOf(tester.element(toggle)), isFalse);
+        expect(SistrumTheme.glassOutlinesOf(tester.element(toggle)), isFalse);
         await tester.ensureVisible(toggle);
         await tester.pumpAndSettle();
         await tester.tap(find.text('Glass outlines'));
         await tester.pumpAndSettle();
-        expect(prefs.getBool(kMornyeGlassOutlinesKey), isTrue);
-        final picker = find.byType(MornyeSegmentedControl);
+        expect(prefs.getBool(kSistrumGlassOutlinesKey), isTrue);
+        final picker = find.byType(SistrumSegmentedControl);
         await tester.scrollUntilVisible(
           picker,
           200,
@@ -226,29 +228,29 @@ void main() {
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({
-        kThemeStyleKey: 'mornye',
+        kThemeStyleKey: 'sistrum',
         kThemeModeKey: mode.name,
       });
       final prefs = await SharedPreferences.getInstance();
       await openSettings(tester, prefs);
-      final slider = find.byKey(const ValueKey('mornye-glass-clarity'));
+      final slider = find.byKey(const ValueKey('sistrum-glass-clarity'));
       await tester.ensureVisible(slider);
       await tester.pumpAndSettle();
       await tester.drag(slider, const Offset(160, 0));
       await tester.pumpAndSettle();
       expect(tester.widget<AppSlider>(slider).value, 1);
-      expect(prefs.getDouble(kMornyeGlassClarityKey), 1);
+      expect(prefs.getDouble(kSistrumGlassClarityKey), 1);
       final context = tester.element(slider);
-      expect(MornyeTheme.glassClarityOf(context), 1);
+      expect(SistrumTheme.glassClarityOf(context), 1);
       expect(
-        find.byKey(const ValueKey('mornye-glass-clear-performance')),
+        find.byKey(const ValueKey('sistrum-glass-clear-performance')),
         findsOneWidget,
       );
       expect(
-        MornyeTheme.fromContext(
+        SistrumTheme.fromContext(
           context,
           brightness: Brightness.dark,
-        ).extension<MornyeTheme>()!.glassClarity,
+        ).extension<SistrumTheme>()!.glassClarity,
         1,
       );
       await tester.pumpWidget(const SizedBox());
@@ -259,9 +261,9 @@ void main() {
       await tester.drag(slider, const Offset(-320, 0));
       await tester.pumpAndSettle();
       expect(tester.widget<AppSlider>(slider).value, 0);
-      expect(prefs.getDouble(kMornyeGlassClarityKey), 0);
+      expect(prefs.getDouble(kSistrumGlassClarityKey), 0);
       expect(
-        find.byKey(const ValueKey('mornye-glass-clear-performance')),
+        find.byKey(const ValueKey('sistrum-glass-clear-performance')),
         findsNothing,
       );
       expect(tester.takeException(), isNull);
@@ -271,20 +273,20 @@ void main() {
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({
-        kThemeStyleKey: 'mornye',
+        kThemeStyleKey: 'sistrum',
         kThemeModeKey: mode.name,
       });
       final prefs = await SharedPreferences.getInstance();
       await openSettings(tester, prefs, lowEnd: true);
-      final slider = find.byKey(const ValueKey('mornye-glass-clarity'));
+      final slider = find.byKey(const ValueKey('sistrum-glass-clarity'));
       final hint = find.byKey(
-        const ValueKey('mornye-glass-clarity-unavailable'),
+        const ValueKey('sistrum-glass-clarity-unavailable'),
       );
       await tester.ensureVisible(slider);
       await tester.pumpAndSettle();
       expect(tester.widget<AppSlider>(slider).onChanged, isNull);
       expect(
-        find.byKey(const ValueKey('mornye-glass-clear-performance')),
+        find.byKey(const ValueKey('sistrum-glass-clear-performance')),
         findsNothing,
       );
       expect(
@@ -296,9 +298,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester.widget<AppSlider>(slider).value,
-        kDefaultMornyeGlassClarity,
+        kDefaultSistrumGlassClarity,
       );
-      expect(prefs.getDouble(kMornyeGlassClarityKey), isNull);
+      expect(prefs.getDouble(kSistrumGlassClarityKey), isNull);
 
       final forceBlur = find.text('Always use blur effects');
       await tester.scrollUntilVisible(
@@ -320,7 +322,7 @@ void main() {
       expect(tester.widget<AppSlider>(slider).onChanged, isNotNull);
       await tester.drag(slider, const Offset(160, 0));
       await tester.pumpAndSettle();
-      expect(prefs.getDouble(kMornyeGlassClarityKey), 1);
+      expect(prefs.getDouble(kSistrumGlassClarityKey), 1);
       expect(tester.takeException(), isNull);
     });
 
@@ -333,19 +335,19 @@ void main() {
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
       SharedPreferences.setMockInitialValues({
-        kThemeStyleKey: 'mornye',
+        kThemeStyleKey: 'sistrum',
         kThemeModeKey: mode.name,
       });
       final prefs = await SharedPreferences.getInstance();
       await openSettings(tester, prefs);
-      final slider = find.byKey(const ValueKey('mornye-glass-clarity'));
+      final slider = find.byKey(const ValueKey('sistrum-glass-clarity'));
       await tester.ensureVisible(slider);
       await tester.pumpAndSettle();
       expect(tester.widget<AppSlider>(slider).onChanged, isNull);
       expect(
         tester
             .widget<Text>(
-              find.byKey(const ValueKey('mornye-glass-clarity-unavailable')),
+              find.byKey(const ValueKey('sistrum-glass-clarity-unavailable')),
             )
             .data,
         'Your system requests increased contrast, so glass stays opaque. '
@@ -369,14 +371,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.widget<AppSlider>(slider).onChanged, isNotNull);
       expect(
-        find.byKey(const ValueKey('mornye-glass-clarity-unavailable')),
+        find.byKey(const ValueKey('sistrum-glass-clarity-unavailable')),
         findsNothing,
       );
       expect(MediaQuery.highContrastOf(tester.element(slider)), isTrue);
       expect(find.byType(BackdropFilter), findsWidgets);
       await tester.drag(slider, const Offset(160, 0));
       await tester.pumpAndSettle();
-      expect(prefs.getDouble(kMornyeGlassClarityKey), 1);
+      expect(prefs.getDouble(kSistrumGlassClarityKey), 1);
 
       await tester.pumpWidget(const SizedBox());
       await openSettings(tester, prefs);
@@ -387,15 +389,15 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('Mornye accent updates live and survives restart ($mode)', (
+    testWidgets('Sistrum accent updates live and survives restart ($mode)', (
       tester,
     ) async {
       SharedPreferences.setMockInitialValues({
-        kThemeStyleKey: 'mornye',
+        kThemeStyleKey: 'sistrum',
         kThemeModeKey: mode.name,
         kSeedColorKey: 0xff123456,
-        kMornyeAccentKey: 'red',
-        kMornyeAccentMovedToBlueKey: true,
+        kSistrumAccentKey: 'red',
+        kSistrumAccentMovedToBlueKey: true,
       });
       final prefs = await SharedPreferences.getInstance();
       await openSettings(tester, prefs);
@@ -403,7 +405,7 @@ void main() {
       final initial = Theme.of(tester.element(page));
       expect(
         initial.colorScheme.primary,
-        MornyeTheme.accentColor(MornyeAccent.red, initial.brightness),
+        SistrumTheme.accentColor(SistrumAccent.red, initial.brightness),
       );
 
       final blue = findByTooltip('Blue');
@@ -413,18 +415,18 @@ void main() {
       final theme = Theme.of(tester.element(page));
       expect(
         theme.colorScheme.primary,
-        MornyeTheme.accentColor(MornyeAccent.blue, theme.brightness),
+        SistrumTheme.accentColor(SistrumAccent.blue, theme.brightness),
       );
-      expect(prefs.getString(kMornyeAccentKey), 'blue');
+      expect(prefs.getString(kSistrumAccentKey), 'blue');
       expect(prefs.getInt(kSeedColorKey), 0xff123456);
-      final overlay = MornyeTheme.fromContext(
+      final overlay = SistrumTheme.fromContext(
         tester.element(page),
         brightness: Brightness.dark,
       );
-      expect(overlay.extension<MornyeTheme>()!.accent, MornyeAccent.blue);
+      expect(overlay.extension<SistrumTheme>()!.accent, SistrumAccent.blue);
       expect(
         overlay.colorScheme.primary,
-        MornyeTheme.accentColor(MornyeAccent.blue, Brightness.dark),
+        SistrumTheme.accentColor(SistrumAccent.blue, Brightness.dark),
       );
 
       await tester.pumpWidget(const SizedBox());
@@ -444,13 +446,13 @@ void main() {
     });
   }
 
-  testWidgets('the Mornye preview shows the tabs the Mornye bar has', (
+  testWidgets('the Sistrum preview shows the tabs the Sistrum bar has', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({kThemeStyleKey: 'mornye'});
+    SharedPreferences.setMockInitialValues({kThemeStyleKey: 'sistrum'});
     final prefs = await SharedPreferences.getInstance();
     await openSettings(tester, prefs);
-    final bar = find.byType(MornyeTabBar);
+    final bar = find.byType(SistrumTabBar);
     expect(bar, findsOneWidget);
     Finder inBar(String label) =>
         find.descendant(of: bar, matching: find.text(label));
@@ -461,10 +463,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Mornye accent swatches share one row on a phone', (
+  testWidgets('Sistrum accent swatches share one row on a phone', (
     tester,
   ) async {
-    SharedPreferences.setMockInitialValues({kThemeStyleKey: 'mornye'});
+    SharedPreferences.setMockInitialValues({kThemeStyleKey: 'sistrum'});
     final prefs = await SharedPreferences.getInstance();
     await openSettings(tester, prefs);
     final first = findByTooltip('Red (default)');
@@ -474,7 +476,7 @@ void main() {
       of: find.ancestor(of: first, matching: find.byType(Row)).first,
       matching: find.byType(IconButton),
     );
-    expect(swatches, findsNWidgets(MornyeAccent.values.length));
+    expect(swatches, findsNWidgets(SistrumAccent.values.length));
     final top = tester.getTopLeft(first).dy;
     for (final swatch in swatches.evaluate()) {
       final box = swatch.renderObject! as RenderBox;
@@ -504,7 +506,7 @@ void main() {
 
       final styleRow = await left('Material');
       // A style is chosen in place: one check, and no arrow on the other.
-      for (final name in ['Material', 'Mornye']) {
+      for (final name in ['Material', 'Sistrum']) {
         final row = find.ancestor(
           of: find.text(name),
           matching: find.byType(SettingsItem),
@@ -524,7 +526,7 @@ void main() {
       expect(styleRow, neighbour);
       expect(await left('Custom font'), neighbour);
       expect(await left('App Language'), neighbour);
-      if (style == AppThemeStyle.mornye) {
+      if (style == AppThemeStyle.sistrum) {
         // History View is a row title over the same control as the theme.
         expect(await left('History View'), neighbour);
         final block = find.ancestor(
@@ -534,7 +536,7 @@ void main() {
         expect(
           find.descendant(
             of: block,
-            matching: find.byType(MornyeSegmentedControl),
+            matching: find.byType(SistrumSegmentedControl),
           ),
           findsOneWidget,
         );
@@ -552,7 +554,7 @@ void main() {
     ) async {
       SharedPreferences.setMockInitialValues({
         kThemeStyleKey: style.name,
-        kMornyeAccentKey: 'blue',
+        kSistrumAccentKey: 'blue',
         kUseDynamicColorKey: false,
       });
       final prefs = await SharedPreferences.getInstance();
@@ -575,13 +577,13 @@ void main() {
       expect(systemFamily, isNot('Inter'));
       expect(systemFamily, isNot('Google Sans Flex'));
       expect(prefs.getBool(kUseSystemFontKey), isTrue);
-      if (style == AppThemeStyle.mornye) {
-        final overlay = MornyeTheme.fromContext(
+      if (style == AppThemeStyle.sistrum) {
+        final overlay = SistrumTheme.fromContext(
           tester.element(page),
           brightness: Brightness.dark,
         );
-        expect(overlay.extension<MornyeTheme>()!.useSystemFont, isTrue);
-        expect(overlay.extension<MornyeTheme>()!.accent, MornyeAccent.blue);
+        expect(overlay.extension<SistrumTheme>()!.useSystemFont, isTrue);
+        expect(overlay.extension<SistrumTheme>()!.accent, SistrumAccent.blue);
         expect(overlay.textTheme.bodyLarge!.fontFamily, systemFamily);
       }
       await tester.pumpWidget(const SizedBox());

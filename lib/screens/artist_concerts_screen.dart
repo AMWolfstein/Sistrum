@@ -1,19 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/artist_concert.dart';
-import 'package:mornye/screens/concert_detail_screen.dart';
-import 'package:mornye/services/shell_navigation_service.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_shape.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/artist_concert.dart';
+import 'package:sistrum/screens/concert_detail_screen.dart';
+import 'package:sistrum/services/shell_navigation_service.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_shape.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 class ArtistConcertsScreen extends StatefulWidget {
   const ArtistConcertsScreen({
@@ -42,7 +42,7 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       final theme = Theme.of(context);
       final route = ModalRoute.of(context);
       if (route != null) {
@@ -60,7 +60,7 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
   Widget _buildPage(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final inset = wideListInset(context) + 24;
     final locale = Localizations.localeOf(context).toString();
     return Scaffold(
@@ -153,7 +153,7 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
               padding: EdgeInsets.symmetric(horizontal: inset),
               sliver: SliverList.separated(
                 itemCount: widget.concerts.length,
-                separatorBuilder: (_, _) => mornye
+                separatorBuilder: (_, _) => sistrum
                     ? const Divider(height: 1, indent: 60)
                     : const SizedBox(height: 2),
                 itemBuilder: (context, index) {
@@ -168,9 +168,9 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
                   ].join(' · ');
                   final row = InkWell(
                     onTap: () => _openConcert(context, concert),
-                    borderRadius: mornye ? BorderRadius.circular(12) : null,
+                    borderRadius: sistrum ? BorderRadius.circular(12) : null,
                     child: Padding(
-                      padding: mornye
+                      padding: sistrum
                           ? const EdgeInsets.symmetric(vertical: 5)
                           : const EdgeInsets.symmetric(
                               horizontal: 14,
@@ -185,11 +185,11 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
                               width: 48,
                               padding: const EdgeInsets.symmetric(vertical: 3),
                               decoration: BoxDecoration(
-                                color: mornye
+                                color: sistrum
                                     ? scheme.surfaceContainerHigh
                                     : scheme.surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(9),
-                                border: mornye
+                                border: sistrum
                                     ? Border.all(color: scheme.outlineVariant)
                                     : null,
                               ),
@@ -259,7 +259,7 @@ class _ArtistConcertsScreenState extends State<ArtistConcertsScreen> {
                       ),
                     ),
                   );
-                  if (mornye) return row;
+                  if (sistrum) return row;
                   return Material(
                     color: settingsGroupColor(context),
                     clipBehavior: Clip.antiAlias,

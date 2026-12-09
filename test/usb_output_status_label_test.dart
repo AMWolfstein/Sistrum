@@ -1,11 +1,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/services/music_playback_deck.dart';
-import 'package:mornye/utils/usb_output_status_label.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/services/music_playback_deck.dart';
+import 'package:sistrum/utils/usb_output_status_label.dart';
 
 void main() {
-  for (final language in ['en', 'id']) {
+  for (final language in ['en', 'ar', 'fr']) {
     test('USB states remain distinct in $language', () async {
       final l10n = await AppLocalizations.delegate.load(Locale(language));
       final labels = [

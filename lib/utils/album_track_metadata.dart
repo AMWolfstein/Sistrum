@@ -1,5 +1,5 @@
-import 'package:mornye/models/track.dart';
-import 'package:mornye/utils/string_utils.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/utils/string_utils.dart';
 
 /// A song of a catalog album, from [data] as [albumTrackMetadata] gives it.
 /// The fallbacks fill what the song leaves out with what the album says.

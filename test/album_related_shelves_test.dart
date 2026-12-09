@@ -2,18 +2,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/album_related_provider.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/providers/library_browse_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/library_genres_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/extension_collection_screens.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/album_related_shelves.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/album_related_provider.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/providers/library_browse_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/library_genres_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/extension_collection_screens.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/album_related_shelves.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -71,7 +71,7 @@ void main() {
     WidgetTester tester,
     Widget sliver, {
     List<Override> overrides = const [],
-    bool mornye = false,
+    bool sistrum = false,
   }) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
@@ -85,7 +85,9 @@ void main() {
           ...overrides,
         ],
         child: MaterialApp(
-          theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+          theme: sistrum
+              ? SistrumTheme.build(Brightness.dark)
+              : AppTheme.light(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           navigatorObservers: [pushes],
@@ -115,13 +117,13 @@ void main() {
     return answer();
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('catalog More by lists the other albums, '
-        '${mornye ? 'Mornye' : 'Material'}', (tester) async {
+        '${sistrum ? 'Sistrum' : 'Material'}', (tester) async {
       await pump(
         tester,
         catalog,
-        mornye: mornye,
+        sistrum: sistrum,
         overrides: [
           artistAnswer(
             () async => {
@@ -143,7 +145,7 @@ void main() {
       expect(find.text('Shown'), findsNothing);
       expect(find.text('${l10n.releaseTypeSingle} · 2025'), findsOne);
       expect(find.text('2019'), findsOne);
-      expect(find.text(l10n.searchShowAll), mornye ? findsNothing : findsOne);
+      expect(find.text(l10n.searchShowAll), sistrum ? findsNothing : findsOne);
       expect(tester.takeException(), isNull);
     });
   }
@@ -246,9 +248,9 @@ void main() {
     source: 'local',
   );
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('Library album shows its three shelves in order, '
-        '${mornye ? 'Mornye' : 'Material'}', (tester) async {
+        '${sistrum ? 'Sistrum' : 'Material'}', (tester) async {
       await pump(
         tester,
         const LibraryAlbumRelatedShelves(
@@ -257,7 +259,7 @@ void main() {
           tracks: [albumTrack],
           genres: ['Rock', 'Rock', null],
         ),
-        mornye: mornye,
+        sistrum: sistrum,
         overrides: library(
           artistAlbums: [_entry('Shown'), _entry('Second')],
           playlists: [

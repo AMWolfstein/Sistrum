@@ -10,42 +10,43 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_3_expressive/components/progress_indicators/components/m3e_linear_progress_painter.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/player_motion_artwork_provider.dart';
-import 'package:mornye/providers/player_artwork_video_provider.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/cover_palette.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/player_artwork_theme.dart';
-import 'package:mornye/screens/now_playing_screen.dart';
-import 'package:mornye/utils/string_utils.dart';
-import 'package:mornye/widgets/audio_quality_badges.dart';
-import 'package:mornye/widgets/expressive_playback_transport.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/decorative_phase.dart';
-import 'package:mornye/widgets/overflow_marquee.dart';
-import 'package:mornye/widgets/player_artwork.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
-import 'package:mornye/widgets/player_kinds/player_kind_widgets.dart';
-import 'package:mornye/widgets/player_track_crossfade.dart';
-import 'package:mornye/widgets/player_track_swipe.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/widgets/swipe_commit_haptic.dart';
-import 'package:mornye/widgets/mini_player_hold_menu.dart';
-import 'package:mornye/widgets/motion_header_banner.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/mornye_context_menu.dart' show mornyeMenuAnchor;
-import 'package:mornye/widgets/mornye_glass_press.dart';
-import 'package:mornye/widgets/mornye_player_background.dart'
-    show mornyePlayerGradient;
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/player_motion_artwork_provider.dart';
+import 'package:sistrum/providers/player_artwork_video_provider.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/cover_palette.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/player_artwork_theme.dart';
+import 'package:sistrum/screens/now_playing_screen.dart';
+import 'package:sistrum/utils/string_utils.dart';
+import 'package:sistrum/widgets/audio_quality_badges.dart';
+import 'package:sistrum/widgets/expressive_playback_transport.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/decorative_phase.dart';
+import 'package:sistrum/widgets/overflow_marquee.dart';
+import 'package:sistrum/widgets/player_artwork.dart';
+import 'package:sistrum/widgets/player_kinds/player_kind_state.dart';
+import 'package:sistrum/widgets/player_kinds/player_kind_widgets.dart';
+import 'package:sistrum/widgets/player_track_crossfade.dart';
+import 'package:sistrum/widgets/player_track_swipe.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/widgets/swipe_commit_haptic.dart';
+import 'package:sistrum/widgets/mini_player_hold_menu.dart';
+import 'package:sistrum/widgets/motion_header_banner.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/sistrum_context_menu.dart'
+    show sistrumMenuAnchor;
+import 'package:sistrum/widgets/sistrum_glass_press.dart';
+import 'package:sistrum/widgets/sistrum_player_background.dart'
+    show sistrumPlayerGradient;
 import 'package:video_player/video_player.dart' show VideoPlayerController;
 
 class MiniPlayer extends ConsumerStatefulWidget {
@@ -100,11 +101,11 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
   }
 
   void _warmFullScreenArtwork(Uri? artUri) {
-    // Both Mornye cover styles open at this width, Material only its
+    // Both Sistrum cover styles open at this width, Material only its
     // full-screen one.
     if (artUri == null ||
-        (!context.isMornye &&
-            ref.read(settingsProvider).playerCoverStyleFor(mornye: false) !=
+        (!context.isSistrum &&
+            ref.read(settingsProvider).playerCoverStyleFor(sistrum: false) !=
                 'fullscreen') ||
         MediaQuery.orientationOf(context) != Orientation.portrait) {
       _warmedTransition = null;
@@ -120,10 +121,10 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
     unawaited(precacheImage(provider, context, onError: (_, _) {}));
   }
 
-  // The Mornye full player shades itself from the cover's source colour;
+  // The Sistrum full player shades itself from the cover's source colour;
   // resolving it with the track lets the player open on its final colour.
   void _warmCoverColour(Uri? artUri) {
-    if (!context.isMornye || artUri == _warmedArtUri) return;
+    if (!context.isSistrum || artUri == _warmedArtUri) return;
     _warmedArtUri = artUri;
     final source = artUri?.toString();
     if (source != null && source.isNotEmpty) {
@@ -138,7 +139,7 @@ class _MiniPlayerState extends ConsumerState<MiniPlayer> {
       compact: widget.compact,
       bottomPadding: widget.bottomPadding,
     );
-    if (context.isMornye) return body;
+    if (context.isSistrum) return body;
     // Material takes the track's artwork scheme, like the full player.
     final artUri = ref.watch(
       currentMediaItemProvider.select((item) => item.value?.artUri?.toString()),
@@ -167,7 +168,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
   final _surfaceKey = GlobalKey();
   final _artworkKey = GlobalKey();
 
-  /// The Mornye bar's glass, which its hold menu's card lifts out of.
+  /// The Sistrum bar's glass, which its hold menu's card lifts out of.
   final _barKey = GlobalKey();
 
   Rect? _bounds(GlobalKey key) {
@@ -234,12 +235,14 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     }
   }
 
-  /// Whether the Mornye player opens with its cover across the page, by the
+  /// Whether the Sistrum player opens with its cover across the page, by the
   /// cover style or around the song's animated cover. No square cover rises
   /// out of the bar onto such a page.
   bool _opensFullBleed(MediaItem mediaItem) {
     final settings = ref.read(settingsProvider);
-    if (settings.playerCoverStyleFor(mornye: true) == 'fullscreen') return true;
+    if (settings.playerCoverStyleFor(sistrum: true) == 'fullscreen') {
+      return true;
+    }
     return mediaKindOf(mediaItem).isSong &&
         mediaItem.extras?['trackArtwork'] != true &&
         settings.motionArtworkEnabled &&
@@ -252,7 +255,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     double initialOpenProgress = 0,
     double initialOpenVelocity = 0,
   }) {
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final mediaItem = ref.read(currentMediaItemProvider).value;
     final isPlaying = ref.read(playbackPlayingProvider);
     final isLoading = ref.read(playbackLoadingProvider);
@@ -270,7 +273,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
         if (surface == null || artwork == null) return null;
         return (surface: surface, artwork: artwork);
       },
-      miniPlayerHeader: mornye || mediaItem == null
+      miniPlayerHeader: sistrum || mediaItem == null
           ? null
           : (routeContext) => !mounted
                 ? const SizedBox.shrink()
@@ -283,7 +286,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     isLoading: isLoading,
                     expressive: expressive,
                   ),
-      openingCover: mornye && mediaItem != null && !_opensFullBleed(mediaItem)
+      openingCover: sistrum && mediaItem != null && !_opensFullBleed(mediaItem)
           ? (routeContext) => PlayerArtwork(
               artUri: mediaItem.artUri?.toString(),
               colorScheme: colorScheme,
@@ -298,7 +301,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
       morph: AppMotion.spatial(
         context,
         const AppMotionSpec(Duration.zero, Curves.linear),
-        mornye: MornyeMotion.standard,
+        sistrum: SistrumMotion.standard,
       ),
     );
   }
@@ -392,7 +395,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     final overlay = Navigator.of(context, rootNavigator: true).overlay;
     final mediaItem = ref.read(currentMediaItemProvider).value;
     if (overlay == null || mediaItem == null) return;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final miniBounds = _bounds(_surfaceKey);
     final miniArtwork = _bounds(_artworkKey);
     final screenSize = MediaQuery.sizeOf(context);
@@ -410,13 +413,13 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
       _dragHeldMoving = true;
     }
     final restingCover =
-        mornye && miniArtwork != null && !_opensFullBleed(mediaItem)
+        sistrum && miniArtwork != null && !_opensFullBleed(mediaItem)
         ? NowPlayingRoute.restingCoverFor(screenSize)
         : null;
-    // The Material bar hides under its preview; Mornye's lends it its cover.
+    // The Material bar hides under its preview; Sistrum's lends it its cover.
     if (miniBounds != null &&
         !miniBounds.isEmpty &&
-        (!mornye || restingCover != null)) {
+        (!sistrum || restingCover != null)) {
       _draggingUp.value = true;
     }
     final colorScheme = Theme.of(context).colorScheme;
@@ -426,8 +429,8 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     final coverSize = context.tokens.coverMini;
     final subtitle = playerSubtitle(context, ref, mediaItem);
     final artSource = mediaItem.artUri?.toString();
-    final mornyeGradient = mornye
-        ? mornyePlayerGradient(
+    final sistrumGradient = sistrum
+        ? sistrumPlayerGradient(
             artSource == null || artSource.isEmpty
                 ? null
                 : CoverPalette.peekSourceColor(artSource),
@@ -443,7 +446,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
             builder: (context, _) {
               final progress = controller.value.clamp(0.0, 1.0);
               final size = MediaQuery.sizeOf(context);
-              if (!mornye && miniBounds != null && !miniBounds.isEmpty) {
+              if (!sistrum && miniBounds != null && !miniBounds.isEmpty) {
                 final bounds = Rect.lerp(
                   miniBounds,
                   Offset.zero & size,
@@ -489,7 +492,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                   ],
                 );
               }
-              // Mornye grows out of its capsule as the player then does.
+              // Sistrum grows out of its capsule as the player then does.
               final grows = miniBounds != null && !miniBounds.isEmpty;
               if (grows && restingCover != null) {
                 // The cover takes the path the player's own then takes on,
@@ -512,7 +515,9 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                             32 * (1 - progress),
                           ),
                           child: DecoratedBox(
-                            decoration: BoxDecoration(gradient: mornyeGradient),
+                            decoration: BoxDecoration(
+                              gradient: sistrumGradient,
+                            ),
                           ),
                         ),
                       ),
@@ -571,7 +576,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                         size: size,
                         width: bounds.width,
                         child: DecoratedBox(
-                          decoration: BoxDecoration(gradient: mornyeGradient),
+                          decoration: BoxDecoration(gradient: sistrumGradient),
                           child: Material(
                             type: MaterialType.transparency,
                             child: SafeArea(
@@ -686,8 +691,8 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
       return;
     }
     final gen = ++_dragSettleGen;
-    final spring = context.isMornye
-        ? MornyeMotion.standardSpring
+    final spring = context.isSistrum
+        ? SistrumMotion.standardSpring
         : MotionPace.spring(M3EMotion.spatialDefault.toDescription());
     controller
         .animateWith(
@@ -797,7 +802,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     required bool playing,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -824,7 +829,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
           child: Text(
             playerSubtitle(context, ref, mediaItem),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: mornye
+              color: sistrum
                   ? Color.lerp(
                       colorScheme.onSurfaceVariant,
                       colorScheme.onSurface,
@@ -850,7 +855,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
 
     final controller = ref.read(musicPlayerControllerProvider);
     final colorScheme = Theme.of(context).colorScheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final expressive = materialExpressiveEnabled(context);
     // Talk skips back where a song has Next, as after a lapse of attention.
     final kind = mediaKindOf(mediaItem);
@@ -861,25 +866,25 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
     final VoidCallback onNext = skipBack != null
         ? controller.skipBack
         : controller.next;
-    final compact = mornye && widget.compact;
-    // Every marquee frame re-filters the glass chrome around it, so Mornye
+    final compact = sistrum && widget.compact;
+    // Every marquee frame re-filters the glass chrome around it, so Sistrum
     // stops the title after a few passes on every glass level.
-    final marqueeCycles = mornye ? 2 : null;
+    final marqueeCycles = sistrum ? 2 : null;
     final surface = KeyedSubtree(
       key: _surfaceKey,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: _openNowPlaying,
-          // Mornye on touch: a hold shows what is playing over its menu.
-          onLongPress: mornye
+          // Sistrum on touch: a hold shows what is playing over its menu.
+          onLongPress: sistrum
               ? () {
                   final surface = _barKey.currentContext;
                   showMiniPlayerHoldMenu(
                     context,
                     ref,
                     mediaItem: mediaItem,
-                    bounds: surface == null ? null : mornyeMenuAnchor(surface),
+                    bounds: surface == null ? null : sistrumMenuAnchor(surface),
                     onOpenPlayer: _openNowPlaying,
                     onLift: (lifted) {
                       if (mounted) _lifted.value = lifted;
@@ -891,7 +896,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
             mainAxisSize: MainAxisSize.min,
             children: [
               // A station has no progress; the empty line keeps the height.
-              if (!mornye && kind.isLive)
+              if (!sistrum && kind.isLive)
                 ExcludeSemantics(
                   child: TickerMode(
                     enabled: false,
@@ -905,7 +910,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     ),
                   ),
                 )
-              else if (!mornye)
+              else if (!sistrum)
                 _MiniPlayerProgress(
                   duration: mediaItem.duration ?? Duration.zero,
                   backgroundColor: colorScheme.surfaceContainerHighest,
@@ -914,7 +919,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
               Padding(
                 padding: EdgeInsets.symmetric(
                   horizontal: compact ? 8 : 12,
-                  vertical: mornye ? 0 : 8,
+                  vertical: sistrum ? 0 : 8,
                 ),
                 child: Row(
                   children: [
@@ -922,20 +927,20 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                       tag: kNowPlayingArtworkHeroTag,
                       // Back from the Material player the cover keeps step
                       // with the shrinking surface, on a back gesture too.
-                      createRectTween: mornye
+                      createRectTween: sistrum
                           ? null
                           : NowPlayingRoute.landingFlight,
-                      flightShuttleBuilder: mornye
+                      flightShuttleBuilder: sistrum
                           ? null
                           : NowPlayingRoute.coverShuttle,
-                      transitionOnUserGestures: !mornye,
+                      transitionOnUserGestures: !sistrum,
                       child: ClipRRect(
                         key: _artworkKey,
-                        borderRadius: BorderRadius.circular(mornye ? 6 : 12),
+                        borderRadius: BorderRadius.circular(sistrum ? 6 : 12),
                         child: SizedBox(
                           width: context.tokens.coverMini,
                           height: context.tokens.coverMini,
-                          // A closing Mornye player lands its own cover here,
+                          // A closing Sistrum player lands its own cover here,
                           // and a drag up lifts one off; two would show.
                           child: ListenableBuilder(
                             listenable: _coverAway,
@@ -1002,7 +1007,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           AppIconButton(
-                            color: mornye ? colorScheme.onSurface : null,
+                            color: sistrum ? colorScheme.onSurface : null,
                             tooltip: isPlaying
                                 ? context.l10n.actionPause
                                 : context.l10n.tooltipPlay,
@@ -1012,7 +1017,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                                     strokeWidth: 2.5,
                                   )
                                 : AppIcon(
-                                    mornye
+                                    sistrum
                                         ? (isPlaying
                                               ? CupertinoIcons.pause_fill
                                               : CupertinoIcons.play_fill)
@@ -1026,7 +1031,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                           ),
                           if (!compact)
                             AppIconButton(
-                              color: mornye ? colorScheme.onSurface : null,
+                              color: sistrum ? colorScheme.onSurface : null,
                               tooltip: nextTooltip,
                               icon: skipBack != null
                                   ? SkipSecondsIcon(
@@ -1034,7 +1039,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                                       forward: false,
                                     )
                                   : AppIcon(
-                                      mornye
+                                      sistrum
                                           ? CupertinoIcons.forward_fill
                                           : Icons.skip_next,
                                     ),
@@ -1086,7 +1091,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
         ),
       ),
     );
-    return mornye
+    return sistrum
         ? Padding(
             padding: EdgeInsets.only(bottom: widget.bottomPadding),
             child: Stack(
@@ -1107,12 +1112,12 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                     valueListenable: _lifted,
                     builder: (context, lifted, child) =>
                         Opacity(opacity: lifted ? 0 : 1, child: child),
-                    child: MornyeGlassPress(
+                    child: SistrumGlassPress(
                       key: _barKey,
                       radius: 32,
-                      child: MornyeGlass.navigation(
-                        tintOpacity: MornyeTheme.chromeOpacity(context),
-                        blurEnabled: ref.watch(mornyeBlurEnabledProvider),
+                      child: SistrumGlass.navigation(
+                        tintOpacity: SistrumTheme.chromeOpacity(context),
+                        blurEnabled: ref.watch(sistrumBlurEnabledProvider),
                         child: swipeable,
                       ),
                     ),
@@ -1146,7 +1151,7 @@ PlayerArtworkSong _motionSong(MediaItem mediaItem) => (
   source: mediaItem.extras?['source']?.toString() ?? '',
 );
 
-/// The bar's cover. Mornye plays a song's animated cover in it as the player
+/// The bar's cover. Sistrum plays a song's animated cover in it as the player
 /// does, on the decoder the player then borrows: a closing player lands the
 /// picture the bar goes on showing. A leaf of its own, so looking the clip
 /// up does not rebuild the bar.
@@ -1177,7 +1182,7 @@ class _MiniPlayerCoverState extends ConsumerState<_MiniPlayerCover> {
     VideoPlayerController? controller;
     // Motion covers belong to songs' albums, never over a chosen track
     // artwork cover.
-    if (context.isMornye &&
+    if (context.isSistrum &&
         mediaKindOf(mediaItem).isSong &&
         mediaItem.extras?['trackArtwork'] != true &&
         ref.watch(settingsProvider.select((s) => s.motionArtworkEnabled)) &&

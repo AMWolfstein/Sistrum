@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/scaled_drag_proxy.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/scaled_drag_proxy.dart';
 
 /// Keeps touch-first tablets on the bottom navigation used by phones. A rail
 /// is reserved for genuinely wide windows; the old 600dp threshold
@@ -8,7 +8,7 @@ import 'package:mornye/widgets/scaled_drag_proxy.dart';
 const double navigationRailBreakpoint = 1440;
 
 /// Material's expanded window class. Landscape tablets switch the Material
-/// theme to a navigation rail and Mornye to compact, centered chrome; portrait
+/// theme to a navigation rail and Sistrum to compact, centered chrome; portrait
 /// tablets stay below it.
 const double expandedLayoutBreakpoint = 840;
 const double defaultWideContentMaxWidth = 840;
@@ -197,8 +197,8 @@ double wideInsetForWidth(
 
 /// Horizontal inset that centers full-width list content on a very wide
 /// window; zero on phones and on most tablets, whose pages fill the screen.
-/// Mornye pages run across the whole content pane and center only past
-/// the Mornye content width. Material pages center past the Material content
+/// Sistrum pages run across the whole content pane and center only past
+/// the Sistrum content width. Material pages center past the Material content
 /// width, so long lists keep a reading width instead of stretching across a
 /// wide window.
 double wideListInset(BuildContext context, {double? contentMaxWidth}) {
@@ -208,7 +208,7 @@ double wideListInset(BuildContext context, {double? contentMaxWidth}) {
     width,
     contentMaxWidth:
         contentMaxWidth ??
-        (context.isMornye
+        (context.isSistrum
             ? desktopContentMaxWidth
             : desktopMaterialContentMaxWidth),
   );
@@ -217,13 +217,13 @@ double wideListInset(BuildContext context, {double? contentMaxWidth}) {
 /// The Home tab's extra side inset. Material wide layouts run Home across the
 /// whole pane, as M3 panes do, with the 24dp margin of expanded and larger
 /// windows (the 16dp phone edge plus 8), so its cover shelves reach the
-/// edge; elsewhere Home centers with [wideListInset]. Mornye adds 10
+/// edge; elsewhere Home centers with [wideListInset]. Sistrum adds 10
 /// for the reference app's 34pt page margin.
 double homeContentInset(BuildContext context) => wideListInset(context);
 
-/// A Mornye page's side margin: the reference phone's 20 pt on a phone or
+/// A Sistrum page's side margin: the reference phone's 20 pt on a phone or
 /// tablet.
-double mornyePageMargin() => 20;
+double sistrumPageMargin() => 20;
 
 const double desktopContentMaxWidth = 1600;
 
@@ -257,13 +257,13 @@ const double searchCoverShelfExtent = 176;
 /// The space between search result covers.
 const double searchCoverGap = 16;
 
-/// The height of a Mornye Top Results card.
+/// The height of a Sistrum Top Results card.
 const double searchTopResultHeight = 80;
 
-/// Mornye Top Results cards across a pane [width] wide.
+/// Sistrum Top Results cards across a pane [width] wide.
 int searchTopResultColumns(double width) => width >= 840 ? 3 : 2;
 
-/// The cover side of a search shelf in a pane [paneWidth] wide. Mornye sizes
+/// The cover side of a search shelf in a pane [paneWidth] wide. Sistrum sizes
 /// covers to the pane with the next one peeking: a little over
 /// four albums or five artists.
 double searchShelfExtentFor(
@@ -271,7 +271,7 @@ double searchShelfExtentFor(
   double paneWidth, {
   required bool round,
 }) {
-  if (!context.isMornye) return searchCoverShelfExtent;
+  if (!context.isSistrum) return searchCoverShelfExtent;
   final content = paneWidth - 2 * searchCoverEdge(context);
   final perPane = round ? 5.2 : 4.17;
   return ((content + searchCoverGap) / perPane - searchCoverGap).clamp(
@@ -311,7 +311,7 @@ double searchCoverTextHeight(BuildContext context) {
 /// The side margin of search result grids and shelves: the section titles'
 /// inset, so covers line up under them.
 double searchCoverEdge(BuildContext context) =>
-    (context.isMornye ? 20 : 16) + homeContentInset(context);
+    (context.isSistrum ? 20 : 16) + homeContentInset(context);
 
 /// Scales fixed sizes with the shortest screen side, clamped to [min]..[max].
 double responsiveScale({

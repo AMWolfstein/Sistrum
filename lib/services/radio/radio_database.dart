@@ -1,8 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:mornye/services/radio/radio_station.dart';
-import 'package:mornye/services/sqlite_helpers.dart' as sqlite;
+import 'package:sistrum/services/radio/radio_station.dart';
+import 'package:sistrum/services/sqlite_helpers.dart' as sqlite;
 import 'package:sqflite/sqflite.dart';
 
 /// The listener's favorite stations, in its own order, and the stations it

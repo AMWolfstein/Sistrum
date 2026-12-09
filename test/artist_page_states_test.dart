@@ -3,20 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/track_provider.dart';
-import 'package:mornye/screens/artist_screen.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/track_provider.dart';
+import 'package:sistrum/screens/artist_screen.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fixed_settings.dart';
@@ -44,7 +44,7 @@ const _topTracks = [
 
 Future<void> _pumpArtist(
   WidgetTester tester, {
-  required bool mornye,
+  required bool sistrum,
   required String artistId,
   List<ArtistAlbum>? albums,
   List<Track>? topTracks,
@@ -55,7 +55,7 @@ Future<void> _pumpArtist(
   SharedPreferences.setMockInitialValues({});
   await tester.binding.setSurfaceSize(const Size(430, 932));
   addTearDown(() => tester.binding.setSurfaceSize(null));
-  const channel = MethodChannel('com.zarz.mornye/backend');
+  const channel = MethodChannel('com.amwolfstein.sistrum/backend');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   messenger.setMockMethodCallHandler(channel, backend ?? (_) async => null);
@@ -68,7 +68,9 @@ Future<void> _pumpArtist(
         ...overrides,
       ],
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.light) : AppTheme.light(),
+        theme: sistrum
+            ? SistrumTheme.build(Brightness.light)
+            : AppTheme.light(),
         localizationsDelegates: AppLocalizations.localizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: ArtistScreen(
@@ -176,7 +178,7 @@ void main() {
       'says so instead of "0 added"', (tester) async {
     await _pumpArtist(
       tester,
-      mornye: false,
+      sistrum: false,
       artistId: 'all-downloaded',
       albums: const [_album],
       topTracks: _topTracks,
@@ -224,7 +226,7 @@ void main() {
     final queue = _Queue();
     await _pumpArtist(
       tester,
-      mornye: false,
+      sistrum: false,
       artistId: 'no-default-service',
       albums: const [_album],
       topTracks: _topTracks,
@@ -262,13 +264,13 @@ void main() {
     await _disposeArtist(tester);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('an artist with nothing to list says so '
-        '(Mornye=$mornye)', (tester) async {
+        '(Sistrum=$sistrum)', (tester) async {
       await _pumpArtist(
         tester,
-        mornye: mornye,
-        artistId: 'empty-artist-$mornye',
+        sistrum: sistrum,
+        artistId: 'empty-artist-$sistrum',
         backend: (call) async {
           if (call.method != 'getProviderMetadata') return null;
           return {'albums': <Object>[], 'top_tracks': <Object>[]};
@@ -283,11 +285,11 @@ void main() {
     });
 
     testWidgets('an artist with only popular songs has no empty note '
-        '(Mornye=$mornye)', (tester) async {
+        '(Sistrum=$sistrum)', (tester) async {
       await _pumpArtist(
         tester,
-        mornye: mornye,
-        artistId: 'songs-only-$mornye',
+        sistrum: sistrum,
+        artistId: 'songs-only-$sistrum',
         topTracks: _topTracks,
         backend: (call) async {
           if (call.method != 'getProviderMetadata') return null;
@@ -310,7 +312,7 @@ void main() {
   ) async {
     await _pumpArtist(
       tester,
-      mornye: false,
+      sistrum: false,
       artistId: 'captions',
       albums: const [
         _album,
@@ -332,11 +334,11 @@ void main() {
     await _disposeArtist(tester);
   });
 
-  testWidgets('the Mornye popular pager keeps its page when album '
+  testWidgets('the Sistrum popular pager keeps its page when album '
       'selection starts', (tester) async {
     await _pumpArtist(
       tester,
-      mornye: true,
+      sistrum: true,
       artistId: 'popular-pager',
       albums: const [_album],
       topTracks: [
@@ -373,12 +375,12 @@ void main() {
     await _disposeArtist(tester);
   });
 
-  testWidgets('Mornye artist Shuffle with no Library songs says so on glass', (
+  testWidgets('Sistrum artist Shuffle with no Library songs says so on glass', (
     tester,
   ) async {
     await _pumpArtist(
       tester,
-      mornye: true,
+      sistrum: true,
       artistId: 'shuffle-empty',
       albums: const [_album],
       topTracks: _topTracks,
@@ -389,7 +391,7 @@ void main() {
     expect(
       find.ancestor(
         of: find.text('No songs by this artist in your Library yet'),
-        matching: find.byType(MornyeGlassPanel),
+        matching: find.byType(SistrumGlassPanel),
       ),
       findsOneWidget,
     );
@@ -397,11 +399,11 @@ void main() {
   });
 
   for (final player in ['internal', 'external']) {
-    testWidgets('Mornye artist Shuffle follows the built-in player '
+    testWidgets('Sistrum artist Shuffle follows the built-in player '
         '(player=$player)', (tester) async {
       await _pumpArtist(
         tester,
-        mornye: true,
+        sistrum: true,
         artistId: 'shuffle-$player',
         albums: const [_album],
         topTracks: _topTracks,

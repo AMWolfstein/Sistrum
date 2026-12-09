@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/artist_concert.dart';
-import 'package:mornye/screens/artist_concerts_screen.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/artist_concerts_button.dart';
-import 'package:mornye/widgets/mornye_artist_header.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/artist_concert.dart';
+import 'package:sistrum/screens/artist_concerts_screen.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/artist_concerts_button.dart';
+import 'package:sistrum/widgets/sistrum_artist_header.dart';
 
 import 'support/tooltip_finder.dart';
 
@@ -24,10 +24,10 @@ Map<String, dynamic> event({
   'url': 'https://example.com/events/$id',
 };
 
-Widget app(Widget child, {bool mornye = true, String language = 'en'}) =>
+Widget app(Widget child, {bool sistrum = true, String language = 'en'}) =>
     ProviderScope(
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.light) : ThemeData(),
+        theme: sistrum ? SistrumTheme.build(Brightness.light) : ThemeData(),
         locale: Locale(language),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
@@ -99,9 +99,9 @@ void main() {
     );
   });
 
-  for (final mornye in [true, false]) {
+  for (final sistrum in [true, false]) {
     testWidgets(
-      'concert badge opens a generic schedule and back restores artist ($mornye)',
+      'concert badge opens a generic schedule and back restores artist ($sistrum)',
       (tester) async {
         final concerts = ArtistConcert.parseList([event()]);
         await tester.pumpWidget(
@@ -114,7 +114,7 @@ void main() {
                 ),
               ),
             ),
-            mornye: mornye,
+            sistrum: sistrum,
           ),
         );
         await tester.tap(find.text('Upcoming Concerts'));
@@ -159,7 +159,7 @@ void main() {
         Scaffold(
           body: CustomScrollView(
             slivers: [
-              MornyeArtistHeader(
+              SistrumArtistHeader(
                 name: 'Example Artist',
                 artwork: const SizedBox.expand(),
                 showTitle: false,
@@ -228,20 +228,20 @@ void main() {
               ),
             ),
           ),
-          language: 'id',
+          language: 'en',
         ),
       );
       await tester.pumpAndSettle();
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -700));
       await tester.pumpAndSettle();
-      expect(find.text('Semua Konser Mendatang'), findsOneWidget);
+      expect(find.text('All Upcoming Concerts'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Example City, Region'), 200);
-      await tester.scrollUntilVisible(find.textContaining('21.00'), 150);
+      await tester.scrollUntilVisible(find.textContaining('21:00'), 150);
       await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
       await tester.pumpAndSettle();
       expect(find.text('Example City, Region'), findsOneWidget);
       expect(
-        tester.getBottomLeft(find.textContaining('21.00')).dy,
+        tester.getBottomLeft(find.textContaining('21:00')).dy,
         lessThanOrEqualTo(600),
       );
       expect(tester.takeException(), isNull);

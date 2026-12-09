@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/constants/language_choices.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/l10n/supported_locales.dart';
+import 'package:sistrum/constants/language_choices.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/l10n/supported_locales.dart';
 
 void main() {
   test('selectable languages have generated localizations', () async {
@@ -14,10 +14,6 @@ void main() {
       final strings = await AppLocalizations.delegate.load(locale);
       expect(strings.settingsTitle, isNotEmpty);
     }
-    expect(
-      supportedLanguageChoices.map((choice) => choice.$1),
-      containsAll(['vi', 'zh_CN']),
-    );
   });
 
   test(
@@ -64,29 +60,4 @@ void main() {
       );
     }
   });
-
-  for (final (locale, title) in [
-    (const Locale('vi'), 'Cài đặt'),
-    (const Locale('zh', 'CN'), '设置'),
-  ]) {
-    testWidgets('new locale $locale loads through the app delegates', (
-      tester,
-    ) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          locale: locale,
-          supportedLocales: filteredSupportedLocales,
-          localizationsDelegates: appLocalizationsDelegates,
-          home: Builder(
-            builder: (context) => Scaffold(
-              body: Text(AppLocalizations.of(context).settingsTitle),
-            ),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text(title), findsOneWidget);
-      expect(tester.takeException(), isNull);
-    });
-  }
 }

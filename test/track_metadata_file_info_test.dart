@@ -5,11 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/download_history_provider.dart';
-import 'package:mornye/screens/track_metadata_screen.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/theme/app_theme.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/download_history_provider.dart';
+import 'package:sistrum/screens/track_metadata_screen.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/tooltip_finder.dart';
@@ -35,7 +35,7 @@ Future<void> _pump(WidgetTester tester, Widget screen, Locale locale) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('com.zarz.mornye/backend');
+  const channel = MethodChannel('com.amwolfstein.sistrum/backend');
   final messenger =
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
 
@@ -69,11 +69,11 @@ void main() {
           format: 'flac',
         ),
       ),
-      const Locale('id'),
+      const Locale('fr'),
     );
 
     expect(
-      find.text(DateFormat.yMMMd('id').add_Hm().format(_date)),
+      find.text(DateFormat.yMMMd('fr').add_Hm().format(_date)),
       findsOneWidget,
     );
     expect(find.textContaining('Aug'), findsNothing);

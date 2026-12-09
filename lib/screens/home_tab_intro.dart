@@ -3,13 +3,13 @@ part of 'home_tab.dart';
 const _homeShelfLimit = 10;
 const _homeShelfCoverSize = 120.0;
 const _homeMixCoverSize = 152.0;
-const _homeMornyeShelfGap = 16.0;
+const _homeSistrumShelfGap = 16.0;
 
 double _homeShelfCoverSizeOf(BuildContext context) => _homeShelfCoverSize;
 
 double _homeMixCoverSizeOf(BuildContext context) => _homeMixCoverSize;
 
-double _homeShelfRadiusOf(BuildContext context) => context.isMornye ? 10 : 20;
+double _homeShelfRadiusOf(BuildContext context) => context.isSistrum ? 10 : 20;
 
 typedef HomeRecentlyAdded = ({List<UnifiedLibraryItem> items, int trackCount});
 
@@ -417,7 +417,7 @@ class _HomeSections extends ConsumerWidget {
   /// Horizontal page margin, wider on tablets.
   final double inset;
 
-  /// On a Mornye phone each section resizes inside the page's lazy list.
+  /// On a Sistrum phone each section resizes inside the page's lazy list.
   final AppMotionSpec? sliverMotion;
 
   @override
@@ -436,9 +436,9 @@ class _HomeSections extends ConsumerWidget {
     final hasResume =
         showPlayer &&
         ref.watch(playbackResumeProvider.select((s) => s.value != null));
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     // Without a listening record the day's albums take On repeat's place.
-    // Mornye's Top Picks offer the first of them either way.
+    // Sistrum's Top Picks offer the first of them either way.
     final recordsListening =
         showPlayer &&
         ref.watch(settingsProvider.select((s) => s.listeningStatisticsEnabled));
@@ -459,7 +459,7 @@ class _HomeSections extends ConsumerWidget {
 
     // On Material phones and tablets the pins sit among the Shortcuts, so
     // the section stays while either is left.
-    final hasShortcuts = !mornye && _HomeShortcuts.hasContent(ref, pins: true);
+    final hasShortcuts = !sistrum && _HomeShortcuts.hasContent(ref, pins: true);
     final order = layout.sections;
     // A shelf's value, noted among [loads] as read.
     T? shelf<T>(
@@ -489,24 +489,24 @@ class _HomeSections extends ConsumerWidget {
           ? shelf(loads, homeOnRepeatProvider) ?? const <HomeRepeatTrack>[]
           : const <HomeRepeatTrack>[];
       final dayAlbums =
-          mornye && reads(HomeSection.topPicks) ||
+          sistrum && reads(HomeSection.topPicks) ||
               !recordsListening && reads(HomeSection.onRepeat)
           ? shelf(loads, homeLibraryAlbumsProvider) ??
                 const <LibraryBrowseEntry>[]
           : const <LibraryBrowseEntry>[];
       // Hidden Top Picks leave their albums to From your Library.
-      final pickedAlbums = mornye && layout.shows(HomeSection.topPicks)
+      final pickedAlbums = sistrum && layout.shows(HomeSection.topPicks)
           ? dayAlbums.take(_homeTopPickLibraryAlbums).toList()
           : const <LibraryBrowseEntry>[];
       final libraryAlbums = recordsListening
           ? const <LibraryBrowseEntry>[]
           : dayAlbums.skip(pickedAlbums.length).toList();
-      final mixes = showPlayer && !mornye && reads(HomeSection.mixes)
+      final mixes = showPlayer && !sistrum && reads(HomeSection.mixes)
           ? shelf(loads, libraryMixesProvider)
           : null;
       final newReleases =
           reads(HomeSection.newReleases) ||
-              mornye && reads(HomeSection.topPicks)
+              sistrum && reads(HomeSection.topPicks)
           ? shelf(loads, homeNewReleasesProvider) ?? const <WeeklyRelease>[]
           : const <WeeklyRelease>[];
       final recommended = reads(HomeSection.recommended)
@@ -515,7 +515,7 @@ class _HomeSections extends ConsumerWidget {
 
       // Shown or not, played albums keep the Continue listening card away.
       final readsRecentlyPlayed =
-          mornye &&
+          sistrum &&
           showPlayer &&
           (reads(HomeSection.recentlyPlayed) || showContinue);
       final recentlyPlayed = readsRecentlyPlayed
@@ -526,13 +526,13 @@ class _HomeSections extends ConsumerWidget {
       // loads, it would show and then give way to Recently Played.
       final recentlyPlayedLoading =
           readsRecentlyPlayed && !answered(homeRecentlyPlayedProvider);
-      final pickedReleases = mornye && !offline
+      final pickedReleases = sistrum && !offline
           ? newReleases.take(_homeTopPickReleases).toList()
           : const <WeeklyRelease>[];
-      final readsTopPicks = mornye && reads(HomeSection.topPicks);
+      final readsTopPicks = sistrum && reads(HomeSection.topPicks);
       if (readsTopPicks) {
         // Ready before the shelf's first frame.
-        warmMornyeBannerField();
+        warmSistrumBannerField();
         loads.addAll([
           homeTopPicksProvider,
           if (showPlayer) libraryMixesProvider,
@@ -595,7 +595,7 @@ class _HomeSections extends ConsumerWidget {
             inset: inset,
             child: const _HomeContinueListeningCard(),
           ),
-        // Mornye exposes these tools in the player and Settings.
+        // Sistrum exposes these tools in the player and Settings.
         if (hasShortcuts)
           HomeSection.shortcuts: _HomeSection(
             title: l10n.homeShortcuts,
@@ -609,7 +609,7 @@ class _HomeSections extends ConsumerWidget {
             shelf: true,
             child: _HomeSpokenContinueShelf(
               items: spoken,
-              inset: mornye ? inset + 8 : inset,
+              inset: sistrum ? inset + 8 : inset,
             ),
           ),
         if (quickSongs.isNotEmpty)
@@ -619,19 +619,19 @@ class _HomeSections extends ConsumerWidget {
             shelf: true,
             child: _HomeQuickPlay(
               songs: quickSongs,
-              inset: mornye ? inset + 8 : inset,
+              inset: sistrum ? inset + 8 : inset,
             ),
           ),
         // On Material phones and tablets the pins sit among the Shortcuts.
         if (reads(HomeSection.pins) &&
-            mornye &&
+            sistrum &&
             _HomePinsSection.hasContent(ref))
           HomeSection.pins: _HomePinsSection(inset: inset),
         if (reads(HomeSection.hiRes) && _HomeHiResSection.hasContent(ref))
           HomeSection.hiRes: _HomeHiResSection(inset: inset),
         // Built after startup settles when nothing is cached: the sections'
         // size animation opens its space rather than letting it jump in.
-        if (!mornye && mixes != null && mixes.isNotEmpty)
+        if (!sistrum && mixes != null && mixes.isNotEmpty)
           HomeSection.mixes: _HomeSection(
             title: l10n.homeMixesForYou,
             inset: inset,
@@ -646,7 +646,7 @@ class _HomeSections extends ConsumerWidget {
             child: _HomeRecentlyAddedShelf(
               items: recentlyAdded.items,
               trackCount: recentlyAdded.trackCount,
-              inset: mornye ? inset + 8 : inset,
+              inset: sistrum ? inset + 8 : inset,
             ),
           ),
         if (newEpisodes.isNotEmpty)
@@ -658,7 +658,7 @@ class _HomeSections extends ConsumerWidget {
                 pushPage<void>(context, (_) => const PodcastsScreen()),
             child: _HomeNewEpisodesShelf(
               episodes: newEpisodes.take(_homeSpokenShelfLimit).toList(),
-              inset: mornye ? inset + 8 : inset,
+              inset: sistrum ? inset + 8 : inset,
             ),
           ),
         if (stations.isNotEmpty)
@@ -670,7 +670,7 @@ class _HomeSections extends ConsumerWidget {
                 pushPage<void>(context, (_) => const RadioScreen()),
             child: _HomeStationsShelf(
               stations: stations,
-              inset: mornye ? inset + 8 : inset,
+              inset: sistrum ? inset + 8 : inset,
             ),
           ),
         if (readsUnfinished && _HomeUnfinishedSection.hasContent(ref))
@@ -684,7 +684,7 @@ class _HomeSections extends ConsumerWidget {
                 pushPage<void>(context, (_) => const _HomeRecommendedPage()),
             child: _HomeRecommendationsShelf(
               tracks: recommended,
-              inset: mornye ? inset + 8 : inset,
+              inset: sistrum ? inset + 8 : inset,
             ),
           ),
         if (newReleases.isNotEmpty && !offline)
@@ -698,7 +698,7 @@ class _HomeSections extends ConsumerWidget {
             ),
             child: _HomeNewReleasesShelf(
               releases: newReleases,
-              inset: mornye ? inset + 8 : inset,
+              inset: sistrum ? inset + 8 : inset,
             ),
           ),
         if (onRepeat.isNotEmpty)
@@ -708,7 +708,7 @@ class _HomeSections extends ConsumerWidget {
             shelf: true,
             child: _HomeOnRepeatShelf(
               tracks: onRepeat,
-              inset: mornye ? inset + 8 : inset,
+              inset: sistrum ? inset + 8 : inset,
             ),
           )
         else if (libraryAlbums.isNotEmpty)
@@ -718,7 +718,7 @@ class _HomeSections extends ConsumerWidget {
             shelf: true,
             child: _HomeLibraryAlbumsShelf(
               albums: libraryAlbums,
-              inset: mornye ? inset + 8 : inset,
+              inset: sistrum ? inset + 8 : inset,
             ),
           ),
       };
@@ -742,7 +742,7 @@ class _HomeSections extends ConsumerWidget {
       settled =
           bare &&
           loads.difference(shownLoads).every(answered) &&
-          !(mornye && showPlayer && !answered(homeRecentlyPlayedProvider));
+          !(sistrum && showPlayer && !answered(homeRecentlyPlayedProvider));
     }
     final sections = {
       for (final section in order)
@@ -753,7 +753,7 @@ class _HomeSections extends ConsumerWidget {
     if (settled) {
       nothingYet = ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: MediaQuery.sizeOf(context).height * (mornye ? 0.5 : 0.3),
+          minHeight: MediaQuery.sizeOf(context).height * (sistrum ? 0.5 : 0.3),
         ),
         child: EmptyState(
           icon: Icons.music_note,
@@ -777,7 +777,7 @@ class _HomeSections extends ConsumerWidget {
     if (sections.isEmpty && !bare && shownLoads.every(answered)) {
       allHidden = ConstrainedBox(
         constraints: BoxConstraints(
-          minHeight: MediaQuery.sizeOf(context).height * (mornye ? 0.5 : 0.3),
+          minHeight: MediaQuery.sizeOf(context).height * (sistrum ? 0.5 : 0.3),
         ),
         child: EmptyState(
           icon: Icons.visibility_off_outlined,
@@ -793,7 +793,7 @@ class _HomeSections extends ConsumerWidget {
       );
     }
 
-    final notice = mornye && sections.isEmpty ? nothingYet ?? allHidden : null;
+    final notice = sistrum && sections.isEmpty ? nothingYet ?? allHidden : null;
     final footer = [
       ?nothingYet,
       if (allHidden != null)
@@ -954,8 +954,8 @@ class _HomeSection extends StatelessWidget {
         else
           Padding(
             padding: EdgeInsets.symmetric(
-              // A Mornye phone's cards start under the heading.
-              horizontal: context.isMornye ? inset + 8 : inset,
+              // A Sistrum phone's cards start under the heading.
+              horizontal: context.isSistrum ? inset + 8 : inset,
             ),
             child: child,
           ),
@@ -1037,8 +1037,8 @@ class _HomeContinueListeningCardState
     final textTheme = Theme.of(context).textTheme;
     final artist = mediaItem.artist ?? '';
     final devicePixelRatio = MediaQuery.devicePixelRatioOf(context);
-    // Mornye uses a neutral surface for the resume card.
-    final neutral = context.isMornye;
+    // Sistrum uses a neutral surface for the resume card.
+    final neutral = context.isSistrum;
     final onContainer = neutral
         ? colorScheme.onSurface
         : colorScheme.onPrimaryContainer;
@@ -1169,7 +1169,7 @@ class _HomeContinueListeningProgress extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
-    final neutral = context.isMornye;
+    final neutral = context.isSistrum;
     final durationMs = duration.inMilliseconds;
     final visible = TickerMode.valuesOf(context).enabled;
     final Duration position =
@@ -1233,7 +1233,7 @@ class _HomeShelf extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: inset),
           itemCount: itemCount,
           separatorBuilder: (_, _) =>
-              SizedBox(width: !context.isMornye ? 12 : _homeMornyeShelfGap),
+              SizedBox(width: !context.isSistrum ? 12 : _homeSistrumShelfGap),
           itemBuilder: itemBuilder,
         ),
       ),
@@ -1242,7 +1242,7 @@ class _HomeShelf extends StatelessWidget {
 }
 
 /// Hands [builder] the shelf cover size, fitting about six covers across a
-/// Mornye wide pane.
+/// Sistrum wide pane.
 class _HomeShelfSize extends StatelessWidget {
   const _HomeShelfSize({required this.inset, required this.builder});
 
@@ -1251,7 +1251,7 @@ class _HomeShelfSize extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return builder(context, _homeShelfCoverSizeOf(context));
     }
     return builder(context, 160);
@@ -1290,10 +1290,10 @@ class _HomeShelfTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final size = this.size ?? _homeShelfCoverSizeOf(context);
     final radius = _homeShelfRadiusOf(context);
-    // Mornye captions a cover in small regular type on every device; only
+    // Sistrum captions a cover in small regular type on every device; only
     // its wide also sets the shelf's heading smaller.
-    final compactText = context.isMornye;
-    final tile = MornyeZoomSource(
+    final compactText = context.isSistrum;
+    final tile = SistrumZoomSource(
       radius: radius,
       child: Semantics(
         button: true,
@@ -1942,7 +1942,7 @@ class _HomeMixesShelf extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // A Mornye wide layout's shelves are as large as the reference app's.
+    // A Sistrum wide layout's shelves are as large as the reference app's.
     final coverSize = _homeMixCoverSizeOf(context);
     return _HomeShelf(
       inset: inset,
@@ -1972,7 +1972,7 @@ class _HomeMixesShelf extends StatelessWidget {
   }
 }
 
-/// The most Library albums and new releases Mornye's Top Picks offer.
+/// The most Library albums and new releases Sistrum's Top Picks offer.
 const _homeTopPickLibraryAlbums = 3;
 const _homeTopPickReleases = 2;
 
@@ -2067,7 +2067,7 @@ List<_TopPick> _homeTopPicksOrder({
   ]),
 ]);
 
-/// Mornye's first shelf: tall cards, a little over three to the pane on
+/// Sistrum's first shelf: tall cards, a little over three to the pane on
 /// wide and one with its neighbor peeking on phones. Mixes and playlists
 /// are banners drawn here, whose color fields move; albums show their cover.
 class _HomeTopPicksShelf extends StatefulWidget {
@@ -2146,7 +2146,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
     required Widget child,
     required VoidCallback onTap,
   }) {
-    return MornyeZoomSource(
+    return SistrumZoomSource(
       radius: 12,
       child: Semantics(
         button: true,
@@ -2170,7 +2170,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
     );
   }
 
-  /// Mixes and playlists share the banner, so they read as Mornye's own
+  /// Mixes and playlists share the banner, so they read as Sistrum's own
   /// whichever service a playlist came from.
   Widget _banner({
     required int seed,
@@ -2182,7 +2182,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
   }) => _card(
     label: subtitle.isEmpty ? title : '$title, $subtitle',
     onTap: onTap,
-    child: MornyeMixBanner(
+    child: SistrumMixBanner(
       seed: seed,
       title: title,
       eyebrow: eyebrow,
@@ -2204,7 +2204,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
           label: '$title, $subtitle',
           onTap: () =>
               pushCardPage<void>(context, (_) => LibraryMixScreen(view: view)),
-          child: MornyeRadioPick(
+          child: SistrumRadioPick(
             seed: seed!,
             title: title,
             subtitle: subtitle,
@@ -2249,7 +2249,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
           onTap: () => _openHomeLibraryAlbum(context, album),
           child: _LibraryAlbumArt(
             album: album,
-            builder: (context, artUri) => MornyeAlbumPick(
+            builder: (context, artUri) => SistrumAlbumPick(
               artUri: artUri,
               title: album.name,
               eyebrow: l10n.homeFromYourLibrary,
@@ -2269,7 +2269,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
             coverUrl: release.coverUrl,
             extensionId: release.providerId,
           ),
-          child: MornyeAlbumPick(
+          child: SistrumAlbumPick(
             artUri: release.coverUrl,
             title: release.name,
             eyebrow: l10n.homeNewRelease,
@@ -2289,7 +2289,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
               coverUrl: item.coverUrl,
             ),
           ),
-          child: MornyeAlbumPick(
+          child: SistrumAlbumPick(
             artUri: item.coverUrl,
             title: item.name,
             eyebrow: l10n.recentTypeAlbum,
@@ -2312,7 +2312,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
     final order = widget.picks;
     // Banners beside each other never share a palette, with or without an
     // album between them.
-    final seeds = mornyeBannerSeeds([
+    final seeds = sistrumBannerSeeds([
       for (final pick in order)
         if (pick case _MixPick(:final view))
           '${view.mix.kind.name}/${view.mix.key}'
@@ -2365,7 +2365,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
 
         updateBanners(_shelfOffset);
         return SizedBox(
-          height: width / MornyeMixBanner.aspectRatio,
+          height: width / SistrumMixBanner.aspectRatio,
           child: NotificationListener<Notification>(
             onNotification: (notification) {
               switch (notification) {
@@ -2393,7 +2393,7 @@ class _HomeTopPicksShelfState extends State<_HomeTopPicksShelf> {
   }
 }
 
-/// Mornye's first section: the day's mixes, with albums and the extension's
+/// Sistrum's first section: the day's mixes, with albums and the extension's
 /// playlists between them.
 class _HomeTopPicksSection extends ConsumerWidget {
   const _HomeTopPicksSection({
@@ -2472,8 +2472,8 @@ class _HomeShortcuts extends ConsumerWidget {
 
     // The first shortcut is the one emphasized action; the others share a
     // neutral tile so color marks importance rather than varying per tile.
-    // Mornye keeps all shortcut tiles neutral.
-    final emphasized = context.isMornye ? -1 : 0;
+    // Sistrum keeps all shortcut tiles neutral.
+    final emphasized = context.isSistrum ? -1 : 0;
     final tiles = [
       for (final (index, shortcut) in shortcuts.indexed)
         if (_entry(context, ref, shortcut) case final entry)

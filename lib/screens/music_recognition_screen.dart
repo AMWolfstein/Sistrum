@@ -2,34 +2,34 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/recognized_song.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/music_recognition_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/services/music_recognition.dart';
-import 'package:mornye/services/music_recognition_library.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/widgets/app_action_button.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/recognized_song.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/music_recognition_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/services/music_recognition.dart';
+import 'package:sistrum/services/music_recognition_library.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/widgets/app_action_button.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_progress_indicator.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Identifies a song playing nearby through the microphone.
 ///
 /// Pops with the words to search for when the person asks to find a song
-/// that is not in Mornye.
+/// that is not in Sistrum.
 class MusicRecognitionScreen extends ConsumerStatefulWidget {
   const MusicRecognitionScreen({super.key, this.listenOnOpen = true});
 
@@ -60,7 +60,7 @@ class _MusicRecognitionScreenState
   }
 
   Future<void> _listen() async {
-    // The microphone would only hear Mornye's own song.
+    // The microphone would only hear Sistrum's own song.
     if (ref.read(playbackPlayingProvider)) {
       unawaited(ref.read(musicPlayerControllerProvider).togglePlayPause(true));
     }
@@ -141,7 +141,7 @@ class _MusicRecognitionScreenState
       ),
     };
 
-    return MornyeSettingsTheme(
+    return SistrumSettingsTheme(
       child: Scaffold(
         body: CustomScrollView(
           slivers: [
@@ -276,10 +276,12 @@ class _MicrophoneButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final animate = !MediaQuery.disableAnimationsOf(context);
-    final fill = mornye || listening ? scheme.primary : scheme.primaryContainer;
-    final glyph = mornye || listening
+    final fill = sistrum || listening
+        ? scheme.primary
+        : scheme.primaryContainer;
+    final glyph = sistrum || listening
         ? scheme.onPrimary
         : scheme.onPrimaryContainer;
     final button = Material(
@@ -593,8 +595,8 @@ class _ResultStageState extends ConsumerState<_ResultStage> {
       if (webUrl != null)
         AppActionButton(
           tonal: true,
-          // Mornye fills every non-outlined button with the accent.
-          outlined: context.isMornye,
+          // Sistrum fills every non-outlined button with the accent.
+          outlined: context.isSistrum,
           onPressed: () => _openInShazam(webUrl),
           icon: const Icon(Icons.open_in_new),
           label: Text(l10n.recognizeOpenInShazam),
@@ -642,7 +644,7 @@ class _ResultStageState extends ConsumerState<_ResultStage> {
         SizedBox(height: tokens.gapXl),
         // Apple stacks full-width actions; Material keeps a centered row
         // that wraps.
-        if (context.isMornye)
+        if (context.isSistrum)
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 400),
             child: Column(

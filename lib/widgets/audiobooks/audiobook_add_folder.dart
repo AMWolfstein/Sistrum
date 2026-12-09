@@ -2,14 +2,14 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/audiobook_provider.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/saf_display_path.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/audiobook_provider.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/utils/saf_display_path.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
 import 'package:permission_handler/permission_handler.dart';
 
 /// A folder the listener chose to hold audiobooks, ready for

@@ -1,15 +1,15 @@
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/artist_picture_finder.dart';
-import 'package:mornye/services/artist_picture_store.dart';
-import 'package:mornye/services/artist_snapshot_store.dart';
-import 'package:mornye/services/connectivity_monitor.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/library_artist_name.dart';
-import 'package:mornye/utils/logger.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/artist_picture_finder.dart';
+import 'package:sistrum/services/artist_picture_store.dart';
+import 'package:sistrum/services/artist_snapshot_store.dart';
+import 'package:sistrum/services/connectivity_monitor.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/utils/library_artist_name.dart';
+import 'package:sistrum/utils/logger.dart';
 
 final _log = AppLogger('ArtistPictures');
 

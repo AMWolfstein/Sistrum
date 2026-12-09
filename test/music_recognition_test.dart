@@ -4,14 +4,14 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/recognized_song.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/music_recognition_provider.dart';
-import 'package:mornye/screens/music_recognition_screen.dart';
-import 'package:mornye/services/music_recognition.dart';
-import 'package:mornye/services/music_recognition_library.dart';
-import 'package:mornye/theme/mornye_theme.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/recognized_song.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/music_recognition_provider.dart';
+import 'package:sistrum/screens/music_recognition_screen.dart';
+import 'package:sistrum/services/music_recognition.dart';
+import 'package:sistrum/services/music_recognition_library.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 RecognizedSong song({
@@ -557,7 +557,7 @@ void main() {
   group('screen', () {
     for (final (style, reduceMotion) in [
       ('material', false),
-      ('mornye', false),
+      ('sistrum', false),
       ('material', true),
     ]) {
       final name = '$style${reduceMotion ? ', reduced motion' : ''}';
@@ -587,8 +587,8 @@ void main() {
                 playerUiEnabledProvider.overrideWithValue(false),
             ],
             child: MaterialApp(
-              theme: style == 'mornye'
-                  ? MornyeTheme.build(Brightness.light)
+              theme: style == 'sistrum'
+                  ? SistrumTheme.build(Brightness.light)
                   : ThemeData(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
@@ -652,7 +652,7 @@ void main() {
         expect(find.text('Recently Identified'), findsOneWidget);
         expect(mic.stops, 1);
 
-        await tester.tap(find.text('Search in Mornye'));
+        await tester.tap(find.text('Search in Sistrum'));
         await settle(tester);
         expect(popped, ['Found Song Found Artist']);
         expect(tester.takeException(), isNull);
@@ -671,8 +671,8 @@ void main() {
         await settle(tester);
         recognizer.reply(RecognitionMatched(song(isrc: 'USX1')));
         await settle(tester);
-        expect(find.text('Play in Mornye'), findsOneWidget);
-        expect(find.text('Search in Mornye'), findsNothing);
+        expect(find.text('Play in Sistrum'), findsOneWidget);
+        expect(find.text('Search in Sistrum'), findsNothing);
       });
 
       testWidgets('with another player the button only says Play ($name)', (
@@ -690,7 +690,7 @@ void main() {
         recognizer.reply(RecognitionMatched(song(isrc: 'USX1')));
         await settle(tester);
         expect(find.text('Play'), findsOneWidget);
-        expect(find.text('Play in Mornye'), findsNothing);
+        expect(find.text('Play in Sistrum'), findsNothing);
       });
 
       testWidgets('shows no match, then cancel returns to idle ($name)', (

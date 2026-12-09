@@ -2,28 +2,28 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/library_artist_songs_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/routes/mornye_zoom_route.dart';
-import 'package:mornye/screens/artist_screen.dart';
-import 'package:mornye/screens/library_artist_screen.dart';
-import 'package:mornye/services/artist_snapshot_store.dart';
-import 'package:mornye/services/connectivity_monitor.dart';
-import 'package:mornye/screens/album_screen.dart';
-import 'package:mornye/screens/extension_collection_screens.dart'
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/library_artist_songs_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/routes/sistrum_zoom_route.dart';
+import 'package:sistrum/screens/artist_screen.dart';
+import 'package:sistrum/screens/library_artist_screen.dart';
+import 'package:sistrum/services/artist_snapshot_store.dart';
+import 'package:sistrum/services/connectivity_monitor.dart';
+import 'package:sistrum/screens/album_screen.dart';
+import 'package:sistrum/screens/extension_collection_screens.dart'
     show ExtensionArtistScreen, ExtensionAlbumScreen;
-import 'package:mornye/services/shell_navigation_service.dart';
-import 'package:mornye/theme/page_transitions.dart';
-import 'package:mornye/utils/artist_utils.dart';
-import 'package:mornye/utils/logger.dart';
-import 'package:mornye/utils/string_utils.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
+import 'package:sistrum/services/shell_navigation_service.dart';
+import 'package:sistrum/theme/page_transitions.dart';
+import 'package:sistrum/utils/artist_utils.dart';
+import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/utils/string_utils.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
 
 final _log = AppLogger('ClickableMetadata');
 
@@ -168,7 +168,7 @@ Future<void> navigateToArtistCredits(
       : await showAppBottomSheet<_ArtistTapTarget>(
           context: context,
           useRootNavigator: true,
-          title: context.l10n.mornyeGoToArtist,
+          title: context.l10n.sistrumGoToArtist,
           maxHeightFactor: 0.6,
           builder: (context) => ListView(
             shrinkWrap: true,

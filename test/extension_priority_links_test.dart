@@ -1,17 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/settings/download_fallback_extensions_page.dart';
-import 'package:mornye/screens/settings/download_settings_page.dart';
-import 'package:mornye/screens/settings/extensions_page.dart';
-import 'package:mornye/screens/settings/metadata_provider_priority_page.dart';
-import 'package:mornye/screens/settings/provider_priority_page.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/settings/download_fallback_extensions_page.dart';
+import 'package:sistrum/screens/settings/download_settings_page.dart';
+import 'package:sistrum/screens/settings/extensions_page.dart';
+import 'package:sistrum/screens/settings/metadata_provider_priority_page.dart';
+import 'package:sistrum/screens/settings/provider_priority_page.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 import 'support/fixed_settings.dart';
 
@@ -49,7 +49,7 @@ void main() {
       DownloadFallbackExtensionsPage,
     ),
   ];
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     for (final (enabled, download, metadata) in [
       (true, true, true),
       (false, true, true),
@@ -57,7 +57,7 @@ void main() {
       (true, true, false),
     ]) {
       for (final (title, subtitle, destination) in rows) {
-        testWidgets('$title ($mornye, $enabled, $download, $metadata)', (
+        testWidgets('$title ($sistrum, $enabled, $download, $metadata)', (
           tester,
         ) async {
           final available =
@@ -80,8 +80,8 @@ void main() {
                 ),
               ],
               child: MaterialApp(
-                theme: mornye
-                    ? MornyeTheme.build(Brightness.dark)
+                theme: sistrum
+                    ? SistrumTheme.build(Brightness.dark)
                     : ThemeData(),
                 localizationsDelegates: AppLocalizations.localizationsDelegates,
                 supportedLocales: AppLocalizations.supportedLocales,
@@ -146,7 +146,7 @@ void main() {
 
     for (final page in [ExtensionsPage, DownloadSettingsPage]) {
       testWidgets('Fallback Extensions says it needs Auto Fallback '
-          '($mornye, $page)', (tester) async {
+          '($sistrum, $page)', (tester) async {
         tester.view.physicalSize = const Size(430, 2400);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
@@ -161,7 +161,9 @@ void main() {
               extensionProvider.overrideWith(() => _Extensions(extension)),
             ],
             child: MaterialApp(
-              theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
+                  : ThemeData(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: page == ExtensionsPage
@@ -181,7 +183,7 @@ void main() {
     }
 
     testWidgets('Primary Provider without a search extension keeps its width '
-        'and a short choice ($mornye)', (tester) async {
+        'and a short choice ($sistrum)', (tester) async {
       tester.view.physicalSize = const Size(430, 2400);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -192,7 +194,7 @@ void main() {
             extensionProvider.overrideWith(() => _Extensions(extension)),
           ],
           child: MaterialApp(
-            theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+            theme: sistrum ? SistrumTheme.build(Brightness.dark) : ThemeData(),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: const DownloadSettingsPage(),
@@ -220,7 +222,7 @@ void main() {
     });
 
     for (final metadata in [true, false]) {
-      testWidgets('metadata priority page words ($mornye, $metadata)', (
+      testWidgets('metadata priority page words ($sistrum, $metadata)', (
         tester,
       ) async {
         await tester.pumpWidget(
@@ -234,7 +236,9 @@ void main() {
               ),
             ],
             child: MaterialApp(
-              theme: mornye ? MornyeTheme.build(Brightness.dark) : ThemeData(),
+              theme: sistrum
+                  ? SistrumTheme.build(Brightness.dark)
+                  : ThemeData(),
               localizationsDelegates: AppLocalizations.localizationsDelegates,
               supportedLocales: AppLocalizations.supportedLocales,
               home: const MetadataProviderPriorityPage(),

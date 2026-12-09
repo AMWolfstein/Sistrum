@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/song_leftovers_provider.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/duplicate_review_sheet.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/song_leftovers_provider.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/duplicate_review_sheet.dart';
 
 import 'support/fixed_settings.dart';
 
@@ -27,8 +27,8 @@ class _StuckLeftovers implements SongLeftovers {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    testWidgets('copies that stay say so inside the sheet ($mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('copies that stay say so inside the sheet ($sistrum)', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -42,7 +42,7 @@ void main() {
             ),
           ],
           child: MaterialApp(
-            theme: mornye ? MornyeTheme.build(Brightness.dark) : null,
+            theme: sistrum ? SistrumTheme.build(Brightness.dark) : null,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
             home: Scaffold(
@@ -111,16 +111,16 @@ void main() {
     debugPrint = previousDebugPrint;
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     for (final brightness in Brightness.values) {
       testWidgets(
-        'duplicate rows with percent paths render ($mornye, $brightness)',
+        'duplicate rows with percent paths render ($sistrum, $brightness)',
         (tester) async {
           tester.view.physicalSize = const Size(1280, 720);
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
-          final theme = mornye
-              ? MornyeTheme.build(brightness)
+          final theme = sistrum
+              ? SistrumTheme.build(brightness)
               : brightness == Brightness.dark
               ? AppTheme.dark()
               : AppTheme.light();

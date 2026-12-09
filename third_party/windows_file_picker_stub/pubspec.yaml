@@ -1,5 +1,5 @@
 name: windows_file_picker
-description: Removed Windows implementation stub for Android-only Mornye builds.
+description: Removed Windows implementation stub for Android-only Sistrum builds.
 version: 2.0.2
 publish_to: "none"
 

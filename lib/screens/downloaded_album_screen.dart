@@ -2,57 +2,57 @@ import 'dart:io';
 import 'dart:math';
 import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/theme/cover_palette.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/theme/cover_palette.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:mornye/services/cover_cache_manager.dart';
-import 'package:mornye/services/batch_track_actions.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/models/album_track_order.dart';
-import 'package:mornye/providers/album_track_sort_provider.dart';
-import 'package:mornye/widgets/album_track_sort_button.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/audio_quality_badge_policy.dart';
-import 'package:mornye/utils/cover_art_utils.dart';
-import 'package:mornye/utils/image_cache_utils.dart';
-import 'package:mornye/providers/deleted_library_files.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/player_motion_artwork_provider.dart';
-import 'package:mornye/providers/song_leftovers_provider.dart';
-import 'package:mornye/controllers/collapsing_header_scroll_mixin.dart';
-import 'package:mornye/controllers/confirm_and_delete_tracks.dart';
-import 'package:mornye/controllers/local_track_batch_actions.dart';
-import 'package:mornye/controllers/selection_mode_mixin.dart';
-import 'package:mornye/screens/track_metadata_screen.dart';
-import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
-import 'package:mornye/widgets/collection_scaffold.dart';
-import 'package:mornye/widgets/collection_suggestions_section.dart';
-import 'package:mornye/widgets/album_related_shelves.dart';
-import 'package:mornye/widgets/shared/library_track_menu.dart';
-import 'package:mornye/widgets/playlist_picker_sheet.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/album_track_tile.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/library_track_selection_bar.dart';
-import 'package:mornye/widgets/library_selection_playback_actions.dart';
-import 'package:mornye/widgets/disc_separator_chip.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/header_toolbar_actions.dart';
-import 'package:mornye/widgets/song_share_sheet.dart';
-import 'package:mornye/widgets/mornye_artist_header.dart';
-import 'package:mornye/widgets/motion_header_banner.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/queue_swipe.dart';
-import 'package:mornye/widgets/track_card.dart';
-import 'package:mornye/widgets/track_detail_actions.dart';
+import 'package:sistrum/services/cover_cache_manager.dart';
+import 'package:sistrum/services/batch_track_actions.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/models/album_track_order.dart';
+import 'package:sistrum/providers/album_track_sort_provider.dart';
+import 'package:sistrum/widgets/album_track_sort_button.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/audio_quality_badge_policy.dart';
+import 'package:sistrum/utils/cover_art_utils.dart';
+import 'package:sistrum/utils/image_cache_utils.dart';
+import 'package:sistrum/providers/deleted_library_files.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/player_motion_artwork_provider.dart';
+import 'package:sistrum/providers/song_leftovers_provider.dart';
+import 'package:sistrum/controllers/collapsing_header_scroll_mixin.dart';
+import 'package:sistrum/controllers/confirm_and_delete_tracks.dart';
+import 'package:sistrum/controllers/local_track_batch_actions.dart';
+import 'package:sistrum/controllers/selection_mode_mixin.dart';
+import 'package:sistrum/screens/track_metadata_screen.dart';
+import 'package:sistrum/services/downloaded_embedded_cover_resolver.dart';
+import 'package:sistrum/widgets/collection_scaffold.dart';
+import 'package:sistrum/widgets/collection_suggestions_section.dart';
+import 'package:sistrum/widgets/album_related_shelves.dart';
+import 'package:sistrum/widgets/shared/library_track_menu.dart';
+import 'package:sistrum/widgets/playlist_picker_sheet.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/album_track_tile.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/library_track_selection_bar.dart';
+import 'package:sistrum/widgets/library_selection_playback_actions.dart';
+import 'package:sistrum/widgets/disc_separator_chip.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/header_toolbar_actions.dart';
+import 'package:sistrum/widgets/song_share_sheet.dart';
+import 'package:sistrum/widgets/sistrum_artist_header.dart';
+import 'package:sistrum/widgets/motion_header_banner.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/queue_swipe.dart';
+import 'package:sistrum/widgets/track_card.dart';
+import 'package:sistrum/widgets/track_detail_actions.dart';
 
 class DownloadedAlbumScreen extends ConsumerStatefulWidget {
   final String albumName;
@@ -86,12 +86,12 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
   String? _embeddedCoverPathCache;
   bool _embeddedCoverPathResolved = false;
 
-  /// Whether the header shows the centered cover of a Mornye phone.
+  /// Whether the header shows the centered cover of a Sistrum phone.
   bool _centeredCover = false;
 
   @override
   double get titleRevealOffset => _centeredCover
-      ? mornyeCenteredTitleOffset(context)
+      ? sistrumCenteredTitleOffset(context)
       : super.titleRevealOffset;
 
   @override
@@ -217,7 +217,7 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
     required int navigationIndex,
   }) async {
     final navigator = Navigator.of(context);
-    final embeddedCoverPath = context.isMornye
+    final embeddedCoverPath = context.isSistrum
         ? DownloadedEmbeddedCoverResolver.resolve(item.filePath)
         : await DownloadedEmbeddedCoverResolver.resolveOrExtract(
             item.filePath,
@@ -225,10 +225,10 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
           );
     if (!mounted) return;
     final artworkSource = embeddedCoverPath ?? item.coverUrl;
-    if (embeddedCoverPath == null && !context.isMornye) {
+    if (embeddedCoverPath == null && !context.isSistrum) {
       precacheCoverImage(context, item.coverUrl);
     }
-    final backdropReady = context.isMornye
+    final backdropReady = context.isSistrum
         ? Future<void>.value()
         : precacheMetadataBackdrop(context, artworkSource);
     final beforeModTime =
@@ -290,8 +290,8 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
     slideSelectIds = [for (final track in tracks) track.id];
     pruneSelection(slideSelectIds.toSet());
 
-    if (context.isMornye) {
-      return MornyeArtistSurface(
+    if (context.isSistrum) {
+      return SistrumArtistSurface(
         imageSource: _resolveAlbumEmbeddedCoverPath(tracks) ?? widget.coverUrl,
         neutralActions: true,
         child: Builder(builder: (context) => _buildPage(context, order)),
@@ -321,7 +321,7 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
       slivers: [
         _buildTrackList(context, colorScheme, order),
 
-        if (context.isMornye)
+        if (context.isSistrum)
           buildTrackListFooter(context, colorScheme, [
             for (final item in tracks)
               UnifiedLibraryItem.fromDownloadHistory(item).toTrack(),
@@ -391,7 +391,7 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
     final embeddedCoverPath = _resolveAlbumEmbeddedCoverPath(tracks);
     final commonQuality = _getCommonQuality(tracks, qualityLabelMode);
     // Only a found cover changes the header, not the lookup finishing.
-    final motion = context.isMornye && !MediaQuery.disableAnimationsOf(context)
+    final motion = context.isSistrum && !MediaQuery.disableAnimationsOf(context)
         ? ref.watch(
             songMotionArtworkProvider((
               album: widget.albumName,
@@ -407,7 +407,7 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
     ];
 
     final cacheWidth = detailHeaderCoverCacheWidth(context);
-    final bgCacheWidth = !context.isMornye
+    final bgCacheWidth = !context.isSistrum
         ? metadataBackdropCacheExtent(context)
         : cacheWidth;
     final Widget background = embeddedCoverPath != null
@@ -434,9 +434,9 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
             ),
           );
 
-    // A Mornye album centers its cover; only an animated cover fills the top.
-    final immersive = context.isMornye && motion != null;
-    _centeredCover = context.isMornye && !immersive;
+    // A Sistrum album centers its cover; only an animated cover fills the top.
+    final immersive = context.isSistrum && motion != null;
+    _centeredCover = context.isSistrum && !immersive;
     return AlbumDetailHeader(
       title: widget.albumName,
       immersive: immersive,
@@ -462,11 +462,11 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
         builder: (header) => Text(
           widget.artistName,
           style: TextStyle(
-            color: context.isMornye
+            color: context.isSistrum
                 ? colorScheme.primary
                 : HeaderPalette.of(context).onSurfaceVariant,
             fontSize: context.tokens.headerSubtitleSize,
-            fontWeight: context.isMornye ? FontWeight.w400 : FontWeight.w600,
+            fontWeight: context.isSistrum ? FontWeight.w400 : FontWeight.w600,
           ),
           textAlign: TextAlign.center,
           maxLines: 1,
@@ -598,7 +598,7 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
     List<DownloadHistoryItem> tracks,
     String? commonQuality,
   ) {
-    // Mornye wide layout lists the counts under the songs instead.
+    // Sistrum wide layout lists the counts under the songs instead.
 
     final totalSeconds = tracks.fold<int>(
       0,
@@ -754,7 +754,7 @@ class _DownloadedAlbumScreenState extends ConsumerState<DownloadedAlbumScreen>
     );
   }
 
-  /// A Mornye phone row's More menu: that song's actions, without selecting.
+  /// A Sistrum phone row's More menu: that song's actions, without selecting.
   void _showRowMenu(
     BuildContext button,
     DownloadHistoryItem track,

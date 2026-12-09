@@ -5,16 +5,16 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/controllers/player_metadata_controller.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/services/source_metadata_events.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/lyrics_parser.dart';
-import 'package:mornye/widgets/lyrics_editor_sheet.dart';
-import 'package:mornye/widgets/mornye_player_slider.dart';
-import 'package:mornye/widgets/playback_seek_slider.dart';
+import 'package:sistrum/controllers/player_metadata_controller.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/services/source_metadata_events.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/lyrics_parser.dart';
+import 'package:sistrum/widgets/lyrics_editor_sheet.dart';
+import 'package:sistrum/widgets/sistrum_player_slider.dart';
+import 'package:sistrum/widgets/playback_seek_slider.dart';
 
 import 'support/tooltip_finder.dart';
 
@@ -69,7 +69,7 @@ void main() {
     WidgetTester tester,
     String lyrics, {
     bool desktop = false,
-    bool mornye = false,
+    bool sistrum = false,
     Brightness brightness = Brightness.dark,
     MediaItem item = _item,
     Future<void> Function(PlayerMetadataController metadata)? beforeBuild,
@@ -99,7 +99,7 @@ void main() {
           musicPlayerControllerProvider.overrideWithValue(player),
         ],
         child: MaterialApp(
-          theme: mornye ? MornyeTheme.build(brightness) : AppTheme.dark(),
+          theme: sistrum ? SistrumTheme.build(brightness) : AppTheme.dark(),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
@@ -192,59 +192,62 @@ void main() {
     expect(find.widgetWithText(TextField, 'Next lyrics'), findsNothing);
   });
 
-  for (final mornye in [false, true]) {
-    testWidgets('sync controls only affect the edited song (Mornye: $mornye)', (
-      tester,
-    ) async {
-      final metadata = await open(
-        tester,
-        '[00:01.00]Original lyrics',
-        mornye: mornye,
-      );
-      const notPlaying = 'This song is no longer playing';
-      expect(find.textContaining(notPlaying), findsNothing);
-      await metadata.load(
-        _item.copyWith(
-          id: 'next',
-          title: 'Next song',
-          extras: const {'source': '/music/next.flac'},
-        ),
-      );
-      playback.add(PlaybackState(updatePosition: const Duration(seconds: 90)));
-      await tester.pumpAndSettle();
-      // The greyed sync tools say why.
-      expect(find.textContaining(notPlaying), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('lyrics-editor-set-time')));
-      await tester.tap(find.text('00:01.00'));
-      await tester.tap(findByTooltip('Play'));
-      await tester.pump();
-      expect(find.text('00:01.00'), findsOneWidget);
-      expect(find.text('01:30.00'), findsNothing);
-      expect(player.seeks, isEmpty);
-      expect(player.playPauseCalls, 0);
-      final seek = tester.widget<PlaybackSeekSlider>(
-        find.byType(PlaybackSeekSlider),
-      );
-      expect(seek.duration, Duration.zero);
-      // A gesture that began before the change cannot seek the next song.
-      await seek.onSeek(const Duration(seconds: 25));
-      expect(player.seeks, isEmpty);
-      // Manual timestamp adjustments and text edits remain usable.
-      await tester.tap(find.text('+0.1'));
-      await tester.pump();
-      expect(find.text('00:01.10'), findsOneWidget);
-      await metadata.load(_item);
-      await tester.pumpAndSettle();
-      expect(find.textContaining(notPlaying), findsNothing);
-      await tester.tap(find.text('00:01.10'));
-      await tester.tap(find.byKey(const ValueKey('lyrics-editor-set-time')));
-      await tester.pump();
-      expect(player.seeks, [const Duration(milliseconds: 1100)]);
-      expect(find.text('01:30.00'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('lyrics-editor-save')));
-      await tester.pumpAndSettle();
-      expect(savedSources, [_source]);
-    });
+  for (final sistrum in [false, true]) {
+    testWidgets(
+      'sync controls only affect the edited song (Sistrum: $sistrum)',
+      (tester) async {
+        final metadata = await open(
+          tester,
+          '[00:01.00]Original lyrics',
+          sistrum: sistrum,
+        );
+        const notPlaying = 'This song is no longer playing';
+        expect(find.textContaining(notPlaying), findsNothing);
+        await metadata.load(
+          _item.copyWith(
+            id: 'next',
+            title: 'Next song',
+            extras: const {'source': '/music/next.flac'},
+          ),
+        );
+        playback.add(
+          PlaybackState(updatePosition: const Duration(seconds: 90)),
+        );
+        await tester.pumpAndSettle();
+        // The greyed sync tools say why.
+        expect(find.textContaining(notPlaying), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('lyrics-editor-set-time')));
+        await tester.tap(find.text('00:01.00'));
+        await tester.tap(findByTooltip('Play'));
+        await tester.pump();
+        expect(find.text('00:01.00'), findsOneWidget);
+        expect(find.text('01:30.00'), findsNothing);
+        expect(player.seeks, isEmpty);
+        expect(player.playPauseCalls, 0);
+        final seek = tester.widget<PlaybackSeekSlider>(
+          find.byType(PlaybackSeekSlider),
+        );
+        expect(seek.duration, Duration.zero);
+        // A gesture that began before the change cannot seek the next song.
+        await seek.onSeek(const Duration(seconds: 25));
+        expect(player.seeks, isEmpty);
+        // Manual timestamp adjustments and text edits remain usable.
+        await tester.tap(find.text('+0.1'));
+        await tester.pump();
+        expect(find.text('00:01.10'), findsOneWidget);
+        await metadata.load(_item);
+        await tester.pumpAndSettle();
+        expect(find.textContaining(notPlaying), findsNothing);
+        await tester.tap(find.text('00:01.10'));
+        await tester.tap(find.byKey(const ValueKey('lyrics-editor-set-time')));
+        await tester.pump();
+        expect(player.seeks, [const Duration(milliseconds: 1100)]);
+        expect(find.text('01:30.00'), findsOneWidget);
+        await tester.tap(find.byKey(const ValueKey('lyrics-editor-save')));
+        await tester.pumpAndSettle();
+        expect(savedSources, [_source]);
+      },
+    );
   }
 
   testWidgets('a draft can be saved after the queue is cleared', (
@@ -345,20 +348,20 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a light Mornye editor draws its seek bar in the panel\'s ink', (
+  testWidgets('a light Sistrum editor draws its seek bar in the panel\'s ink', (
     tester,
   ) async {
     await open(
       tester,
       'First line',
       desktop: true,
-      mornye: true,
+      sistrum: true,
       brightness: Brightness.light,
     );
-    final slider = find.byType(MornyePlayerSlider);
+    final slider = find.byType(SistrumPlayerSlider);
     final ink = Theme.of(tester.element(slider)).colorScheme.onSurface;
     // White, the player's color, would not show on the light panel.
-    expect(tester.widget<MornyePlayerSlider>(slider).activeColor, ink);
+    expect(tester.widget<SistrumPlayerSlider>(slider).activeColor, ink);
     expect(ink, isNot(Colors.white));
     expect(tester.takeException(), isNull);
   });

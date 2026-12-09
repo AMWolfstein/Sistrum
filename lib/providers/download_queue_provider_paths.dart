@@ -61,7 +61,7 @@ extension DownloadQueuePaths on DownloadQueueNotifier {
       }
       probe = File(
         '${directory.path}${Platform.pathSeparator}'
-        '.mornye-write-${DateTime.now().microsecondsSinceEpoch}',
+        '.sistrum-write-${DateTime.now().microsecondsSinceEpoch}',
       );
       await probe.writeAsBytes(const [0], flush: true);
       return await probe.exists();
@@ -445,7 +445,7 @@ extension DownloadQueuePaths on DownloadQueueNotifier {
     String quality,
   ) async {
     if (track.albumName.trim().isEmpty) return null;
-    const marker = 'mornyealbumfolder';
+    const marker = 'sistrumalbumfolder';
     Future<List<String>> folder(Track value) async => _buildRelativeOutputDir(
       value,
       settings,

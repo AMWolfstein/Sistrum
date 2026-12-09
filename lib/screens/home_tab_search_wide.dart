@@ -92,7 +92,7 @@ extension _HomeTabSearchWideUI on _HomeTabState {
     );
     // A compact preview of result types precedes the full shelves. The
     // provider does not supply a relevance ranking across different types.
-    final topResults = overview && context.isMornye;
+    final topResults = overview && context.isSistrum;
 
     void addSongs() {
       final isInHistory = _watchSearchHistory(resultsRef, songs);
@@ -445,7 +445,7 @@ class _SearchTopResultCard extends StatelessWidget {
     final subtitle = artistName.isEmpty
         ? kindLabel
         : '$kindLabel · $artistName';
-    return MornyeZoomSource(
+    return SistrumZoomSource(
       radius: 10,
       child: ContextMenuRegion(
         onContextMenu: onContextMenu,
@@ -670,7 +670,7 @@ class _SearchSongCoverCell extends ConsumerWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = context.l10n;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final isQueued = ref.watch(
       downloadQueueLookupProvider.select(
         (lookup) => lookup.byTrackId.containsKey(track.id),
@@ -689,7 +689,7 @@ class _SearchSongCoverCell extends ConsumerWidget {
         );
     final hasCover = track.coverUrl?.isNotEmpty == true;
     // The Library grids' cover corners.
-    final radius = BorderRadius.circular(mornye ? 8 : 12);
+    final radius = BorderRadius.circular(sistrum ? 8 : 12);
 
     void showOptions({Offset? position, bool held = false}) =>
         TrackCollectionQuickActions.showTrackOptionsSheet(
@@ -752,7 +752,7 @@ class _SearchSongCoverCell extends ConsumerWidget {
           borderRadius: radius,
           // The M3 hover state layer; a pointer press shows as a state
           // layer rather than a ripple.
-          hoverColor: mornye
+          hoverColor: sistrum
               ? null
               : colorScheme.onSurface.withValues(alpha: 0.08),
           highlightColor: null,
@@ -834,11 +834,11 @@ class _SearchCoverCell extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final l10n = context.l10n;
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
     final isArtist = item.isArtistItem;
     final hasCover = item.coverUrl?.isNotEmpty == true;
     // The Library grids' cover corners.
-    final radius = BorderRadius.circular(mornye ? 8 : 12);
+    final radius = BorderRadius.circular(sistrum ? 8 : 12);
 
     final placeholder = Container(
       width: extent,
@@ -915,7 +915,7 @@ class _SearchCoverCell extends StatelessWidget {
           borderRadius: radius,
           // The M3 hover state layer; a pointer press shows as a state
           // layer rather than a ripple.
-          hoverColor: mornye
+          hoverColor: sistrum
               ? null
               : colorScheme.onSurface.withValues(alpha: 0.08),
           highlightColor: null,
@@ -937,7 +937,7 @@ class _SearchCoverCell extends StatelessWidget {
                 ),
               ),
               // Artist cards need no repeated artist-name subtitle.
-              if (!(mornye && isArtist)) ...[
+              if (!(sistrum && isArtist)) ...[
                 const SizedBox(height: 2),
                 Text(
                   _CollectionItemWidget.subtitleOf(context, item),

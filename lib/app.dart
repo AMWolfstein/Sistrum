@@ -1,26 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:mornye/constants/app_info.dart';
-import 'package:mornye/screens/main_shell.dart';
-import 'package:mornye/screens/setup_screen.dart';
-import 'package:mornye/screens/tutorial_screen.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/equalizer_provider.dart';
-import 'package:mornye/services/app_navigation_service.dart';
-import 'package:mornye/services/app_orientation.dart';
-import 'package:mornye/services/app_status_bar.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_scroll_physics.dart';
-import 'package:mornye/theme/dynamic_color_wrapper.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/l10n/supported_locales.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/widgets/android_keyboard_lifecycle.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/mornye_glass_preparation.dart';
-import 'package:mornye/widgets/playback_feedback.dart';
+import 'package:sistrum/constants/app_info.dart';
+import 'package:sistrum/screens/main_shell.dart';
+import 'package:sistrum/screens/setup_screen.dart';
+import 'package:sistrum/screens/tutorial_screen.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/equalizer_provider.dart';
+import 'package:sistrum/services/app_navigation_service.dart';
+import 'package:sistrum/services/app_orientation.dart';
+import 'package:sistrum/services/app_status_bar.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_scroll_physics.dart';
+import 'package:sistrum/theme/dynamic_color_wrapper.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/l10n/supported_locales.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/widgets/android_keyboard_lifecycle.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/sistrum_glass_preparation.dart';
+import 'package:sistrum/widgets/playback_feedback.dart';
 
 String initialLocationForAppState({
   required bool isFirstLaunch,
@@ -178,7 +178,7 @@ class _OrientationFadeState extends State<_OrientationFade>
   }
 }
 
-/// The [MaterialApp.builder] of [MornyeApp]: the app-wide layers around the
+/// The [MaterialApp.builder] of [SistrumApp]: the app-wide layers around the
 /// router's [child].
 @visibleForTesting
 Widget buildAppContent(
@@ -223,17 +223,17 @@ class _AppMediaQuery extends ConsumerWidget {
         displayFeatures: const [],
         navigationMode: mediaQuery.navigationMode,
       ),
-      child: MornyeGlassPreparation(
+      child: SistrumGlassPreparation(
         child: AdaptiveUiScaler(userScale: interfaceScale, child: child),
       ),
     );
   }
 }
 
-class MornyeApp extends ConsumerWidget {
+class SistrumApp extends ConsumerWidget {
   final bool disableOverscrollEffects;
 
-  const MornyeApp({super.key, this.disableOverscrollEffects = false});
+  const SistrumApp({super.key, this.disableOverscrollEffects = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -258,11 +258,11 @@ class MornyeApp extends ConsumerWidget {
 
     return DynamicColorWrapper(
       builder: (lightTheme, darkTheme, themeMode) {
-        final isMornye = lightTheme.extension<MornyeTheme>() != null;
+        final isSistrum = lightTheme.extension<SistrumTheme>() != null;
         final reduceMotion =
             MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-        final themeMotion = isMornye
-            ? MornyeMotion.effects
+        final themeMotion = isSistrum
+            ? SistrumMotion.effects
             : AppMotionSpec(
                 MotionPace.duration(const Duration(milliseconds: 250)),
                 Easing.standard,
@@ -275,7 +275,7 @@ class MornyeApp extends ConsumerWidget {
           themeMode: themeMode,
           scrollBehavior: appScrollBehavior(
             disableOverscrollEffects: disableOverscrollEffects,
-            materialStyle: !isMornye,
+            materialStyle: !isSistrum,
           ),
           themeAnimationDuration: reduceMotion
               ? Duration.zero

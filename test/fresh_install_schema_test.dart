@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/history_schema.dart';
-import 'package:mornye/services/library_schema.dart';
+import 'package:sistrum/services/history_database.dart';
+import 'package:sistrum/services/history_schema.dart';
+import 'package:sistrum/services/library_schema.dart';
 
 /// A fresh install creates both databases from their real schema code. No
 /// upgrade path runs, so this is the only shape the app ever sees.

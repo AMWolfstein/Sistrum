@@ -1,29 +1,29 @@
 import 'dart:async';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/mornye_artist_header.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/sistrum_artist_header.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/utils/album_track_metadata.dart';
-import 'package:mornye/models/artist_concert.dart';
-import 'package:mornye/providers/track_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/screens/album_screen.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/controllers/collapsing_header_scroll_mixin.dart';
-import 'package:mornye/controllers/extension_auth_launcher.dart';
-import 'package:mornye/screens/artist_screen.dart';
-import 'package:mornye/services/artist_snapshot_store.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/string_utils.dart';
-import 'package:mornye/utils/editorial_notes.dart';
-import 'package:mornye/screens/playlist_screen.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/utils/album_track_metadata.dart';
+import 'package:sistrum/models/artist_concert.dart';
+import 'package:sistrum/providers/track_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/screens/album_screen.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/controllers/collapsing_header_scroll_mixin.dart';
+import 'package:sistrum/controllers/extension_auth_launcher.dart';
+import 'package:sistrum/screens/artist_screen.dart';
+import 'package:sistrum/services/artist_snapshot_store.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/string_utils.dart';
+import 'package:sistrum/utils/editorial_notes.dart';
+import 'package:sistrum/screens/playlist_screen.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
 
 /// Legacy `duration_ms` parsing used by extension album/playlist/artist track
 /// parsing, kept separate from [extractDurationMs] which also falls back to
@@ -66,8 +66,8 @@ class _LoadingOrErrorScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (isLoading) {
-      if (context.isMornye && collectionHeader) {
-        return MornyeArtistSurface(
+      if (context.isSistrum && collectionHeader) {
+        return SistrumArtistSurface(
           imageSource: coverUrl,
           neutralActions: true,
           child: Builder(
@@ -99,7 +99,7 @@ class _LoadingOrErrorScaffold extends StatelessWidget {
         );
       }
       // Wide shows its compact header in both styles.
-      if ((!context.isMornye) && collectionHeader) {
+      if ((!context.isSistrum) && collectionHeader) {
         // The real header with the title and cover already known; only the
         // rows that wait for the tracks are skeletons.
         final cover = coverUrl;
@@ -150,8 +150,8 @@ class _LoadingOrErrorScaffold extends StatelessWidget {
       return Scaffold(
         appBar: AppBar(
           title: Text(title),
-          leadingWidth: context.isMornye ? 68 : null,
-          leading: context.isMornye
+          leadingWidth: context.isSistrum ? 68 : null,
+          leading: context.isSistrum
               ? Padding(
                   padding: const EdgeInsetsDirectional.only(start: 12),
                   child: HeaderCircleButton(
@@ -238,16 +238,16 @@ class _ArtistLoadingScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Mornye keeps its full-pane hero on wide too.
+    // Sistrum keeps its full-pane hero on wide too.
 
-    if (context.isMornye) {
-      return MornyeArtistSurface(
+    if (context.isSistrum) {
+      return SistrumArtistSurface(
         imageSource: coverUrl,
         child: Builder(
           builder: (context) => Scaffold(
             body: CustomScrollView(
               slivers: [
-                ...MornyeArtistHeader(
+                ...SistrumArtistHeader(
                   name: artistName,
                   showTitle: false,
                   artwork: coverUrl != null && coverUrl!.isNotEmpty

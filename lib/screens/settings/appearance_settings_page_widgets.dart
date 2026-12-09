@@ -6,7 +6,7 @@ class _ThemePreviewCard extends StatelessWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return ExcludeSemantics(
         child: IgnorePointer(
           child: Container(
@@ -42,7 +42,7 @@ class _ThemePreviewCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-                MornyeTabBar(
+                SistrumTabBar(
                   destinations: [
                     NavigationDestination(
                       icon: const AppIcon(Icons.home_outlined),
@@ -52,10 +52,10 @@ class _ThemePreviewCard extends StatelessWidget {
                       icon: const AppIcon(Icons.library_music_outlined),
                       label: context.l10n.navLibrary,
                     ),
-                    // The Mornye bar ends in Search; Settings is not a tab.
+                    // The Sistrum bar ends in Search; Settings is not a tab.
                     NavigationDestination(
                       icon: const AppIcon(Icons.search),
-                      label: context.l10n.mornyeSearch,
+                      label: context.l10n.sistrumSearch,
                     ),
                   ],
                   selectedIndex: 1,
@@ -236,22 +236,23 @@ class _ThemePreviewCard extends StatelessWidget {
   }
 }
 
-class _MornyeGlassClaritySlider extends ConsumerWidget {
-  const _MornyeGlassClaritySlider();
+class _SistrumGlassClaritySlider extends ConsumerWidget {
+  const _SistrumGlassClaritySlider();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final clarity = ref.watch(
-      themeProvider.select((settings) => settings.mornyeGlassClarity),
+      themeProvider.select((settings) => settings.sistrumGlassClarity),
     );
     final notifier = ref.read(themeProvider.notifier);
     final theme = Theme.of(context);
     final l10n = context.l10n;
     // Match the renderer's policy without changing the stored clarity value.
     final contrastBlocked = ref.watch(
-      mornyeGlassContrastBlockedProvider(MediaQuery.highContrastOf(context)),
+      sistrumGlassContrastBlockedProvider(MediaQuery.highContrastOf(context)),
     );
-    final adjustable = !contrastBlocked && ref.watch(mornyeBlurEnabledProvider);
+    final adjustable =
+        !contrastBlocked && ref.watch(sistrumBlurEnabledProvider);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
       child: Column(
@@ -273,7 +274,7 @@ class _MornyeGlassClaritySlider extends ConsumerWidget {
                   : l10n.appearanceGlassClarityBlurOff(
                       l10n.appearanceForceBlur,
                     ),
-              key: const ValueKey('mornye-glass-clarity-unavailable'),
+              key: const ValueKey('sistrum-glass-clarity-unavailable'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -302,7 +303,7 @@ class _MornyeGlassClaritySlider extends ConsumerWidget {
                 ),
                 child: Padding(
                   padding: const EdgeInsets.all(18),
-                  child: MornyeGlassPanel(
+                  child: SistrumGlassPanel(
                     radius: 22,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -315,7 +316,7 @@ class _MornyeGlassClaritySlider extends ConsumerWidget {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'Mornye',
+                              'Sistrum',
                               style: theme.textTheme.titleMedium,
                             ),
                           ),
@@ -329,16 +330,16 @@ class _MornyeGlassClaritySlider extends ConsumerWidget {
             ),
           ),
           AppSlider(
-            key: const ValueKey('mornye-glass-clarity'),
+            key: const ValueKey('sistrum-glass-clarity'),
             value: clarity,
             divisions: 20,
             label: '${(clarity * 100).round()}%',
             semanticLabel: l10n.appearanceGlassClarity,
             onChanged: adjustable
                 ? (value) =>
-                      notifier.setMornyeGlassClarity(value, persist: false)
+                      notifier.setSistrumGlassClarity(value, persist: false)
                 : null,
-            onChangeEnd: adjustable ? notifier.setMornyeGlassClarity : null,
+            onChangeEnd: adjustable ? notifier.setSistrumGlassClarity : null,
           ),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -354,7 +355,7 @@ class _MornyeGlassClaritySlider extends ConsumerWidget {
             const SizedBox(height: 8),
             Text(
               l10n.appearanceGlassClearPerformance,
-              key: const ValueKey('mornye-glass-clear-performance'),
+              key: const ValueKey('sistrum-glass-clear-performance'),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
@@ -366,30 +367,30 @@ class _MornyeGlassClaritySlider extends ConsumerWidget {
   }
 }
 
-class _MornyeAccentPicker extends StatelessWidget {
-  const _MornyeAccentPicker({required this.selected, required this.onChanged});
+class _SistrumAccentPicker extends StatelessWidget {
+  const _SistrumAccentPicker({required this.selected, required this.onChanged});
 
-  final MornyeAccent selected;
-  final ValueChanged<MornyeAccent> onChanged;
+  final SistrumAccent selected;
+  final ValueChanged<SistrumAccent> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final labels = {
-      MornyeAccent.red: l10n.appearanceAccentRed,
-      MornyeAccent.orange: l10n.appearanceAccentOrange,
-      MornyeAccent.green: l10n.appearanceAccentGreen,
-      MornyeAccent.teal: l10n.appearanceAccentTeal,
-      MornyeAccent.blue: l10n.appearanceAccentBlue,
-      MornyeAccent.purple: l10n.appearanceAccentPurple,
-      MornyeAccent.pink: l10n.appearanceAccentPink,
+      SistrumAccent.red: l10n.appearanceAccentRed,
+      SistrumAccent.orange: l10n.appearanceAccentOrange,
+      SistrumAccent.green: l10n.appearanceAccentGreen,
+      SistrumAccent.teal: l10n.appearanceAccentTeal,
+      SistrumAccent.blue: l10n.appearanceAccentBlue,
+      SistrumAccent.purple: l10n.appearanceAccentPurple,
+      SistrumAccent.pink: l10n.appearanceAccentPink,
     };
     return Padding(
       padding: const EdgeInsets.all(16),
       child: LayoutBuilder(
         builder: (context, constraints) {
           const count = 7;
-          assert(MornyeAccent.values.length == count);
+          assert(SistrumAccent.values.length == count);
           final width = constraints.maxWidth;
           final roomy = width >= count * _full + (count - 1) * 8;
           // A phone is a little too narrow for seven full swatches: shrink
@@ -398,7 +399,7 @@ class _MornyeAccentPicker extends StatelessWidget {
               ? _full
               : ((width - (count - 1) * 6) / count).clamp(_smallest, _full);
           final swatches = [
-            for (final accent in MornyeAccent.values)
+            for (final accent in SistrumAccent.values)
               _swatch(context, accent, labels[accent]!, size),
           ];
           if (roomy || size * count > width) {
@@ -418,11 +419,14 @@ class _MornyeAccentPicker extends StatelessWidget {
 
   Widget _swatch(
     BuildContext context,
-    MornyeAccent accent,
+    SistrumAccent accent,
     String label,
     double size,
   ) {
-    final color = MornyeTheme.accentColor(accent, Theme.of(context).brightness);
+    final color = SistrumTheme.accentColor(
+      accent,
+      Theme.of(context).brightness,
+    );
     final foreground =
         ThemeData.estimateBrightnessForColor(color) == Brightness.dark
         ? Colors.white
@@ -569,7 +573,7 @@ class _ThemeModeSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       final labels = {
         ThemeMode.system: context.l10n.appearanceThemeSystem,
         ThemeMode.light: context.l10n.appearanceThemeLight,
@@ -577,7 +581,7 @@ class _ThemeModeSelector extends StatelessWidget {
       };
       return Padding(
         padding: const EdgeInsets.all(12),
-        child: MornyeSegmentedControl(
+        child: SistrumSegmentedControl(
           labels: labels.values.toList(),
           selectedIndex: labels.keys.toList().indexOf(currentMode),
           onChanged: (index) => onChanged(labels.keys.elementAt(index)),
@@ -673,7 +677,7 @@ class _HistoryViewSelector extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    if (context.isMornye) {
+    if (context.isSistrum) {
       // A row title over the segmented control, as the page's other choices.
       final labels = {
         'list': context.l10n.appearanceHistoryViewList,
@@ -694,7 +698,7 @@ class _HistoryViewSelector extends StatelessWidget {
                 style: Theme.of(context).textTheme.bodyLarge,
               ),
               const SizedBox(height: 12),
-              MornyeSegmentedControl(
+              SistrumSegmentedControl(
                 labels: labels.values.toList(),
                 selectedIndex: currentMode == 'list' ? 0 : 1,
                 onChanged: (index) => onChanged(labels.keys.elementAt(index)),

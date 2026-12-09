@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/source_deletion_events.dart';
-import 'package:mornye/utils/mime_utils.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/services/source_deletion_events.dart';
+import 'package:sistrum/utils/mime_utils.dart';
 
 /// Returns whether [path] is an absolute local filesystem path (POSIX `/...`
 /// or a drive/UNC path, excluding root-relative `\...` paths).

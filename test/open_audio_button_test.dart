@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/controllers/open_audio_controller.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/open_audio_button.dart';
+import 'package:sistrum/controllers/open_audio_controller.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/open_audio_button.dart';
 
 class _EmptyFolder extends OpenAudioController {
   @override
@@ -12,8 +12,8 @@ class _EmptyFolder extends OpenAudioController {
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    testWidgets('a folder without audio says so in words (Mornye: $mornye)', (
+  for (final sistrum in [false, true]) {
+    testWidgets('a folder without audio says so in words (Sistrum: $sistrum)', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -22,8 +22,8 @@ void main() {
             openAudioControllerProvider.overrideWith(_EmptyFolder.new),
           ],
           child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
+            theme: sistrum
+                ? SistrumTheme.build(Brightness.dark)
                 : ThemeData(useMaterial3: true),
             localizationsDelegates: appLocalizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,

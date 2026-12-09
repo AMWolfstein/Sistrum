@@ -24,15 +24,15 @@ export LIBSQLITE3_FLAGS="${LIBSQLITE3_FLAGS:-} $BUNDLED_SQLITE_FLAGS"
 
 
 case "$(uname -s)" in
-  Linux) HOST_LIBRARY="$CARGO_TARGET_DIR/release/libmornye_mobile.so" ;;
+  Linux) HOST_LIBRARY="$CARGO_TARGET_DIR/release/libsistrum_mobile.so" ;;
   *) echo "Error: use a Linux host for this build script." >&2; exit 1 ;;
 esac
 
 # Build separately from bindgen so CLI and cargo-metadata features are not
 # enabled in the shipped library through Cargo's workspace feature unification.
-cargo build --locked --release -p mornye-mobile
+cargo build --locked --release -p sistrum-mobile
 # Bindgen discovers the crate's uniffi.toml through Cargo metadata.
-cargo run --locked -p mornye-bindgen -- generate \
+cargo run --locked -p sistrum-bindgen -- generate \
   --library "$HOST_LIBRARY" \
   --language kotlin \
   --out-dir "$CARGO_TARGET_DIR/bindings/kotlin" \
@@ -67,12 +67,12 @@ if [[ "$PLATFORM" == "android" ]]; then
   # Align ELF segments for 16 KB pages, pack relocations (Android API 23+),
   # and fold identical functions whose addresses are not significant.
   # Keep APS2 rather than RELR, which requires API 28; our minimum is API 24.
-  cargo rustc --locked --release -p mornye-mobile --lib --target "$ANDROID_TARGET" -- \
+  cargo rustc --locked --release -p sistrum-mobile --lib --target "$ANDROID_TARGET" -- \
     -C link-arg=-Wl,-z,max-page-size=16384 \
     -C link-arg=-Wl,--pack-dyn-relocs=android \
     -C link-arg=-Wl,--icf=safe
   mkdir -p "$CARGO_TARGET_DIR/android/jniLibs/arm64-v8a"
-  cp "$CARGO_TARGET_DIR/$ANDROID_TARGET/release/libmornye_mobile.so" \
+  cp "$CARGO_TARGET_DIR/$ANDROID_TARGET/release/libsistrum_mobile.so" \
     "$CARGO_TARGET_DIR/android/jniLibs/arm64-v8a/"
 fi
 

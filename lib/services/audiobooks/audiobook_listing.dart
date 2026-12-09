@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
-import 'package:mornye/services/audiobooks/audiobook_names.dart';
-import 'package:mornye/services/platform_bridge.dart';
+import 'package:sistrum/services/audiobooks/audiobook_names.dart';
+import 'package:sistrum/services/platform_bridge.dart';
 
 /// One file or folder an audiobook folder listing returned.
 @immutable

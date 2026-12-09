@@ -2,21 +2,21 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/audiobook_provider.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/utils/saf_display_path.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/audiobooks/audiobook_add_folder.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/audiobook_provider.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/utils/saf_display_path.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/audiobooks/audiobook_add_folder.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 /// The audiobook folders with their book counts: add another, rescan or
 /// pick again one that cannot be read, and remove one (the files stay).
@@ -28,7 +28,7 @@ class AudiobookFoldersScreen extends ConsumerWidget {
     final folders = ref.watch(audiobooksProvider.select((s) => s.folders));
     final loaded = ref.watch(audiobooksProvider.select((s) => s.isLoaded));
     void add() => unawaited(addAudiobookFolder(context, ref));
-    return MornyeSettingsTheme(
+    return SistrumSettingsTheme(
       child: Scaffold(
         body: CustomScrollView(
           slivers: [
@@ -69,7 +69,7 @@ class AudiobookFoldersScreen extends ConsumerWidget {
                       children: [
                         SettingsItem(
                           icon: Icons.add,
-                          showIconInMornye: true,
+                          showIconInSistrum: true,
                           iconColor: Theme.of(context).colorScheme.primary,
                           title: context.l10n.audiobookFolderAddAnother,
                           titleColor: Theme.of(context).colorScheme.primary,
@@ -139,7 +139,7 @@ class _FolderRow extends ConsumerWidget {
         : l10n.audiobookBookCount(count);
     return SettingsItem(
       icon: Icons.folder_outlined,
-      showIconInMornye: true,
+      showIconInSistrum: true,
       iconColor: failure == null ? null : colorScheme.error,
       title: folder.name,
       subtitle: [place, status].where((part) => part.isNotEmpty).join(' · '),

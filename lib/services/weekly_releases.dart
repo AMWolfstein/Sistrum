@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:isolate';
 
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:mornye/models/library_collections.dart';
-import 'package:mornye/utils/string_utils.dart';
+import 'package:sistrum/models/library_collections.dart';
+import 'package:sistrum/utils/string_utils.dart';
 
 class WeeklyRelease {
   static final _isoDatePrefix = RegExp(r'^\d{4}-\d{2}-\d{2}(?:$|T)');

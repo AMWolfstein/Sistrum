@@ -5,153 +5,153 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoButton, CupertinoIcons;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_switch.dart';
-import 'package:mornye/widgets/app_checkbox.dart';
-import 'package:mornye/widgets/app_content_card.dart';
-import 'package:mornye/widgets/app_choice_chip.dart';
-import 'package:mornye/widgets/app_loading_indicator.dart';
-import 'package:mornye/widgets/app_progress_indicator.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/widgets/app_refresh_indicator.dart';
-import 'package:mornye/widgets/app_shape.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/app_menu_button.dart';
-import 'package:mornye/widgets/tool_button_group.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/mornye_context_menu.dart';
-import 'package:mornye/widgets/mornye_album_pick.dart';
-import 'package:mornye/widgets/mornye_mix_banner.dart';
-import 'package:mornye/widgets/mornye_radio_pick.dart';
-import 'package:mornye/providers/runtime_profile_provider.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/decorative_phase.dart';
-import 'package:mornye/widgets/on_screen_listener.dart';
-import 'package:mornye/widgets/settings_group.dart';
-import 'package:mornye/screens/library_artist_screen.dart';
-import 'package:mornye/routes/mornye_zoom_route.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/app_alert_dialog.dart';
-import 'package:mornye/widgets/app_sliver_header.dart';
-import 'package:mornye/widgets/sliver_layout_info_builder.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_switch.dart';
+import 'package:sistrum/widgets/app_checkbox.dart';
+import 'package:sistrum/widgets/app_content_card.dart';
+import 'package:sistrum/widgets/app_choice_chip.dart';
+import 'package:sistrum/widgets/app_loading_indicator.dart';
+import 'package:sistrum/widgets/app_progress_indicator.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/widgets/app_refresh_indicator.dart';
+import 'package:sistrum/widgets/app_shape.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/app_menu_button.dart';
+import 'package:sistrum/widgets/tool_button_group.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/sistrum_context_menu.dart';
+import 'package:sistrum/widgets/sistrum_album_pick.dart';
+import 'package:sistrum/widgets/sistrum_mix_banner.dart';
+import 'package:sistrum/widgets/sistrum_radio_pick.dart';
+import 'package:sistrum/providers/runtime_profile_provider.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/decorative_phase.dart';
+import 'package:sistrum/widgets/on_screen_listener.dart';
+import 'package:sistrum/widgets/settings_group.dart';
+import 'package:sistrum/screens/library_artist_screen.dart';
+import 'package:sistrum/routes/sistrum_zoom_route.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/app_alert_dialog.dart';
+import 'package:sistrum/widgets/app_sliver_header.dart';
+import 'package:sistrum/widgets/sliver_layout_info_builder.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/track.dart';
-import 'package:mornye/providers/track_provider.dart';
-import 'package:mornye/providers/download_queue_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/providers/recent_access_provider.dart';
-import 'package:mornye/providers/explore_provider.dart';
-import 'package:mornye/providers/home_context_provider.dart';
-import 'package:mornye/providers/home_recommendations_provider.dart';
-import 'package:mornye/providers/home_status_provider.dart';
-import 'package:mornye/providers/home_top_picks_provider.dart';
-import 'package:mornye/providers/home_unfinished_provider.dart';
-import 'package:mornye/providers/user_profile_provider.dart';
-import 'package:mornye/providers/weekly_releases_provider.dart';
-import 'package:mornye/screens/weekly_releases_screen.dart';
-import 'package:mornye/services/weekly_releases.dart';
-import 'package:mornye/widgets/shared/scroll_arrows.dart';
-import 'package:mornye/widgets/shared/hover_play_button.dart';
-import 'package:mornye/widgets/explore_featured_section.dart';
-import 'package:mornye/providers/library_browse_provider.dart';
-import 'package:mornye/providers/library_counts_provider.dart';
-import 'package:mornye/providers/library_mixes_provider.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/providers/playback_provider.dart';
-import 'package:mornye/providers/audiobook_provider.dart';
-import 'package:mornye/providers/podcast_provider.dart';
-import 'package:mornye/providers/radio_provider.dart';
-import 'package:mornye/screens/podcasts/podcasts_screen.dart';
-import 'package:mornye/screens/radio/radio_screen.dart';
-import 'package:mornye/screens/radio_tab.dart';
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/models/home_layout.dart';
-import 'package:mornye/models/home_shortcut.dart';
-import 'package:mornye/screens/equalizer_screen.dart';
-import 'package:mornye/screens/favorite_artists_screen.dart';
-import 'package:mornye/screens/library_mix_screen.dart';
-import 'package:mornye/widgets/album_related_shelves.dart'
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/track.dart';
+import 'package:sistrum/providers/track_provider.dart';
+import 'package:sistrum/providers/download_queue_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/providers/recent_access_provider.dart';
+import 'package:sistrum/providers/explore_provider.dart';
+import 'package:sistrum/providers/home_context_provider.dart';
+import 'package:sistrum/providers/home_recommendations_provider.dart';
+import 'package:sistrum/providers/home_status_provider.dart';
+import 'package:sistrum/providers/home_top_picks_provider.dart';
+import 'package:sistrum/providers/home_unfinished_provider.dart';
+import 'package:sistrum/providers/user_profile_provider.dart';
+import 'package:sistrum/providers/weekly_releases_provider.dart';
+import 'package:sistrum/screens/weekly_releases_screen.dart';
+import 'package:sistrum/services/weekly_releases.dart';
+import 'package:sistrum/widgets/shared/scroll_arrows.dart';
+import 'package:sistrum/widgets/shared/hover_play_button.dart';
+import 'package:sistrum/widgets/explore_featured_section.dart';
+import 'package:sistrum/providers/library_browse_provider.dart';
+import 'package:sistrum/providers/library_counts_provider.dart';
+import 'package:sistrum/providers/library_mixes_provider.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/providers/playback_provider.dart';
+import 'package:sistrum/providers/audiobook_provider.dart';
+import 'package:sistrum/providers/podcast_provider.dart';
+import 'package:sistrum/providers/radio_provider.dart';
+import 'package:sistrum/screens/podcasts/podcasts_screen.dart';
+import 'package:sistrum/screens/radio/radio_screen.dart';
+import 'package:sistrum/screens/radio_tab.dart';
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/models/home_layout.dart';
+import 'package:sistrum/models/home_shortcut.dart';
+import 'package:sistrum/screens/equalizer_screen.dart';
+import 'package:sistrum/screens/favorite_artists_screen.dart';
+import 'package:sistrum/screens/library_mix_screen.dart';
+import 'package:sistrum/widgets/album_related_shelves.dart'
     show openLibraryAlbum;
-import 'package:mornye/screens/library_tracks_folder_screen.dart';
-import 'package:mornye/screens/listening_statistics_screen.dart';
-import 'package:mornye/screens/settings/extensions_page.dart';
-import 'package:mornye/screens/settings/home_layout_page.dart';
-import 'package:mornye/screens/music_recognition_screen.dart';
-import 'package:mornye/screens/now_playing_screen.dart';
-import 'package:mornye/screens/queue_tab.dart';
-import 'package:mornye/services/album_completeness.dart';
-import 'package:mornye/services/home_recommendations.dart'
+import 'package:sistrum/screens/library_tracks_folder_screen.dart';
+import 'package:sistrum/screens/listening_statistics_screen.dart';
+import 'package:sistrum/screens/settings/extensions_page.dart';
+import 'package:sistrum/screens/settings/home_layout_page.dart';
+import 'package:sistrum/screens/music_recognition_screen.dart';
+import 'package:sistrum/screens/now_playing_screen.dart';
+import 'package:sistrum/screens/queue_tab.dart';
+import 'package:sistrum/services/album_completeness.dart';
+import 'package:sistrum/services/home_recommendations.dart'
     show homeRecommendationShelvesApart;
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/library_mixes.dart'
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/library_mixes.dart'
     show LibraryMixKind, stableTextHash;
-import 'package:mornye/services/listening_statistics.dart';
-import 'package:mornye/services/media_kind.dart';
-import 'package:mornye/services/music_player_service.dart' show PlayableMedia;
-import 'package:mornye/services/suggestion_outcomes.dart';
-import 'package:mornye/screens/track_metadata_screen.dart';
-import 'package:mornye/screens/album_screen.dart';
-import 'package:mornye/screens/artist_screen.dart';
-import 'package:mornye/screens/extension_collection_screens.dart';
-import 'package:mornye/controllers/clickable_metadata.dart';
-import 'package:mornye/controllers/home_search_logic.dart';
-import 'package:mornye/controllers/local_playback.dart';
-import 'package:mornye/controllers/track_history_snapshot.dart';
-import 'package:mornye/services/csv_import_service.dart';
-import 'package:mornye/services/cover_download_service.dart';
-import 'package:mornye/services/downloaded_embedded_cover_resolver.dart';
-import 'package:mornye/services/shell_navigation_service.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/nav_bar_inset.dart';
-import 'package:mornye/utils/file_access.dart';
-import 'package:mornye/utils/home_greeting.dart';
-import 'package:mornye/screens/playlist_screen.dart';
-import 'package:mornye/screens/downloaded_album_screen.dart';
-import 'package:mornye/screens/local_album_screen.dart';
-import 'package:mornye/widgets/download_service_picker.dart';
-import 'package:mornye/widgets/track_collection_quick_actions.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/album_gap_fill_sheet.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/header_toolbar_actions.dart';
-import 'package:mornye/widgets/loaded_sliver_fade_in.dart';
-import 'package:mornye/widgets/audio_quality_badges.dart';
-import 'package:mornye/widgets/cached_cover_image.dart';
-import 'package:mornye/widgets/cover_caption.dart';
-import 'package:mornye/widgets/shelf_tile_ink.dart';
-import 'package:mornye/widgets/extension_icon_image.dart';
-import 'package:mornye/widgets/library_mix_cover.dart';
-import 'package:mornye/widgets/library_radio_art.dart';
-import 'package:mornye/widgets/local_library_artwork_builder.dart';
-import 'package:mornye/widgets/player_artwork.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/in_library_badge.dart';
-import 'package:mornye/widgets/preview_button.dart';
-import 'package:mornye/widgets/app_search_field.dart';
-import 'package:mornye/widgets/track_detail_actions.dart';
-import 'package:mornye/widgets/view_queue_snackbar_action.dart';
-import 'package:mornye/widgets/profile_avatar.dart';
-import 'package:mornye/widgets/downloadable_cover.dart';
-import 'package:mornye/widgets/app_crash_banner.dart';
-import 'package:mornye/models/home_pin.dart';
-import 'package:mornye/providers/home_pins_provider.dart';
-import 'package:mornye/providers/library_collections_provider.dart';
-import 'package:mornye/providers/library_genres_provider.dart';
-import 'package:mornye/screens/library_directory_screen.dart';
+import 'package:sistrum/services/listening_statistics.dart';
+import 'package:sistrum/services/media_kind.dart';
+import 'package:sistrum/services/music_player_service.dart' show PlayableMedia;
+import 'package:sistrum/services/suggestion_outcomes.dart';
+import 'package:sistrum/screens/track_metadata_screen.dart';
+import 'package:sistrum/screens/album_screen.dart';
+import 'package:sistrum/screens/artist_screen.dart';
+import 'package:sistrum/screens/extension_collection_screens.dart';
+import 'package:sistrum/controllers/clickable_metadata.dart';
+import 'package:sistrum/controllers/home_search_logic.dart';
+import 'package:sistrum/controllers/local_playback.dart';
+import 'package:sistrum/controllers/track_history_snapshot.dart';
+import 'package:sistrum/services/csv_import_service.dart';
+import 'package:sistrum/services/cover_download_service.dart';
+import 'package:sistrum/services/downloaded_embedded_cover_resolver.dart';
+import 'package:sistrum/services/shell_navigation_service.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/nav_bar_inset.dart';
+import 'package:sistrum/utils/file_access.dart';
+import 'package:sistrum/utils/home_greeting.dart';
+import 'package:sistrum/screens/playlist_screen.dart';
+import 'package:sistrum/screens/downloaded_album_screen.dart';
+import 'package:sistrum/screens/local_album_screen.dart';
+import 'package:sistrum/widgets/download_service_picker.dart';
+import 'package:sistrum/widgets/track_collection_quick_actions.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/album_gap_fill_sheet.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/header_toolbar_actions.dart';
+import 'package:sistrum/widgets/loaded_sliver_fade_in.dart';
+import 'package:sistrum/widgets/audio_quality_badges.dart';
+import 'package:sistrum/widgets/cached_cover_image.dart';
+import 'package:sistrum/widgets/cover_caption.dart';
+import 'package:sistrum/widgets/shelf_tile_ink.dart';
+import 'package:sistrum/widgets/extension_icon_image.dart';
+import 'package:sistrum/widgets/library_mix_cover.dart';
+import 'package:sistrum/widgets/library_radio_art.dart';
+import 'package:sistrum/widgets/local_library_artwork_builder.dart';
+import 'package:sistrum/widgets/player_artwork.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/in_library_badge.dart';
+import 'package:sistrum/widgets/preview_button.dart';
+import 'package:sistrum/widgets/app_search_field.dart';
+import 'package:sistrum/widgets/track_detail_actions.dart';
+import 'package:sistrum/widgets/view_queue_snackbar_action.dart';
+import 'package:sistrum/widgets/profile_avatar.dart';
+import 'package:sistrum/widgets/downloadable_cover.dart';
+import 'package:sistrum/widgets/app_crash_banner.dart';
+import 'package:sistrum/models/home_pin.dart';
+import 'package:sistrum/providers/home_pins_provider.dart';
+import 'package:sistrum/providers/library_collections_provider.dart';
+import 'package:sistrum/providers/library_genres_provider.dart';
+import 'package:sistrum/screens/library_directory_screen.dart';
 
-export 'package:mornye/screens/extension_collection_screens.dart';
+export 'package:sistrum/screens/extension_collection_screens.dart';
 
 part 'home_tab_context.dart';
 part 'home_tab_helpers.dart';
@@ -984,12 +984,12 @@ class _HomeTabState extends ConsumerState<HomeTab>
         );
     // A section opening or closing moves everything below it, as much as a
     // screen at a time, so it stops at its size: Material's standard spatial
-    // spring, whose overshoot is a thousandth of the travel, and Mornye's
+    // spring, whose overshoot is a thousandth of the travel, and Sistrum's
     // spring. Reduced motion resizes at once.
     final sectionMotion = AppMotion.surface(context);
-    // The Material Home greets in its header; the Mornye style keeps its
+    // The Material Home greets in its header; the Sistrum style keeps its
     // navigation title.
-    final greetsInHeader = _showsHome && !context.isMornye;
+    final greetsInHeader = _showsHome && !context.isSistrum;
     final greeting = greetsInHeader
         ? homeGreeting(
             context.l10n,
@@ -1110,15 +1110,15 @@ class _HomeTabState extends ConsumerState<HomeTab>
       alignToContent: true,
       contentInset: homeContentInset(context),
       title: widget.mode == HomeTabMode.search
-          ? context.l10n.mornyeSearch
+          ? context.l10n.sistrumSearch
           : greeting ?? context.l10n.homeTitle,
-      // Mornye on Home and on Search, so the profile keeps its place from tab
+      // Sistrum on Home and on Search, so the profile keeps its place from tab
       // to tab; Material on Home while Settings has no tab.
       titleTrailing:
-          (context.isMornye ||
+          (context.isSistrum ||
               (_showsHome &&
                   !shellSettingsIsTab(
-                    mornye: false,
+                    sistrum: false,
                     showRadio: ref.watch(
                       settingsProvider.select((s) => s.showsRadioTab),
                     ),
@@ -1153,9 +1153,9 @@ class _HomeTabState extends ConsumerState<HomeTab>
   }
 
   Widget _buildSearchBarSliver() {
-    final mornyePhone = context.isMornye;
+    final sistrumPhone = context.isSistrum;
     final side =
-        (mornyePhone ? mornyePageMargin() : 16) + homeContentInset(context);
+        (sistrumPhone ? sistrumPageMargin() : 16) + homeContentInset(context);
     return SliverToBoxAdapter(
       child: Padding(
         // Centered with the search results on tablets.
@@ -1240,13 +1240,13 @@ class _HomeTabState extends ConsumerState<HomeTab>
 
   Widget _buildHomeSectionsSliver(AppMotionSpec sectionMotion) {
     final phoneShelves =
-        _showsHome && context.isMornye && !_usesTabletSizes(context);
+        _showsHome && context.isSistrum && !_usesTabletSizes(context);
     final sections = !_showsHome
         ? const SizedBox.shrink()
         : _HomeSections(
-            // Mornye's sections add 8 to reach its page margin.
+            // Sistrum's sections add 8 to reach its page margin.
             inset:
-                (context.isMornye ? mornyePageMargin() - 8 : 16) +
+                (context.isSistrum ? sistrumPageMargin() - 8 : 16) +
                 homeContentInset(context),
             sliverMotion: phoneShelves ? sectionMotion : null,
           );

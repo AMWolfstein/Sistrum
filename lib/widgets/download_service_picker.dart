@@ -3,16 +3,16 @@ import 'dart:io';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/providers/extension_provider.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/theme/mornye_icons.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_bottom_sheet.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/widgets/settings_group.dart';
+import 'package:sistrum/providers/extension_provider.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/theme/sistrum_icons.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_bottom_sheet.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/widgets/settings_group.dart';
 
 class DownloadServicePicker extends ConsumerStatefulWidget {
   final String? trackName;
@@ -42,16 +42,16 @@ class DownloadServicePicker extends ConsumerStatefulWidget {
     String? recommendedService,
     required void Function(String quality, String service) onSelect,
   }) {
-    final mornye = context.isMornye;
+    final sistrum = context.isSistrum;
 
     showAppModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
-      showDragHandle: !mornye,
+      showDragHandle: !sistrum,
       // Phones float the glass above the home indicator; the wide dialog
       // draws its own glass around the picker.
-      mornyeGlass: false,
+      sistrumGlass: false,
       // Explicit constraints replace the theme's, so repeat its tablet width.
       constraints: BoxConstraints(
         maxWidth: 640,
@@ -65,7 +65,7 @@ class DownloadServicePicker extends ConsumerStatefulWidget {
           onSelect: onSelect,
           recommendedService: recommendedService,
         );
-        if (!context.isMornye) return picker;
+        if (!context.isSistrum) return picker;
         final content = Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -76,7 +76,7 @@ class DownloadServicePicker extends ConsumerStatefulWidget {
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-          child: MornyeGlassPanel.overlay(refracts: false, child: content),
+          child: SistrumGlassPanel.overlay(refracts: false, child: content),
         );
       },
     );
@@ -200,7 +200,7 @@ class _DownloadServicePickerState extends ConsumerState<DownloadServicePicker> {
                 artistName: widget.artistName,
                 coverUrl: widget.coverUrl,
               ),
-              if (context.isMornye)
+              if (context.isSistrum)
                 Divider(
                   height: 1,
                   color: colorScheme.outlineVariant.withValues(alpha: 0.5),
@@ -247,9 +247,9 @@ class _DownloadServicePickerState extends ConsumerState<DownloadServicePicker> {
               Padding(
                 padding: EdgeInsets.fromLTRB(
                   24,
-                  context.isMornye ? 24 : 16,
+                  context.isSistrum ? 24 : 16,
                   24,
-                  context.isMornye ? 12 : 8,
+                  context.isSistrum ? 12 : 8,
                 ),
                 child: Text(
                   context.l10n.downloadSelectQuality,
@@ -258,7 +258,7 @@ class _DownloadServicePickerState extends ConsumerState<DownloadServicePicker> {
                   ),
                 ),
               ),
-              if (context.isMornye)
+              if (context.isSistrum)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: RepaintBoundary(
@@ -271,7 +271,7 @@ class _DownloadServicePickerState extends ConsumerState<DownloadServicePicker> {
                               height: 0.5,
                               indent: 52,
                               endIndent: 16,
-                              color: MornyeTheme.metadataDividerColor(context),
+                              color: SistrumTheme.metadataDividerColor(context),
                             ),
                           qualityRows[i],
                         ],
@@ -342,7 +342,7 @@ class _QualityOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return CupertinoButton(
         padding: const EdgeInsets.all(16),
         onPressed: onTap,
@@ -351,7 +351,7 @@ class _QualityOption extends StatelessWidget {
             SizedBox(
               width: 24,
               child: Icon(
-                mornyeIconFor(icon),
+                sistrumIconFor(icon),
                 color: colorScheme.primary,
                 size: 22,
               ),
@@ -437,7 +437,7 @@ class _ServiceChip extends StatelessWidget {
       );
     }
 
-    if (context.isMornye) {
+    if (context.isSistrum) {
       final foreground = isSelected
           ? colorScheme.primary
           : colorScheme.onSurface;

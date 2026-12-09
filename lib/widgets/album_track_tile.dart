@@ -1,20 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/utils/audio_quality_badge_policy.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/queue_swipe.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/song_row_tap.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/utils/audio_quality_badge_policy.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/queue_swipe.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/song_row_tap.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 /// Album-style track row: track number, title/subtitle, and a trailing play
 /// button that's hidden once selection mode is active. The Library song tap
-/// setting can swap the tap and the button (see [songRowTap]). A Mornye phone
+/// setting can swap the tap and the button (see [songRowTap]). A Sistrum phone
 /// or tablet given [onMore] shows a More glyph there instead, as the reference
 /// phone's album rows do; the tap keeps the setting.
 ///
@@ -80,7 +80,7 @@ class AlbumTrackTile extends ConsumerWidget {
         (s) => (s.showAlbumTrackFormat, s.albumTrackTime),
       ),
     );
-    final onMore = context.isMornye ? this.onMore : null;
+    final onMore = context.isSistrum ? this.onMore : null;
     final credit = albumTrackCredit(
       onMore != null && albumRowOmitsArtist(context, artist, albumArtist)
           ? ''
@@ -188,10 +188,10 @@ class AlbumTrackPlayButton extends StatelessWidget {
       tooltip: isPlaying ? context.l10n.actionPause : context.l10n.tooltipPlay,
       onPressed: onPlay,
       icon: Icon(
-        context.isMornye
+        context.isSistrum
             ? (isPlaying ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill)
             : (isPlaying ? Icons.pause : Icons.play_arrow),
-        color: context.isMornye
+        color: context.isSistrum
             ? colorScheme.primary
             : colorScheme.onSecondaryContainer,
         size: dense ? 18 : null,
@@ -200,7 +200,7 @@ class AlbumTrackPlayButton extends StatelessWidget {
         minimumSize: Size.square(dense ? 32 : context.tokens.minTouchTarget),
         padding: dense ? EdgeInsets.zero : null,
         tapTargetSize: dense ? MaterialTapTargetSize.shrinkWrap : null,
-        backgroundColor: context.isMornye
+        backgroundColor: context.isSistrum
             ? Colors.transparent
             : colorScheme.secondaryContainer,
       ),

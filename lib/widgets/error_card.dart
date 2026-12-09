@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_content_card.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_shape.dart';
-import 'package:mornye/widgets/expressive_button.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_content_card.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_shape.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
 
 /// Error card shown by detail screens: a dedicated rate-limit presentation
 /// when the message looks like an HTTP 429, otherwise a generic error row.
@@ -48,7 +48,7 @@ class ErrorCard extends StatelessWidget {
     return AppContentCard(
       elevation: 0,
       color: background,
-      mornyeSurface: false,
+      sistrumSurface: false,
       shape: RoundedRectangleBorder(borderRadius: tokens.borderRadiusCard),
       child: Padding(
         padding: EdgeInsets.all(tokens.gapLg),
@@ -126,7 +126,7 @@ class EmptyState extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (context.isMornye)
+            if (context.isSistrum)
               AppIcon.adaptive(
                 icon,
                 size: 52,
@@ -144,11 +144,11 @@ class EmptyState extends StatelessWidget {
                 ),
               ),
             SizedBox(height: tokens.gapLg),
-            // Mornye takes the reference app's larger type and a text action.
+            // Sistrum takes the reference app's larger type and a text action.
             Text(
               title,
               textAlign: TextAlign.center,
-              style: context.isMornye
+              style: context.isSistrum
                   ? theme.textTheme.titleLarge?.copyWith(
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
@@ -163,16 +163,16 @@ class EmptyState extends StatelessWidget {
                 message!,
                 textAlign: TextAlign.center,
                 style:
-                    (context.isMornye
+                    (context.isSistrum
                             ? theme.textTheme.bodyLarge?.copyWith(fontSize: 17)
                             : theme.textTheme.bodyMedium)
                         ?.copyWith(color: colorScheme.onSurfaceVariant),
               ),
             ],
             if (action != null)
-              if (context.isMornye) ...[
+              if (context.isSistrum) ...[
                 SizedBox(height: tokens.gapMd),
-                MornyePlainActionScope(child: action!),
+                SistrumPlainActionScope(child: action!),
               ] else ...[
                 SizedBox(height: tokens.gapXl),
                 action!,

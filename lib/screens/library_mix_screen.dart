@@ -2,48 +2,48 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:mornye/controllers/collapsing_header_scroll_mixin.dart';
-import 'package:mornye/controllers/local_track_batch_actions.dart';
-import 'package:mornye/controllers/selection_mode_mixin.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/home_pin.dart';
-import 'package:mornye/models/library_database_models.dart'
+import 'package:sistrum/controllers/collapsing_header_scroll_mixin.dart';
+import 'package:sistrum/controllers/local_track_batch_actions.dart';
+import 'package:sistrum/controllers/selection_mode_mixin.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/home_pin.dart';
+import 'package:sistrum/models/library_database_models.dart'
     show LocalLibraryItem;
-import 'package:mornye/models/unified_library_item.dart';
-import 'package:mornye/providers/library_artist_songs_provider.dart';
-import 'package:mornye/providers/library_browse_provider.dart';
-import 'package:mornye/providers/library_genres_provider.dart';
-import 'package:mornye/providers/library_song_reads.dart';
-import 'package:mornye/screens/mornye_library_screen.dart'
+import 'package:sistrum/models/unified_library_item.dart';
+import 'package:sistrum/providers/library_artist_songs_provider.dart';
+import 'package:sistrum/providers/library_browse_provider.dart';
+import 'package:sistrum/providers/library_genres_provider.dart';
+import 'package:sistrum/providers/library_song_reads.dart';
+import 'package:sistrum/screens/sistrum_library_screen.dart'
     show LibraryBrowseArtwork;
-import 'package:mornye/providers/library_mixes_provider.dart';
-import 'package:mornye/providers/music_player_provider.dart';
-import 'package:mornye/services/batch_track_actions.dart';
-import 'package:mornye/services/library_mixes.dart';
-import 'package:mornye/services/local_track_redownload_service.dart';
-import 'package:mornye/services/playable_media.dart'
+import 'package:sistrum/providers/library_mixes_provider.dart';
+import 'package:sistrum/providers/music_player_provider.dart';
+import 'package:sistrum/services/batch_track_actions.dart';
+import 'package:sistrum/services/library_mixes.dart';
+import 'package:sistrum/services/local_track_redownload_service.dart';
+import 'package:sistrum/services/playable_media.dart'
     show PlayableMedia, playableFromHistory, playableFromLocal;
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/cover_palette.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
-import 'package:mornye/utils/file_access.dart';
-import 'package:mornye/widgets/album_detail_header.dart';
-import 'package:mornye/widgets/animation_utils.dart';
-import 'package:mornye/widgets/app_snack_bar.dart';
-import 'package:mornye/widgets/collection_scaffold.dart';
-import 'package:mornye/widgets/shared/context_menu.dart';
-import 'package:mornye/widgets/shared/library_track_menu.dart';
-import 'package:mornye/widgets/error_card.dart';
-import 'package:mornye/widgets/expressive_button.dart';
-import 'package:mornye/widgets/home_pin_action.dart';
-import 'package:mornye/widgets/library_mix_cover.dart';
-import 'package:mornye/widgets/library_selection_playback_actions.dart';
-import 'package:mornye/widgets/library_track_selection_bar.dart';
-import 'package:mornye/widgets/mornye_artist_header.dart';
-import 'package:mornye/widgets/playlist_picker_sheet.dart';
-import 'package:mornye/widgets/queue_swipe.dart';
-import 'package:mornye/widgets/track_card.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/cover_palette.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
+import 'package:sistrum/utils/file_access.dart';
+import 'package:sistrum/widgets/album_detail_header.dart';
+import 'package:sistrum/widgets/animation_utils.dart';
+import 'package:sistrum/widgets/app_snack_bar.dart';
+import 'package:sistrum/widgets/collection_scaffold.dart';
+import 'package:sistrum/widgets/shared/context_menu.dart';
+import 'package:sistrum/widgets/shared/library_track_menu.dart';
+import 'package:sistrum/widgets/error_card.dart';
+import 'package:sistrum/widgets/expressive_button.dart';
+import 'package:sistrum/widgets/home_pin_action.dart';
+import 'package:sistrum/widgets/library_mix_cover.dart';
+import 'package:sistrum/widgets/library_selection_playback_actions.dart';
+import 'package:sistrum/widgets/library_track_selection_bar.dart';
+import 'package:sistrum/widgets/sistrum_artist_header.dart';
+import 'package:sistrum/widgets/playlist_picker_sheet.dart';
+import 'package:sistrum/widgets/queue_swipe.dart';
+import 'package:sistrum/widgets/track_card.dart';
 
 /// A mix's name: what it gathers, such as "Hip-Hop Mix".
 String libraryMixTitle(AppLocalizations l10n, LibraryMix mix) =>
@@ -230,8 +230,8 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
     }
     _updateSongOrder();
     // The page keeps its own gray, as the album grid did.
-    if (context.isMornye) {
-      return MornyeArtistSurface(
+    if (context.isSistrum) {
+      return SistrumArtistSurface(
         imageSource: _summary.cover,
         neutralActions: true,
         child: Builder(builder: _buildPage),
@@ -405,7 +405,7 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
     };
     return AlbumDetailHeader(
       title: title,
-      immersive: context.isMornye,
+      immersive: context.isSistrum,
       expandedHeight: calculateExpandedHeight(context),
       showTitleInAppBar: false,
       showTitleListenable: showTitleNotifier,
@@ -420,11 +420,11 @@ class _LibraryMixScreenState extends ConsumerState<LibraryMixScreen>
               builder: (header) => Text(
                 libraryMixSubtitle(l10n, mix),
                 style: TextStyle(
-                  color: context.isMornye
+                  color: context.isSistrum
                       ? colorScheme.primary
                       : HeaderPalette.of(header).onSurfaceVariant,
                   fontSize: context.tokens.headerSubtitleSize,
-                  fontWeight: context.isMornye
+                  fontWeight: context.isSistrum
                       ? FontWeight.w400
                       : FontWeight.w600,
                 ),

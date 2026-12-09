@@ -2,11 +2,11 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
-import 'package:mornye/constants/app_info.dart';
-import 'package:mornye/l10n/app_localizations.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/services/verification_notification.dart';
-import 'package:mornye/utils/string_utils.dart';
+import 'package:sistrum/constants/app_info.dart';
+import 'package:sistrum/l10n/app_localizations.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/services/verification_notification.dart';
+import 'package:sistrum/utils/string_utils.dart';
 
 class NotificationService {
   static final NotificationService _instance = NotificationService._internal();
@@ -132,7 +132,7 @@ class NotificationService {
   Future<void> _initialize() async {
     // Use the notification mark without the adaptive launcher's padding.
     const androidSettings = AndroidInitializationSettings(
-      '@drawable/ic_notification_mornye',
+      '@drawable/ic_notification_sistrum',
     );
     const initSettings = InitializationSettings(android: androidSettings);
 
@@ -258,7 +258,7 @@ class NotificationService {
         playSound: playSound,
         enableVibration: !inProgress,
         onlyAlertOnce: inProgress,
-        icon: '@drawable/ic_notification_mornye',
+        icon: '@drawable/ic_notification_sistrum',
       ),
     );
   }
@@ -631,7 +631,7 @@ class NotificationService {
           autoCancel: true,
           playSound: false,
           enableVibration: false,
-          icon: '@drawable/ic_notification_mornye',
+          icon: '@drawable/ic_notification_sistrum',
         ),
       ),
     );

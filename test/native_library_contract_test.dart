@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mornye/services/history_database.dart';
-import 'package:mornye/services/library_schema.dart';
+import 'package:sistrum/services/history_database.dart';
+import 'package:sistrum/services/library_schema.dart';
 
 void main() {
   test('native History writers accept the current Dart History schema', () {
     final kotlin = File(
-      'android/app/src/main/kotlin/com/zarz/mornye/NativeHistoryStore.kt',
+      'android/app/src/main/kotlin/com/amwolfstein/sistrum/NativeHistoryStore.kt',
     ).readAsStringSync();
     final nativeVersion = RegExp(
       r'HISTORY_SCHEMA_VERSION = (\d+)',

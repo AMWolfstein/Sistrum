@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/models/theme_settings.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/cast_output.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/cast_device_picker.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/models/theme_settings.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/cast_output.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/cast_device_picker.dart';
 
 /// A sender whose `connect` reports a session of the chosen device's kind.
 class _FakeSender implements CastTransport {
@@ -80,13 +80,13 @@ void main() {
 
   Future<void> open(
     WidgetTester tester, {
-    required bool mornye,
+    required bool sistrum,
     Set<CastKind>? kinds,
   }) async {
     tester.view.physicalSize = const Size(420, 1000);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    // Mornye's glass reads the settings.
+    // Sistrum's glass reads the settings.
     final container = ProviderContainer(
       overrides: [
         initialSettingsProvider.overrideWithValue(const AppSettings()),
@@ -97,8 +97,8 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          theme: mornye
-              ? MornyeTheme.build(Brightness.dark, accent: MornyeAccent.blue)
+          theme: sistrum
+              ? SistrumTheme.build(Brightness.dark, accent: SistrumAccent.blue)
               : AppTheme.light(),
           locale: const Locale('en'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -128,11 +128,11 @@ void main() {
   Map<String, Object?>? lastCall(String method) =>
       sender.calls.lastWhere((call) => call.$1 == method).$2;
 
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('$style lists every kind, connects and stops', (tester) async {
-      await open(tester, mornye: mornye);
+      await open(tester, sistrum: sistrum);
       expect(find.text('Cast to TV'), findsOneWidget);
       expect(
         find.text(
@@ -189,7 +189,7 @@ void main() {
         'host': '192.0.2.10',
         'kind': 'cast',
       });
-      await open(tester, mornye: mornye, kinds: CastKind.others);
+      await open(tester, sistrum: sistrum, kinds: CastKind.others);
       expect(find.text('Other TVs and speakers'), findsOneWidget);
       expect(
         find.text('DLNA and FCast devices on the same Wi-Fi network'),
@@ -219,7 +219,7 @@ void main() {
     const nothing =
         'No devices found yet. Check that the TV or speaker is on and on '
         'the same Wi-Fi as this device.';
-    await open(tester, mornye: false);
+    await open(tester, sistrum: false);
     await tester.pump(const Duration(seconds: 10));
     expect(find.text(searching), findsOneWidget);
     await tester.pump(const Duration(seconds: 5));
@@ -243,12 +243,12 @@ void main() {
     expect(find.text(nothing), findsOneWidget);
   });
 
-  for (final mornye in [false, true]) {
+  for (final sistrum in [false, true]) {
     testWidgets('a failed connect stays open and says so in the sheet '
-        '(${mornye ? 'Mornye' : 'Material'})', (tester) async {
+        '(${sistrum ? 'Sistrum' : 'Material'})', (tester) async {
       output.dispose();
       final failing = output = CastOutput(transport: _FailingConnect(sender));
-      await open(tester, mornye: mornye);
+      await open(tester, sistrum: sistrum);
       sender.devices(_receivers);
       await tester.pump();
       await tester.tap(find.text('Den'));

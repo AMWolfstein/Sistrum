@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:mornye/l10n/l10n.dart';
-import 'package:mornye/screens/radio_tab.dart';
-import 'package:mornye/theme/app_theme.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
+import 'package:sistrum/l10n/l10n.dart';
+import 'package:sistrum/screens/radio_tab.dart';
+import 'package:sistrum/theme/app_theme.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
 
 /// A stand-in page that scrolls like the real ones.
 Widget _page(String name) => CustomScrollView(
@@ -41,7 +41,7 @@ class _CountedPageState extends State<_CountedPage> {
 
 Future<AppLocalizations> _pump(
   WidgetTester tester, {
-  required bool mornye,
+  required bool sistrum,
   List<Widget>? pages,
 }) async {
   tester.view.physicalSize = const Size(400, 900);
@@ -51,7 +51,7 @@ Future<AppLocalizations> _pump(
   await tester.pumpWidget(
     ProviderScope(
       child: MaterialApp(
-        theme: mornye ? MornyeTheme.build(Brightness.dark) : AppTheme.light(),
+        theme: sistrum ? SistrumTheme.build(Brightness.dark) : AppTheme.light(),
         localizationsDelegates: appLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: RadioTab(
@@ -65,19 +65,19 @@ Future<AppLocalizations> _pump(
 }
 
 void main() {
-  for (final mornye in [false, true]) {
-    final style = mornye ? 'Mornye' : 'Material';
+  for (final sistrum in [false, true]) {
+    final style = sistrum ? 'Sistrum' : 'Material';
 
     testWidgets('Radio switches between its three pages ($style)', (
       tester,
     ) async {
-      final l10n = await _pump(tester, mornye: mornye);
-      final switcher = mornye
-          ? find.byType(MornyeSegmentedControl)
+      final l10n = await _pump(tester, sistrum: sistrum);
+      final switcher = sistrum
+          ? find.byType(SistrumSegmentedControl)
           : find.byType(TabBar);
       expect(switcher, findsOneWidget);
       expect(
-        find.byType(mornye ? TabBar : MornyeSegmentedControl),
+        find.byType(sistrum ? TabBar : SistrumSegmentedControl),
         findsNothing,
       );
       expect(find.text(l10n.navRadio), findsWidgets);
@@ -102,11 +102,11 @@ void main() {
     });
   }
 
-  testWidgets('Mornye pages follow a swipe, and the selection moves as the '
+  testWidgets('Sistrum pages follow a swipe, and the selection moves as the '
       'page passes halfway', (tester) async {
-    await _pump(tester, mornye: true);
+    await _pump(tester, sistrum: true);
     int selected() => tester
-        .widget<MornyeSegmentedControl>(find.byType(MornyeSegmentedControl))
+        .widget<SistrumSegmentedControl>(find.byType(SistrumSegmentedControl))
         .selectedIndex;
     final finger = await tester.startGesture(
       tester.getCenter(find.text('station 2')),
@@ -139,10 +139,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a short Mornye swipe goes back to the page it left', (
+  testWidgets('a short Sistrum swipe goes back to the page it left', (
     tester,
   ) async {
-    await _pump(tester, mornye: true);
+    await _pump(tester, sistrum: true);
     await tester.drag(find.text('station 2'), const Offset(-120, 0));
     await tester.pumpAndSettle();
     expect(find.text('station 2'), findsOneWidget);
@@ -150,16 +150,16 @@ void main() {
     expect(radioTabPage.value, RadioTabPage.stations);
     expect(
       tester
-          .widget<MornyeSegmentedControl>(find.byType(MornyeSegmentedControl))
+          .widget<SistrumSegmentedControl>(find.byType(SistrumSegmentedControl))
           .selectedIndex,
       0,
     );
   });
 
-  testWidgets('on a Mornye computer the title leaves with the page', (
+  testWidgets('on a Sistrum computer the title leaves with the page', (
     tester,
   ) async {
-    final l10n = await _pump(tester, mornye: true);
+    final l10n = await _pump(tester, sistrum: true);
     tester.view.physicalSize = const Size(1000, 900);
     await tester.pumpAndSettle();
     expect(find.text(l10n.navRadio).hitTestable(), findsOneWidget);
@@ -170,13 +170,13 @@ void main() {
     expect(find.text(l10n.navRadio).hitTestable(), findsNothing);
   });
 
-  testWidgets('a Mornye page left and returned to is not built again', (
+  testWidgets('a Sistrum page left and returned to is not built again', (
     tester,
   ) async {
     final created = <String>[];
     final l10n = await _pump(
       tester,
-      mornye: true,
+      sistrum: true,
       pages: [
         for (final name in ['station', 'show', 'book'])
           _CountedPage(name, created),
@@ -197,8 +197,10 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('a kept Mornye page stays where it was scrolled', (tester) async {
-    await _pump(tester, mornye: true);
+  testWidgets('a kept Sistrum page stays where it was scrolled', (
+    tester,
+  ) async {
+    await _pump(tester, sistrum: true);
     // A link can open another page while the header is folded away.
     Future<void> open(RadioTabPage page) async {
       radioTabPage.value = page;
@@ -224,7 +226,7 @@ void main() {
   });
 
   testWidgets('Material pages also follow a swipe', (tester) async {
-    await _pump(tester, mornye: false);
+    await _pump(tester, sistrum: false);
     await tester.fling(find.text('station 2'), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text('show 2'), findsOneWidget);

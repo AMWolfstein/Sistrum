@@ -8,13 +8,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
-import 'package:mornye/models/settings.dart';
-import 'package:mornye/providers/local_library_provider.dart';
-import 'package:mornye/providers/settings_provider.dart';
-import 'package:mornye/services/library_database.dart';
-import 'package:mornye/services/notification_service.dart';
-import 'package:mornye/services/platform_bridge.dart';
-import 'package:mornye/utils/local_library_scan_prefs.dart';
+import 'package:sistrum/models/settings.dart';
+import 'package:sistrum/providers/local_library_provider.dart';
+import 'package:sistrum/providers/settings_provider.dart';
+import 'package:sistrum/services/library_database.dart';
+import 'package:sistrum/services/notification_service.dart';
+import 'package:sistrum/services/platform_bridge.dart';
+import 'package:sistrum/utils/local_library_scan_prefs.dart';
 
 class _Settings extends SettingsNotifier {
   @override
@@ -152,7 +152,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   AndroidFlutterLocalNotificationsPlugin.registerWith();
   SharedPreferences.setMockInitialValues({});
-  const backend = MethodChannel('com.zarz.mornye/backend');
+  const backend = MethodChannel('com.amwolfstein.sistrum/backend');
   const paths = MethodChannel('plugins.flutter.io/path_provider');
   const notifications = MethodChannel(
     'dexterous.com/flutter/local_notifications',
@@ -634,7 +634,7 @@ void main() {
     'a delayed progress notification cannot overwrite a scan failure',
     () async {
       const progressEvents = EventChannel(
-        'com.zarz.mornye/library_scan_progress_stream',
+        'com.amwolfstein.sistrum/library_scan_progress_stream',
       );
       messenger.setMockStreamHandler(
         progressEvents,

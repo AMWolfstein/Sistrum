@@ -4,19 +4,19 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_switch.dart';
-import 'package:mornye/theme/app_tokens.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/mornye_chrome.dart';
-import 'package:mornye/utils/adaptive_layout.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_switch.dart';
+import 'package:sistrum/theme/app_tokens.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/sistrum_chrome.dart';
+import 'package:sistrum/utils/adaptive_layout.dart';
 
 /// The neutral grouped fill used in Settings, including AMOLED themes.
 Color settingsGroupColor(BuildContext context) {
   final colorScheme = Theme.of(context).colorScheme;
-  if (context.isMornye) return colorScheme.surfaceContainer;
+  if (context.isSistrum) return colorScheme.surfaceContainer;
   return Color.alphaBlend(settingsGroupOverlay(context), colorScheme.surface);
 }
 
@@ -271,9 +271,9 @@ class SettingsGroup extends StatelessWidget {
     final decoration = BoxDecoration(
       color: cardColor,
       borderRadius: BorderRadius.circular(
-        context.isMornye ? 28 : context.tokens.radiusCard,
+        context.isSistrum ? 28 : context.tokens.radiusCard,
       ),
-      border: context.isMornye
+      border: context.isSistrum
           ? null
           : Border.all(
               color: colorScheme.outlineVariant.withValues(alpha: 0.5),
@@ -301,16 +301,16 @@ class SettingsGroup extends StatelessWidget {
             ),
           );
 
-    if (glass && context.isMornye) {
+    if (glass && context.isSistrum) {
       // Groups scroll over the opaque page color, where a backdrop pass
       // filters a flat color; keep the glass tint and rim without it.
-      return inset(MornyeGlassPanel(samplesBackdrop: false, child: child));
+      return inset(SistrumGlassPanel(samplesBackdrop: false, child: child));
     }
 
     final expressive = materialExpressiveEnabled(context);
     final rows = connected ?? settingsGroupHasRows(children);
     // Connected surfaces are static layout, so reduced motion keeps the gaps.
-    if (!context.isMornye && rows) {
+    if (!context.isSistrum && rows) {
       // Expressive connected list: every row is its own surface separated by
       // a 2dp gap. The group's ends keep the card radius, inner corners stay
       // tight, and the gaps replace row dividers.
@@ -366,7 +366,7 @@ class SettingsGroup extends StatelessWidget {
 }
 
 /// One row of a connected run that a list builds as it scrolls: its own
-/// surface, 2dp under the row before it. Mornye shows [child] as it is.
+/// surface, 2dp under the row before it. Sistrum shows [child] as it is.
 class ConnectedGroupRow extends StatelessWidget {
   const ConnectedGroupRow({
     super.key,
@@ -381,7 +381,7 @@ class ConnectedGroupRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye) return child;
+    if (context.isSistrum) return child;
     return Padding(
       padding: EdgeInsets.fromLTRB(16, index == 0 ? 4 : 2, 16, 0),
       child: _ConnectedRowsScope(
@@ -441,8 +441,8 @@ class SliverSettingsGroup extends StatelessWidget {
     itemBuilder: (context, index) {
       final first = index == 0;
       final last = index == itemCount - 1;
-      final mornye = context.isMornye;
-      final radius = mornye
+      final sistrum = context.isSistrum;
+      final radius = sistrum
           ? BorderRadius.vertical(
               top: first ? const Radius.circular(28) : Radius.zero,
               bottom: last ? const Radius.circular(28) : Radius.zero,
@@ -454,7 +454,7 @@ class SliverSettingsGroup extends StatelessWidget {
         borderRadius: radius,
         child: itemBuilder(context, index),
       );
-      return mornye
+      return sistrum
           ? row
           : Padding(
               padding: EdgeInsets.only(top: first ? 0 : 2),
@@ -510,8 +510,8 @@ class SettingsItem extends StatelessWidget {
   final IconData? icon;
   final Color? iconColor;
 
-  /// Show category icons in Mornye's top-level settings and search results.
-  final bool showIconInMornye;
+  /// Show category icons in Sistrum's top-level settings and search results.
+  final bool showIconInSistrum;
   final String title;
 
   /// Overrides the title's colour, for a destructive action.
@@ -531,7 +531,7 @@ class SettingsItem extends StatelessWidget {
     super.key,
     this.icon,
     this.iconColor,
-    this.showIconInMornye = false,
+    this.showIconInSistrum = false,
     required this.title,
     this.titleColor,
     this.titleTrailing,
@@ -546,7 +546,7 @@ class SettingsItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final showIcon = icon != null && (!context.isMornye || showIconInMornye);
+    final showIcon = icon != null && (!context.isSistrum || showIconInSistrum);
 
     final content = Column(
       mainAxisSize: MainAxisSize.min,
@@ -557,8 +557,8 @@ class SettingsItem extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             splashColor: colorScheme.primary.withValues(alpha: 0.12),
-            highlightColor: context.isMornye
-                ? MornyeTheme.controlFill(context)
+            highlightColor: context.isSistrum
+                ? SistrumTheme.controlFill(context)
                 : Colors.transparent,
             child: Padding(
               padding: EdgeInsets.symmetric(
@@ -604,7 +604,7 @@ class SettingsItem extends StatelessWidget {
                             Text(
                               subtitle!,
                               style:
-                                  (context.isMornye
+                                  (context.isSistrum
                                           ? Theme.of(
                                               context,
                                             ).textTheme.bodySmall
@@ -629,7 +629,7 @@ class SettingsItem extends StatelessWidget {
                     ] else if (onTap != null) ...[
                       const SizedBox(width: 8),
                       AppIcon(
-                        context.isMornye
+                        context.isSistrum
                             ? CupertinoIcons.forward
                             : Icons.chevron_right,
                         size: context.tokens.rowChevronSize,
@@ -649,7 +649,7 @@ class SettingsItem extends StatelessWidget {
                 ? context.tokens.rowIconDividerIndent
                 : context.tokens.rowPaddingH,
             endIndent: context.tokens.rowPaddingH,
-            color: context.isMornye
+            color: context.isSistrum
                 ? colorScheme.outlineVariant
                 : colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
@@ -685,7 +685,7 @@ class SettingsSwitchItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDisabled = !enabled || onChanged == null;
-    final showIcon = icon != null && !context.isMornye;
+    final showIcon = icon != null && !context.isSistrum;
 
     final content = Column(
       mainAxisSize: MainAxisSize.min,
@@ -697,8 +697,8 @@ class SettingsSwitchItem extends StatelessWidget {
             child: InkWell(
               onTap: isDisabled ? null : () => onChanged!(!value),
               splashColor: colorScheme.primary.withValues(alpha: 0.12),
-              highlightColor: context.isMornye
-                  ? MornyeTheme.controlFill(context)
+              highlightColor: context.isSistrum
+                  ? SistrumTheme.controlFill(context)
                   : Colors.transparent,
               child: Padding(
                 padding: EdgeInsets.symmetric(
@@ -774,7 +774,7 @@ class SettingsSwitchItem extends StatelessWidget {
                 ? context.tokens.rowIconDividerIndent
                 : context.tokens.rowPaddingH,
             endIndent: context.tokens.rowPaddingH,
-            color: context.isMornye
+            color: context.isSistrum
                 ? colorScheme.outlineVariant
                 : colorScheme.outlineVariant.withValues(alpha: 0.3),
           ),
@@ -794,11 +794,11 @@ class SettingsSectionHeader extends StatelessWidget {
     final label = Text(
       title,
       style:
-          (context.isMornye
+          (context.isSistrum
                   ? Theme.of(context).textTheme.bodyLarge
                   : Theme.of(context).textTheme.titleSmall)
               ?.copyWith(
-                color: context.isMornye
+                color: context.isSistrum
                     ? Theme.of(context).colorScheme.onSurfaceVariant
                     : Theme.of(context).colorScheme.primary,
                 fontWeight: FontWeight.w600,
@@ -861,12 +861,12 @@ class SettingsChoiceChip extends StatelessWidget {
     final borderRadius = BorderRadius.circular(tokens.radiusCover);
 
     // One solid tier above a settings group in light, dark and AMOLED.
-    final unselectedColor = context.isMornye
+    final unselectedColor = context.isSistrum
         ? Colors.transparent
         : colorScheme.surfaceContainerHigh;
     final foreground = !enabled
         ? colorScheme.onSurface.withValues(alpha: 0.38)
-        : context.isMornye && isSelected
+        : context.isSistrum && isSelected
         ? colorScheme.primary
         : isSelected
         ? colorScheme.onPrimaryContainer
@@ -880,8 +880,8 @@ class SettingsChoiceChip extends StatelessWidget {
       style: theme.textTheme.bodyMedium?.copyWith(
         fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
         // Like an iOS segment, the filled chip marks the choice; accent text
-        // on Mornye's grey fill falls below readable contrast.
-        color: enabled && context.isMornye && isSelected
+        // on Sistrum's grey fill falls below readable contrast.
+        color: enabled && context.isSistrum && isSelected
             ? colorScheme.onSurface
             : foreground,
       ),
@@ -915,7 +915,7 @@ class SettingsChoiceChip extends StatelessWidget {
           ? unselectedColor
           : !enabled
           ? colorScheme.onSurface.withValues(alpha: 0.12)
-          : context.isMornye
+          : context.isSistrum
           ? colorScheme.surfaceContainerHighest
           : colorScheme.primaryContainer,
       borderRadius: borderRadius,
@@ -963,7 +963,7 @@ class SettingsSegmentOption<T> {
 ///
 /// Material 3 Expressive replaces the segmented button with a connected
 /// button group spanning the row; reduced motion keeps the static
-/// [SegmentedButton]. Mornye keeps its equal-width chips. Option sets that
+/// [SegmentedButton]. Sistrum keeps its equal-width chips. Option sets that
 /// wrap belong in a [SettingsChoiceGrid] instead.
 class SettingsSegmentedChoice<T> extends StatelessWidget {
   const SettingsSegmentedChoice({
@@ -1016,7 +1016,7 @@ class SettingsSegmentedChoice<T> extends StatelessWidget {
         ),
       );
     }
-    if (!context.isMornye) {
+    if (!context.isSistrum) {
       return SegmentedButton<T>(
         showSelectedIcon: false,
         expandedInsets: EdgeInsets.zero,
@@ -1084,10 +1084,10 @@ class SettingsSegmentedRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    // Mornye rows carry no icon; the title starts at the row edge.
-    final showIcon = !context.isMornye;
-    final choice = context.isMornye
-        ? MornyeSegmentedControl(
+    // Sistrum rows carry no icon; the title starts at the row edge.
+    final showIcon = !context.isSistrum;
+    final choice = context.isSistrum
+        ? SistrumSegmentedControl(
             labels: labels.values.toList(),
             selectedIndex: labels.keys.toList().indexOf(selected),
             onChanged: (index) => onChanged(labels.keys.elementAt(index)),
@@ -1173,7 +1173,7 @@ class SettingsSegmentedRow extends StatelessWidget {
                   ? context.tokens.rowIconDividerIndent
                   : context.tokens.rowPaddingH,
               endIndent: context.tokens.rowPaddingH,
-              color: context.isMornye
+              color: context.isSistrum
                   ? colorScheme.outlineVariant
                   : colorScheme.outlineVariant.withValues(alpha: 0.3),
             ),
@@ -1241,7 +1241,7 @@ class SettingsInfoCard extends StatelessWidget {
 
   final EdgeInsetsGeometry? margin;
 
-  /// Uses the shared glass surface in Mornye without changing Material cards.
+  /// Uses the shared glass surface in Sistrum without changing Material cards.
   final bool glass;
 
   @override
@@ -1251,30 +1251,30 @@ class SettingsInfoCard extends StatelessWidget {
     final colorScheme = theme.colorScheme;
 
     // Material uses the solid container with its paired on-color, so the
-    // text keeps its contrast; Mornye keeps its softer fills.
-    final mornye = context.isMornye;
+    // text keeps its contrast; Sistrum keeps its softer fills.
+    final sistrum = context.isSistrum;
     final (background, foreground) = switch (tone) {
       SettingsInfoTone.neutral => (
-        mornye
+        sistrum
             ? colorScheme.surfaceContainerHighest.withValues(alpha: 0.5)
             : colorScheme.surfaceContainerHigh,
         colorScheme.onSurfaceVariant,
       ),
       SettingsInfoTone.warning => (
-        mornye
+        sistrum
             ? colorScheme.tertiaryContainer.withValues(alpha: 0.5)
             : colorScheme.tertiaryContainer,
         colorScheme.onTertiaryContainer,
       ),
       SettingsInfoTone.error => (
-        mornye
+        sistrum
             ? colorScheme.errorContainer.withValues(alpha: 0.6)
             : colorScheme.errorContainer,
         colorScheme.onErrorContainer,
       ),
     };
 
-    final useGlass = glass && mornye;
+    final useGlass = glass && sistrum;
     final textColor = useGlass ? colorScheme.onSurface : foreground;
     final content = Padding(
       padding: EdgeInsets.all(tokens.gapLg),
@@ -1322,7 +1322,7 @@ class SettingsInfoCard extends StatelessWidget {
       ),
     );
     final card = useGlass
-        ? MornyeGlassPanel.overlay(child: content)
+        ? SistrumGlassPanel.overlay(child: content)
         : DecoratedBox(
             decoration: BoxDecoration(
               color: background,

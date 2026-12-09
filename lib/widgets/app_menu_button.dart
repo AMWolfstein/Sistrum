@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:material_3_expressive/material_3_expressive.dart';
-import 'package:mornye/theme/app_motion.dart';
-import 'package:mornye/theme/material_expressive.dart';
-import 'package:mornye/theme/mornye_theme.dart';
-import 'package:mornye/widgets/app_icon.dart';
-import 'package:mornye/widgets/app_icon_button.dart';
-import 'package:mornye/widgets/mornye_context_menu.dart';
+import 'package:sistrum/theme/app_motion.dart';
+import 'package:sistrum/theme/material_expressive.dart';
+import 'package:sistrum/theme/sistrum_theme.dart';
+import 'package:sistrum/widgets/app_icon.dart';
+import 'package:sistrum/widgets/app_icon_button.dart';
+import 'package:sistrum/widgets/sistrum_context_menu.dart';
 
 /// One row of an [AppMenuButton].
 class AppMenuItem<T extends Object> {
@@ -29,7 +29,7 @@ class AppMenuItem<T extends Object> {
 }
 
 /// Overflow and picker menus. Expressive builds open the M3E menu from an
-/// icon button; Mornye and reduced motion keep the popup menu.
+/// icon button; Sistrum and reduced motion keep the popup menu.
 class AppMenuButton<T extends Object> extends StatelessWidget {
   const AppMenuButton({
     super.key,
@@ -55,7 +55,7 @@ class AppMenuButton<T extends Object> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (context.isMornye) {
+    if (context.isSistrum) {
       return Builder(
         builder: (buttonContext) => AppIconButton(
           icon: icon,
@@ -63,14 +63,14 @@ class AppMenuButton<T extends Object> extends StatelessWidget {
           onPressed: items.isEmpty
               ? null
               : () async {
-                  final picked = await showMornyeContextMenu<T>(
+                  final picked = await showSistrumContextMenu<T>(
                     context: buttonContext,
-                    builder: (menuContext) => MornyeContextMenu(
+                    builder: (menuContext) => SistrumContextMenu(
                       dense: true,
                       groups: [
                         [
                           for (final item in items)
-                            MornyeMenuAction(
+                            SistrumMenuAction(
                               icon: switch (item.leading) {
                                 Icon(:final icon?) => icon,
                                 AppIcon(:final icon?) => icon,
