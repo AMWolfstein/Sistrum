@@ -30,7 +30,7 @@ and connected code. Incorporate it into the existing planned task review, not a
 new review round or separate commit. Small modifications use direct TOR records with the same independent review and
 three-result/one-commit rules; a self-review does not replace independent PASS.
 They skip spec/plan generation and have no separate final task.
-All Spec Kit map-first, three-round and one-commit rules remain in force.
+All Spec Kit map-first, review-to-pass and one-commit rules remain in force.
 
 ## Scope and limits
 

@@ -31,7 +31,7 @@ class EnvironmentTests(unittest.TestCase):
             result=e.doctor(self.root)
         self.assertEqual(result['status'],'INCOMPLETE')
         self.assertTrue(any(check['status']=='UNAVAILABLE' for check in result['checks']))
-        process.assert_not_called()
+        self.assertFalse(any('pip' in ' '.join(str(arg) for arg in call.args[0]) or '-m' in call.args[0] for call in process.call_args_list))
 
     def before(self,ready=False):
         checks=[{'name':name,'status':'PASS' if ready or name not in ('parsers','cgc') else 'UNAVAILABLE'} for name in ['prerequisites','cgc','parsers']]
@@ -71,11 +71,13 @@ class EnvironmentTests(unittest.TestCase):
         self.assertEqual(result['next_tor'],'TOR-003');self.assertEqual(result['next_mission'],'M002')
         self.assertEqual((self.root/r.REGISTRY).read_bytes(),before)
 
-    def test_full_doctor_adds_application_availability_requirements(self):
+    def test_full_doctor_adds_application_availability_and_reports_lsp_servers(self):
         with mock.patch.object(e,'run',side_effect=FileNotFoundError('missing')),mock.patch.object(e,'prerequisites',return_value='PASS'):
-            result=e.doctor(self.root,full=True,serena=True)
+            result=e.doctor(self.root,full=True)
         names={item['name'] for item in result['checks']}
-        self.assertTrue({'dart','rust-clippy','java','android','clang-tidy/database','serena'}<=names)
+        optional={item['name'] for item in result['optional']}
+        self.assertTrue({'dart','rust-clippy','java','android','clang-tidy/database'}<=names)
+        self.assertIn('lsp',optional)
         self.assertEqual(result['status'],'INCOMPLETE')
 
     def test_setup_refuses_python_outside_managed_prefix_before_pip(self):
@@ -85,18 +87,3 @@ class EnvironmentTests(unittest.TestCase):
         with mock.patch.object(e,'prerequisites',return_value='PASS'),mock.patch.object(e,'doctor',return_value=self.before()),mock.patch.object(e.subprocess,'run',wraps=original) as run:
             with self.assertRaises(ValueError):e.setup(self.root)
         self.assertFalse(any('-m' in call.args[0] and 'pip' in call.args[0] for call in run.call_args_list))
-
-    def test_serena_provisioning_is_explicit_and_uses_its_managed_venv(self):
-        before=self.before(True);before['status']='INCOMPLETE';before['checks'].append({'name':'serena','status':'UNAVAILABLE'})
-        after=self.before(True);after['checks'].append({'name':'serena','status':'PASS'})
-        calls=[]
-        def install(argv,**kwargs):
-            calls.append(argv)
-            if argv[1:3]==['-m','venv']:
-                folder=Path(argv[3]);python=folder/('Scripts/python.exe' if e.os.name=='nt' else 'bin/python');python.parent.mkdir(parents=True);python.write_text('')
-            return subprocess.CompletedProcess(argv,0)
-        with mock.patch.object(e,'prerequisites',return_value='PASS'),mock.patch.object(e,'verify_venv'),mock.patch.object(e,'fetch_parsers',return_value={'ready':True}),mock.patch.object(e,'indexing_readiness',return_value={'ready':True}),mock.patch.object(e,'doctor',side_effect=[before,after]),mock.patch.object(e.subprocess,'run',side_effect=install):
-            result=e.setup(self.root,serena=True)
-        self.assertEqual(result['status'],'PASS');self.assertEqual(len(calls),2)
-        self.assertIn('requirements-serena.txt',calls[-1][-1])
-        self.assertIn('serena-python',calls[-1][0])

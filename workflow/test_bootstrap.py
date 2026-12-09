@@ -22,9 +22,16 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(r.validate(self.root)['completed'],0)
         self.assertEqual(r.load(self.root)['next_tor'],1)
         self.assertIn('workflow/README.md',(self.root/'AGENTS.md').read_text())
-        self.assertTrue((self.root/'.agents/skills/ponytail/SKILL.md').is_file());self.assertIn('# Commits',(self.root/'commits.md').read_text())
+        self.assertTrue((self.root/'.agents/skills/ponytail/SKILL.md').is_file());self.assertFalse((self.root/'commits.md').exists())
+        self.assertTrue((self.root/'.git/hooks/commit-msg').is_file())
         self.assertTrue((self.root/'.github/workflows/workflow-integrity.yml').is_file())
         self.assertEqual(subprocess.run(['git','check-ignore','-q','.work/probe'],cwd=self.root).returncode,0)
+
+    def test_commits_command_is_gone_and_does_not_recreate_the_file(self):
+        b.prepare(self.root)
+        done=subprocess.run([__import__('sys').executable,str(Path(__file__).with_name('work.py')),'--root',str(self.root),'commits'],capture_output=True,text=True)
+        self.assertNotEqual(done.returncode,0)
+        self.assertFalse((self.root/'commits.md').exists())
 
     def test_existing_history_bytes_and_mtime_survive_repeated_setup_even_offline(self):
         file=self.root/r.HISTORY;data='# My history\n\n- مهمتي القديمة 🎵\n'.encode();file.write_bytes(data)

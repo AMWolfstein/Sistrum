@@ -33,7 +33,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(files,{'dart':['lib/app.dart']})
         files,_=audit.select_files(self.root,self.config,['dart'],['.'],workflow=True)
         self.assertEqual(files,{'dart':['.agents/skills/x/y.dart','.specify/z.dart','lib/app.dart','workflow/tool.dart']})
-        for path in ['AGENTS.md','TASK_HISTORY.md','commits.md','workflow/a.py','.github/workflows/workflow-integrity.yml']:
+        for path in ['AGENTS.md','TASK_HISTORY.md','workflow/a.py','.github/workflows/workflow-integrity.yml']:
             self.assertTrue(audit.is_workflow_path(path),path)
         self.assertFalse(audit.is_workflow_path('lib/workflow_page.dart'))
 
@@ -67,13 +67,34 @@ class AuditTests(unittest.TestCase):
         self.assertIn('--locked',argv);self.assertIn('clippy::perf',argv)
         self.assertEqual(run.call_args.kwargs['cwd'],self.root/'rust_backend')
 
+    def test_missing_or_stale_graph_is_explicit_and_blocks_a_clean_result(self):
+        self.write('lib/a.py','def a():\n    return 1\n')
+        with mock.patch.object(audit,'run_tool',return_value=([],{'status':'RAN'})):
+            missing,_=audit.scan(self.root,kind='code',languages=['python'],paths=['lib/a.py'])
+        self.assertEqual(missing['status'],'INCOMPLETE')
+        self.assertEqual(missing['tools']['graph-checks']['status'],'UNAVAILABLE')
+        (self.root/'.work/codegraph').mkdir(parents=True)
+        (self.root/'.work/codegraph/map.json').write_text(json.dumps({'nodes':[],'edges':[],'tool':{'stale':True,'stale_reason':'source changed'}}))
+        with mock.patch.object(audit,'run_tool',return_value=([],{'status':'RAN'})):
+            stale,_=audit.scan(self.root,kind='code',languages=['python'],paths=['lib/a.py'])
+        self.assertEqual(stale['tools']['graph-checks']['status'],'PARTIAL')
+        self.assertIn('graph-checks',stale['gaps'])
+        (self.root/'.work/codegraph/map.json').write_text(json.dumps({'nodes':[],'edges':[],'tool':{'stale':False}}))
+        import time as clock
+        clock.sleep(0.01)
+        (self.root/'lib/a.py').touch()
+        with mock.patch.object(audit,'run_tool',return_value=([],{'status':'RAN'})):
+            changed,_=audit.scan(self.root,kind='code',languages=['python'],paths=['lib/a.py'])
+        self.assertEqual(changed['tools']['graph-checks']['status'],'PARTIAL')
+        self.assertIn('source changed',changed['tools']['graph-checks']['reason'])
+
     def test_reports_findings_and_gaps_without_modifying_source(self):
         self.write('lib/main.dart','void main() {}');self.write('android/Main.kt','class Main')
         found=[{'path':'lib/main.dart','line':1,'code':'unused_import','message':'candidate'}]
         def run(root,language,*args):return (found,{'status':'RAN'}) if language=='dart' else ([],{'status':'UNAVAILABLE'})
         with mock.patch.object(audit,'run_tool',side_effect=run):
             result,report=audit.scan(self.root,kind='code',paths=['.'])
-        self.assertEqual(result['status'],'INCOMPLETE');self.assertEqual(result['gaps'],['kotlin'])
+        self.assertEqual(result['status'],'INCOMPLETE');self.assertEqual(result['gaps'],['kotlin','graph-checks'])
         self.assertEqual(len(result['findings']),1);self.assertTrue(report.is_file())
         self.assertEqual((self.root/'lib/main.dart').read_text(),'void main() {}')
 
@@ -88,7 +109,7 @@ class AuditTests(unittest.TestCase):
                 {'path':'outside.java','line':1,'code':'UseValueOf','message':'ignored'}]
         with mock.patch('native_audit.run_android',return_value=(output,{'status':'RAN'})) as run:
             result,_=audit.scan(self.root,kind='code',languages=['kotlin','java'])
-        run.assert_called_once();self.assertEqual(result['status'],'FINDINGS')
+        run.assert_called_once();self.assertEqual(result['status'],'INCOMPLETE')
         self.assertEqual(len(result['findings']),2)
         self.assertEqual(result['tools']['java']['shared_languages'],['java','kotlin'])
 
@@ -125,7 +146,7 @@ class AuditTests(unittest.TestCase):
         self.write('android/app/src/main/kotlin/Main.kt','class Main')
         with mock.patch('native_audit.run_android',return_value=([],{'status':'RAN'})):
             result,_=audit.scan(self.root,kind='code',languages=['kotlin'])
-        self.assertEqual(result['status'],'PASS');self.assertEqual(result['tools']['kotlin']['status'],'RAN')
+        self.assertEqual(result['status'],'INCOMPLETE');self.assertEqual(result['tools']['kotlin']['status'],'RAN');self.assertIn('graph-checks',result['gaps'])
 
     def test_python_and_shell_diagnostics_are_classified(self):
         ruff=[{'filename':f'{self.root}/workflow/work.py','location':{'row':4},'code':'F401','message':'unused import'}]

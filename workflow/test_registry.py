@@ -505,20 +505,75 @@ class ReviewEvidenceTests(unittest.TestCase):
         r.initialize(self.root);self.id=r.reserve(self.root,'Change')['id']
         self.diff={'hash':'a'*64,'base':'b'*40,'files':['x']}
 
-    def test_rounds_are_recorded_with_results_identities_and_a_three_round_limit(self):
-        r.record_review(self.root,self.id,'NEEDS_FIXES','rev-a','impl-a','unit tests fail',self.diff)
-        r.record_review(self.root,self.id,'BLOCKED','rev-b','impl-a',None,self.diff)
-        entry=r.record_review(self.root,self.id,'NEEDS_FIXES','rev-c','impl-a','still failing',self.diff)
-        self.assertEqual(entry['round'],3)
-        with self.assertRaises(ValueError):r.record_review(self.root,self.id,'PASS','rev-d','impl-a','x',self.diff)
+    def test_non_pass_rounds_require_a_root_cause(self):
+        with self.assertRaisesRegex(ValueError, 'root-cause'):
+            r.record_review(self.root, self.id, 'NEEDS_FIXES', 'rev', 'impl', 'fails', self.diff)
+        with self.assertRaisesRegex(ValueError, 'root-cause'):
+            r.record_review(self.root, self.id, 'BLOCKED', 'rev', 'impl', None, self.diff)
+
+    def test_rounds_are_recorded_without_a_global_cap(self):
+        for n in range(5):
+            entry=r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl','unit tests fail',self.diff,
+                                  root_cause=f'cause-{n}',approach=f'approach {n}')
+            self.assertEqual(entry['round'],n+1)
         task=r.load(self.root)['tasks'][self.id]
-        self.assertEqual([x['result'] for x in task['reviews']],['NEEDS_FIXES','BLOCKED','NEEDS_FIXES'])
-        self.assertTrue(r.review_state(task,self.diff)['unresolved_after_max_rounds'])
-        with self.assertRaises(ValueError):r.complete(self.root,self.id,'rev-c',3,'x',self.diff)
+        self.assertEqual([x['result'] for x in task['reviews']],['NEEDS_FIXES']*5)
+        self.assertFalse(r.review_state(task,self.diff)['recovery_required'])
+        with self.assertRaisesRegex(ValueError,'PASS review is required'):
+            r.complete(self.root,self.id,'rev',5,'x',self.diff)
         r.validate(self.root)
 
-    def test_unresolved_task_does_not_block_unrelated_tasks(self):
-        for n in range(3):r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl',None,self.diff)
+    def test_two_similar_failures_require_a_materially_different_recorded_recovery(self):
+        r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl','still fails',self.diff,
+                        root_cause='Race in teardown',approach='retry the same await')
+        state=r.review_state(r.load(self.root)['tasks'][self.id],self.diff)
+        self.assertFalse(state['recovery_required'])
+        r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl','still fails',self.diff,
+                        root_cause='teardown race',approach='add a longer timeout')
+        state=r.review_state(r.load(self.root)['tasks'][self.id],self.diff)
+        self.assertTrue(state['recovery_required']);self.assertEqual(state['root_cause'],'teardown-race')
+        with self.assertRaisesRegex(ValueError,'recovery-assumption'):
+            r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl','x',self.diff,root_cause='race in teardown',approach='another retry')
+        with self.assertRaisesRegex(ValueError,'repeats an earlier approach'):
+            r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl','x',self.diff,root_cause='race in teardown',approach='new code',
+                            recovery={'assumption':'the await is enough','probe':'unit test','strategy':'retry the same await','verification':'unit test'})
+        entry=r.record_review(self.root,self.id,'PASS','rev','impl','fixed',self.diff,approach='try a worker pool',
+                            recovery={'assumption':'two awaits race','probe':'repeat with two workers','strategy':'serialize teardown','verification':'stress test'})
+        self.assertEqual(entry['round'],3)
+        self.assertFalse(r.review_state(r.load(self.root)['tasks'][self.id],self.diff)['recovery_required'])
+        self.assertEqual(r.complete(self.root,self.id,'rev',3,'fixed',self.diff)['status'],'COMPLETE')
+        r.validate(self.root)
+
+    def test_long_recovery_strategy_is_compared_without_the_root_cause_slug_limit(self):
+        first = 'retry the same approach ' + 'a' * 360
+        second = 'add a longer timeout ' + 'b' * 360
+        for approach in (first, second):
+            r.record_review(self.root, self.id, 'NEEDS_FIXES', 'rev', 'impl', 'still fails', self.diff,
+                            root_cause='long recovery cause', approach=approach)
+        with self.assertRaisesRegex(ValueError, 'repeats an earlier approach'):
+            r.record_review(self.root, self.id, 'NEEDS_FIXES', 'rev', 'impl', 'x', self.diff,
+                            root_cause='long recovery cause', approach='new code',
+                            recovery={'assumption': 'the await is enough', 'probe': 'unit test',
+                                      'strategy': first, 'verification': 'unit test'})
+        strategy = 'serialize teardown ' + 'c' * 380
+        entry = r.record_review(self.root, self.id, 'NEEDS_FIXES', 'rev', 'impl', 'x', self.diff,
+                                root_cause='long recovery cause', approach='worker pool',
+                                recovery={'assumption': 'two awaits race', 'probe': 'repeat with two workers',
+                                          'strategy': strategy, 'verification': 'stress test'})
+        self.assertEqual(entry['round'], 3)
+        self.assertEqual(entry['recovery']['strategy'], strategy)
+        r.validate(self.root)
+
+    def test_a_different_root_cause_does_not_trigger_recovery(self):
+        r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl','a',self.diff,root_cause='wrong color')
+        r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl','b',self.diff,root_cause='missing label')
+        self.assertFalse(r.review_state(r.load(self.root)['tasks'][self.id],self.diff)['recovery_required'])
+        r.validate(self.root)
+
+    def test_recovery_does_not_block_unrelated_tasks(self):
+        for approach in ('first','second'):
+            r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl',None,self.diff,root_cause='shared',approach=approach)
+        self.assertTrue(r.review_state(r.load(self.root)['tasks'][self.id],self.diff)['recovery_required'])
         other=r.reserve(self.root,'Unrelated')['id']
         r.complete(self.root,other,'rev',1,'checks PASS')
         r.validate(self.root)
@@ -536,10 +591,11 @@ class ReviewEvidenceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Self-review'):r.complete(self.root,other,'me',1,'checks',None,'ME')
 
     def test_a_non_pass_last_round_cannot_complete_and_only_valid_results_are_accepted(self):
-        r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl',None,self.diff)
+        r.record_review(self.root,self.id,'NEEDS_FIXES','rev','impl',None,self.diff,root_cause='one failure')
         with self.assertRaisesRegex(ValueError,'PASS review is required'):r.complete(self.root,self.id,'rev',1,'checks',self.diff)
         with self.assertRaises(ValueError):r.record_review(self.root,self.id,'APPROVED','rev')
 
-    def test_review_records_must_have_consecutive_rounds(self):
-        state=r.load(self.root);state['tasks'][self.id]['reviews']=[{'round':2,'result':'PASS','reviewer':'x'}]
+    def test_review_records_must_have_positive_unique_rounds(self):
+        state=r.load(self.root);state['tasks'][self.id]['reviews']=[{'round':1,'result':'PASS','reviewer':'x'},
+                                                                   {'round':1,'result':'NEEDS_FIXES','reviewer':'y'}]
         with self.assertRaises(ValueError):r.check_data(state)

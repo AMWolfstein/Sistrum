@@ -24,13 +24,13 @@ def run(argv,root,timeout=20):
 
 
 def prerequisites(root):
-    if sys.version_info<(3,10):raise ValueError('Python 3.10+ required (3.11+ for optional Serena)')
+    if sys.version_info<(3,10):raise ValueError('Python 3.10+ required')
     top=Path(run(['git','rev-parse','--show-toplevel'],root)).resolve()
     if top!=root.resolve():raise ValueError('Run with the repository root, not a nested directory')
     done=subprocess.run(['git','check-ignore','-q','.work/workflow-probe'],cwd=root)
     if done.returncode:raise ValueError('.work/ must be Git-ignored before provisioning')
     if subprocess.check_output(['git','ls-files','-z','--','.work'],cwd=root):raise ValueError('Tracked .work files are not allowed')
-    for path in ['.work','.work/code-tools-python','.work/serena-python','workflow/codegraph']:
+    for path in ['.work','.work/code-tools-python','workflow/codegraph']:
         registry.safe(root,path)
     return 'Git root, Python and ignored/confined managed paths verified'
 
@@ -50,7 +50,7 @@ def verify_venv(root,python):
     if actual!=expected:raise ValueError(f'Refusing non-managed Python prefix at {python}; repair the local venv before setup')
 
 
-def doctor(root,full=False,serena=False):
+def doctor(root,full=False):
     checks=[];optional=[]
     def check(name,probe,required=True):
         try:entry={'name':name,'status':'PASS','detail':probe()}
@@ -84,12 +84,16 @@ def doctor(root,full=False,serena=False):
         run([*selected,'-c',"import sys; exec('import tomllib' if sys.version_info >= (3,11) else 'import tomli as tomllib'); assert tomllib.loads('[probe]\\nok=true')['probe']['ok']"],root)
         return {'python':selected,'packages':info['packages'],'real_parse':'PASS'}
     check('parsers',parsers)
-    def semantic():
-        executable=os.environ.get('SERENA_PYTHON') or str(interpreter(root,'serena-python'))
-        info=json.loads(run([executable,str(root/'workflow/codegraph/serena_adapter.py'),'version','--project',str(root/'.work/codegraph/index/source')],root))
-        if not info.get('available'):raise ValueError('Pinned optional Serena dependencies unavailable')
+    def lsp():
+        sys.path.insert(0,str(root/'workflow/codegraph'))
+        try:
+            import semantic
+            info=semantic.version()
+        finally:
+            sys.path.pop(0)
+        if info['status']!='PASS':raise ValueError('No language server found on PATH; install dart/rust-analyzer/clangd/pyright/gopls/kotlin-lsp/jdtls as needed')
         return info
-    check('serena',semantic,required=serena)
+    check('lsp',lsp,required=False)
     check('dart',lambda:run(['dart','--version'],root),required=full)
     def rust():
         channel=toolchains().rust_channel(root)
@@ -128,7 +132,7 @@ def doctor(root,full=False,serena=False):
     check('ruff',lambda:run(['ruff','--version'],root),required=full)
     check('shellcheck',lambda:run(['shellcheck','--version'],root),required=full)
     return {'status':'PASS' if all(item['status']=='PASS' for item in checks) else 'INCOMPLETE','checks':checks,'optional':optional,
-            'scope':'Workflow core; --full additionally requires app tool availability, --with-serena requires optional semantic packages. Availability is not a successful app build or full audit.',
+            'scope':'Workflow core; --full additionally requires app tool availability. The optional LSP check reports semantic servers already on PATH. Availability is not a successful app build or full audit.',
             'hint':'Run setup for local analysis packages; activate platform toolchains separately. No toolchains/downloads/builds are launched by doctor.'}
 
 
@@ -150,12 +154,11 @@ def indexing_readiness(root):
         return {'ready':False,'parsers_missing':None,'note':'CGC environment not provisioned; run setup'}
 
 
-def setup(root,serena=False,offline=False):
+def setup(root,offline=False):
     import bootstrap
     prepared=bootstrap.prepare(root)
     prerequisites(root)
-    if serena and sys.version_info<(3,11):raise ValueError('Serena requires Python 3.11+')
-    before=doctor(root,serena=serena)
+    before=doctor(root)
     if offline:return {**before,'status':'PASS' if before['status']=='PASS' and prepared['status']=='PASS' else 'INCOMPLETE','bootstrap':prepared,'reused':before['status']=='PASS','offline':True,'indexing':indexing_readiness(root),'note':'Offline mode prepares local support/history but does not download dependencies or parsers; `indexing` says whether the code graph can build now'}
     log=registry.safe(root,'.work/workflow-setup.log');log.parent.mkdir(exist_ok=True)
     changed=False
@@ -163,18 +166,18 @@ def setup(root,serena=False,offline=False):
         def install(argv,timeout=300):
             done=subprocess.run(argv,cwd=root,stdout=output,stderr=subprocess.STDOUT,stdin=subprocess.DEVNULL,timeout=timeout,env={**os.environ,'PIP_CACHE_DIR':str(registry.safe(root,'.work/pip-cache'))})
             if done.returncode:raise ValueError(f'Provisioning failed ({Path(str(argv[0])).name}); inspect {log}')
-        for name,requirements,needed in [('code-tools-python','requirements.txt',True),('serena-python','requirements-serena.txt',serena)]:
+        for name,requirements,needed in [('code-tools-python','requirements.txt',True)]:
             if not needed:continue
             python=interpreter(root,name)
-            capabilities=['cgc','parsers'] if name=='code-tools-python' else ['serena']
+            capabilities=['cgc','parsers']
             ready=all(next((item['status']=='PASS' for item in before['checks']+before['optional'] if item['name']==c),False) for c in capabilities)
             if ready:continue
             if not python.is_file():install([sys.executable,'-m','venv',str(python.parent.parent)])
             verify_venv(root,python)
-            # Fully pinned workflow environments install without a resolver; Serena keeps normal resolution.
-            install([str(python),'-m','pip','install','--disable-pip-version-check',*(['--no-deps'] if name=='code-tools-python' else []),'-r',str(root/'workflow/codegraph'/requirements)]);changed=True
+            # Fully pinned workflow environments install without a resolver.
+            install([str(python),'-m','pip','install','--disable-pip-version-check','--no-deps','-r',str(root/'workflow/codegraph'/requirements)]);changed=True
     parsers=fetch_parsers(root)
-    after=doctor(root,serena=serena)
+    after=doctor(root)
     return {**after,'status':'PASS' if after['status']=='PASS' and prepared['status']=='PASS' else 'INCOMPLETE','bootstrap':prepared,'reused':not changed,'log':str(log),'parser_cache':parsers,'indexing':indexing_readiness(root)}
 
 

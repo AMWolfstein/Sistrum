@@ -37,7 +37,7 @@ Delete features and platforms in dependency order, one task per feature, each ta
 
 ## Constitution Check
 
-Gates are in `.specify/memory/constitution.md` and `.specify/project-policy.md`: one planning commit, sequential tasks, independent review (max three rounds), per-task map refresh, one commit per task with ID, no APK unless authorized. This plan respects them. No violations to justify.
+Gates are in `.specify/memory/constitution.md` and `.specify/project-policy.md`: one planning commit, sequential tasks, independent review to PASS or BLOCKED, with recovery after two similar failures, per-task map refresh, one commit per task with ID, no APK unless authorized. This plan respects them. No violations to justify.
 
 ## Task order and rationale
 

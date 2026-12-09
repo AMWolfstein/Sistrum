@@ -46,6 +46,12 @@ test('second', () { expect(1, 1); });
         _,status=checks.inspect_tests(self.root,{'cpp':['tests/a.cpp']},{},lambda p:True)
         self.assertEqual(status['status'],'PARTIAL');self.assertIn('tests/a.cpp',status['syntax_limits'])
 
+    def test_a_filename_inside_a_test_string_is_not_direct_reference_evidence(self):
+        self.write('lib/only_here.dart','void a() {}\n')
+        self.write('test/a_test.dart',"test('x', () { final label = 'lib/only_here.dart'; expect(label, isNotEmpty); });\n")
+        findings,status=checks.direct_gaps(self.root,{'dart':['lib/only_here.dart']},['test/a_test.dart'])
+        self.assertEqual([f['code'] for f in findings],['no_direct_test'])
+
     def test_direct_reference_check_reads_tests_beyond_selected_source_scope(self):
         self.write('lib/main.dart','void main() {}')
         self.write('test/main_test.dart',"import '../lib/main.dart';\ntest('x', () { expect(1,1); });")
@@ -72,6 +78,47 @@ test('second', () { expect(1, 1); });
         with mock.patch.object(audit,'run_tool') as run:
             result,_=audit.scan(self.root,kind='tests',paths=['.'])
         run.assert_not_called();self.assertEqual(result['status'],'FINDINGS');self.assertEqual(result['gaps'],[])
+
+    def test_graph_edges_suppress_missing_test_hints_and_absent_edges_stay_unverified(self):
+        self.write('lib/a.dart','void a() {}\n');self.write('lib/b.dart','void b() {}\n')
+        self.write('test/a_test.dart',"import '../lib/a.dart';\ntest('x', () { a(); });\n")
+        graph={'nodes':[{'id':'t','label':'x','source_file':'test/a_test.dart','kind':'function'},
+                        {'id':'a','label':'a','source_file':'lib/a.dart','kind':'function'},
+                        {'id':'b','label':'b','source_file':'lib/b.dart','kind':'function'}],
+               'edges':[{'source':'t','target':'a','relation':'calls','confidence':'EXTRACTED'}]}
+        findings,status=checks.direct_gaps(self.root,{'dart':['lib/a.dart','lib/b.dart']},['test/a_test.dart'],graph)
+        self.assertEqual([f['path'] for f in findings],['lib/b.dart'])
+        self.assertEqual(findings[0]['confidence'],'UNVERIFIED')
+        self.assertEqual(status['status'],'PARTIAL')
+        changed,status=checks.direct_gaps(self.root,{'dart':['lib/b.dart']},['test/a_test.dart'],graph,changed={'lib/b.dart'})
+        self.assertEqual([f['code'] for f in changed],['new_code_without_test'])
+        findings,status=checks.direct_gaps(self.root,{'dart':['lib/a.dart']},['test/a_test.dart'],graph)
+        self.assertEqual(findings,[])
+
+    def test_import_and_indirect_edges_are_weaker_but_not_missing_tests(self):
+        self.write('lib/a.dart','void a() {}\n');self.write('lib/helper.dart','void h() {}\n')
+        self.write('test/a_test.dart',"test('x', () { h(); });\n")
+        graph={'nodes':[{'id':'t','label':'x','source_file':'test/a_test.dart','kind':'function'},
+                        {'id':'h','label':'h','source_file':'lib/helper.dart','kind':'function'},
+                        {'id':'a','label':'a','source_file':'lib/a.dart','kind':'function'}],
+               'edges':[{'source':'t','target':'h','relation':'calls','confidence':'EXTRACTED'},
+                        {'source':'h','target':'a','relation':'calls','confidence':'EXTRACTED'}]}
+        findings,status=checks.direct_gaps(self.root,{'dart':['lib/a.dart']},['test/a_test.dart'],graph)
+        self.assertEqual(findings,[])
+        self.assertIn('indirect',status['graph']['summary'])
+
+    def test_audit_uses_the_saved_graph_and_reports_its_availability(self):
+        self.write('lib/a.dart','void a() {}\n');self.write('test/a_test.dart',"test('x', () { a(); });\n")
+        (self.root/'.work/codegraph').mkdir(parents=True)
+        (self.root/'.work/codegraph/map.json').write_text(json.dumps({
+            'nodes':[{'id':'t','label':'x','source_file':'test/a_test.dart','kind':'function'},
+                     {'id':'a','label':'a','source_file':'lib/a.dart','kind':'function'}],
+            'edges':[{'source':'t','target':'a','relation':'calls','confidence':'EXTRACTED'}],
+            'scope':{'files':['lib/a.dart','test/a_test.dart']},'tool':{'stale':False}}))
+        result,_=audit.scan(self.root,kind='gaps',paths=['lib/a.dart'])
+        self.assertEqual([f['code'] for f in result['findings'] if f['code']=='no_direct_test'],[])
+        self.assertEqual(result['tools']['test-relationships']['status'],'RAN')
+        self.assertEqual(result['tools']['test-references']['graph']['linked_files'],1)
 
     def test_lcov_aggregates_records_and_rejects_stale_or_malformed_evidence(self):
         source=self.write('lib/a.dart','void a() {}\n')

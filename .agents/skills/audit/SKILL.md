@@ -20,7 +20,7 @@ python3 workflow/codegraph/code_tools.py audit --kind simplifier --lang dart --b
 ```
 
 Application audits exclude `workflow/`, its installed assets (`.agents/`, `.specify/`, the
-workflow-integrity check, AGENTS.md, TASK_HISTORY.md, commits.md) and generated artifacts under
+workflow-integrity check, AGENTS.md, TASK_HISTORY.md) and generated artifacts under
 `.work/`. For a workflow maintenance audit add `--workflow`. To find regressions compare against a
 clean baseline: run the same scan on the baseline revision (a clean checkout or worktree of the
 base commit) and on the change, then report only findings that are new or worse.
@@ -118,6 +118,14 @@ coverage file/time; even a newer file does not establish matching source revisio
 configuration or full-suite coverage. Do not claim current behavioral coverage
 from it alone. Generating coverage or editing tests is separate requested work,
 not an automatic side effect of the audit.
+
+## Durable findings and Refactor Mode
+
+Normal audit is report-only and score-free. `--record` persists stable findings in
+`.work/state/workflow.sqlite`; `--baseline` compares a prior recorded run id (or `last`), and `--suppress ID --reason`
+keeps a finding visible without making it disappear from the score penalty. Missing tools or changed
+scope must be reported as unverified, never resolved. Refactor Mode (`work.py refactor --target N`)
+is a separate opt-in score loop; it plans and reports, and never edits code or invokes a model.
 
 ## Review and action
 

@@ -211,6 +211,64 @@
         "SC2162",
         "SC2181"
       ]
+    },
+    "architecture": {
+      "dart": [
+        "import_cycle",
+        "oversized_function",
+        "oversized_class",
+        "high_fan_out",
+        "duplicate_body",
+        "flat_directory"
+      ],
+      "rust": [
+        "import_cycle",
+        "oversized_function",
+        "oversized_class",
+        "high_fan_out",
+        "duplicate_body",
+        "flat_directory"
+      ],
+      "kotlin": [
+        "import_cycle",
+        "oversized_function",
+        "oversized_class",
+        "high_fan_out",
+        "duplicate_body",
+        "flat_directory"
+      ],
+      "python": [
+        "import_cycle",
+        "oversized_function",
+        "oversized_class",
+        "high_fan_out",
+        "duplicate_body",
+        "flat_directory"
+      ],
+      "shell": [
+        "import_cycle",
+        "oversized_function",
+        "oversized_class",
+        "high_fan_out",
+        "duplicate_body",
+        "flat_directory"
+      ],
+      "cpp": [
+        "import_cycle",
+        "oversized_function",
+        "oversized_class",
+        "high_fan_out",
+        "duplicate_body",
+        "flat_directory"
+      ],
+      "java": [
+        "import_cycle",
+        "oversized_function",
+        "oversized_class",
+        "high_fan_out",
+        "duplicate_body",
+        "flat_directory"
+      ]
     }
   },
   "tools": {
@@ -326,5 +384,11 @@
       "cwd": "rust_backend",
       "produce": "cargo llvm-cov --workspace --locked --lcov --output-path target/lcov.info (from rust_backend, channel from rust-toolchain.toml, optional cargo-llvm-cov required)"
     }
+  },
+  "graph": {
+    "function_lines": 120,
+    "class_lines": 500,
+    "fan_out": 25,
+    "flat_directory_files": 40
   }
 }

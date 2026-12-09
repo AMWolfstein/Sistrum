@@ -23,8 +23,7 @@ planning artifacts form one commit.
 Follow [project policy](../project-policy.md): missions are `M001`, tasks `M001-T001`, small
 independent changes `TOR-001` (`M001-TOR-001` inside a mission); all IDs come from workflow/work.py,
 never by hand, and a reserved ID is never reused. A task, TOR or final review follows one lifecycle:
-scoped map refresh, implementation with targeted checks, independent review of the exact diff (at most
-three rounds; after a third non-PASS report to the owner), `task complete`, and one commit whose
+scoped map refresh, implementation with targeted checks, independent review of the exact diff (to PASS or BLOCKED, with recovery after two similar failures), `task complete`, and one commit whose
 message carries the ID. Feature extras are TOR tasks before the final cumulative review; a standalone
 TOR needs no planning commit and no final task. Completion updates the registry, the record and root
 TASK_HISTORY.md together in the task commit.
@@ -44,7 +43,7 @@ Spec Kit documents/tasks. Reuse before adding code; keep the smallest complete
 behavior-preserving change and meaningful checks. Incorporate its review checklist
 within existing review rounds, never as an additional loop.
 
-Keep CodeGraph/adapters/Serena and the combined audit independent. No legacy
+Keep CodeGraph, native/resource/Bash adapters and the direct LSP layer, and the combined audit independent. No legacy
 work.py/task-state/fingerprint gates. Preserve unrelated changes. No speculative
 cleanup, automatic merging or history rewriting. Publishing follows authorization.
 

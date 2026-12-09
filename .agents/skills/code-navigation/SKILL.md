@@ -1,6 +1,6 @@
 ---
 name: code-navigation
-description: "Navigate this repository with CodeGraphContext, native/resource/Bash adapters and optional Serena definitions/references, preserving coverage and confidence limits without workflow gates."
+description: "Navigate this repository with CodeGraphContext, native/resource/Bash adapters and direct LSP definitions/references/document symbols, preserving coverage and confidence limits without workflow gates."
 ---
 
 # Code navigation
@@ -30,21 +30,22 @@ remain inferred. Open the referenced source and build/registration code before
 making cross-language conclusions. Generated/dynamic paths and unsupported file
 formats remain coverage gaps. Missing references do not prove dead code.
 
-For optional semantic verification of the indexed snapshot:
+For semantic verification of the indexed snapshot, use the existing LSP client on a server already
+on `PATH`:
 
 ```sh
-python3 workflow/codegraph/code_tools.py serena symbols --file lib/theme/mornye_theme.dart
-python3 workflow/codegraph/code_tools.py serena definition --file lib/theme/mornye_theme.dart --symbol MornyeTheme
-python3 workflow/codegraph/code_tools.py serena references --file lib/theme/mornye_theme.dart --symbol MornyeTheme
+python3 workflow/codegraph/code_tools.py lsp symbols --file lib/theme/mornye_theme.dart --depth 1
+python3 workflow/codegraph/code_tools.py lsp definition --file lib/theme/mornye_theme.dart --symbol MornyeTheme --body
+python3 workflow/codegraph/code_tools.py lsp references --file lib/theme/mornye_theme.dart --symbol MornyeTheme
+python3 workflow/codegraph/code_tools.py lsp version
 ```
 
-Configure `SERENA_PYTHON` and the isolated language-server settings as documented
-in [the README](../../../workflow/codegraph/README.md). Do not update the mirror while
-a Serena query is running. Results reference a private snapshot; map those paths
-back to the checkout. Missing SDKs, incomplete snapshot dependencies, timeouts and
-unsupported language servers must be reported explicitly. Only Dart semantic
-smoke checks were validated in this integration; do not presume other languages
-have been verified. Fall back to read-only source inspection when unavailable.
+Do not update the mirror while an LSP query is running. Servers run read-only in the private
+mirror and results are repo-relative. `UNAVAILABLE` means no server/unsupported file; `PARTIAL`
+means timeout, unknown symbol or an unmappable result. Never read an empty list from a partial query
+as “no references”. Missing SDKs, incomplete snapshot dependencies and unsupported servers must be
+reported explicitly. Only servers actually exercised may be claimed verified; fall back to read-only
+source inspection when unavailable.
 
 Use [audit](../audit/SKILL.md) for the diagnostic scans. None of these navigation
 commands requires a plan, task, reviewer, source change, commit or push.
@@ -61,5 +62,6 @@ Adapted from the Codebase Onboarding Engineer (Agency Agents) and ds-blast-radiu
   analysis stops: native/FFI/JNI and platform channels, generated code, persisted formats, timing
   and teardown. Grade each safety fact: stated < pointed at a file/line < failure path traced <
   checked by running code < reproduced in the app, and push the key fact to "checked by running code".
-- Relationships between code and tests come from the graph plus direct source reading (imports,
-  test names, fixtures); an absent edge is a coverage gap, not proof of no relationship.
+- Relationships between code and tests come from `code_tools.py tests` (direct/confirmed, inferred,
+  import-only, indirect, shared/uncertain) plus direct source reading; an absent edge is UNVERIFIED,
+  not proof of no relationship. `tests --code FILE` is the reverse affected-test view.

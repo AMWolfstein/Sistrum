@@ -81,11 +81,29 @@ class ReviewBindingTests(Repo):
     def test_review_package_is_concise_and_has_requirements_round_diff_and_checks(self):
         identifier=r.reserve(self.root,'Change app')['id'];(self.root/'app.py').write_text('print(2)\n')
         text=self.work('review',identifier).stdout
-        for part in ['round 1 of 3','## Requirements','Change app','## Change under review','Diff hash','-print(1)','+print(2)','## Verification evidence']:
+        for part in ['round 1','## Requirements','## Acceptance','## Impact','## Audit state','Change app','## Change under review','Diff hash','Worktree content hash','Staged content hash','-print(1)','+print(2)','## Verification evidence','## Regressions and coverage gaps','Coverage gaps:']:
             self.assertIn(part,text)
         (self.root/'big.txt').write_text('x\n'*60000)
         self.assertIn('diff truncated',self.work('review',identifier).stdout)
         self.assertNotIn('diff truncated',self.work('review',identifier,'--full').stdout)
+
+    def test_cli_requires_recovery_fields_after_two_same_root_cause_failures(self):
+        identifier=r.reserve(self.root,'Recover app')['id'];(self.root/'app.py').write_text('print(2)\n')
+        base=review.change_set(self.root)['hash'][:16]
+        for approach in ('first','second'):
+            done=self.work('review',identifier,'--result','NEEDS_FIXES','--reviewer','rev','--implementer','dev',
+                           '--diff-hash',base,'--checks','fails','--root-cause','stale cache','--approach',approach)
+            self.assertEqual(done.returncode,0,done.stderr)
+        package=self.work('review',identifier).stdout
+        self.assertIn('## Recovery required',package);self.assertIn('first',package)
+        done=self.work('review',identifier,'--result','NEEDS_FIXES','--reviewer','rev','--implementer','dev','--diff-hash',base,'--root-cause','stale cache')
+        self.assertEqual(done.returncode,2);self.assertIn('recovery-assumption',done.stderr)
+        done=self.work('review',identifier,'--result','PASS','--reviewer','rev','--implementer','dev','--diff-hash',base,
+                       '--checks','ok','--recovery-assumption','cache key ignores file','--recovery-probe','unit test',
+                       '--recovery-strategy','invalidate on content hash','--recovery-verification','focused test')
+        self.assertEqual(done.returncode,0,done.stderr)
+        self.assertFalse(json.loads(done.stdout)['recovery_required'])
+        self.assertEqual(self.work('task','complete',identifier,'--implementer','dev').returncode,0)
 
     def test_change_set_outside_git_is_unbound_and_completion_still_works(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -100,17 +118,21 @@ class ResumeTests(Repo):
         identifier=r.reserve(self.root,'Resume me')['id']
         self.assertIn('request review',review.resume(self.root,identifier)['next_step'])
         (self.root/'app.py').write_text('print(2)\n')
-        r.record_review(self.root,identifier,'NEEDS_FIXES','rev','impl','tests fail',review.change_set(self.root))
+        r.record_review(self.root,identifier,'NEEDS_FIXES','rev','impl','tests fail',review.change_set(self.root),root_cause='test failure')
         state=review.resume(self.root,identifier);self.assertIn('Fix the NEEDS_FIXES',state['next_step']);self.assertEqual(state['changed_files'],['app.py'])
         r.record_review(self.root,identifier,'PASS','rev','impl','ok',review.change_set(self.root))
         self.assertIn('complete the task',review.resume(self.root,identifier)['next_step'])
         r.complete(self.root,identifier,'rev',2,'ok',review.change_set(self.root))
         self.assertIn('Already complete',review.resume(self.root,identifier)['next_step'])
 
-    def test_resume_after_three_rounds_asks_to_report_to_the_user(self):
+    def test_resume_after_two_similar_failures_requires_recovery(self):
         identifier=r.reserve(self.root,'Hard one')['id']
-        for _ in range(3):r.record_review(self.root,identifier,'NEEDS_FIXES','rev','impl',None,review.change_set(self.root))
-        self.assertIn('report',review.resume(self.root,identifier)['next_step'])
+        for approach in ('first','second'):
+            r.record_review(self.root,identifier,'NEEDS_FIXES','rev','impl',None,review.change_set(self.root),
+                            root_cause='stale cache',approach=approach)
+        state=review.resume(self.root,identifier)
+        self.assertTrue(state['review']['recovery_required'])
+        self.assertIn('recovery fields',state['next_step'])
 
 
 class MemoryTests(Repo):
@@ -128,22 +150,4 @@ class MemoryTests(Repo):
     def test_memory_file_is_not_review_evidence_so_adding_notes_keeps_a_pass_valid(self):
         identifier=r.reserve(self.root,'Change')['id'];(self.root/'app.py').write_text('print(2)\n')
         before=review.change_set(self.root)['hash'];notes.memory_add(self.root,'lesson','A lesson')
-        self.assertEqual(review.change_set(self.root)['hash'],before)
-
-
-class CommitsTests(Repo):
-    def test_commits_md_lists_commits_with_ids_and_counts_the_rest(self):
-        (self.root/'a.txt').write_text('a');git(self.root,'add','-A');git(self.root,'commit','-qm','fix(player): stop double seek [M001-T003]')
-        (self.root/'b.txt').write_text('b');git(self.root,'add','-A');git(self.root,'commit','-qm','chore: tidy TOR-004 | pipe')
-        (self.root/'c.txt').write_text('c');git(self.root,'add','-A');git(self.root,'commit','-qm','no id here')
-        self.assertTrue(notes.commits_write(self.root)['updated']);self.assertFalse(notes.commits_write(self.root)['updated'])
-        text=(self.root/'commits.md').read_text()
-        self.assertIn('M001-T003',text);self.assertIn('TOR-004',text);self.assertNotIn('no id here',text)
-        self.assertIn('Commits without an ID (not listed): 2.',text)  # 'base' and 'no id here'
-        self.assertEqual(notes.ID_IN_SUBJECT.findall('x M001-TOR-002 y M002 z M001-T001 TOR-017'),['M001-TOR-002','M002','M001-T001','TOR-017'])
-        self.assertEqual(notes.ID_IN_SUBJECT.findall('TOR001 and 2026-12-03 and M1-T1'),[])
-
-    def test_cli_regenerates_without_touching_review_evidence(self):
-        identifier=r.reserve(self.root,'Change')['id'];(self.root/'app.py').write_text('print(2)\n')
-        before=review.change_set(self.root)['hash'];self.assertEqual(self.work('commits').returncode,0)
         self.assertEqual(review.change_set(self.root)['hash'],before)

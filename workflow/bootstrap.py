@@ -4,7 +4,6 @@ import json
 import os
 from pathlib import Path
 import subprocess
-import notes
 import registry
 
 ENTRY = '\n\n<!-- workflow-bootstrap -->\n## Shared workflow instructions\n\nBefore modifying this repository, read and follow [workflow/README.md](workflow/README.md)\nand its linked policy/skills. This applies to every agent, including small changes.\n'
@@ -85,7 +84,8 @@ def prepare(root,assets=None):
             text=agents.read_text(encoding='utf-8')
             if 'workflow/README.md' not in text and '<!-- workflow-bootstrap -->' not in text:
                 with agents.open('ab') as out:out.write(ENTRY.encode('utf-8'))
-        create(root,'commits.md',notes.commits_text(root).encode('utf-8'))  # generated record; regenerate with work.py commits
+        import hooks
+        hook=hooks.install(root)
         project=project_data(root)
-    return {'status':project['status'],'installed_support_files':installed,'preserved_support_files':preserved,'project':project,
+    return {'status':project['status'],'installed_support_files':installed,'preserved_support_files':preserved,'project':project,'hook':hook,
             'note':'Existing files are never replaced; review preserved custom instructions for compatibility. Project task data is not copied from assets.'}

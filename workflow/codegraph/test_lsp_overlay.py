@@ -213,6 +213,15 @@ class ExtractTests(unittest.TestCase):
         changed = overlay.extract(self.root, self.store, 'dart', {'a.py': 'two', 'b.py': 'one'})
         self.assertEqual((changed['extracted'], changed['cached']), (1, 1))
 
+    def test_a_changed_import_dependency_invalidates_an_unchanged_file(self):
+        (self.root / 'a.py').write_text("import 'b.py';\n\ndef caller():\n    callee()\n")
+        overlay.extract(self.root, self.store, 'dart', {'a.py': 'one', 'b.py': 'one'})
+        second = overlay.extract(self.root, self.store, 'dart', {'a.py': 'one', 'b.py': 'two'})
+        self.assertEqual(second['extracted'], 2)  # b changed and a's imported dependency changed
+        self.assertEqual(second['cached'], 0)
+        data = overlay.load_cache(self.store, 'dart')
+        self.assertEqual(data['files']['a.py']['deps'], {'b.py': 'two'})
+
     def test_a_file_that_left_the_scope_leaves_the_cache(self):
         overlay.extract(self.root, self.store, 'dart', self.hashes())
         overlay.extract(self.root, self.store, 'dart', {'b.py': 'one'})
@@ -243,6 +252,13 @@ class ExtractTests(unittest.TestCase):
         path.write_text(json.dumps(data))
         again = overlay.extract(self.root, self.store, 'dart', self.hashes())
         self.assertEqual((again['extracted'], again['cached']), (2, 0))
+
+    def test_dart_package_import_is_tracked_as_a_dependency(self):
+        (self.root / 'lib').mkdir()
+        (self.root / 'lib/a.dart').write_text("import 'package:app/b.dart';\n")
+        (self.root / 'lib/b.dart').write_text('void b() {}\n')
+        deps = overlay._dependencies(self.root, 'lib/a.dart', 'dart', {'lib/a.dart': 'a', 'lib/b.dart': 'b'})
+        self.assertEqual(deps, {'lib/b.dart': 'b'})
 
     def test_a_missing_server_is_reported_and_changes_nothing(self):
         os.environ['WORKFLOW_LSP_DART'] = 'definitely-not-installed-lsp'

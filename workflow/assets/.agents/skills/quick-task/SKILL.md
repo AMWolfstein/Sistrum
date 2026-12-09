@@ -1,6 +1,6 @@
 ---
 name: quick-task
-description: "Execute a small low-risk modification as a standalone TOR-### task: same lifecycle as a mission task, planning proportional to scope, no spec/plan, independent review (max three rounds), one commit."
+description: "Execute a small low-risk modification as a standalone TOR-### task: same lifecycle as a mission task, planning proportional to scope, no spec/plan, independent review to PASS or BLOCKED, with recovery after two similar failures; one commit."
 ---
 
 # Direct TOR task
@@ -25,13 +25,14 @@ planning commit. Read-only questions/audits/navigation and Git-only fetch/push c
 5. **Review.** `python3 workflow/work.py review TOR-###` builds the review package; a reviewer using
    `.agents/reviewers/task-reviewer.md` returns PASS, NEEDS_FIXES or BLOCKED, recorded with
    `review TOR-### --result ... --reviewer NAME --implementer NAME --diff-hash HASH --checks "..."`. The PASS is bound
-   to the exact diff; editing the reviewed files afterwards requires another round. Three rounds
-   maximum; after a third non-PASS report the open findings to the owner (other tasks continue).
-   Self-review is not an independent PASS.
+   to the exact diff; editing the reviewed files afterwards requires another round. After two
+   materially similar failed attempts at the same root cause, record the recovery fields shown by
+   the review package before asking for another review (other tasks continue). Self-review is not
+   an independent PASS.
 6. **Complete and commit once.** `python3 workflow/work.py task complete TOR-### --implementer AUTHOR`
    (it only closes a recorded PASS; it never creates one), then `validate`. One commit with the code, record, registry
-   and TASK_HISTORY.md, message containing the ID (`fix(ui): align header [TOR-004]`). Optionally
-   `work.py commits` to refresh commits.md. Push only when authorized.
+   and TASK_HISTORY.md, message containing the ID (`fix(ui): align header [TOR-004]`). Push only
+   when authorized.
 
 One standalone TOR has no separate final task: its review covers the whole diff. Preserve unrelated
 edits. If the work grows past a small low-risk task, stop expanding, keep the evidence and move to

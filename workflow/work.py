@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Portable workflow helpers: status/doctor/setup, identity reservations, derived history,
-review binding/packages, resume, project memory and commits.md."""
+review binding/packages, resume and project memory."""
 import argparse
 import json
 from pathlib import Path
@@ -31,7 +31,7 @@ def parser():
     complete = ts.add_parser('complete')
     complete.add_argument('id')
     complete.add_argument('--reviewer', help='Ignored: the recorded PASS round supplies reviewer, round and checks')
-    complete.add_argument('--round', type=int, choices=[1, 2, 3], help='Ignored: see --reviewer')
+    complete.add_argument('--round', type=int, help='Ignored: see --reviewer')
     complete.add_argument('--checks', help='Ignored: see --reviewer')
     complete.add_argument('--implementer')
     complete.add_argument('--base', help='Git base of the reviewed change (default HEAD)')
@@ -44,6 +44,26 @@ def parser():
     review.add_argument('--implementer')
     review.add_argument('--checks')
     review.add_argument('--diff-hash', help='Hash prefix shown in the review package; the verdict is refused if the change differs')
+    review.add_argument('--root-cause', help="Stable slug of the failure's root cause; repeated slugs trigger recovery")
+    review.add_argument('--approach', help='What this round tried, recorded for recovery comparison')
+    review.add_argument('--recovery-assumption', help='Shared assumption behind the failed attempts')
+    review.add_argument('--recovery-probe', help='How the assumption was actually tested')
+    review.add_argument('--recovery-strategy', help='Materially different strategy for the next attempt')
+    review.add_argument('--recovery-verification', help='How the new strategy will be verified')
+    hook = sub.add_parser('hook', help='Run a local Git hook (installed by setup)')
+    hook.add_argument('name', choices=['commit-msg'])
+    hook.add_argument('message_file')
+    refactor = sub.add_parser('refactor', help='Opt-in Refactor Mode: scoped score, priority and resumable plan')
+    refactor.add_argument('--target', type=int)
+    refactor.add_argument('--lang', nargs='+', default=[])
+    refactor.add_argument('--path', action='append', default=[])
+    refactor.add_argument('--plan-only', action='store_true')
+    refactor.add_argument('--resume', action='store_true')
+    refactor.add_argument('--accept-config-change', action='store_true')
+    refactor.add_argument('--reason')
+    refactor.add_argument('--write-packet', metavar='PATH', help='Write a blind packet (no score/target) for independent review')
+    refactor.add_argument('--assessment', help='Import a packet-bound subjective assessment JSON')
+    refactor.add_argument('--implementer', help='Name recorded in a blind packet; the reviewer must differ')
     resume = sub.add_parser('resume', help='Show where an interrupted task stands and its next step')
     resume.add_argument('id')
     resume.add_argument('--base')
@@ -56,16 +76,13 @@ def parser():
     listing = ms.add_parser('list')
     listing.add_argument('--kind', choices=['decision', 'problem', 'lesson'])
     listing.add_argument('--grep')
-    sub.add_parser('commits', help='Regenerate commits.md from Git history')
     validate = sub.add_parser('validate')
     validate.add_argument('--base')
     sub.add_parser('history')
     sub.add_parser('status')
     doctor = sub.add_parser('doctor')
     doctor.add_argument('--full', action='store_true')
-    doctor.add_argument('--with-serena', action='store_true')
     setup = sub.add_parser('setup')
-    setup.add_argument('--with-serena', action='store_true')
     setup.add_argument('--offline', action='store_true')
     return p
 
@@ -82,10 +99,14 @@ def run_review(a, root):
         raise ValueError('A PASS must carry --diff-hash (printed by `work.py review ID`) so it is bound to the change the reviewer saw')
     if a.diff_hash and len(a.diff_hash) < 16:
         raise ValueError('--diff-hash must be the 16 characters printed by the review package (or the full hash)')
+    recovery = {field: getattr(a, f'recovery_{field}') for field in registry.RECOVERY_FIELDS
+                if getattr(a, f'recovery_{field}')}
     entry = registry.record_review(root, a.id, a.result, a.reviewer, a.implementer, a.checks,
-                                   current, a.diff_hash)
+                                   current, a.diff_hash, a.root_cause, a.approach, recovery or None)
+    state = registry.review_state(registry.load(root)['tasks'][a.id], current)
     return {'id': a.id, 'round': entry['round'], 'result': entry['result'], 'bound': bool(entry['diff']),
-            'self_review': entry['self_review'], 'rounds_left': registry.MAX_REVIEW_ROUNDS - entry['round']}
+            'self_review': entry['self_review'], 'recovery_required': state['recovery_required'],
+            'root_cause': state['root_cause']}
 
 
 def run_task(a, root):
@@ -105,14 +126,12 @@ def run_environment(a, root):
     if a.command == 'status':
         return environment.status(root)
     if a.command == 'doctor':
-        return environment.doctor(root, a.full, a.with_serena)
-    return environment.setup(root, a.with_serena, a.offline)
+        return environment.doctor(root, a.full)
+    return environment.setup(root, a.offline)
 
 
 def run_notes(a, root):
     import notes
-    if a.command == 'commits':
-        return notes.commits_write(root)
     if a.action == 'add':
         return notes.memory_add(root, a.kind, a.text, a.task)
     return {'entries': notes.memory_list(root, a.kind, a.grep)}
@@ -137,7 +156,16 @@ def dispatch(a, root):
     if c == 'resume':
         import review
         return review.resume(root, a.id, a.base)
-    if c in ('memory', 'commits'):
+    if c == 'hook':
+        import hooks
+        return hooks.verify(root, a.message_file)
+    if c == 'refactor':
+        import refactor
+        return refactor.run(root,target=a.target,languages=a.lang or None,paths=a.path or None,
+                            plan_only=a.plan_only,resume=a.resume,accept_config_change=a.accept_config_change,
+                            reason=a.reason,write_packet_path=a.write_packet,assessment=a.assessment,
+                            implementer=a.implementer)
+    if c == 'memory':
         return run_notes(a, root)
     if c == 'validate':
         return registry.validate(root, a.base)

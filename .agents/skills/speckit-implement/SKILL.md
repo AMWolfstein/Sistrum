@@ -13,7 +13,7 @@ Read `.specify/project-policy.md` (it overrides upstream defaults; the owner's c
 instructions override both) and, once per session, `.specify/memory/constitution.md`.
 Skill names refer to `.agents/skills/<name>/SKILL.md`; slash/dollar commands are optional aliases.
 In brief: one planning commit; sequential tasks (M###-T### and TOR-### share one lifecycle, planning
-proportional to scope); at most three review rounds; one commit per completed task with its ID in
+proportional to scope); review to PASS or BLOCKED, with recovery after two similar failures; one commit per completed task with its ID in
 the message; owner extras as TOR-###; one final cumulative review. No approval gates, `[P]` parallel
 tasks or unbounded implement/converge cycles; a planning-only request never starts implementation.
 Planning follows "Map-first planning" in the policy. Ponytail applies while implementing code,
@@ -53,17 +53,18 @@ edits this checkout while a task runs; use another worktree for parallel work.
 4. Independent review: `python3 workflow/work.py review ACTUAL_ID` prepares a concise package
    (requirements, round, diff, checks); give it to a reviewer following
    `.agents/reviewers/task-reviewer.md`, then record the verdict with `review ACTUAL_ID --result
-   PASS|NEEDS_FIXES|BLOCKED --reviewer NAME --implementer NAME --diff-hash HASH --checks "..."` (HASH is printed by the package). Max three rounds;
-   a PASS is bound to the exact diff and stops counting if the reviewed files change. After a third
-   non-PASS, report the open findings to the owner and continue unrelated tasks.
+   PASS|NEEDS_FIXES|BLOCKED --reviewer NAME --implementer NAME --diff-hash HASH --checks "..."` (HASH is printed by the package).
+   A PASS is bound to the exact diff and stops counting if the reviewed files change. After two
+   materially similar failures at the same root cause, the package requires the recovery fields
+   before another attempt; continue unrelated tasks while the owner decides a blocker.
 5. `python3 workflow/work.py task complete ACTUAL_ID --implementer AUTHOR` (closes the recorded PASS; never creates one), then
    `validate`. Commit code, tests, registry, TASK_HISTORY.md and the task row together once, with
-   the ID in the message (`fix(player): stop double seek [M001-T003]`). Optionally refresh
-   `commits.md` (`work.py commits`). No WIP/fix/review commits; no parallel `[P]` execution.
+   the ID in the message (`fix(player): stop double seek [M001-T003]`). No WIP/fix/review commits;
+   no parallel `[P]` execution.
 6. Owner extras use `task reserve --mission ACTUAL_MISSION --tor` (`M###-TOR-###`) and run the
    same lifecycle before [FINAL]. Do not reset review counters or silently expand a task.
 7. The [FINAL] task reviews all T/TOR changes against spec/plan with full feasible checks inside
-   the same bounded loop; all final fixes and evidence are one commit.
+   the same independent review lifecycle; all final fixes and evidence are one commit.
 
 ## Execution discipline
 
@@ -87,7 +88,8 @@ they refine the steps above and add no stage, gate or reviewer.
 - **Do not repeat failures.** After two fixes fail the same way, stop editing: list the attempts
   and the assumption they share, test that assumption with the cheapest probe (a log line, a
   version check, a grep of the real call site), then choose a genuinely different approach from a
-  clean state. After two such rounds, report to the owner with the evidence.
+  clean state. Record the recovery fields required by the review package before another attempt;
+  report a genuine BLOCKED to the owner with the evidence.
 - **Recover context from files, not chat.** The task row/record, `work.py resume`, `git log` and
   `.specify/memory/project-memory.md` carry the state. When a session is long or you repeat
   yourself, finish or revert the current step and continue from those; do not keep a parallel

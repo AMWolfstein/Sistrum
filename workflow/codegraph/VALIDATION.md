@@ -1,13 +1,57 @@
 # Validation — incremental workflow upgrade
 
+## TOR-004 slices 5–8 correctness matrix
+
+| Requirement | Evidence |
+|---|---|
+| Stable finding id across line shifts | `test_state.test_stable_id_ignores_line...` |
+| Baseline new/existing/resolved/accepted | `test_state.test_new_existing_resolved...`, `test_explicit_baseline...` |
+| No resolution without a completed detector | `test_state.test_missing_tool...` |
+| Scoped update keeps the full graph | `test_code_tools.test_scoped_update_keeps_the_previous_graph_scope`; full/incremental equality in `test_cgc_adapter` |
+| Direct/import/indirect/shared/uncertain test links | `test_code_tools.test_relationships...`, `test_test_checks` |
+| No test deletion / missing edge is UNVERIFIED | same tests; `new_code_without_test` only with `--base` |
+| Review beyond three rounds and same-root recovery | `test_registry.ReviewEvidenceTests` |
+| Stale diff / self-review refused | `test_registry.ReviewEvidenceTests`, `test_review_notes` |
+| Hook exact staged content, partial staging, new files | `test_hooks` |
+| Hook planning-only and user-hook preservation | `test_hooks`, `test_bootstrap` |
+| Setup rerun/offline/idempotence; hook only when absent | `test_bootstrap`, `test_environment` |
+| Refactor score/provisional/coverage/config invalidation/resume | `test_score`, `test_refactor` |
+| Blind packet, bound assessment, stale/partial/self/unevidenced refusal | `test_refactor` |
+| Unnecessary abstractions are an explicit subjective dimension | packet rubric in `refactor.DIMENSIONS`; `test_refactor` |
+| Missing tools, stale LCOV, stale graph, unsupported language | existing audit/CGC tests, `test_refactor` |
+| LSP cached file invalidated by changed import | `test_lsp_overlay.test_a_changed_import_dependency...` |
+
+## Same-snapshot old/new benchmark (HEAD f05cd77 vs working tree)
+
+One run on the same machine, same Python/tool versions, same fixture content. Old implementation is
+the `f05cd77` export under a temporary Git repository; new is the working tree. Wall time includes
+Python startup and the configured linters; max RSS is the child high-water mark.
+
+| Scope | Old | New | Findings |
+|---|---|---|---|
+| Fixture `src/*.py`, `src/*.sh` (`--kind code`, Python+Shell) | 0.161 s, 53.4 MB | 0.131 s, 53.8 MB | 1 / 1 |
+| App `scripts/` (`--kind code`, Python+Shell) | 0.368 s, 53.4 MB | 0.703 s, 55.7 MB | 1 / 1 |
+| Score calculation, 10,000 runs (new only) | — | 1.022 s, 16.1 MB | deterministic |
+| Accuracy fixture: 1 unused import, 1 clean file, 1 test string naming the file | 1 finding, 0 false positives (FINDINGS) | 1 finding, 0 false positives (INCOMPLETE: graph absent) | TP/FP=1/0 |
+| Dart fixture: 1 unused import, 1 clean file | 1 finding, 0 false positives | 1 finding, 0 false positives | TP/FP=1/0 |
+| Dart graph update, 2 files | full: 6 nodes, 6 edges | incremental: 6 nodes, 5 edges after removing one call | incremental touched only the changed file |
+| Graph checks, 2 Dart files with 140-line bodies and duplicate body | — | 0.001 s, 3 expected findings | oversized ×2, duplicate ×1, FP=0 |
+| Full vs incremental graph equality | covered | covered | `test_cgc_adapter` full_dump equality; failed update keeps last graph |
+
+The new run is slower on `scripts/` because it imports state/graph support and has graph checks
+available; the fixture run is within noise. A Dart `lib/utils` comparison was attempted but the old
+export has no resolved package configuration: old returned INCOMPLETE after 123 s while new returned
+35 findings after 107 s. That pair is **not** a valid comparison and is not counted as evidence.
+
+
 Python 3.13 on Linux, 8 cores. Application sources, dependencies and CI were not changed.
 
 ## Tests
 
-- `python3 -m unittest discover -s workflow -p 'test_*.py'` in an installed copy: **83 passed**
+- `python3 -m unittest discover -s workflow -p 'test_*.py'` in an installed copy: **131 passed**
   (registry, lock recovery, interrupted operations, IDs, review evidence, memory/commits, bootstrap, environment).
-- `python3 -m unittest discover -s workflow/codegraph -p 'test_*.py'`: **97 passed**
-  (CGC engine semantics, adapter, parser cache, audit/code-tools incl. workflow exclusion, shell/serena adapters).
+- `python3 -m unittest discover -s workflow/codegraph -p 'test_*.py'`: **162 passed**
+  (CGC engine semantics, adapter, parser cache, audit/code-tools incl. workflow exclusion, shell and direct LSP adapters).
 - `setup --offline`, `doctor`: PASS in the installed copy.
 
 ## CGC benchmark (829 Dart/Kotlin/Java/C++ files from the Sistrum app, same tree for every run)

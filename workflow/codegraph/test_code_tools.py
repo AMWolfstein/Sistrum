@@ -5,7 +5,6 @@ import tempfile
 import unittest
 from unittest import mock
 import code_tools as tools
-import serena_adapter as serena
 
 
 class NavigationTests(unittest.TestCase):
@@ -80,6 +79,41 @@ class NavigationTests(unittest.TestCase):
         self.assertEqual(tools.test_links(data, 'x.py')['table'][0]['test'], 'tests/test_x.py')
         self.assertTrue(tools.is_test('android/src/test/java/A.kt') and not tools.is_test('lib/latest.dart'))
 
+    def test_relationships_classify_direct_import_indirect_shared_and_uncertain_links(self):
+        def node(identifier, file, label):
+            return {'id': identifier, 'label': label, 'source_file': file, 'kind': 'function'}
+        data = {'nodes': [
+            node('t1', 'test/a_test.dart', 'test_a'),
+            node('t2', 'test/b_test.dart', 'test_b'),
+            node('a', 'lib/a.dart', 'play'),
+            node('b', 'lib/b.dart', 'save'),
+            node('helper', 'lib/helper.dart', 'helper'),
+            node('native', 'native/audio.cpp', 'open_audio'),
+            node('unused', 'lib/unused.dart', 'orphan'),
+        ], 'edges': [
+            {'source': 't1', 'target': 'a', 'relation': 'calls', 'confidence': 'EXTRACTED'},
+            {'source': 't1', 'target': 'b', 'relation': 'calls', 'confidence': 'INFERRED'},
+            {'source': 't2', 'target': 'helper', 'relation': 'calls', 'confidence': 'EXTRACTED'},
+            {'source': 'helper', 'target': 'a', 'relation': 'calls', 'confidence': 'EXTRACTED'},
+            {'source': 't1', 'target': 'native', 'relation': 'imports', 'confidence': 'EXTRACTED'},
+        ], 'platform_channels': [
+            {'file': 'test/b_test.dart', 'name': 'audio'},
+            {'file': 'lib/b.dart', 'name': 'audio'},
+        ], 'native_bindings': [{'file': 'native/audio.cpp', 'candidates': [{'file': 'lib/a.dart'}]}]}
+        result = tools.test_links(data)
+        rows = {row['test']: {item['file']: item for item in row['code']} for row in result['table']}
+        self.assertEqual(rows['test/a_test.dart']['lib/a.dart']['kind'], 'confirmed')
+        self.assertEqual(rows['test/a_test.dart']['lib/b.dart']['kind'], 'inferred')
+        self.assertEqual(rows['test/a_test.dart']['native/audio.cpp']['kind'], 'imports')
+        self.assertEqual(rows['test/b_test.dart']['lib/a.dart']['kind'], 'indirect')
+        self.assertEqual(rows['test/b_test.dart']['lib/b.dart']['kind'], 'uncertain')
+        self.assertTrue(rows['test/b_test.dart']['lib/b.dart']['native'] is False)
+        self.assertTrue(result['table'][0]['shared'])
+        affected = tools.test_links(data, 'lib/a.dart')['affected_by']
+        self.assertEqual({row['test'] for row in affected['tests']}, {'test/a_test.dart', 'test/b_test.dart'})
+        self.assertEqual(result['summary']['confirmed'], 2)
+        self.assertEqual(result['summary']['indirect'], 1)
+
     def test_workflow_files_are_not_application_inputs_unless_requested(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -120,6 +154,22 @@ final dynamic = MethodChannel(channelName);
         self.assertEqual(len(tools.query(data,file='native.cpp')['native_bindings']),1)
         self.assertEqual(tools.query(data,file='data.json')['totals']['resources'],1)
 
+    def test_scoped_update_keeps_the_previous_graph_scope(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory);(root/'a.dart').write_text('void a() {}');(root/'b.dart').write_text('void b() {}')
+            cache=root/'.work/codegraph';cache.mkdir(parents=True)
+            (cache/'map.json').write_text(json.dumps({'scope':{'files':['a.dart'],'graph_files':['a.dart','b.dart']}}))
+            captured={}
+            def extract(request,out):
+                captured.update(json.loads(Path(request).read_text()))
+                Path(out).write_text(json.dumps({'nodes':[],'edges':[],'coverage':[],'stats':{},'tool':{}}))
+            with mock.patch.object(tools.graph,'extract',side_effect=extract):
+                _,data=tools.update(root,['a.dart'])
+            self.assertEqual(captured['files'],['a.dart','b.dart'])
+            self.assertEqual(data['scope']['selected'],['a.dart'])
+            self.assertEqual(data['scope']['files'],['a.dart','b.dart'])
+            self.assertEqual(data['scope']['graph_files'],['a.dart','b.dart'])
+
     def test_failed_update_preserves_previous_map(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);cache=root/'.work/codegraph';cache.mkdir(parents=True)
@@ -127,22 +177,3 @@ final dynamic = MethodChannel(channelName);
             with mock.patch.object(tools.graph,'extract',side_effect=RuntimeError('index failed')):
                 with self.assertRaises(RuntimeError): tools.update(root,[])
             self.assertEqual((cache/'map.json').read_text(),'previous map')
-
-    def test_serena_allowlist_rejects_write_tools_and_escaping_paths(self):
-        for operation, file in [('replace_symbol_body','main.dart'),('references','../main.dart'),('symbols','/tmp/main.dart')]:
-            with self.assertRaises(ValueError): serena.arguments(operation,file,'main')
-        self.assertEqual(serena.arguments('references','main.dart','Player/play')['name_path'],'Player/play')
-        self.assertEqual(serena.arguments('definition','main.dart','Player')['name_path_pattern'],'Player')
-
-    def test_serena_home_defaults_disable_rust_execution_without_overwriting_settings(self):
-        with tempfile.TemporaryDirectory() as directory:
-            home=Path(directory)/'home'
-            serena.prepare_home(home)
-            file=home/'serena_config.yml';settings=json.loads(file.read_text())
-            self.assertEqual(settings['projects'],[])
-            rust=settings['ls_specific_settings']['rust']['initializationOptions']
-            self.assertFalse(rust['cargo']['buildScripts']['enable'])
-            self.assertFalse(rust['procMacro']['enable'])
-            file.write_text('custom settings')
-            serena.prepare_home(home)
-            self.assertEqual(file.read_text(),'custom settings')

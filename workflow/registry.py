@@ -19,8 +19,8 @@ import uuid
 REGISTRY = '.specify/task-registry.json'
 HISTORY = 'TASK_HISTORY.md'
 VERSION = 2
-MAX_REVIEW_ROUNDS = 3
 RESULTS = ('PASS', 'NEEDS_FIXES', 'BLOCKED')
+RECOVERY_FIELDS = ('assumption', 'probe', 'strategy', 'verification')
 
 ROW = re.compile(r'^- \[([ xX])\] ((?:M\d{3,}-)?(?:TOR-\d{3,}|T\d{3,})) (.+)$', re.M)
 LEGACY_ROW = re.compile(r'^- \[([ xX])\] ((?:M\d+-)?(?:TOR-?|T)\d+) (.+)$', re.M)  # also canonical rows: an interrupted import is repeatable
@@ -345,19 +345,42 @@ def check_missions(missions):
     return highest
 
 
+def normalize_root_cause(value):
+    """Stable slug for a root cause; empty or punctuation-only values are refused."""
+    slug = re.sub(r'[^a-z0-9]+', '-', str(value or '').casefold()).strip('-')
+    if not slug:
+        raise ValueError('Root cause must contain letters or digits')
+    if len(slug) > 120:
+        raise ValueError('Root cause is too long (120 characters)')
+    return slug
+
+
+def normalize_comparison(value):
+    """Normalize free-form strategy/approach text for equality without the slug length cap."""
+    return re.sub(r'[^a-z0-9]+', '-', str(value or '').casefold()).strip('-')
+
+
 def check_reviews(identifier, task):
     reviews = task.get('reviews', [])
-    if len(reviews) > MAX_REVIEW_ROUNDS:
-        raise ValueError(f'More than {MAX_REVIEW_ROUNDS} review rounds: {identifier}')
+    rounds = [review.get('round') for review in reviews]
     for number, review in enumerate(reviews, 1):
-        if review.get('round') != number or review.get('result') not in RESULTS or not review.get('reviewer'):
-            raise ValueError(f'Invalid review record: {identifier} round {number}')
+        if type(review.get('round')) is not int or review['round'] < 1 or rounds.count(review['round']) != 1:
+            raise ValueError(f'Review rounds must be positive and unique: {identifier} entry {number}')
+        if review.get('result') not in RESULTS or not review.get('reviewer'):
+            raise ValueError(f'Invalid review record: {identifier} round {review["round"]}')
+        if review.get('root_cause') is not None:
+            normalize_root_cause(review['root_cause'])
+        if review.get('recovery') is not None:
+            recovery = review['recovery']
+            if not isinstance(recovery, dict) or any(not recovery.get(field) for field in RECOVERY_FIELDS):
+                raise ValueError(f'Incomplete recovery record: {identifier} round {review["round"]}')
+            normalize_root_cause(recovery.get('root_cause') or review.get('root_cause') or '')
 
 
 def check_completion(identifier, task, orders):
     evidence = task.get('evidence', {})
     full = (evidence.get('reviewer') and evidence.get('result') == 'PASS'
-            and evidence.get('round') in (1, 2, 3) and evidence.get('checks'))
+            and type(evidence.get('round')) is int and evidence['round'] > 0 and evidence.get('checks'))
     if not evidence.get('imported') and not full:
         raise ValueError(f'Missing completion evidence: {identifier}')
     number = task['completion']
@@ -572,7 +595,7 @@ def new_mission(root, name, path):
 def standalone_record(identifier, name):
     return (f'# {identifier} — {name}\n\n- Status: IN_PROGRESS\n\n## Acceptance and checks\n\n'
             'Fill the concrete request, baseline, paths, acceptance, map result and validation.\n\n'
-            '## Review\n\nPending independent review (maximum three results).\n')
+            '## Review\n\nPending independent review.\n')
 
 
 def insert_row(state, entry, mission, content, row):
@@ -623,18 +646,59 @@ def reserve(root, name, mission=None, tor=False, final=False):
         return {'id': identifier, 'record': record}
 
 
-def new_review(task, result, reviewer, implementer, checks, diff):
+def new_review(task, result, reviewer, implementer, checks, diff, root_cause=None, approach=None, recovery=None):
     reviewer = title(reviewer)
     implementer = title(implementer) if implementer else None
-    return {'round': len(task.get('reviews', [])) + 1, 'result': result, 'reviewer': reviewer,
-            'implementer': implementer, 'self_review': bool(implementer) and implementer.casefold() == reviewer.casefold(),
-            'checks': title(checks) if checks else None, 'diff': diff, 'at': now()}
+    entry = {'round': len(task.get('reviews', [])) + 1, 'result': result, 'reviewer': reviewer,
+             'implementer': implementer, 'self_review': bool(implementer) and implementer.casefold() == reviewer.casefold(),
+             'checks': title(checks) if checks else None, 'diff': diff, 'at': now()}
+    if root_cause:
+        entry['root_cause'] = normalize_root_cause(root_cause)
+    if approach:
+        entry['approach'] = title(approach)[:400]
+    if recovery:
+        entry['recovery'] = {**{k: title(recovery[k])[:500] for k in RECOVERY_FIELDS},
+                             'root_cause': normalize_root_cause(recovery.get('root_cause') or root_cause or '')}
+    return entry
 
 
-def record_review(root, identifier, result, reviewer, implementer=None, checks=None, diff=None, expected_hash=None):
-    """Append one review round. ``diff`` ({'hash', 'base', ...}) binds it to the exact reviewed change."""
+def same_root_cause(first, second):
+    """Normalized equality plus token overlap, so reordering/rephrasing a slug does not evade recovery."""
+    a, b = normalize_root_cause(first), normalize_root_cause(second)
+    if a == b:
+        return True
+    left, right = set(a.split('-')), set(b.split('-'))
+    return len(left) >= 2 and len(right) >= 2 and len(left & right) >= 2 and len(left & right) / len(left | right) >= 0.5
+
+
+def recovery_state(task):
+    """Recovery gate after two materially similar failed attempts at one root cause."""
+    reviews = task.get('reviews', [])
+    trailing = []
+    for review in reversed(reviews):
+        if review.get('result') == 'PASS' or not review.get('root_cause'):
+            break
+        trailing.append(review)
+    required = len(trailing) >= 2 and same_root_cause(trailing[0].get('root_cause'), trailing[1].get('root_cause'))
+    root = trailing[0].get('root_cause') if trailing else None
+    approaches = [r.get('approach') for r in reversed(reviews)
+                  if root and same_root_cause(root, r.get('root_cause')) and r.get('approach')]
+    return {'required': required, 'root_cause': root if required else None,
+            'failed_rounds': [r.get('round') for r in reversed(trailing[:2])] if required else [],
+            'approaches': approaches}
+
+
+def record_review(root, identifier, result, reviewer, implementer=None, checks=None, diff=None, expected_hash=None,
+                  root_cause=None, approach=None, recovery=None):
+    """Append one review round. ``diff`` ({'hash', 'base', ...}) binds it to the exact reviewed change.
+
+    After two consecutive non-PASS rounds with the same root cause, the next round must carry all four
+    recovery fields and a strategy that differs from every earlier approach for that root cause.
+    """
     if result not in RESULTS:
         raise ValueError(f'Review result must be one of {", ".join(RESULTS)}')
+    if result != 'PASS' and not str(root_cause or '').strip():
+        raise ValueError('NEEDS_FIXES/BLOCKED needs --root-cause so repeated failures can be recognized')
     if expected_hash and (diff is None or not str(diff.get('hash', '')).startswith(expected_hash)):
         raise ValueError('The change differs from the one the reviewer was shown (diff hash mismatch); '
                          'prepare a fresh review package and review again')
@@ -643,11 +707,23 @@ def record_review(root, identifier, result, reviewer, implementer=None, checks=N
         task = state['tasks'].get(identifier)
         if not task or task['status'] != 'reserved':
             raise ValueError('Review needs an existing unfinished task')
-        reviews = task.setdefault('reviews', [])
-        if len(reviews) >= MAX_REVIEW_ROUNDS:
-            raise ValueError(f'All {MAX_REVIEW_ROUNDS} review rounds are used; report the unresolved findings to the user')
-        entry = new_review(task, result, reviewer, implementer, checks, diff)
-        reviews.append(entry)
+        gate = recovery_state(task)
+        if gate['required']:
+            if not recovery or any(not str(recovery.get(field) or '').strip() for field in RECOVERY_FIELDS):
+                raise ValueError(f'Two similar failed attempts at {gate["root_cause"]}: record '
+                                 '--recovery-assumption, --recovery-probe, --recovery-strategy and '
+                                 '--recovery-verification before another review round')
+            if root_cause and not same_root_cause(root_cause, gate['root_cause']):
+                raise ValueError(f'Recovery must address the repeated root cause {gate["root_cause"]}')
+            strategy = normalize_comparison(recovery['strategy'])
+            if any(strategy == normalize_comparison(previous) for previous in gate['approaches']):
+                raise ValueError('Recovery strategy repeats an earlier approach; propose a materially different strategy')
+            if approach and strategy == normalize_comparison(approach):
+                raise ValueError('Recovery strategy must differ from this round approach')
+            recovery = {**recovery, 'root_cause': gate['root_cause']}
+            root_cause = gate['root_cause']
+        entry = new_review(task, result, reviewer, implementer, checks, diff, root_cause, approach, recovery)
+        task.setdefault('reviews', []).append(entry)
         save(root, state)
         return entry
 
@@ -658,9 +734,10 @@ def review_state(task, current_diff=None):
     last = reviews[-1] if reviews else None
     bound = (last or {}).get('diff') or {}
     stale = bool(bound.get('hash') and current_diff and bound['hash'] != current_diff.get('hash'))
-    passed = bool(last and last['result'] == 'PASS' and not stale)
+    gate = recovery_state(task)
     return {'rounds': len(reviews), 'last': last and last['result'], 'stale': stale,
-            'unresolved_after_max_rounds': len(reviews) >= MAX_REVIEW_ROUNDS and not passed}
+            'recovery_required': gate['required'], 'root_cause': gate['root_cause'],
+            'failed_rounds': gate['failed_rounds'], 'failed_approaches': gate['approaches']}
 
 
 def accepted_review(task, current_diff):
@@ -690,8 +767,8 @@ def complete(root, identifier, reviewer, round_number, checks, current_diff=None
     With recorded rounds the last one must be an independent PASS still bound to ``current_diff``.
     """
     reviewer, checks = title(reviewer), title(checks)
-    if type(round_number) != int or round_number not in (1, 2, 3):
-        raise ValueError('Review round must be 1..3')
+    if type(round_number) is not int or round_number < 1:
+        raise ValueError('Review round must be a positive integer')
     with lock(root):
         state = load(root)
         record_rows(root, state)

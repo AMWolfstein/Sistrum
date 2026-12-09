@@ -3,7 +3,7 @@
 This folder contains the executable helpers, analysis tools, Ponytail provenance,
 and installable Spec Kit/agent defaults. Copy the **tracked `workflow/` folder** to
 another Git repository; do not copy this project's task registry, history, specs,
-quick-task records, project memory, commits.md or `.work/` environments.
+quick-task records, project memory or `.work/` environments.
 
 All agents use the same repository instructions. No CLAUDE.md, global agent config,
 marketplace plugin or host-specific hooks are needed. These are instructions and
@@ -19,9 +19,9 @@ python3 workflow/work.py doctor
 python3 workflow/work.py status
 ```
 
-No Node, Docker, server, database service or administrator rights are needed. Optional Serena needs
-Python 3.11+: `python3 workflow/work.py setup --with-serena`. No app/runtime dependencies,
-OS packages, global agent configuration or APKs are installed.
+No Node, Docker, server, database service or administrator rights are needed. Language-server
+queries use servers already on `PATH`; setup installs no SDKs. No app/runtime dependencies, OS
+packages, global agent configuration or APKs are installed.
 
 Setup:
 
@@ -36,7 +36,9 @@ Setup:
 - **Never replaces or rewrites an existing TASK_HISTORY.md**, even on repeated or
   offline setup. Unknown existing history/legacy task records without matching
   registry are retained and reported INCOMPLETE for explicit reconciliation.
-- Creates `commits.md` (generated list of commits that carry task IDs) when absent.
+- Installs a local `commit-msg` hook only when none exists; an existing hook is preserved and a
+  managed hook is written beside it with manual invocation instructions. Setup never writes a shared
+  `core.hooksPath`. The hook is a local safeguard, bypassable with `--no-verify`, not a security boundary.
 - Installs the pinned CodeGraphContext (CGC) and parser packages into `.work/code-tools-python`
   from `workflow/codegraph/requirements.txt` (`pip --no-deps`, fully pinned), reusing a healthy
   environment. Everything stays under ignored `.work/`; after this first install the workflow runs
@@ -66,14 +68,12 @@ outside this distribution; copying only this folder does not import Mornye tasks
 python3 workflow/work.py status
 python3 workflow/work.py doctor
 python3 workflow/work.py doctor --full
-python3 workflow/work.py setup --with-serena
 python3 workflow/work.py validate
 ```
 
 `status` reports branch/commit, changed paths, reserved/completed tasks, next M/TOR
 numbers and registry/history consistency. `doctor` checks Git/root/ignored paths,
-the pinned CGC 0.6.13 (installed, and its verified speedups compatible) and real pinned Bash/TOML parsing. `--with-serena` makes
-optional semantic packages required. Core PASS does not mean an application build
+the pinned CGC 0.6.13 (installed, and its verified speedups compatible) and real pinned Bash/TOML parsing. The optional `lsp` doctor check lists semantic servers already on `PATH`. Core PASS does not mean an application build
 or device test passed. `--full` also checks app-tool availability
 (Dart, Rust, JDK, Android, clang-tidy, ruff, shellcheck), not execution.
 
@@ -196,16 +196,20 @@ python3 workflow/work.py task complete ACTUAL_ID --implementer AUTHOR        # u
 python3 workflow/work.py validate
 ```
 
-`review ACTUAL_ID` prints the task requirements, review round, previous results, changed files, a
+`review ACTUAL_ID` prints the task requirements, acceptance, impact/affected tests, audit state,
+review round, previous results, changed files, a
 size-limited diff (`--full` for all) and the recorded evidence. Recording a result stores round,
 `PASS`/`NEEDS_FIXES`/`BLOCKED`, reviewer and implementer identities and a hash of the reviewed
 change (diff against `--base`, default HEAD, plus new files; registry, history, task records,
-memory and commits.md are excluded). `task complete` accepts only a last-round PASS whose hash still
-matches; editing the reviewed files invalidates it and needs another round. Maximum **three** rounds
-per task. If the third is still NEEDS_FIXES/BLOCKED, report the open findings and uncommitted state
-to the owner; unrelated tasks are not blocked. Identities are free labels: independence means a
+memory are excluded). `task complete` accepts only a last-round PASS whose hash still matches;
+editing the reviewed files invalidates it and needs another round. Review continues until PASS,
+BLOCKED or no safe progress. After two materially similar failures at one root cause, the next round
+requires the recorded recovery fields before another attempt; unrelated tasks are not blocked. Identities are free labels: independence means a
 separate review context, not a different Git author name; a same-label review is recorded as
-self-review and cannot complete a task. Outside Git the review is recorded unbound.
+self-review and cannot complete a task. Outside Git the review is recorded unbound. The package
+also prints worktree and staged content hashes; the local hook refuses partial staging, a missing
+or stale PASS, self-review and a code commit without a registered ID, while allowing
+planning/workflow-only commits (including the TOR-004 delivery and later planning commits).
 No signatures, mandatory CI or agent-management engine are involved. See
 [task-reviewer](../.agents/reviewers/task-reviewer.md).
 
@@ -213,17 +217,89 @@ Completion marks the record/checkbox and regenerates root [TASK_HISTORY.md](../T
 with **completed full IDs and names only**; detailed evidence stays in the record or row. Include
 code/tests, registry, history and the record in **one task commit** whose message carries the ID
 (`fix(player): stop double seek [M001-T003]`, `[TOR-004]`); no creation, map, WIP, fix, review or
-completion commits. Preserve unrelated edits. `python3 workflow/work.py commits` regenerates
-[commits.md](../commits.md) (commits carrying IDs; the current commit appears at the next refresh).
+completion commits. Preserve unrelated edits.
 
 Full features end with one cumulative [FINAL] task reviewing every task and extra against
-spec/plan, with full feasible checks and the same bounded loop; its fixes and evidence are one commit.
+spec/plan, with full feasible checks inside the same independent review lifecycle; its fixes and evidence are one commit.
 A standalone TOR needs no final task. No APK unless requested; no automatic merge, force push or
 unrelated history rewrite.
+
+### Durable audit state, baselines and Refactor Mode
+
+Normal audit remains read-only and score-free; `--record` is required to persist a run in
+`.work/state/workflow.sqlite`. Stable finding ids exclude line numbers, so a finding survives line
+shifts. History is compared per detector with one rule for every status: `RAN`, `PASS` and `PARTIAL`
+count as the detector having run when the config/scope match. A finding is comparable only when its
+detector ran in both this run and the most recent earlier run that recorded it; new/existing require
+that comparison. Resolution additionally requires complete coverage (`RAN`/`PASS`) on both sides.
+`INCOMPLETE`, `UNAVAILABLE` or an absent detector leaves findings `UNVERIFIED`, never resolved or
+new, and an incomplete run never hides a later completed detector. Configuration or scope changes
+make an explicit baseline incomparable. `--baseline` accepts a recorded run id or `last`; a JSON
+report is not durable history (use `--record` and its run id). Suppressed findings remain visible,
+are reported, and still count in the mechanical penalty so suppression cannot inflate a target.
+
+Exit codes for `audit`: `0` clean, `1` findings, `2` incomplete coverage or no files. In particular,
+`audit --kind code` returns exit 2 when the saved graph is missing or stale (graph checks are
+`UNAVAILABLE`/`PARTIAL`); that is intentional so CI does not treat an unverified graph as clean. The
+report lists the gap and `code_tools.py update` refreshes the map.
+
+```sh
+python3 workflow/codegraph/code_tools.py audit --record
+python3 workflow/codegraph/code_tools.py audit --record --baseline last
+python3 workflow/codegraph/code_tools.py audit --baseline 12
+python3 workflow/codegraph/code_tools.py audit --suppress 'dead-code::lib/a.dart::unused-import' --reason "generated by the build"
+```
+
+Refactor Mode is opt-in and never runs in ordinary `audit`:
+
+```sh
+python3 workflow/work.py refactor --target 95
+python3 workflow/work.py refactor --lang dart --target 95
+python3 workflow/work.py refactor --path lib/player --target 95
+python3 workflow/work.py refactor --target 95 --plan-only
+python3 workflow/work.py refactor --resume
+```
+
+It scans, records findings, scores a fixed 25% mechanical / 75% subjective model, and prints the
+highest-impact root causes. It does not edit code, invoke a model, create tasks or run tests.
+Configuration/scope changes, removed/weakened tests and added in-code suppression comments make the
+baseline incomparable until `--accept-config-change --reason ...`; the accepted reason is stored and
+is not wiped by later `--resume` runs. Missing required detectors return `UNVERIFIED`, never a
+reached target. Tool configs anywhere in the tree are part of the configuration hash, so a nested
+`ruff.toml` cannot silently suppress findings, and moving a source into a protected path (for
+example `third_party/`) is a scope change. Test strength is compared directionally: adding tests or
+assertions is allowed, while deleting or weakening a test blocks until accepted. `# noqa`,
+`// ignore`, `@Suppress`, `#[allow]`, `# shellcheck disable` and similar suppression comments are
+counted per file; adding one is a configuration change, not free score. Dart, Rust, Python and Bash
+are the verified first scope; Kotlin/Java/C++ return `UNAVAILABLE`.
+
+The subjective 75% needs a blind packet and a bound independent assessment:
+
+```sh
+# 1. Write a packet: scope/rubric/evidence only, no score and no target.
+python3 workflow/work.py refactor --target 95 --implementer Ptah \
+  --write-packet .work/refactor/review-packet.json
+# 2. A different named reviewer fills every dimension with scores and existing file:line evidence.
+python3 workflow/work.py refactor --assessment review-assessment.json --implementer Ptah
+```
+
+Packet dimensions include architecture, module organization, naming, complexity, duplication,
+**unnecessary abstractions**, dependency boundaries, error handling and test quality; each has a
+0-100 rubric and an evidence requirement. Import accepts only an assessment whose `packet_id`,
+`packet_hash` and current `code_hash` match, whose reviewer differs from the implementer, and which
+scores every dimension with at least one existing repository file reference. Stale, partial,
+self-reviewed or unevidenced input is refused and the score stays provisional; a provisional score
+never counts as a reached target. The CLI never invokes a model. Ordinary `audit` remains score-free.
 
 Durable notes (decisions with the reason, recurring problems, lessons) go to
 `.specify/memory/project-memory.md` with `work.py memory add --kind decision|problem|lesson "..."`
 and `memory list [--grep ...]`: short, deduplicated, capped; never conversation or task documentation.
+
+## Design decisions and score deviations
+
+See [TOR004-DECISIONS.md](TOR004-DECISIONS.md) for the KEEP/IMPROVE/REMOVE matrix, the clean-room
+score deviations, and which section 2 categories are delegated to linters versus the subjective
+packet (unnecessary abstractions are explicitly subjective).
 
 ## Combined audit and optional semantic verification
 
@@ -236,7 +312,7 @@ python3 workflow/codegraph/code_tools.py audit --kind tests --path test
 Default audit combines dead-code, optimization, simplifier, test-quality and
 coverage-gap hints. It never fixes sources or executes app tests automatically.
 Application audits and maps exclude `workflow/`, its installed assets (`.agents/`, `.specify/`,
-the integrity check, AGENTS.md, TASK_HISTORY.md, commits.md) and generated `.work/` artifacts; add
+the integrity check, AGENTS.md, TASK_HISTORY.md) and generated `.work/` artifacts; add
 `--workflow` to include them for workflow maintenance. Regressions are found by comparing against
 the same scan on a clean baseline revision. Optimization audits classify candidates Keep / Merge /
 Rewrite / Remove and never remove code because a tool says it is unused.
@@ -247,10 +323,10 @@ unsupported syntax/configurations remain INCOMPLETE/PARTIAL, not clean results.
 Read [audit skill](../.agents/skills/audit/SKILL.md) before interpreting suggestions;
 verify runtime/native references before deletion and measure optimization claims.
 
-Optional `code_tools.py serena symbols|definition|references --file ...` reads the
-private indexed mirror. `setup --with-serena` installs packages, not language-server
-SDKs. Only tested languages/configurations may be claimed verified. Never update
-the same mirror while querying it. See [navigation skill](../.agents/skills/code-navigation/SKILL.md).
+`code_tools.py lsp symbols|definition|references --file ...` reads the private indexed
+mirror through a server already on `PATH`. No SDK is installed. `PASS`, `UNAVAILABLE` and
+`PARTIAL` are explicit; only tested languages/configurations may be claimed verified.
+Never update the same mirror while querying it. See [navigation skill](../.agents/skills/code-navigation/SKILL.md).
 
 ## Integrity, collaboration and recovery
 
@@ -285,7 +361,7 @@ IDs. A lock left by a crashed helper is recovered automatically: the lock record
 PID, start time and host, and is removed only when that process is provably gone (same host,
 PID dead or reused); a live or foreign-host owner is never stolen.
 Do not run setup/allocations concurrently during provisioning. Do not run concurrent
-same-kind audits or map updates/Serena queries against one output/mirror.
+same-kind audits or map updates/LSP queries against one output/mirror.
 
 ## Maintaining this folder and verification
 

@@ -17,7 +17,7 @@ refresh is a blocker, not permission to use a stale map. Cache stays ignored.]
 
 [What changed and the actual results/limitations. No spec/plan or planning commit.]
 
-## Review (maximum three rounds)
+## Review
 
 [Rounds are recorded by `work.py review ... --result`: round, reviewer, implementer, PASS/NEEDS_FIXES/BLOCKED,
 issues/fixes. The PASS is bound to the diff hash; edits afterwards need a new round.]

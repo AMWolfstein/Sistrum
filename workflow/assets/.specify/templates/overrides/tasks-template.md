@@ -10,7 +10,7 @@ before choosing paths, dependencies and checks; disclose uncovered areas instead
 
 Sequential tasks with allocated `M###-T###` IDs; no parallel markers. Every task (T, TOR, FINAL)
 follows one lifecycle: map refresh limited to its files, implementation with targeted checks,
-independent review (`work.py review`, at most three rounds), `task complete`, one commit that
+independent review (`work.py review`, until PASS or BLOCKED with recovery after two similar failures), `task complete`, one commit that
 carries the task ID. Fill the row's `Evidence:` line when the task completes.
 
 ## Implementation
@@ -34,8 +34,8 @@ when the owner asks; same row format. Do not invent extras during planning.]
 - [ ] [ALLOCATED_FINAL_ID] [FINAL] Cumulative review
   - Acceptance: cumulative review passes; actionable findings resolved.
   - Paths / checks: all files changed for this mission / full feasible commands; APK or device checks only when authorized.
-  - Depends on: every implementation and TOR task. At most three review rounds; all fixes and evidence in one commit.
+  - Depends on: every implementation and TOR task. Review runs to PASS or BLOCKED, with recovery after two similar failures; all fixes and evidence in one commit.
   - Evidence: [filled at completion]
 
 Mark a task complete only through `task complete` after real checks and an independent PASS.
-After a third non-PASS report the open findings to the owner; do not start a fourth round.
+After two materially similar non-PASS reports, record the recovery fields before another attempt; report a genuine BLOCKED to the owner.

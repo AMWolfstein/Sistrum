@@ -8,17 +8,22 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 
 # Workflow maintenance files are not application code: application audits skip them unless a
 # workflow audit/maintenance run asks for them (--workflow).
 WORKFLOW_PATHS = ('workflow/', '.agents/', '.specify/', '.github/workflows/workflow-integrity.yml')
-WORKFLOW_FILES = ('AGENTS.md', 'TASK_HISTORY.md', 'commits.md')
+WORKFLOW_FILES = ('AGENTS.md', 'TASK_HISTORY.md')
 
 
 def is_workflow_path(path):
     return path.startswith(WORKFLOW_PATHS) or path in WORKFLOW_FILES
 import toolchains
 from cgc_adapter import confined, write_managed
+WORKFLOW_ROOT = Path(__file__).resolve().parents[1]
+if str(WORKFLOW_ROOT) not in sys.path:
+    sys.path.insert(0, str(WORKFLOW_ROOT))
+import state
 
 def parse_dart_machine(output: str, root: Path, tool: dict) -> list[dict]:
     """dart analyze --format=machine: SEVERITY|TYPE|CODE|path|line|column|length|message."""
@@ -182,7 +187,39 @@ def run_tool(root, language, tool, members, kind, log):
                    'scope_note':'Runner may analyze additional files; findings below are filtered to the selected scope'}
 
 
-def scan(root, kind='all', languages=(), paths=(), base=None, workflow=False):
+def load_test_graph(root, selected=None):
+    """(map, status) of the saved CGC/LSP map, without building or refreshing it."""
+    path = Path(root) / '.work/codegraph/map.json'
+    if not path.is_file():
+        return None, {'status': 'UNAVAILABLE', 'reason': 'no saved graph map; run code_tools.py update'}
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        if not isinstance(data, dict) or not isinstance(data.get('nodes'), list) or not isinstance(data.get('edges'), list):
+            raise ValueError('map is missing nodes/edges')
+        scope = data.get('scope') or {}
+        stale = bool((data.get('tool') or {}).get('stale'))
+        reason = (data.get('tool') or {}).get('stale_reason') if stale else None
+        partial = bool(scope.get('selected_only'))
+        if partial and not reason:
+            reason = 'map was built for a partial file selection (code_tools.py update --paths)'
+        if not stale and not partial and selected:
+            mapped = set(scope.get('files') or [])
+            missing = sorted(set(selected) - mapped)
+            if missing:
+                partial = True
+                reason = f'saved map does not cover selected files: {missing[0]}'
+            newer = [source for source in selected if (Path(root) / source).is_file() and
+                     (Path(root) / source).stat().st_mtime > path.stat().st_mtime]
+            if newer:
+                stale = True; reason = f'source changed after the map: {newer[0]}'
+        return data, {'status': 'PARTIAL' if (stale or partial) else 'RAN',
+                      'files': len(scope.get('files', [])),
+                      **({'reason': reason or 'graph is stale'} if (stale or partial) else {})}
+    except (OSError, ValueError, TypeError) as error:
+        return None, {'status': 'PARTIAL', 'reason': f'unreadable saved map: {error}'[:200]}
+
+
+def scan(root, kind='all', languages=(), paths=(), base=None, workflow=False, record=False, baseline=None):
     root=root.resolve()
     if not (languages or paths or base): raise ValueError('Choose --lang, --path, --base or --all')
     config=json.loads(Path(__file__).with_name('audit-config.json').read_text())
@@ -196,7 +233,7 @@ def scan(root, kind='all', languages=(), paths=(), base=None, workflow=False):
         files={language:[p for p in members if is_test(config,p) or language=='rust'] for language,members in files.items()}
         files={language:members for language,members in files.items() if members}
     directory=confined(root,f'.work/audit/{kind}')
-    findings=[];tools={}
+    findings=[];tools={};graph_info=None
     if kind not in ('tests','gaps'):
         # Android Lint is a whole variant analysis: share one run across JVM languages.
         jvm={language:members for language,members in files.items()
@@ -236,45 +273,82 @@ def scan(root, kind='all', languages=(), paths=(), base=None, workflow=False):
             tools[language]['selected_diagnostics']=len(scoped)
             tools[language]['classified_findings']=len(accepted)
             tools[language]['unclassified_diagnostics']=len(scoped)-len(accepted)
+            for finding in accepted: finding['source']=language
             findings.extend(accepted)
         if jvm_resources:
             language=next(iter(jvm))
             accepted=classify(jvm_resources,config['categories'],'code' if kind=='all' else kind,language)
+            for finding in accepted: finding['source']='android-resources'
             findings.extend(accepted)
             tools['android-resources']={**jvm_resource_status,'selected_diagnostics':len(jvm_resources),
                                         'classified_findings':len(accepted),
                                         'unclassified_diagnostics':len(jvm_resources)-len(accepted)}
+    if kind in ('all','code'):
+        selected = {path for paths in source_files.values() for path in paths}
+        graph, graph_status = load_test_graph(root, selected)
+        if graph and graph_status.get('status') in ('RAN', 'PASS'):
+            import graph_checks
+            structural = [finding for finding in graph_checks.checks(root, graph, config, selected)
+                          if finding['path'] in selected]
+            for finding in structural: finding['source'] = 'graph-checks'
+            findings.extend(structural)
+            tools['graph-checks'] = {'status': 'RAN', 'findings': len(structural)}
+        elif graph:
+            tools['graph-checks'] = graph_status
+        else:
+            graph_info = graph_status
+            tools['graph-checks'] = graph_status
     if kind in ('all','tests','gaps'):
         import test_checks
         if kind in ('all','tests'):
             found,tools['test-quality']=test_checks.inspect_tests(root,files,config['languages'],lambda path:is_test(config,path))
+            for finding in found: finding['source']='test-quality'
             findings.extend(found)
         if kind in ('all','gaps'):
             all_files,_=select_files(root,config,[],['.'],include_tests=True)
             tests=[p for members in all_files.values() for p in members if is_test(config,p)]
             # Inline Rust tests are also reference evidence for other source files.
             tests += [p for p in all_files.get('rust',[]) if not is_test(config,p) and '#[test' in (root/p).read_text(errors='replace')]
-            found,tools['test-references']=test_checks.direct_gaps(root,source_files,tests)
+            graph,graph_status=load_test_graph(root,{path for paths in source_files.values() for path in paths})
+            changed=set()
+            if base:
+                try:
+                    changed={p for p in subprocess.run(['git','-C',str(root),'diff','--name-only','-z',base],capture_output=True,check=True).stdout.decode().split('\0') if p}
+                except (OSError,subprocess.SubprocessError):
+                    changed=set()
+            found,tools['test-references']=test_checks.direct_gaps(root,source_files,tests,graph,changed)
+            for finding in found: finding['source']='test-references'
+            tools['test-relationships']=graph_status
             findings.extend(found)
-            found,statuses=test_checks.inspect_coverage(root,source_files,config.get('coverage',{}))
+            found,statuses=test_checks.inspect_coverage(root,source_files,config.get('coverage',{}),graph)
             findings.extend(found)
             tools.update({f'coverage-{language}':status for language,status in statuses.items()})
-    gaps=[name for name,tool in tools.items() if tool['status']!='RAN']
+    gaps=[name for name,tool in tools.items() if tool['status'] not in ('RAN','PASS')]
     if kind=='tests' and not tools.get('test-quality',{}).get('tests_read') and not gaps: files={}
+    empty_files=sorted(path for members in files.values() for path in members
+                       if (root/path).is_file() and (root/path).stat().st_size==0)
     categories=list(config['categories'])+['tests','gaps'] if kind=='all' else list(config['categories']) if kind=='code' else [kind]
     counts={category:sum(category in finding['categories'] for finding in findings) for category in categories}
     result={'status':'NO_FILES' if not files else 'INCOMPLETE' if gaps else 'FINDINGS' if findings else 'PASS',
             'kind':kind,'at':datetime.now(timezone.utc).isoformat(),'scope':{'languages':list(languages),'paths':list(paths),'base':base,'workflow':workflow},
-            'by_category':counts,'file_list':files,'protected_skipped':protected,'tools':tools,'gaps':gaps,'findings':findings,
+            'by_category':counts,'file_list':files,'protected_skipped':protected,'empty_files':empty_files,
+            'tools':tools,'gaps':gaps,'findings':findings,
+            'graph':graph_info,
             'limits':config['notes']+['No source files are modified. Compiler tools can write build caches and execute build scripts.',
              'A clean report is not proof that all dead code has been found. Only emitted, allowlisted diagnostics are classified.',
              'Compiler errors make coverage incomplete. Dart suggestions depend on the enabled analyzer lints.',
              'Test-quality/direct-reference hints are not proof of redundancy or missing behavior tests.',
              'Existing LCOV can be stale or restricted to a subset of tests; no tests are executed automatically.',
              'Validate cross-language references and behavior before applying any suggestion.']}
+    state.annotate(result)
+    if record or baseline is not None:
+        result['state'] = state.record_audit(root, result, config, record=record, baseline=baseline)
     write_managed(directory/'report.json',json.dumps(result,indent=2)+'\n')
     lines=[f'# Code scan: {kind}', '', f'Status: {result["status"]}', '',
-           f'Files: {sum(map(len,files.values()))}; findings: {len(findings)}; protected: {len(protected)}.', '', '## Tools', '']
+           f'Files: {sum(map(len,files.values()))}; findings: {len(findings)}; protected: {len(protected)}.', '']
+    if empty_files:
+        lines += [f'Empty files: {len(empty_files)}; they are excluded from the score denominator and are not evidence of quality.', '']
+    lines += ['## Tools', '']
     lines += [f'- {name}: {tool["status"]} — {tool.get("reason",str(tool.get("command")))}' for name,tool in tools.items()]
     lines += ['', '## Categories', '']+[f'- {name}: {count}' for name,count in counts.items()]
     lines += ['', '## Candidates requiring verification', '']
@@ -290,13 +364,24 @@ def configure_parser(p, include_root=True):
     p.add_argument('--lang',nargs='+',default=[])
     p.add_argument('--path',action='append',default=[])
     p.add_argument('--base');p.add_argument('--all',action='store_true')
+    p.add_argument('--record',action='store_true',help='Persist this run/finding set in .work/state/workflow.sqlite')
+    p.add_argument('--baseline',help='Compare with a recorded run id or "last" (run ids come from --record)')
+    p.add_argument('--suppress',metavar='FINDING_ID',help='Record a suppression with --reason')
+    p.add_argument('--reason',help='Why a suppressed finding is accepted')
     p.add_argument('--workflow',action='store_true',help='Include workflow/ and its installed assets (workflow maintenance audit)')
     return p
 
 
 def execute(args):
-    result,report=scan(args.root,args.kind,args.lang,args.path or (['.'] if args.all or not (args.lang or args.base) else []),args.base,args.workflow)
-    print(json.dumps({'status':result['status'],'findings':len(result['findings']),'gaps':result['gaps'],'report':str(report)}))
+    if args.suppress:
+        if not args.reason:
+            raise ValueError('--suppress needs --reason')
+        answer=state.suppress(args.root,args.suppress,args.reason)
+        print(json.dumps(answer))
+        return 0
+    result,report=scan(args.root,args.kind,args.lang,args.path or (['.'] if args.all or not (args.lang or args.base) else []),args.base,args.workflow,args.record,args.baseline)
+    print(json.dumps({'status':result['status'],'findings':len(result['findings']),'gaps':result['gaps'],
+                      'state':result.get('state'),'report':str(report)}))
     return 2 if result['status'] in ('INCOMPLETE','NO_FILES') else 1 if result['findings'] else 0
 
 

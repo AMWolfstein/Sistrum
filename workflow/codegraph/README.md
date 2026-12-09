@@ -1,12 +1,12 @@
 # Code navigation tools
 
 Standalone **CodeGraphContext (CGC) 0.6.13** on the workflow SQLite engine, resource/Bash/native
-adapters, and optional **Serena 2.1.0** verification. No tasks, planning, review gates, fingerprints,
-hooks or application dependencies. Run commands from the repository root.
+adapters, and direct language-server semantic queries. No MCP server, tasks, planning, review gates,
+fingerprints, hooks or application dependencies. Run commands from the repository root.
 
 ## Installation
 
-Python 3.10+ only (3.11+ recommended; Serena 2.1.0 requires 3.11+). No Node, no database service.
+Python 3.10+ only. No Node, no database service.
 `python3 workflow/work.py setup` does this for you; manually:
 
 ```sh
@@ -20,25 +20,12 @@ server dependencies (kuzu, falkordb, redis, mcp, ...) are deliberately absent: C
 workflow SQLite engine (`cgc_sqlite.py`), registered in place of its embedded database. The installed
 CGC package is never modified.
 
-Optional semantic verifier, in a separate environment:
-
-```sh
-python3 -m venv .work/serena-python
-.work/serena-python/bin/python -m pip install -r workflow/codegraph/requirements-serena.txt
-export SERENA_PYTHON="$PWD/.work/serena-python/bin/python"
-python3 workflow/codegraph/code_tools.py serena version
-```
-
-Dependencies never download during an ordinary graph update. Serena language
-servers can download SDKs/server dependencies on first use; they require compatible
-toolchains and network access. Language support is reported by Serena, not presumed.
-No global agent/MCP configuration is installed. On this Android project use the
-configured Flutter/Dart SDK, JDK 25 and Rust 1.99.1; avoid Serena's older default
-Dart SDK. A new isolated home defaults to Dart 3.13.7 (override with
-`SERENA_DART_SDK_VERSION` before its first use) and disables Rust Cargo build scripts
-and proc macros. Existing home settings are preserved; verify these settings in
-`SERENA_HOME/serena_config.yml` if reusing a home. Semantic references are separate from a complete
-call graph and do not replace compiler checks.
+Direct language-server queries need no packages: a server already on `PATH` (or named by
+`WORKFLOW_LSP_<LANGUAGE>`) is used, and nothing is downloaded or installed. Supported languages and
+default commands are in `lsp_overlay.LANGUAGES` (Dart, Rust, C/C++, Python, Go, Kotlin, Java).
+SDKs and language servers remain external prerequisites; missing servers are reported, never
+presumed. On this Android project use the configured Flutter/Dart SDK, JDK 25 and Rust 1.99.1.
+Semantic references are separate from a complete call graph and do not replace compiler checks.
 
 ## Update the map
 
@@ -136,21 +123,22 @@ qualified); ambiguous matches remain separate. Definitions carry file/line locat
 The saved map is a snapshot: **run update after edits**. No fingerprint or hidden
 freshness gate exists. Low coverage or absent references never proves dead code.
 
-Optional language-server verification of the same indexed snapshot:
+Direct language-server verification of the same indexed snapshot:
 
 ```sh
-python3 workflow/codegraph/code_tools.py serena symbols --file lib/theme/mornye_theme.dart
-python3 workflow/codegraph/code_tools.py serena definition --file lib/theme/mornye_theme.dart --symbol MornyeTheme
-python3 workflow/codegraph/code_tools.py serena references --file lib/theme/mornye_theme.dart --symbol MornyeTheme
+python3 workflow/codegraph/code_tools.py lsp symbols --file lib/theme/mornye_theme.dart --depth 1
+python3 workflow/codegraph/code_tools.py lsp definition --file lib/theme/mornye_theme.dart --symbol MornyeTheme --body
+python3 workflow/codegraph/code_tools.py lsp references --file lib/theme/mornye_theme.dart --symbol MornyeTheme
+python3 workflow/codegraph/code_tools.py lsp version
 ```
 
-Only those read operations are exposed. Serena uses a read-only project on the
-private mirror, with dashboard/GUI disabled and an overall timeout (default 120s).
-Its configuration/caches/logs default to `.work/serena/home`; `SERENA_HOME` can point
-to another isolated home containing language-server settings. Do not run a graph
-update and a Serena query concurrently on the same mirror. Partial snapshots can
-miss dependencies; snapshot paths in Serena results must be mapped to the source
-checkout. Files/toolchains absent from the snapshot produce limited semantic evidence.
+The server runs read-only in the private mirror; the application tree is never written. Results are
+repo-relative. `status` is `PASS`, `UNAVAILABLE` when the server is missing/unsupported, or `PARTIAL`
+on timeout, an unknown symbol or a result outside the mirror; an empty list is never reported as a
+silent success for a failed query. Symbols are cached by file content hash and server identity; definitions and workspace-wide
+references are not cached. Do not run a graph update and an LSP query
+concurrently on the same mirror. Files/toolchains absent from the snapshot produce limited semantic
+evidence.
 
 ## Low-level adapter and tests
 
@@ -167,9 +155,9 @@ CODEGRAPH_SHELL_PYTHON="$PWD/.work/code-tools-python/bin/python" \
 
 Tests include the SQLite engine semantics, real CGC indexing (optimized equals plain CGC, incremental
 equals full rebuild, stale-graph preservation, engine-error blocking), resource/Bash
-regressions, JNI false positives, input containment, navigation and the Serena read
-allowlist. Missing real tools produce explicit skips. Real Serena/LSP smoke checks
-are separate because SDK/server availability varies by machine.
+regressions, JNI false positives, input containment, navigation and the direct LSP
+semantic layer. Missing real tools produce explicit skips. Real LSP smoke checks are
+separate because SDK/server availability varies by machine.
 
 ## Dead code, optimization and simplification scans
 
@@ -223,8 +211,16 @@ never appears. Kotlin/Java use shared Android Lint; C++ uses clang-tidy with act
 commands. These provide configuration-specific diagnostics, not exhaustive unused
 public-symbol/reachability detection.
 
-Exit status: `0` means no selected diagnostics or heuristic findings were emitted; `1` means candidates were found; `2` means incomplete coverage,
-no matching files, or invalid invocation. Findings do not make an incomplete scan
+Findings carry stable ids (`detector::repo/path::detail`, line excluded). `--record` persists
+runs/findings in `.work/state/workflow.sqlite`; `--baseline last|<run-id>` reports
+new/existing/resolved/accepted/unverified per detector, and `--suppress ID --reason ...` records a
+visible suppression. `RAN`/`PASS`/`PARTIAL` count as a detector having run; a finding is comparable
+only when the detector ran in both runs with the same scope. `INCOMPLETE`/`UNAVAILABLE`/absent
+leaves findings unverified, and resolution needs complete (`RAN`/`PASS`) coverage on both sides.
+Missing tools, a partial map or changed scope never resolve old findings.
+Normal audit remains score-free; Refactor Mode is the only score consumer.
+
+Exit status: `0` means no selected diagnostics or heuristic findings were emitted; `1` means candidates were found; `2` means incomplete coverage, no matching files, or invalid invocation, including `--kind code` without a saved or current graph. Findings do not make an incomplete scan
 complete. Compilation errors or nonzero commands without usable diagnostics never
 produce a clean result. A clean scan does not establish that no dead code remains.
 
@@ -232,7 +228,7 @@ produce a clean result. A clean scan does not establish that no dead code remain
 ## Agent instructions
 
 [Code navigation](../../.agents/skills/code-navigation/SKILL.md) describes graph
-and Serena use; [audit](../../.agents/skills/audit/SKILL.md) covers report-only
+and direct LSP use; [audit](../../.agents/skills/audit/SKILL.md) covers report-only
 scans and source verification. [Code-auditor](../../.agents/reviewers/code-auditor.md)
 provides optional read-only review guidance. Root AGENTS.md links these explicitly;
 automatic skill discovery depends on the agent. None restores planning/tasks,
@@ -257,6 +253,21 @@ malformed or older coverage produces INCOMPLETE/PARTIAL evidence. Repeated LCOV
 records aggregate hits; a run's exclusions and source revision are not verified.
 Indirect tests and assertions must be inspected manually before adding tests or
 claiming a behavioral gap. Other languages have explicit missing coverage inputs.
+
+When a saved graph exists, gap inspection also uses its code-to-test relationships instead of names
+alone:
+
+```sh
+python3 workflow/codegraph/code_tools.py tests
+python3 workflow/codegraph/code_tools.py tests --code lib/theme/mornye_theme.dart
+```
+
+Rows are `confirmed` (language server/exact CGC call), `inferred` (heuristic call), `imports`
+(import only), `indirect` (through one helper) or `uncertain` (shared platform-channel name or native
+candidate). The reverse view lists tests affected by one file; shared tests are marked. A missing edge
+is `UNVERIFIED`, never proof that no test exists, and no test is ever deleted from these hints. With
+`--base`, a changed file with no graph edge is reported as `new_code_without_test` (still
+`UNVERIFIED`). A missing/stale map is reported as `UNAVAILABLE`/`PARTIAL` by the audit.
 
 
 ### Android JVM and C++ runners

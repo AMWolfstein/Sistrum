@@ -13,7 +13,7 @@ Read `.specify/project-policy.md` (it overrides upstream defaults; the owner's c
 instructions override both) and, once per session, `.specify/memory/constitution.md`.
 Skill names refer to `.agents/skills/<name>/SKILL.md`; slash/dollar commands are optional aliases.
 In brief: one planning commit; sequential tasks (M###-T### and TOR-### share one lifecycle, planning
-proportional to scope); at most three review rounds; one commit per completed task with its ID in
+proportional to scope); review until PASS, BLOCKED or no safe progress, with recovery after two similar failures; one commit per completed task with its ID in
 the message; owner extras as TOR-###; one final cumulative review. No approval gates, `[P]` parallel
 tasks or unbounded implement/converge cycles; a planning-only request never starts implementation.
 Planning follows "Map-first planning" in the policy. Ponytail applies while implementing code,

@@ -58,14 +58,26 @@ and continue; only a scope change that contradicts spec/plan sends the work back
 4. **Review.** `work.py review ID` prepares a package; an independent reviewer (`task-reviewer.md`)
    returns PASS, NEEDS_FIXES or BLOCKED; record it with `review ID --result ...`. Each round stores
    result, reviewer and implementer identity and a hash of the reviewed diff; editing the reviewed
-   files invalidates the PASS. At most three rounds. After a third non-PASS report the open findings
-   and the uncommitted state to the owner; unrelated tasks continue. Self-review is labelled as such
+   files invalidates the PASS. Review continues until PASS, BLOCKED or no safe progress. After two
+   materially similar failures at one root cause, the next round requires the recorded recovery
+   fields (assumption, probe, strategy, verification) before another attempt; a changed diff or
+   wording alone is not progress. Self-review is labelled as such
    and is not an independent PASS; a different Git author name proves nothing.
 5. **Complete and commit once.** `task complete ID --implementer AUTHOR` (closes the recorded PASS; never creates one), then
    `validate`. Commit code, tests, registry, TASK_HISTORY.md and the task record/row together, with
    the ID in the message (`feat(scope): subject [M001-T003]`, `[TOR-004]`). No WIP, fix, review-only
-   or map-only commits; preserve unrelated edits; never broad-stage. `work.py commits` regenerates
-   `commits.md` (commits that carry IDs); `work.py history` regenerates TASK_HISTORY.md.
+   or map-only commits; preserve unrelated edits; never broad-stage. `work.py history` regenerates
+   TASK_HISTORY.md.
+
+## Durable audit state, Refactor Mode and local hooks
+
+Normal audit stays report-only and score-free. `audit --record` stores stable findings under
+`.work/state/workflow.sqlite`; `--baseline` compares a recorded run id (or `last`); `--suppress ID --reason`
+keeps a finding visible and still scored. Refactor Mode is opt-in (`work.py refactor --target N`),
+uses the same audit/CGC/review/task lifecycle, and never edits code or invokes a model. Setup installs
+a local `commit-msg` hook only when none exists; it is a bypassable safeguard, not security. It
+allows planning/workflow-only commits and requires an independent PASS bound to the exact staged
+content for code commits.
 
 ## Map-first planning
 
@@ -102,7 +114,7 @@ stale pointer or a completed plan does not make a new request part of a feature.
 
 The last task of a feature is `[FINAL]`: refresh the map, run the full feasible checks, review the
 cumulative diff and cross-language/runtime boundaries against spec/plan, fix within the same
-three-round loop, and commit fixes plus evidence once. No APK unless authorized. `speckit-converge` is
+review-to-pass loop, and commit fixes plus evidence once. No APK unless authorized. `speckit-converge` is
 inspection only here; it never creates unbounded task cycles.
 
 ## Memory, evidence and publishing

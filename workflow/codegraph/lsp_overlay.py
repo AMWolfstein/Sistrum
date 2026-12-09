@@ -21,6 +21,7 @@ from __future__ import annotations
 import json
 import os
 import queue
+import re
 import shlex
 import shutil
 import sqlite3
@@ -88,7 +89,8 @@ class Client:
         self.write_lock = threading.Lock()
         threading.Thread(target=self._read, daemon=True).start()
         capabilities = {'textDocument': {'callHierarchy': {},
-                                         'documentSymbol': {'hierarchicalDocumentSymbolSupport': True}},
+                                         'documentSymbol': {'hierarchicalDocumentSymbolSupport': True},
+                                         'definition': {}, 'references': {}},
                         'window': {'workDoneProgress': True}, 'workspace': {'workspaceFolders': True}}
         self.request('initialize', {'processId': None, 'rootUri': self.root.as_uri(), 'capabilities': capabilities,
                                     'workspaceFolders': [{'uri': self.root.as_uri(), 'name': 'workspace'}]}, 300)
@@ -286,6 +288,47 @@ def _save(store_dir, language, cache, report):
         report['status'] = 'failed'
 
 
+def _dependencies(root, relative, language, known):
+    """Local import dependencies whose content can change an unchanged file's semantic answers."""
+    text = (Path(root) / relative).read_text(encoding='utf-8', errors='replace')
+    found = set()
+    if language == 'dart':
+        for value in re.findall(r"^\s*import\s+['\"]([^'\"]+)", text, re.M):
+            if value.startswith('package:'):
+                package = value.split(':', 1)[1]
+                if '/' in package:
+                    found.add('lib/' + package.split('/', 1)[1])
+            elif not value.startswith('dart:'):
+                found.add(value)
+    elif language == 'python':
+        for value in re.findall(r'^\s*from\s+(\.+)([\w.]*)\s+import', text, re.M):
+            depth, module = len(value[0]), value[1].replace('.', '/')
+            base = Path(relative).parent
+            for _ in range(max(0, depth - 1)):
+                base = base.parent
+            found.add(str((base / (module + '.py')) if module else (base / '__init__.py')))
+        for value in re.findall(r'^\s*from\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)\s+import', text, re.M):
+            found.add(str(Path(relative).parent / (value.replace('.', '/') + '.py')))
+    elif language in ('c', 'cpp'):
+        for value in re.findall(r'^\s*#\s*include\s+"([^"]+)"', text, re.M):
+            found.add(str(Path(relative).parent / value))
+    elif language == 'rust':
+        for value in re.findall(r'^\s*(?:pub\s+)?mod\s+(\w+)\s*;', text, re.M):
+            base = Path(relative).parent
+            found.add(str(base / (value + '.rs')))
+            found.add(str(base / value / 'mod.rs'))
+    result = {}
+    for value in found:
+        path = Path(value).as_posix()
+        while '/./' in path:
+            path = path.replace('/./', '/')
+        if path.startswith('./'):
+            path = path[2:]
+        if path in known:
+            result[path] = known[path]
+    return result
+
+
 def extract(root, store_dir, language, hashes, budget=3000, log_path=None):
     """Refresh the cached call hierarchy of ``language`` files; only files whose hash changed hit the server.
 
@@ -302,7 +345,14 @@ def extract(root, store_dir, language, hashes, budget=3000, log_path=None):
     if cache.get('server') != who:  # another server or version: its answers are not reusable
         cache = {'files': {}}
     cache['files'] = {rel: entry for rel, entry in cache['files'].items() if rel in wanted}  # dropped files go away
-    todo = [rel for rel, digest in sorted(wanted.items()) if cache['files'].get(rel, {}).get('hash') != digest]
+    todo = []
+    for rel, digest in sorted(wanted.items()):
+        entry = cache['files'].get(rel, {})
+        stale = entry.get('hash') != digest
+        if not stale:
+            stale = any(hashes.get(dep) != dep_hash for dep, dep_hash in (entry.get('deps') or {}).items())
+        if stale:
+            todo.append(rel)
     report = {'language': language, 'status': 'complete', 'files': len(wanted), 'extracted': 0, 'cached': len(wanted) - len(todo),
               'errors': []}
     if not todo:
@@ -326,7 +376,8 @@ def extract(root, store_dir, language, hashes, budget=3000, log_path=None):
                 break
             try:
                 edges, count = file_edges(client, root, relative, language)
-                cache['files'][relative] = {'hash': wanted[relative], 'symbols': count, 'edges': edges}
+                cache['files'][relative] = {'hash': wanted[relative], 'symbols': count, 'edges': edges,
+                                            'deps': _dependencies(root, relative, language, wanted)}
                 report['extracted'] += 1
             except (LspError, OSError) as error:
                 report['errors'].append(f'{relative}: {error}'[:200])

@@ -13,6 +13,7 @@ import audit
 import cgc_adapter as graph
 import native_bindings
 import resource_index
+import test_relationships
 
 SOURCES = {'.dart', '.rs', '.kt', '.kts', '.java', '.c', '.cpp', '.cc', '.cxx', '.h', '.hpp', '.py', '.js', '.ts', '.tsx', '.jsx'}
 RESOURCES = resource_index.FORMATS | {'.sh', '.bash'}
@@ -141,12 +142,22 @@ def update(root, selected=None, workflow=False):
     raw = cache / 'graph.json'
     target = cache / 'map.json'
     graph.refuse_symlink(request, raw, target)
-    graph.write_managed(request, json.dumps({'root': str(root), 'files': [p for p in paths if Path(p).suffix in SOURCES],
-                                             'auxiliary': [p for p in paths if Path(p).suffix in RESOURCES]}))
+    graph_paths = paths
+    if selected is not None and target.is_file():
+        try:
+            previous = json.loads(target.read_text(encoding='utf-8'))
+            retained = (previous.get('scope') or {}).get('graph_files') or (previous.get('scope') or {}).get('files') or []
+            graph_paths = sorted(set(paths) | {p for p in retained if isinstance(p, str) and (root / p).is_file()})
+        except (OSError, ValueError, TypeError):
+            graph_paths = paths
+    graph.write_managed(request, json.dumps({'root': str(root), 'files': [p for p in graph_paths if Path(p).suffix in SOURCES],
+                                             'auxiliary': [p for p in graph_paths if Path(p).suffix in RESOURCES]}))
     graph.extract(request, raw)
     result = json.loads(raw.read_text())
     texts = {p: (root / p).read_text(errors='replace') for p in paths}
-    result.update(schema=1, root=str(root), scope={'files': paths, 'excluded': excluded, 'selected_only': selected is not None, 'workflow': workflow},
+    result.update(schema=1, root=str(root), scope={'files': graph_paths, 'selected': paths, 'graph_files': graph_paths,
+                                                   'excluded': excluded, 'selected_only': selected is not None,
+                                                   'workflow': workflow},
                   resources=resource_index.index(texts, None),
                   native_bindings=native_bindings.inventory(texts, jvm_symbols(result['nodes'], texts)),
                   platform_channels=channels(texts), limitations=LIMITS)
@@ -185,40 +196,29 @@ def query(data, file=None, symbol=None, limit=50):
             'limitations': data['limitations']}
 
 
-TEST_PATH = re.compile(r'(^|/)(tests?|__tests__|androidTest|integration_test|test_driver)/|(^|/)test_[^/]*\.py$|'
-                       r'(_test|_tests|\.test|\.spec|Test|Tests|IT)\.[A-Za-z]+$|(^|/)src/test/')
-
-
-def is_test(path):
-    return bool(TEST_PATH.search(path))
+is_test = test_relationships.is_test
 
 
 def test_links(data, code=None, limit=50):
-    """Test file -> application code it calls, from the saved map (language-server edges count as confirmed).
+    """Test file -> application code relationships from the saved map, with evidence strength.
 
-    Rows say how sure the link is: ``confirmed`` (the language server reports the call, or CGC resolved it
-    exactly) or ``guessed`` (a name-only match). ``code`` limits the table to tests that reach that file."""
-    nodes = {n['id']: n for n in data['nodes']}
-    table = {}
-    for edge in data['edges']:
-        if edge['relation'] != 'calls':
-            continue
-        a, b = nodes.get(edge['source']), nodes.get(edge['target'])
-        if not a or not b or not is_test(a['source_file']) or is_test(b['source_file']) or a['source_file'] == b['source_file']:
-            continue
-        if code and b['source_file'] != code:
-            continue
-        row = table.setdefault(a['source_file'], {}).setdefault(b['source_file'], {'confirmed': 0, 'guessed': 0, 'symbols': set()})
-        row['confirmed' if edge['confidence'] == 'EXTRACTED' else 'guessed'] += 1
-        row['symbols'].add(b['label'])
-    ranked = sorted(table.items(), key=lambda item: (-sum(r['confirmed'] for r in item[1].values()), item[0]))
-    tests = [{'test': test, 'code': [{'file': file, 'confirmed': r['confirmed'], 'guessed': r['guessed'],
-                                       'symbols': sorted(r['symbols'])[:10]}
-                                      for file, r in sorted(files.items(), key=lambda i: (-i[1]['confirmed'], i[0]))]}
-             for test, files in ranked]
-    return {'tests': len(tests), 'links': sum(len(t['code']) for t in tests), 'table': tests[:limit],
+    Rows are ``confirmed`` (language server/ exact CGC call), ``inferred`` (heuristic call),
+    ``imports`` (import only), ``indirect`` (through one helper) or ``uncertain`` (channel/native
+    candidate). ``code`` gives the reverse view: tests that reach that file. Missing links are
+    ``UNVERIFIED``, never proof that no test covers the code.
+    """
+    relationships = test_relationships.links(data)
+    table = relationships['tests']
+    if code:
+        table = [{'test': row['test'], 'shared': row['shared'],
+                  'code': [item for item in row['code'] if item['file'] == code]}
+                 for row in table if any(item['file'] == code for item in row['code'])]
+    return {'tests': len(table), 'links': sum(len(row['code']) for row in table),
+            'summary': relationships['summary'], 'table': table[:limit],
+            'affected_by': test_relationships.affected(data, code) if code else None,
             'limitations': ['A test with no row may still cover the code through fixtures, mocks, reflection or inline test modules.',
-                            'guessed = name-only match; verify before relying on it.']}
+                            'inferred/imports/indirect/uncertain rows require reading the test and the runtime path before relying on them.',
+                            'Absent edges are coverage gaps, not proof that no test exists.']}
 
 
 def main():
@@ -229,9 +229,12 @@ def main():
     q = sub.add_parser('query');q.add_argument('--file');q.add_argument('--symbol');q.add_argument('--limit', type=int, default=50)
     t = sub.add_parser('tests', help='Test file -> code it calls, from the saved map');t.add_argument('--code');t.add_argument('--limit', type=int, default=50)
     audit.configure_parser(sub.add_parser('audit', help='Report-only code, test-quality and coverage-gap scans'), include_root=False)
-    s = sub.add_parser('serena', help='Optional semantic query on the private indexed mirror')
-    s.add_argument('operation', choices=['symbols', 'definition', 'references', 'version'])
-    s.add_argument('--file');s.add_argument('--symbol');s.add_argument('--timeout', type=float, default=120)
+    lsp = sub.add_parser('lsp', help='Direct read-only LSP symbols/definition/references on the private mirror')
+    lsp.add_argument('operation', choices=['symbols', 'definition', 'references', 'version'])
+    lsp.add_argument('--file'); lsp.add_argument('--symbol'); lsp.add_argument('--depth', type=int, default=1)
+    lsp.add_argument('--body', action='store_true', help='Include the defining body for definition queries')
+    lsp.add_argument('--include-declaration', action=argparse.BooleanOptionalAction, default=True)
+    lsp.add_argument('--timeout', type=float, default=120)
     args = parser.parse_args();root = args.root.resolve()
     if args.command == 'update':
         path, data = update(root, args.paths, args.workflow)
@@ -246,14 +249,21 @@ def main():
             raise SystemExit(audit.execute(args))
         except (ValueError, OSError, subprocess.CalledProcessError) as error:
             parser.error(str(error))
-    else:
-        import sys
-        managed=root/'.work/serena-python'/('Scripts/python.exe' if os.name=='nt' else 'bin/python')
-        command = [os.environ.get('SERENA_PYTHON') or (str(managed) if managed.is_file() else sys.executable), str(Path(__file__).with_name('serena_adapter.py')),
-                   args.operation, '--project', str(root / '.work/codegraph/index/source'), '--timeout', str(args.timeout)]
-        if args.file: command += ['--file', args.file]
-        if args.symbol: command += ['--symbol', args.symbol]
-        subprocess.run(command, check=True)
+    elif args.command == 'lsp':
+        import semantic
+        if args.operation == 'version':
+            result = semantic.version()
+        elif not args.file:
+            parser.error('lsp queries need --file')
+        elif args.operation == 'symbols':
+            result = semantic.symbols(root, args.file, args.depth, args.timeout)
+        elif not args.symbol:
+            parser.error('lsp definition/references need --symbol')
+        elif args.operation == 'definition':
+            result = semantic.definition(root, args.file, args.symbol, args.body, args.timeout)
+        else:
+            result = semantic.references(root, args.file, args.symbol, args.include_declaration, args.timeout)
+        print(json.dumps(result, indent=2))
 
 if __name__ == '__main__':
     main()
