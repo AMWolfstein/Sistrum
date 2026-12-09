@@ -37,16 +37,44 @@ def excludes():
     return [f':(exclude){path}' for path in ADMIN] + [':(exclude,glob)specs/*/tasks.md']
 
 
-def change_set(root, base=None, staged=False):
-    """{'base', 'hash', 'files', 'untracked'} of the working-tree or staged change since ``base``."""
+def _resolve(root, ref):
+    """Resolve one commit-ish, rejecting option-like input. Raises ValueError via git()."""
+    if not ref or str(ref).startswith('-'):
+        raise ValueError('Invalid Git ref')
+    return git(root, 'rev-parse', '--verify', str(ref) + '^{commit}').decode().strip()
+
+
+def change_set(root, base=None, staged=False, head=None):
+    """{'base','head','hash','files',...} of a worktree/staged change or an explicit commit range.
+
+    ``head`` selects range mode: base..head are immutable commits, no untracked files are included,
+    and ``staged`` is refused. Without ``head`` the existing worktree behaviour is unchanged.
+    """
     if not is_repository(root):
         return None
-    head = git(root, 'rev-parse', '--verify', 'HEAD', check=False).decode().strip() or None
-    if base and base.startswith('-'):
-        raise ValueError('Invalid Git base')
-    base = base or head
-    if base and not re.fullmatch(r'[0-9a-fA-F]{7,40}', base):
-        base = git(root, 'rev-parse', '--verify', base + '^{commit}').decode().strip()
+    repo_head = git(root, 'rev-parse', '--verify', 'HEAD', check=False).decode().strip() or None
+    if head is not None:
+        if staged:
+            raise ValueError('A commit range cannot be reviewed as staged content')
+        if not base:
+            raise ValueError('A commit range needs an explicit --base')
+        base, head = _resolve(root, base), _resolve(root, head)
+        if base == head:
+            raise ValueError('Review range is empty: --base and --head are the same commit')
+        if subprocess.run(['git', 'merge-base', '--is-ancestor', base, head],
+                          cwd=root, capture_output=True).returncode:
+            raise ValueError('Review --head is not a descendant of --base')
+        if not repo_head or subprocess.run(['git', 'merge-base', '--is-ancestor', head, repo_head],
+                                           cwd=root, capture_output=True).returncode:
+            raise ValueError('Review --head is not part of the current branch history')
+        pathspec = ['--', '.', *excludes()]
+        diff = git(root, 'diff', '--binary', '--no-ext-diff', base, head, *pathspec)
+        names = git(root, 'diff', '--name-only', '-z', base, head, *pathspec)
+        files = sorted({p for p in names.decode().split('\0') if p})
+        return {'base': base, 'head': head, 'repo_head': repo_head, 'kind': 'commit-range',
+                'hash': hashlib.sha256(diff).hexdigest(), 'files': files, 'untracked': 0,
+                'partially_staged': [], 'staged': False, 'content': None}
+    base = _resolve(root, base) if base else repo_head
     pathspec = ['--', '.', *excludes()]
     empty = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
     flags = ['--cached'] if staged else []
@@ -65,21 +93,25 @@ def change_set(root, base=None, staged=False):
     unstaged = set(git(root, 'diff', '--name-only', '-z', *pathspec).decode().split('\0')) - {''}
     files = sorted({p for p in names.decode().split('\0') if p} | set(untracked))
     content = content_hash(root, staged=staged, files=files)
-    return {'base': base, 'head': head, 'hash': digest.hexdigest(), 'files': files, 'untracked': len(untracked),
+    return {'base': base, 'head': repo_head, 'repo_head': repo_head, 'kind': 'worktree',
+            'hash': digest.hexdigest(), 'files': files, 'untracked': len(untracked),
             'partially_staged': sorted(staged_paths & unstaged), 'staged': staged,
             'content': content['hash'] if content else None}
 
 
-def diff_text(root, base, limit=DIFF_LIMIT):
-    text = git(root, 'diff', '--no-ext-diff', base or '4b825dc642cb6eb9a060e54bf8d69288fbee4904', '--', '.', *excludes()).decode(errors='replace')
-    for path in [p for p in git(root, 'ls-files', '-z', '--others', '--exclude-standard', '--', '.', *excludes()).decode().split('\0') if p]:
-        target = root / path
-        if target.is_file() and not target.is_symlink():
-            body = target.read_text(errors='replace')
-            mode = 'executable' if target.stat().st_mode & 0o111 else 'regular'
-            text += f'\n--- /dev/null\n+++ b/{path}\n# new {mode} file\n' + ''.join('+' + line + '\n' for line in body.splitlines())
-        elif target.is_symlink():
-            text += f'\n--- /dev/null\n+++ b/{path}\n# new symlink -> {os.readlink(target)}\n'
+def diff_text(root, base, limit=DIFF_LIMIT, head=None):
+    if head is not None:
+        text = git(root, 'diff', '--no-ext-diff', base, head, '--', '.', *excludes()).decode(errors='replace')
+    else:
+        text = git(root, 'diff', '--no-ext-diff', base or '4b825dc642cb6eb9a060e54bf8d69288fbee4904', '--', '.', *excludes()).decode(errors='replace')
+        for path in [p for p in git(root, 'ls-files', '-z', '--others', '--exclude-standard', '--', '.', *excludes()).decode().split('\0') if p]:
+            target = root / path
+            if target.is_file() and not target.is_symlink():
+                body = target.read_text(errors='replace')
+                mode = 'executable' if target.stat().st_mode & 0o111 else 'regular'
+                text += f'\n--- /dev/null\n+++ b/{path}\n# new {mode} file\n' + ''.join('+' + line + '\n' for line in body.splitlines())
+            elif target.is_symlink():
+                text += f'\n--- /dev/null\n+++ b/{path}\n# new symlink -> {os.readlink(target)}\n'
     return (text[:limit] + f'\n... diff truncated at {limit} characters; run with --full for all of it\n') if limit and len(text) > limit else text
 
 
@@ -239,14 +271,14 @@ def _audit_state(root):
         return {'status': 'PARTIAL', 'reason': str(error)[:200]}
 
 
-def package(root, identifier, base=None, full=False):
+def package(root, identifier, base=None, full=False, head=None):
     """Concise review package: requirements, round, prior results, change summary, diff, verification."""
     with registry.lock(root):
         state = registry.load(root)
     task = state['tasks'].get(identifier)
     if not task:
         raise ValueError(f'Unknown task: {identifier}')
-    current = change_set(root, base)
+    current = change_set(root, base, head=head)
     status = registry.review_state(task, current)
     round_number = status['rounds'] + 1
     lines = [f'# Review package — {identifier} (round {round_number})', '',
@@ -275,16 +307,22 @@ def package(root, identifier, base=None, full=False):
     if current is None:
         lines.append('Not a Git repository: the review cannot be bound to a diff hash.')
     else:
-        worktree = content_hash(root, files=current['files'])
-        staged = content_hash(root, staged=True, files=current['files'])
-        lines += [f"- Base: {current['base'] or '(empty tree)'}", f"- Diff hash: {current['hash']}",
-                  f"- Worktree content hash: {worktree['hash'] if worktree else 'unavailable'}",
-                  f"- Staged content hash: {staged['hash'] if staged else 'unavailable'}",
-                  f"- Files ({len(current['files'])}, {current['untracked']} new):", *[f'  - {p}' for p in current['files'][:80]]]
+        files_line = [f"- Files ({len(current['files'])}, {current['untracked']} new):",
+                      *[f'  - {p}' for p in current['files'][:80]]]
+        if current.get('kind') == 'commit-range':
+            lines += [f"- Base: {current['base']}", f"- Head: {current['head']}",
+                      f"- Diff hash: {current['hash']}", *files_line]
+        else:
+            worktree = content_hash(root, files=current['files'])
+            staged = content_hash(root, staged=True, files=current['files'])
+            lines += [f"- Base: {current['base'] or '(empty tree)'}", f"- Diff hash: {current['hash']}",
+                      f"- Worktree content hash: {worktree['hash'] if worktree else 'unavailable'}",
+                      f"- Staged content hash: {staged['hash'] if staged else 'unavailable'}", *files_line]
         if current.get('partially_staged'):
             lines += ['', '> Warning: these files are staged differently from the working tree (a commit would not contain what is '
                       'reviewed): ' + ', '.join(current['partially_staged'][:10]) + '. Stage them fully before committing.']
-        lines += ['', '```diff', diff_text(root, current['base'], 0 if full else DIFF_LIMIT).rstrip(), '```']
+        lines += ['', '```diff', diff_text(root, current['base'], 0 if full else DIFF_LIMIT,
+                                           head=current.get('head') if current.get('kind') == 'commit-range' else None).rstrip(), '```']
     lines += ['', '## Verification evidence', '']
     evidence = [r['checks'] for r in task.get('reviews', []) if r.get('checks')]
     lines += [f'- {item}' for item in evidence] or ['- none recorded; report the checks you actually ran and their results']
@@ -293,20 +331,27 @@ def package(root, identifier, base=None, full=False):
               f"- Regressions: {', '.join(audit.get('regressions', [])) if audit.get('regressions') else 'none recorded'}",
               f"- Resolved: {', '.join(audit.get('resolved', [])) if audit.get('resolved') else 'none recorded'}",
               f"- Coverage gaps: {', '.join(audit.get('coverage_gaps', [])) if audit.get('coverage_gaps') else 'none recorded or no recorded state'}"]
+    command = 'python3 workflow/work.py review ' + identifier
+    if current:
+        if current.get('kind') == 'commit-range':
+            command += f" --base {current['base']} --head {current['head']}"
+        elif current['base'] != current['head']:
+            command += f" --base {current['base']}"
     lines += ['', 'Verdict: PASS, NEEDS_FIXES (list file/line issues) or BLOCKED (missing evidence/tooling).',
-              'Record it: python3 workflow/work.py review ' + identifier + (f" --base {current['base']}" if current and current['base'] != current['head'] else '') + ' --result <VERDICT> --reviewer <you> --implementer <author> --diff-hash ' + (current['hash'][:16] if current else '<hash>') + ' --checks "<what ran>"'
+              'Record it: ' + command + ' --result <VERDICT> --reviewer <you> --implementer <author> --diff-hash ' + (current['hash'][:16] if current else '<hash>') + ' --checks "<what ran>"'
               + (' --root-cause <slug> --approach "<what this round tried>"' if not status['recovery_required'] else ' --recovery-assumption "<shared assumption>" --recovery-probe "<how it was tested>" --recovery-strategy "<different strategy>" --recovery-verification "<how it will be verified>"')]
     return '\n'.join(lines) + '\n'
 
 
-def resume(root, identifier, base=None):
+def resume(root, identifier, base=None, head=None):
     """Where an interrupted task stands, derived from the registry, its record and Git; nothing is repeated."""
     with registry.lock(root):
         state = registry.load(root)
     task = state['tasks'].get(identifier)
     if not task:
         raise ValueError(f'Unknown task: {identifier}')
-    current = change_set(root, bound_base(root, identifier, base))
+    base, head = bound_range(root, identifier, base, head)
+    current = change_set(root, base, head=head)
     status = registry.review_state(task, current)
     done = task['status'] == 'complete'
     open_rows = []
@@ -333,13 +378,20 @@ def resume(root, identifier, base=None):
             'next_step': step}
 
 
-def bound_base(root, identifier, base=None):
-    """Git base to recompute the hash against: the explicit one, else the base of the task's last review."""
-    if base:
-        return base
+def bound_range(root, identifier, base=None, head=None):
+    """(base, head) to replay a review: explicit, else the last review's recorded range."""
+    if base and head:
+        return base, head
     try:
         with registry.lock(root):
             reviews = registry.load(root)['tasks'][identifier].get('reviews') or []
     except (KeyError, ValueError, OSError):
-        return None
-    return ((reviews[-1].get('diff') or {}).get('base') if reviews else None) or None
+        return base, head
+    diff = (reviews[-1].get('diff') or {}) if reviews else {}
+    return (base or diff.get('base'),
+            head or (diff.get('head') if diff.get('kind') == 'commit-range' else None))
+
+
+def bound_base(root, identifier, base=None):
+    """Git base to recompute the hash against: the explicit one, else the base of the task's last review."""
+    return bound_range(root, identifier, base, None)[0]

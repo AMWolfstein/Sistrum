@@ -153,6 +153,19 @@ class HookTests(unittest.TestCase):
         finally:
             subprocess.run(['git', 'merge', '--abort'], cwd=self.root, capture_output=True)
 
+    def test_range_pass_does_not_authorize_new_staged_code(self):
+        base = git(self.root, 'rev-parse', 'HEAD')
+        (self.root / 'range.py').write_text('range = 1\n')
+        self.stage('range.py'); git(self.root, 'commit', '-qm', 'range')
+        head = git(self.root, 'rev-parse', 'HEAD')
+        identifier = r.reserve(self.root, 'Range hook')['id']
+        r.record_review(self.root, identifier, 'PASS', 'reviewer', 'author', 'checks',
+                        review.change_set(self.root, base, head=head))
+        (self.root / 'other.py').write_text('other = 1\n')
+        self.stage('other.py')
+        with self.assertRaisesRegex(ValueError, 'stale|PASS'):
+            self.verify(f'range [{identifier}]')
+
     def test_installed_hook_accepts_the_documented_pass_complete_commit_flow(self):
         import sys
         real_workflow = Path(__file__).resolve().with_name('workflow')  # only for a clear error below

@@ -25,7 +25,9 @@ planning commit. Read-only questions/audits/navigation and Git-only fetch/push c
 5. **Review.** `python3 workflow/work.py review TOR-###` builds the review package; a reviewer using
    `.agents/reviewers/task-reviewer.md` returns PASS, NEEDS_FIXES or BLOCKED, recorded with
    `review TOR-### --result ... --reviewer NAME --implementer NAME --diff-hash HASH --checks "..."`. The PASS is bound
-   to the exact diff; editing the reviewed files afterwards requires another round. After two
+   to the exact diff; editing the reviewed files afterwards requires another round. For work that is
+   already committed, add `--base PARENT --head COMMIT` to bind the immutable range; the package
+   prints both, and `task complete` replays that range without repeating the flags. After two
    materially similar failed attempts at the same root cause, record the recovery fields shown by
    the review package before asking for another review (other tasks continue). Self-review is not
    an independent PASS.

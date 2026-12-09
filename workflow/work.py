@@ -35,9 +35,11 @@ def parser():
     complete.add_argument('--checks', help='Ignored: see --reviewer')
     complete.add_argument('--implementer')
     complete.add_argument('--base', help='Git base of the reviewed change (default HEAD)')
+    complete.add_argument('--head', help='Git head of a committed range (default: worktree)')
     review = sub.add_parser('review', help='Prepare a review package, or record a round with --result')
     review.add_argument('id')
     review.add_argument('--base', help='Git base of the change under review (default HEAD)')
+    review.add_argument('--head', help='Git head of a committed range (default: worktree)')
     review.add_argument('--full', action='store_true', help='Do not truncate the diff')
     review.add_argument('--result', choices=list(registry.RESULTS))
     review.add_argument('--reviewer')
@@ -67,6 +69,7 @@ def parser():
     resume = sub.add_parser('resume', help='Show where an interrupted task stands and its next step')
     resume.add_argument('id')
     resume.add_argument('--base')
+    resume.add_argument('--head')
     memory = sub.add_parser('memory', help='Short durable notes: decisions, recurring problems, lessons')
     ms = memory.add_subparsers(dest='action', required=True)
     add = ms.add_parser('add')
@@ -90,11 +93,11 @@ def parser():
 def run_review(a, root):
     import review
     if not a.result:
-        sys.stdout.write(review.package(root, a.id, a.base, a.full))
+        sys.stdout.write(review.package(root, a.id, a.base, a.full, a.head))
         return None
     if not a.reviewer:
         raise ValueError('Recording a review needs --reviewer')
-    current = review.change_set(root, a.base)
+    current = review.change_set(root, a.base, head=a.head)
     if a.result == 'PASS' and current is not None and not a.diff_hash:
         raise ValueError('A PASS must carry --diff-hash (printed by `work.py review ID`) so it is bound to the change the reviewer saw')
     if a.diff_hash and len(a.diff_hash) < 16:
@@ -113,7 +116,8 @@ def run_task(a, root):
     if a.action == 'reserve':
         return registry.reserve(root, a.title, a.mission, a.tor, a.final)
     import review
-    current = review.change_set(root, review.bound_base(root, a.id, a.base))
+    base, head = review.bound_range(root, a.id, a.base, a.head)
+    current = review.change_set(root, base, head=head)
     result = registry.complete(root, a.id, a.reviewer or 'recorded', a.round or 1, a.checks or 'recorded review', current,
                                a.implementer, require_implementer=True, require_recorded=True)
     if current and current.get('partially_staged'):
@@ -155,7 +159,7 @@ def dispatch(a, root):
         return run_review(a, root)
     if c == 'resume':
         import review
-        return review.resume(root, a.id, a.base)
+        return review.resume(root, a.id, a.base, a.head)
     if c == 'hook':
         import hooks
         return hooks.verify(root, a.message_file)

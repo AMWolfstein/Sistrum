@@ -8,3 +8,9 @@
 - M001-T007 — Restrict builds, releases and updates to arm64-v8a
 - M001-T008 — Final dead-code, docs and localization cleanup
 - TOR-004 — Workflow upgrade: unified audit, adaptive review, optional refactor mode, remove Serena and commits.md
+- M001-T002 — Remove Mornye Link
+- M001-T003 — Remove Network Storage
+- M001-TOR-002 — Standalone-app decisions and leftover cleanup (no users, no release, no Mornye link)
+- M001-TOR-003 — Upstream Android-only changes from Mornye 5.5.1
+- M001-T009 — Cumulative review
+- TOR-005 — Close mission M001: official reviews and completion of open tasks, TASK_HISTORY, tasks.md, CI test

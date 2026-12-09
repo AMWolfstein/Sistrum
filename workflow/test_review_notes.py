@@ -71,6 +71,108 @@ class ReviewBindingTests(Repo):
         text=self.work('review',identifier,'--base',base).stdout
         self.assertIn(f'--base {base}',text);self.assertIn('--diff-hash',text)
 
+    def _commit(self, message, files):
+        for path, text in files.items():
+            (self.root / path).write_text(text)
+        git(self.root, 'add', '-A'); git(self.root, 'commit', '-qm', message)
+        return git(self.root, 'rev-parse', 'HEAD')
+
+    def test_commit_range_hash_covers_only_the_named_commits(self):
+        base = git(self.root, 'rev-parse', 'HEAD')
+        a = self._commit('A', {'a.txt': 'a\n', 'app.py': 'print(2)\n'})
+        b = self._commit('B', {'b.txt': 'b\n', 'app.py': 'print(3)\n'})
+        c = self._commit('C', {'app.py': 'print(4)\n'})
+        first = review.change_set(self.root, base, head=a)
+        self.assertEqual(first['kind'], 'commit-range'); self.assertEqual(first['untracked'], 0)
+        self.assertEqual(first['files'], ['a.txt', 'app.py'])
+        second = review.change_set(self.root, base, head=b)
+        self.assertIn('b.txt', second['files'])
+        only_b = review.change_set(self.root, a, head=b)
+        self.assertEqual(only_b['files'], ['app.py', 'b.txt'])
+        self.assertEqual(len({first['hash'], second['hash'], only_b['hash']}), 3)
+        (self.root / 'a.txt').write_text('mutated\n'); (self.root / 'new.txt').write_text('new\n')
+        self.assertEqual(review.change_set(self.root, base, head=a)['hash'], first['hash'])
+        self.assertEqual(review.change_set(self.root, a, head=b)['hash'], only_b['hash'])
+        self.assertTrue(c)
+
+    def test_commit_range_rejects_an_empty_inverted_or_rewritten_range(self):
+        base = git(self.root, 'rev-parse', 'HEAD')
+        a = self._commit('A', {'a.txt': 'a\n'})
+        b = self._commit('B', {'b.txt': 'b\n'})
+        with self.assertRaisesRegex(ValueError, 'explicit --base'):
+            review.change_set(self.root, head=a)
+        with self.assertRaisesRegex(ValueError, 'empty'):
+            review.change_set(self.root, base=a, head=a)
+        with self.assertRaisesRegex(ValueError, 'descendant'):
+            review.change_set(self.root, base=b, head=a)
+        with self.assertRaisesRegex(ValueError, 'staged'):
+            review.change_set(self.root, base=base, head=a, staged=True)
+        git(self.root, 'checkout', '-q', a)
+        git(self.root, 'commit', '--amend', '-qm', 'A rewritten')
+        with self.assertRaisesRegex(ValueError, 'current branch history'):
+            review.change_set(self.root, base=base, head=a)
+
+    def test_range_review_package_prints_base_head_and_the_same_diff(self):
+        base = git(self.root, 'rev-parse', 'HEAD')
+        a = self._commit('A', {'a.txt': 'a\n', 'app.py': 'print(2)\n'})
+        identifier = r.reserve(self.root, 'Range review')['id']
+        text = self.work('review', identifier, '--base', base, '--head', a).stdout
+        self.assertIn(f'--base {base}', text); self.assertIn(f'--head {a}', text)
+        self.assertIn(f'- Head: {a}', text)
+        self.assertNotIn('Worktree content hash', text)
+        self.assertIn(review.change_set(self.root, base, head=a)['hash'][:16], text)
+        self.assertIn('+a', text)
+
+    def test_recorded_range_pass_completes_the_task_without_being_stale(self):
+        base = git(self.root, 'rev-parse', 'HEAD')
+        a = self._commit('A', {'app.py': 'print(2)\n'})
+        identifier = r.reserve(self.root, 'Range completion')['id']
+        digest = review.change_set(self.root, base, head=a)['hash'][:16]
+        done = self.work('review', identifier, '--base', base, '--head', a, '--result', 'PASS',
+                         '--reviewer', 'rev', '--implementer', 'dev', '--diff-hash', digest, '--checks', 'ok')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        stored = r.load(self.root)['tasks'][identifier]['reviews'][-1]['diff']
+        self.assertEqual(stored['kind'], 'commit-range'); self.assertEqual(stored['base'], base); self.assertEqual(stored['head'], a)
+        done = self.work('task', 'complete', identifier, '--implementer', 'dev')
+        self.assertEqual(done.returncode, 0, done.stderr)
+        r.validate(self.root)
+
+    def test_completed_range_stays_valid_after_a_later_commit(self):
+        base = git(self.root, 'rev-parse', 'HEAD')
+        a = self._commit('A', {'app.py': 'print(2)\n'})
+        identifier = r.reserve(self.root, 'Range later commit')['id']
+        digest = review.change_set(self.root, base, head=a)['hash'][:16]
+        self.assertEqual(self.work('review', identifier, '--base', base, '--head', a, '--result', 'PASS',
+                                   '--reviewer', 'rev', '--implementer', 'dev', '--diff-hash', digest,
+                                   '--checks', 'ok').returncode, 0)
+        self._commit('C', {'app.py': 'print(4)\n'})
+        done = self.work('task', 'complete', identifier, '--implementer', 'dev')
+        self.assertEqual(done.returncode, 0, done.stderr)
+
+    def test_range_pass_does_not_bind_a_different_worktree_change(self):
+        base = git(self.root, 'rev-parse', 'HEAD')
+        a = self._commit('A', {'app.py': 'print(2)\n'})
+        identifier = r.reserve(self.root, 'Range stale')['id']
+        diff = review.change_set(self.root, base, head=a)
+        r.record_review(self.root, identifier, 'PASS', 'rev', 'dev', 'ok', diff)
+        (self.root / 'other.py').write_text('other = 1\n')
+        worktree = review.change_set(self.root, base)
+        with self.assertRaisesRegex(ValueError, 'stale'):
+            r.accepted_review(r.load(self.root)['tasks'][identifier], worktree)
+
+    def test_bound_range_replays_the_recorded_range_and_rewrite_is_refused(self):
+        base = git(self.root, 'rev-parse', 'HEAD')
+        a = self._commit('A', {'app.py': 'print(2)\n'})
+        identifier = r.reserve(self.root, 'Range replay')['id']
+        diff = review.change_set(self.root, base, head=a)
+        r.record_review(self.root, identifier, 'PASS', 'rev', 'dev', 'ok', diff)
+        self.assertEqual(review.bound_range(self.root, identifier), (base, a))
+        git(self.root, 'commit', '--amend', '-qm', 'A rewritten')
+        done = self.work('task', 'complete', identifier, '--implementer', 'dev')
+        self.assertEqual(done.returncode, 2)
+        self.assertIn('current branch history', done.stderr)
+        self.assertEqual(r.load(self.root)['tasks'][identifier]['status'], 'reserved')
+
     def test_git_author_names_are_not_independence_evidence(self):
         identifier=r.reserve(self.root,'Change app')['id'];(self.root/'app.py').write_text('print(2)\n')
         git(self.root,'config','user.name','Reviewer Person')  # a different author name proves nothing

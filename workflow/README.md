@@ -192,7 +192,8 @@ worktree; use another worktree for parallel work.
 ```sh
 python3 workflow/work.py review ACTUAL_ID                       # concise review package
 python3 workflow/work.py review ACTUAL_ID --result PASS --reviewer NAME --implementer NAME --diff-hash HASH --checks "Actual results"
-python3 workflow/work.py task complete ACTUAL_ID --implementer AUTHOR        # uses the recorded PASS
+python3 workflow/work.py review ACTUAL_ID --base PARENT --head COMMIT   # review an already-committed range
+python3 workflow/work.py task complete ACTUAL_ID --implementer AUTHOR        # uses the recorded PASS/range
 python3 workflow/work.py validate
 ```
 
@@ -203,14 +204,20 @@ size-limited diff (`--full` for all) and the recorded evidence. Recording a resu
 change (diff against `--base`, default HEAD, plus new files; registry, history, task records,
 memory are excluded). `task complete` accepts only a last-round PASS whose hash still matches;
 editing the reviewed files invalidates it and needs another round. Review continues until PASS,
-BLOCKED or no safe progress. After two materially similar failures at one root cause, the next round
-requires the recorded recovery fields before another attempt; unrelated tasks are not blocked. Identities are free labels: independence means a
-separate review context, not a different Git author name; a same-label review is recorded as
-self-review and cannot complete a task. Outside Git the review is recorded unbound. The package
-also prints worktree and staged content hashes; the local hook refuses partial staging, a missing
-or stale PASS, self-review and a code commit without a registered ID, while allowing
-planning/workflow-only commits (including the TOR-004 delivery and later planning commits).
-No signatures, mandatory CI or agent-management engine are involved. See
+BLOCKED or no safe progress.
+
+`--head` is opt-in range mode for work that is already committed: the review binds the immutable
+range `<base>..<head>` with the same exclusions, no untracked files, and requires `<head>` to be a
+reachable ancestor of the current branch. The package prints both `Base:` and `Head:`, and
+`task complete` replays the recorded range without needing `--base/--head` again. Without `--head`
+the worktree behavior is unchanged, including worktree and staged content hashes. After two
+materially similar failures at one root cause, the next round requires the recorded recovery fields
+before another attempt; unrelated tasks are not blocked. Identities are free labels: independence
+means a separate review context, not a different Git author name; a same-label review is recorded as
+self-review and cannot complete a task. Outside Git the review is recorded unbound. The local hook
+refuses partial staging, a missing or stale PASS, self-review and a code commit without a registered
+ID, while allowing planning/workflow-only commits (including the TOR-004 delivery and later planning
+commits). No signatures, mandatory CI or agent-management engine are involved. See
 [task-reviewer](../.agents/reviewers/task-reviewer.md).
 
 Completion marks the record/checkbox and regenerates root [TASK_HISTORY.md](../TASK_HISTORY.md)

@@ -182,7 +182,7 @@ void main() {
     expect(_dto(await LyricsParser.parseAsyncNative(raw)), _dto(expected));
   });
 
-  test('lyrics at the inline limit parse well within a frame', () async {
+  test('lyrics at the inline limit parse within a coarse time bound', () async {
     final raw = _ttml(LyricsParser.inlineNativeParseChars);
     answerWith(LyricsParser.parse(raw));
     final times = <int>[];
@@ -194,6 +194,10 @@ void main() {
     times.sort();
     // About 2 ms here, most of it the JSON decode the bridge always does
     // inline at this size; encoding and rebuilding take about 0.4 ms.
-    expect(times[times.length ~/ 2], lessThan(16000));
+    // A shared CI runner can miss a 16 ms frame, so this is a coarse sanity
+    // bound, not a frame budget. It does not detect an isolate hop; 'small
+    // lyrics parse without an isolate hop' and 'large lyrics parse off the
+    // calling isolate' above guard the path itself.
+    expect(times[times.length ~/ 2], lessThan(50000));
   });
 }

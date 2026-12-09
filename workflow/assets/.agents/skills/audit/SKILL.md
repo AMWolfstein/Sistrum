@@ -133,6 +133,8 @@ Use the [code-auditor instructions](../../reviewers/code-auditor.md) when a revi
 is requested. A fresh independent reviewer is optional, not a completion gate.
 If no independent review was performed, label the review a self-audit; never
 present these written instructions as an independently executed review.
+For work that is already committed, `work.py review ID --base PARENT --head COMMIT`
+binds the immutable range; `task complete` replays the same range.
 
 An audit request is report-only. When the owner also requested implementation,
 change only verified items in scope, run checks appropriate to affected languages
