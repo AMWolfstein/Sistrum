@@ -135,6 +135,8 @@ Future<String> collectRenderingDiagnostics(BuildContext context) async {
     'GPU vendor (OpenGL ES driver)': native['gpuVendor'],
     'GPU model (OpenGL ES driver)': native['gpuRenderer'],
     'GPU driver (OpenGL ES version string)': native['glVersion'],
+    if (native['gpuQueryError'] != null)
+      'GPU query problem': native['gpuQueryError'],
     'OpenGL ES version (device capability)': native['deviceGlEsVersion'],
     'Vulkan API version (device capability)': native['vulkanApiVersion'],
     'Vulkan driver version': null,

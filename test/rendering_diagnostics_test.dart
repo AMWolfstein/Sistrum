@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +25,44 @@ void main() {
       RegExp('version: "([^"]+)"').firstMatch(block)![1],
       liquidGlassWidgetsVersion,
     );
+  });
+
+  testWidgets('the report says why the GPU query gave nothing', (tester) async {
+    const channel = MethodChannel(
+      'com.amwolfstein.sistrum/rendering_diagnostics',
+    );
+    SharedPreferences.setMockInitialValues({});
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      channel,
+      (_) async => {'gpuQueryError': 'No current OpenGL ES context'},
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        channel,
+        null,
+      ),
+    );
+    late BuildContext context;
+    await tester.pumpWidget(
+      ProviderScope(
+        child: MaterialApp(
+          theme: SistrumTheme.build(Brightness.dark),
+          home: Builder(
+            builder: (c) {
+              context = c;
+              return const SizedBox();
+            },
+          ),
+        ),
+      ),
+    );
+
+    final report = (await tester.runAsync(
+      () => collectRenderingDiagnostics(context),
+    ))!;
+
+    expect(report, contains('GPU query problem: No current OpenGL ES context'));
+    expect(report, contains('GPU model (OpenGL ES driver): Unavailable'));
   });
 
   testWidgets('a released switch lens keeps its held values', (tester) async {

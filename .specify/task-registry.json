@@ -13,9 +13,9 @@
       "title": "Sistrum theme consolidation"
     }
   },
-  "next_completion": 17,
+  "next_completion": 18,
   "next_mission": 3,
-  "next_tor": 8,
+  "next_tor": 9,
   "tasks": {
     "M001-T001": {
       "completion": 2,
@@ -16648,6 +16648,80 @@
       ],
       "status": "complete",
       "title": "Device and rendering diagnostics in Log Export"
+    },
+    "TOR-008": {
+      "completion": 17,
+      "evidence": {
+        "checks": "Read diff and all GL call sites: all glGetString calls are behind a current-context check, same thread. Startup callers had no context before and still get empty, so the Impeller decision is unchanged. Rerun by me: compileDebugKotlin OK, ImpellerCompatibilityTest 6 passed, rendering_diagnostics_test 4 passed. flutter analyze: my run on the 2 Dart files in round 1. No physical device; fix not run on Moto G75, release APK not rebuilt.",
+        "independence": "checked",
+        "result": "PASS",
+        "reviewer": "Anubis",
+        "round": 2
+      },
+      "final": false,
+      "kind": "TOR",
+      "mission": null,
+      "nonce": "74d7b9d333e14250b16c569c677231a6",
+      "record": ".specify/quick-tasks/TOR-008.md",
+      "reviews": [
+        {
+          "approach": "Searched every GL call site and decoded the obfuscated crash frames with the shipped build mapping",
+          "at": "2026-12-09T23:18:58Z",
+          "checks": "CRITICAL android/app/src/main/kotlin/com/amwolfstein/sistrum/ImpellerCompatibility.kt:137 getGpuRenderer() calls glGetString with no context; RenderingDiagnostics.kt:64 runs it through shouldDisableImpeller() on the diagnostics thread before readGlStrings. This is the reported crash: the 00:25 release mapping.txt decodes pv0.a+674 as getGpuRenderer():137 inlined in shouldDisableImpeller():121. The change does not touch it, so Log Export still crashes. catch(Exception) cannot catch SIGSEGV. Fix: return empty in getGpuRenderer when eglGetCurrentContext() is EGL_NO_CONTEXT (or do not call shouldDisableImpeller off the main thread), and correct the cause in TOR-008.md. The new readGlStrings guard itself is sound. Ran: rendering_diagnostics_test 4 passed, analyze on the 2 Dart files clean. compileDebugKotlin not reproduced here (audio_service: invalid source release 25, environment). No device.",
+          "diff": {
+            "base": "a020af2e05d8b4808c7f139a39719666c39f0862",
+            "content": "6bd0aef05b5478f3cd594be0d1e3de17bd7b5aceb7b4841ce9cdd6a75eaa172e",
+            "files": [
+              "android/app/src/main/kotlin/com/amwolfstein/sistrum/RenderingDiagnostics.kt",
+              "lib/utils/rendering_diagnostics.dart",
+              "test/rendering_diagnostics_test.dart"
+            ],
+            "hash": "73931383de1eca0a745d1eea67878d68b06aa8a9b4b38444caa1adfcf5a26290",
+            "head": "a020af2e05d8b4808c7f139a39719666c39f0862",
+            "kind": "worktree",
+            "partially_staged": [],
+            "repo_head": "a020af2e05d8b4808c7f139a39719666c39f0862",
+            "staged": false,
+            "untracked": 0
+          },
+          "implementer": "Horus",
+          "result": "NEEDS_FIXES",
+          "reviewer": "Anubis",
+          "root_cause": "unguarded-glgetstring-in-impeller-check",
+          "round": 1,
+          "self_review": false
+        },
+        {
+          "approach": "Verified the guard at the crashing call, rechecked every GL call site and caller, reran Kotlin build and tests",
+          "at": "2026-12-09T23:21:09Z",
+          "checks": "Read diff and all GL call sites: all glGetString calls are behind a current-context check, same thread. Startup callers had no context before and still get empty, so the Impeller decision is unchanged. Rerun by me: compileDebugKotlin OK, ImpellerCompatibilityTest 6 passed, rendering_diagnostics_test 4 passed. flutter analyze: my run on the 2 Dart files in round 1. No physical device; fix not run on Moto G75, release APK not rebuilt.",
+          "diff": {
+            "base": "a020af2e05d8b4808c7f139a39719666c39f0862",
+            "content": "d5d381f9746056879ef67d5b4278e8a65a9f6e6c1462254bb1f477deb28e4927",
+            "files": [
+              "android/app/src/main/kotlin/com/amwolfstein/sistrum/ImpellerCompatibility.kt",
+              "android/app/src/main/kotlin/com/amwolfstein/sistrum/RenderingDiagnostics.kt",
+              "lib/utils/rendering_diagnostics.dart",
+              "test/rendering_diagnostics_test.dart"
+            ],
+            "hash": "2963c766ed553a5a723e1081cedd1ecbf6d236f5a8ae302f2f94f6c83bd18eb4",
+            "head": "a020af2e05d8b4808c7f139a39719666c39f0862",
+            "kind": "worktree",
+            "partially_staged": [],
+            "repo_head": "a020af2e05d8b4808c7f139a39719666c39f0862",
+            "staged": false,
+            "untracked": 0
+          },
+          "implementer": "Horus",
+          "result": "PASS",
+          "reviewer": "Anubis",
+          "root_cause": "unguarded-glgetstring-in-impeller-check",
+          "round": 2,
+          "self_review": false
+        }
+      ],
+      "status": "complete",
+      "title": "Fix GPU diagnostics native crash in Log Export"
     }
   },
   "version": 2

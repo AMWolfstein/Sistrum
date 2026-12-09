@@ -129,11 +129,12 @@ internal fun shouldDisableImpeller(): Boolean {
     return false
 }
 
-/**
- * Note: This may return empty on some devices before OpenGL context is created.
- */
+/** Empty when the calling thread has no OpenGL ES context. */
 private fun getGpuRenderer(): String {
     return try {
+        // glGetString without a current context can segfault, which no catch stops.
+        val egl = android.opengl.EGL14.eglGetCurrentContext()
+        if (egl == android.opengl.EGL14.EGL_NO_CONTEXT) return ""
         android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_RENDERER) ?: ""
     } catch (e: Exception) {
         ""

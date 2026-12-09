@@ -64,6 +64,7 @@ private fun renderingDiagnostics(context: Context): Map<String, String> {
     put("impellerDisabledByApp") { shouldDisableImpeller() }
     put("impellerBackendLog") { impellerBackendLog() }
     runCatching { readGlStrings(values) }
+        .onFailure { values["gpuQueryError"] = it.toString() }
     return values
 }
 
@@ -82,7 +83,10 @@ private fun impellerBackendLog(): String? {
 /** The OpenGL ES driver's strings, from a throwaway one pixel context. */
 private fun readGlStrings(values: MutableMap<String, String>) {
     val display = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
-    if (display == EGL14.EGL_NO_DISPLAY || !EGL14.eglInitialize(display, null, 0, null, 0)) return
+    if (display == EGL14.EGL_NO_DISPLAY || !EGL14.eglInitialize(display, null, 0, null, 0)) {
+        values["gpuQueryError"] = "EGL did not initialize (${eglError()})"
+        return
+    }
     var context = EGL14.EGL_NO_CONTEXT
     var surface = EGL14.EGL_NO_SURFACE
     try {
@@ -94,16 +98,33 @@ private fun readGlStrings(values: MutableMap<String, String>) {
             EGL14.EGL_NONE,
         )
         EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, count, 0)
-        val config = configs[0] ?: return
+        val config = configs[0]
+        if (config == null) {
+            values["gpuQueryError"] = "No EGL config (${eglError()})"
+            return
+        }
         context = EGL14.eglCreateContext(
             display, config, EGL14.EGL_NO_CONTEXT,
             intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0,
         )
+        val contextError = eglError()
         surface = EGL14.eglCreatePbufferSurface(
             display, config,
             intArrayOf(EGL14.EGL_WIDTH, 1, EGL14.EGL_HEIGHT, 1, EGL14.EGL_NONE), 0,
         )
-        if (!EGL14.eglMakeCurrent(display, surface, surface, context)) return
+        val surfaceError = eglError()
+        // glGetString without a current context segfaults on some devices (seen on a
+        // Moto G75, Android 16), and eglMakeCurrent also succeeds when it is given
+        // no context and no surface. So check what is really current.
+        val current = context != EGL14.EGL_NO_CONTEXT &&
+            surface != EGL14.EGL_NO_SURFACE &&
+            EGL14.eglMakeCurrent(display, surface, surface, context) &&
+            EGL14.eglGetCurrentContext() == context
+        if (!current) {
+            values["gpuQueryError"] = "No current OpenGL ES context " +
+                "(context $contextError, surface $surfaceError, current ${eglError()})"
+            return
+        }
         GLES20.glGetString(GLES20.GL_VENDOR)?.let { values["gpuVendor"] = it }
         GLES20.glGetString(GLES20.GL_RENDERER)?.let { values["gpuRenderer"] = it }
         GLES20.glGetString(GLES20.GL_VERSION)?.let { values["glVersion"] = it }
@@ -117,3 +138,5 @@ private fun readGlStrings(values: MutableMap<String, String>) {
         EGL14.eglReleaseThread()
     }
 }
+
+private fun eglError(): String = "EGL 0x" + Integer.toHexString(EGL14.eglGetError())
