@@ -5,10 +5,16 @@
       "nonce": "6a752d83f59e4d3892cdac431457cfe5",
       "path": "specs/001-android-arm64-only",
       "title": "Android arm64-only Mornye"
+    },
+    "M002": {
+      "next_task": 10,
+      "nonce": "6d7e5b4c415b4976911b36eb5f33a9ae",
+      "path": "specs/002-sistrum-theme-consolidation",
+      "title": "Sistrum theme consolidation"
     }
   },
   "next_completion": 16,
-  "next_mission": 2,
+  "next_mission": 3,
   "next_tor": 7,
   "tasks": {
     "M001-T001": {
@@ -6938,6 +6944,96 @@
       ],
       "status": "complete",
       "title": "Upstream Android-only changes from Mornye 5.5.1"
+    },
+    "M002-T001": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M002",
+      "nonce": "309baa9a280f411ba7bd64a05dc8257e",
+      "record": "specs/002-sistrum-theme-consolidation/tasks.md",
+      "status": "reserved",
+      "title": "Inventory and consolidate theme selection"
+    },
+    "M002-T002": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M002",
+      "nonce": "0f9b76ed1d9c461397d9fb6a5b599f49",
+      "record": "specs/002-sistrum-theme-consolidation/tasks.md",
+      "status": "reserved",
+      "title": "Fixed tint, outlines, shared Artist blur and glass removal"
+    },
+    "M002-T003": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M002",
+      "nonce": "b73ea5b22f38455faaf9d7af43c466f0",
+      "record": "specs/002-sistrum-theme-consolidation/tasks.md",
+      "status": "reserved",
+      "title": "Online Playlist layout as the single collection template"
+    },
+    "M002-T004": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M002",
+      "nonce": "f749b3db676748f29ae756efde3f8a4c",
+      "record": "specs/002-sistrum-theme-consolidation/tasks.md",
+      "status": "reserved",
+      "title": "Migrate online collection screens"
+    },
+    "M002-T005": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M002",
+      "nonce": "0e39e8daa3c94c568b7971e7e02111dc",
+      "record": "specs/002-sistrum-theme-consolidation/tasks.md",
+      "status": "reserved",
+      "title": "Migrate offline collection screens"
+    },
+    "M002-T006": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M002",
+      "nonce": "a79ce2f8d75c4642a1e905e96d53073b",
+      "record": "specs/002-sistrum-theme-consolidation/tasks.md",
+      "status": "reserved",
+      "title": "Shared chrome, navigation and general components"
+    },
+    "M002-T007": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M002",
+      "nonce": "315d82ff99b145de87cc20f14eef2217",
+      "record": "specs/002-sistrum-theme-consolidation/tasks.md",
+      "status": "reserved",
+      "title": "Remaining UI migration to Cupertino"
+    },
+    "M002-T008": {
+      "completion": null,
+      "final": false,
+      "kind": "T",
+      "mission": "M002",
+      "nonce": "44c2740012f645e0905e32125fa2d74c",
+      "record": "specs/002-sistrum-theme-consolidation/tasks.md",
+      "status": "reserved",
+      "title": "Remove obsolete dependencies and dead paths"
+    },
+    "M002-T009": {
+      "completion": null,
+      "final": true,
+      "kind": "T",
+      "mission": "M002",
+      "nonce": "68544a96620e428ba118b4521c78340e",
+      "record": "specs/002-sistrum-theme-consolidation/tasks.md",
+      "status": "reserved",
+      "title": "Final validation, performance and cumulative review"
     },
     "TOR-001": {
       "completion": 1,
