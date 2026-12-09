@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sistrum/utils/glass_state.dart';
 import 'package:sistrum/providers/runtime_profile_provider.dart';
 import 'package:sistrum/theme/app_motion.dart';
 import 'package:sistrum/theme/cover_palette.dart';
@@ -516,6 +517,11 @@ class _ArtistCollapsingArtwork extends ConsumerWidget {
         // The collapse blur and masked backdrop re-filter on every scroll frame.
         ref.watch(sistrumLiquidGlassProvider);
     final applyBlur = blurEnabled && blur > 0 && fade < 1;
+    GlassState.record(
+      'artistHeaderArtwork',
+      blurEnabled ? 'ImageFilter blur while collapsing' : 'No blur',
+      {'blurEnabled': blurEnabled},
+    );
 
     return ClipRect(
       child: Stack(

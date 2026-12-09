@@ -16,15 +16,30 @@ import 'package:sistrum/utils/logger.dart';
 class SistrumGlassWarmup {
   static Future<void>? _pending;
   static bool _ready = false;
+  static bool _libraryInitialized = false;
+  static Object? _failure;
   static final _log = AppLogger('SistrumGlass');
 
   /// Whether the one-time warmup has finished.
   static bool get isReady => _ready;
 
+  /// The warmup's progress, for the Log Export.
+  static String get status => _ready
+      ? 'ready'
+      : _failure != null
+      ? 'failed: $_failure'
+      : _pending != null
+      ? 'started, not finished'
+      : 'not started';
+
+  /// Whether this warmup's library initialization has returned.
+  static bool get libraryInitialized => _libraryInitialized;
+
   static Future<void> prepare(ui.FlutterView view) {
     if (!ui.ImageFilter.isShaderFilterSupported) return Future<void>.value();
     return _pending ??= _prepare(view).catchError((Object error) {
       // Preparation is optional; keep the package's existing lazy fallback.
+      _failure = error;
       _log.w('Glass preparation failed: $error');
     });
   }
@@ -34,7 +49,9 @@ class SistrumGlassWarmup {
     // callback only means painting was submitted, not that rasterization ran.
     await Future.wait<void>([
       // The package's monitor reports slow frames as errors in debug builds.
-      LiquidGlassWidgets.initialize(enablePerformanceMonitor: false),
+      LiquidGlassWidgets.initialize(
+        enablePerformanceMonitor: false,
+      ).then((_) => _libraryInitialized = true),
       WidgetsBinding.instance.waitUntilFirstFrameRasterized,
     ]);
     // Do not compete with an entrance, theme switch or scrolling animation.
@@ -105,6 +122,7 @@ Future<void> _rasterize(ui.FlutterView view) async {
                   Padding(
                     padding: EdgeInsets.all(12),
                     child: SistrumGlassPanel.overlay(
+                      surface: 'warmup (offscreen, never shown)',
                       child: Center(child: Text('Download')),
                     ),
                   ),

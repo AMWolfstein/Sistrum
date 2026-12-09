@@ -112,6 +112,7 @@ class AppActionButton extends StatelessWidget {
     return prominent || tonal || !glass
         ? action
         : SistrumGlass.navigation(
+            surface: 'actionButton',
             radius: 28,
             blurEnabled: false,
             child: action,

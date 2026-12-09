@@ -769,6 +769,7 @@ class SistrumActionCapsule extends ConsumerWidget {
           radius: radius,
           enabled: true,
           child: SistrumGlass.navigation(
+            surface: 'headerActionCapsule',
             radius: radius,
             tintColor: dark ? Colors.black : Colors.white,
             tintOpacity: dark ? 0.45 : 0.55,
@@ -1226,6 +1227,7 @@ class HeaderCircleButton extends ConsumerWidget {
           radius: (buttonSize ?? 48) / 2,
           enabled: onPressed != null,
           child: SistrumGlass.navigation(
+            surface: 'headerCircleButton',
             radius: (buttonSize ?? 48) / 2,
             tintColor:
                 glassTintColor ??

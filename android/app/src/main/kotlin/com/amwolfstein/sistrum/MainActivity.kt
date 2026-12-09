@@ -555,6 +555,7 @@ class MainActivity: FlutterFragmentActivity() {
         registerConcertCalendarChannel(messenger)
         registerAudioOutputChannel(messenger)
         registerSystemBarsChannel(messenger)
+        registerRenderingDiagnosticsChannel(messenger)
         registerSurfaceChannel(flutterEngine)
 
         attachProgressStreams(messenger)

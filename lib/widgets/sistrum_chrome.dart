@@ -2,6 +2,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:sistrum/utils/glass_state.dart';
 import 'package:sistrum/models/theme_settings.dart';
 import 'package:sistrum/providers/runtime_profile_provider.dart';
 import 'package:sistrum/theme/sistrum_theme.dart';
@@ -49,6 +50,7 @@ class SistrumSegmentedControl extends ConsumerWidget {
         child: SistrumGlassPress(
           radius: height / 2,
           child: SistrumGlass.navigation(
+            surface: 'segmentedControl',
             blurEnabled: ref.watch(sistrumBlurEnabledProvider),
             radius: height / 2,
             samplesBackdrop: samplesBackdrop,
@@ -87,6 +89,7 @@ class SistrumSegmentedControl extends ConsumerWidget {
 class SistrumGlassPanel extends ConsumerWidget {
   const SistrumGlassPanel({
     super.key,
+    this.surface = 'panel',
     required this.child,
     this.radius = 32,
     this.firstInGroup = true,
@@ -105,6 +108,7 @@ class SistrumGlassPanel extends ConsumerWidget {
 
   const SistrumGlassPanel.overlay({
     super.key,
+    this.surface = 'overlayPanel',
     required this.child,
     this.radius = 32,
     this.firstInGroup = true,
@@ -120,6 +124,8 @@ class SistrumGlassPanel extends ConsumerWidget {
     this.glassProgress = 1,
   }) : strongTint = true;
 
+  /// Names this surface in the Log Export.
+  final String surface;
   final Widget child;
   final double radius;
   final bool firstInGroup;
@@ -142,6 +148,7 @@ class SistrumGlassPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return SistrumGlass.navigation(
+      surface: surface,
       refracts: refracts,
       radius: radius,
       firstInGroup: firstInGroup,
@@ -166,6 +173,7 @@ class SistrumGlassPanel extends ConsumerWidget {
 class SistrumGlass extends ConsumerWidget {
   const SistrumGlass.navigation({
     super.key,
+    this.surface = 'surface',
     required this.child,
     required this.blurEnabled,
     this.radius = 32,
@@ -182,6 +190,9 @@ class SistrumGlass extends ConsumerWidget {
     this.highlightIntensity = 1,
     this.glassProgress = 1,
   });
+
+  /// Names this surface in the Log Export.
+  final String surface;
 
   // Quantized and shared across surfaces. Avoid composed color filters and
   // rebuilding a Gaussian filter for each clarity-slider animation frame.
@@ -346,6 +357,40 @@ class SistrumGlass extends ConsumerWidget {
       reveal,
     )!;
     final squircle = smoothCorners && firstInGroup && lastInGroup;
+    final path = useLens
+        ? 'Premium Liquid Glass'
+        : sampleBackdrop
+        ? 'BackdropFilter fallback'
+        : translucent
+        ? 'Tinted surface'
+        : 'Opaque surface';
+    GlassState.record(this.surface, path, {
+      'level': level.name,
+      'clarity': clarity,
+      'glassProgress': glassProgress,
+      'blurEnabled': blurEnabled,
+      'contrastBlocked': ref.read(
+        sistrumGlassContrastBlockedProvider(MediaQuery.highContrastOf(context)),
+      ),
+      'translucent': translucent,
+      'insideGlass': insideGlass,
+      'samplesBackdrop': samplesBackdrop,
+      'blurThreshold': blurThreshold,
+      'sampleBackdrop': sampleBackdrop,
+      'refracts': refracts,
+      'firstInGroup': firstInGroup,
+      'lastInGroup': lastInGroup,
+      'shaderFiltersSupported': shaderFiltersSupported,
+      'useLens': useLens,
+      'filterIndex': filterIndex,
+      'backdropBlurSigma': useLens || !sampleBackdrop
+          ? null
+          : _blurSigmas[filterIndex],
+      'strongTint': strongTint,
+      'ownMaterial': ownMaterial,
+      'outlines': outlines,
+      'fill': useLens ? null : fill,
+    }, strength: reveal);
     // Child controls paint on this surface; never re-blur their parent.
     final content = _GlassBackdropScope(child: child);
     final surface = DecoratedBox(
@@ -380,6 +425,8 @@ class SistrumGlass extends ConsumerWidget {
     // its group (`GlassBackdropGroup`) or alone.
     final lens = useLens
         ? SistrumLiquidBackdrop(
+            surface: this.surface,
+            progress: reveal,
             borderRadius: shape,
             tint: ownMaterial && tinted == 0 && reveal == 1 ? null : fill,
             blurSigma: tinted > 0
@@ -730,6 +777,7 @@ class SistrumTabBar extends ConsumerWidget {
                             amount,
                           ),
                           child: SistrumGlass.navigation(
+                            surface: 'tabBar',
                             blurEnabled: blurEnabled,
                             tintOpacity: SistrumTheme.navigationOpacity(
                               context,

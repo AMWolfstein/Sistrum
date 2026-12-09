@@ -1,5 +1,6 @@
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:sistrum/utils/glass_state.dart';
 import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:sistrum/widgets/glass_window_space.dart';
 
@@ -8,6 +9,7 @@ import 'package:sistrum/widgets/glass_window_space.dart';
 class SistrumLiquidBackdrop extends StatelessWidget {
   const SistrumLiquidBackdrop({
     super.key,
+    this.surface = 'lens',
     required this.borderRadius,
     required this.child,
     this.tint,
@@ -34,6 +36,9 @@ class SistrumLiquidBackdrop extends StatelessWidget {
 
   static const GlassQuality quality = GlassQuality.premium;
 
+  /// Names this surface in the Log Export.
+  final String surface;
+
   final BorderRadius borderRadius;
 
   /// Sistrum's own color for the glass, laid over the backdrop exactly as
@@ -52,7 +57,8 @@ class SistrumLiquidBackdrop extends StatelessWidget {
   final Widget child;
 
   /// A lens held over other glass, such as a selection under a finger. It
-  /// comes in with [progress] and is absent at zero.
+  /// comes in with [progress] and is absent at zero. Resting glass only
+  /// reports its [progress] to the Log Export.
   final bool interaction;
   final double progress;
   final double refractionDepth;
@@ -102,9 +108,26 @@ class SistrumLiquidBackdrop extends StatelessWidget {
           // The caller draws one shadow for every glass level.
           shadow: const [],
         );
+        final effective = pinch > 0 ? settings.copyWithPinch(pinch) : settings;
+        final reduceMotion = SistrumTheme.glassReduceMotionOf(context);
+        GlassState.record(surface, 'lens parameters', {
+          'preset': interaction
+              ? 'ios27Indicator'
+              : Theme.of(context).brightness == Brightness.dark
+              ? 'ios27Dark (bodyShade 0.55)'
+              : 'ios27Light',
+          'requestedQuality': quality.name,
+          'windowSpaceScale': scale,
+          'cornerRadius': radius,
+          'smoothCorners': smoothCorners,
+          'reduceMotion': reduceMotion,
+          'reduceTransparency': false,
+          'recordedAtProgress': progress.clamp(0.0, 1.0),
+          'settings': effective,
+        }, strength: progress.clamp(0.0, 1.0));
         // The caller has already weighed contrast against the user's settings.
         return GlassAccessibilityScope(
-          reduceMotion: SistrumTheme.glassReduceMotionOf(context),
+          reduceMotion: reduceMotion,
           reduceTransparency: false,
           child: AdaptiveGlass(
             quality: quality,
@@ -112,7 +135,7 @@ class SistrumLiquidBackdrop extends StatelessWidget {
                 ? LiquidRoundedSuperellipse(borderRadius: radius)
                 : LiquidRoundedRectangle(borderRadius: radius),
             // The package's own switch pinches its lens the same way.
-            settings: pinch > 0 ? settings.copyWithPinch(pinch) : settings,
+            settings: effective,
             child: GlassWindowSpace.content(child: child),
           ),
         );

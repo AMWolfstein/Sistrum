@@ -13,6 +13,7 @@ import 'package:sistrum/providers/runtime_profile_provider.dart'
     show sistrumGlassLevelProvider;
 import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:sistrum/utils/logger.dart';
+import 'package:sistrum/utils/rendering_diagnostics.dart';
 import 'package:sistrum/utils/nav_bar_inset.dart';
 import 'package:sistrum/widgets/settings_group.dart';
 import 'package:sistrum/widgets/app_icon.dart';
@@ -148,12 +149,22 @@ class _LogScreenState extends State<LogScreen> {
     );
   }
 
-  Future<String> _exportLogs() => LogBuffer().exportWithDeviceInfo(
-    glassLevel: ProviderScope.containerOf(
+  Future<String> _exportLogs() async {
+    final glassLevel = ProviderScope.containerOf(
       context,
       listen: false,
-    ).read(sistrumGlassLevelProvider).name,
-  );
+    ).read(sistrumGlassLevelProvider).name;
+    String diagnostics;
+    try {
+      diagnostics = await collectRenderingDiagnostics(context);
+    } catch (e) {
+      diagnostics = 'Rendering diagnostics: Unavailable ($e)\n\n';
+    }
+    return LogBuffer().exportWithDeviceInfo(
+      glassLevel: glassLevel,
+      diagnostics: diagnostics,
+    );
+  }
 
   void _copyLogs() async {
     final logs = await _exportLogs();

@@ -13,9 +13,9 @@
       "title": "Sistrum theme consolidation"
     }
   },
-  "next_completion": 16,
+  "next_completion": 17,
   "next_mission": 3,
-  "next_tor": 7,
+  "next_tor": 8,
   "tasks": {
     "M001-T001": {
       "completion": 2,
@@ -16537,6 +16537,117 @@
       ],
       "status": "complete",
       "title": "New identity: Sistrum (rename, icons, About, support removal, languages, README, NOTICE, changelog)"
+    },
+    "TOR-007": {
+      "completion": 16,
+      "evidence": {
+        "checks": "Read the fixes. Isolated probe: switch and slider lens values after release equal held values (progress 1.0). Mutation: removing the strength guard fails the new test. Author full flutter test log test2: 7296 passed, 4 skipped, 0 failed. Selection pill not probed separately; flutter analyze taken from author; no physical device. Non-blocking: report heading says last decision but entries now keep the strongest values (sistrum glass report, lib/utils/rendering_diagnostics.dart); a weaker later press after a settings change keeps older values; two paths for one surface do not say which is current.",
+        "independence": "checked",
+        "result": "PASS",
+        "reviewer": "Anubis",
+        "round": 2
+      },
+      "final": false,
+      "kind": "TOR",
+      "mission": null,
+      "nonce": "5e5c7331965b4b00af19ed26d727cc97",
+      "record": ".specify/quick-tasks/TOR-007.md",
+      "reviews": [
+        {
+          "approach": "Independent review of diff plus behavioral probe of the recorded lens values",
+          "at": "2026-12-09T21:33:15Z",
+          "checks": "Read full diff and surrounding code. Probe test in an isolated copy: switch lens record after release reads visibility~0.00005, ior~1.00002, pinch~0.0001 (held: 1.0, 1.38, 1.0). Full flutter test log: 7294 passed, 4 skipped, 1 failed (profile_overview story card); that test also fails on base 0c1e0cc9 sources, flaky, not from this change. No device; analyze and compileDebugKotlin taken from author, not rerun. Findings: (1) HIGH lib/widgets/sistrum_liquid_backdrop.dart:78,112 - switch/slider/selectionPill lens parameters are overwritten each frame, so the export keeps the last release fade-out frame; record only at full progress (or keep the peak) and add a regression test with press and release. (2) MEDIUM lib/utils/rendering_diagnostics.dart:185 - Reduce motion (system) is not supported on Android (Flutter: iOS only), so false is not a measurement; report Unavailable. (3) LOW lib/widgets/sistrum_slider.dart:177 and lib/widgets/app_switch.dart:256 - records omit the deciding conditions (level, blurEnabled, clarity, contrastBlocked; slider also disableAnimations), so an Opaque result has no reason. Non-blocking: rendering_diagnostics.dart:106 has no timeout and RenderingDiagnostics.kt:75 reads logcat unbounded, so a stuck call would stall Copy/Share.",
+          "diff": {
+            "base": "0c1e0cc9019eb4901173a57a5d9447002a797919",
+            "content": "ebe3584ff4ea34d727f2d5973abfffe81d108d7f6718cd28d33e58cdae59c881",
+            "files": [
+              "android/app/src/main/kotlin/com/amwolfstein/sistrum/MainActivity.kt",
+              "android/app/src/main/kotlin/com/amwolfstein/sistrum/RenderingDiagnostics.kt",
+              "lib/controllers/sistrum_glass_warmup.dart",
+              "lib/main.dart",
+              "lib/screens/settings/log_screen.dart",
+              "lib/utils/glass_state.dart",
+              "lib/utils/logger.dart",
+              "lib/utils/rendering_diagnostics.dart",
+              "lib/widgets/album_detail_header.dart",
+              "lib/widgets/app_action_button.dart",
+              "lib/widgets/app_search_field.dart",
+              "lib/widgets/app_switch.dart",
+              "lib/widgets/mini_player.dart",
+              "lib/widgets/sistrum_artist_header.dart",
+              "lib/widgets/sistrum_bottom_bar.dart",
+              "lib/widgets/sistrum_chrome.dart",
+              "lib/widgets/sistrum_liquid_backdrop.dart",
+              "lib/widgets/sistrum_page_sheet.dart",
+              "lib/widgets/sistrum_player_details_sheet.dart",
+              "lib/widgets/sistrum_selection_pill.dart",
+              "lib/widgets/sistrum_slider.dart",
+              "test/rendering_diagnostics_test.dart"
+            ],
+            "hash": "d6c747e2df8037b87d8c75428e5161a97dbef4f89dcc24bf6dade3093faa942b",
+            "head": "0c1e0cc9019eb4901173a57a5d9447002a797919",
+            "kind": "worktree",
+            "partially_staged": [],
+            "repo_head": "0c1e0cc9019eb4901173a57a5d9447002a797919",
+            "staged": false,
+            "untracked": 4
+          },
+          "implementer": "Horus",
+          "result": "NEEDS_FIXES",
+          "reviewer": "Anubis",
+          "root_cause": "diagnostics-record-fadeout-values",
+          "round": 1,
+          "self_review": false
+        },
+        {
+          "approach": "Verified peak-retention fix by probe and mutation, checked resting glass drawing ignores progress",
+          "at": "2026-12-09T21:56:33Z",
+          "checks": "Read the fixes. Isolated probe: switch and slider lens values after release equal held values (progress 1.0). Mutation: removing the strength guard fails the new test. Author full flutter test log test2: 7296 passed, 4 skipped, 0 failed. Selection pill not probed separately; flutter analyze taken from author; no physical device. Non-blocking: report heading says last decision but entries now keep the strongest values (sistrum glass report, lib/utils/rendering_diagnostics.dart); a weaker later press after a settings change keeps older values; two paths for one surface do not say which is current.",
+          "diff": {
+            "base": "0c1e0cc9019eb4901173a57a5d9447002a797919",
+            "content": "734c85daca50811eff8e72f4709b8b155f591ac87572ae241b7ff885689e6446",
+            "files": [
+              "android/app/src/main/kotlin/com/amwolfstein/sistrum/MainActivity.kt",
+              "android/app/src/main/kotlin/com/amwolfstein/sistrum/RenderingDiagnostics.kt",
+              "lib/controllers/sistrum_glass_warmup.dart",
+              "lib/main.dart",
+              "lib/screens/settings/log_screen.dart",
+              "lib/utils/glass_state.dart",
+              "lib/utils/logger.dart",
+              "lib/utils/rendering_diagnostics.dart",
+              "lib/widgets/album_detail_header.dart",
+              "lib/widgets/app_action_button.dart",
+              "lib/widgets/app_search_field.dart",
+              "lib/widgets/app_switch.dart",
+              "lib/widgets/mini_player.dart",
+              "lib/widgets/sistrum_artist_header.dart",
+              "lib/widgets/sistrum_bottom_bar.dart",
+              "lib/widgets/sistrum_chrome.dart",
+              "lib/widgets/sistrum_liquid_backdrop.dart",
+              "lib/widgets/sistrum_page_sheet.dart",
+              "lib/widgets/sistrum_player_details_sheet.dart",
+              "lib/widgets/sistrum_selection_pill.dart",
+              "lib/widgets/sistrum_slider.dart",
+              "test/rendering_diagnostics_test.dart"
+            ],
+            "hash": "e3b31fc4b88461f4a74316943198ae54e687a3ef19eef29d68981995bf7b27cb",
+            "head": "0c1e0cc9019eb4901173a57a5d9447002a797919",
+            "kind": "worktree",
+            "partially_staged": [],
+            "repo_head": "0c1e0cc9019eb4901173a57a5d9447002a797919",
+            "staged": false,
+            "untracked": 4
+          },
+          "implementer": "Horus",
+          "result": "PASS",
+          "reviewer": "Anubis",
+          "root_cause": "diagnostics-record-fadeout-values",
+          "round": 2,
+          "self_review": false
+        }
+      ],
+      "status": "complete",
+      "title": "Device and rendering diagnostics in Log Export"
     }
   },
   "version": 2

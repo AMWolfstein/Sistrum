@@ -32,6 +32,7 @@ class SistrumPlayerDetailsSheet extends ConsumerWidget {
     final artworkCacheWidth =
         (_artworkSize * MediaQuery.devicePixelRatioOf(context)).ceil();
     return SistrumGlass.navigation(
+      surface: 'playerDetailsSheet',
       blurEnabled: ref.watch(sistrumBlurEnabledProvider),
       child: SafeArea(
         top: false,

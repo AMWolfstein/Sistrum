@@ -228,6 +228,7 @@ class _SistrumBottomBarState extends ConsumerState<SistrumBottomBar>
     Widget sideSurface(Key key) => RepaintBoundary(
       key: key,
       child: SistrumGlass.navigation(
+        surface: 'bottomBarSideCapsule',
         blurEnabled: blurEnabled,
         tintOpacity: SistrumTheme.navigationOpacity(context),
         radius: 26,

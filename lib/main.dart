@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:sistrum/utils/glass_state.dart';
 import 'package:sistrum/services/audio_file_open_service.dart';
 import 'package:audio_service/audio_service.dart' show AudioService;
 import 'package:crypto/crypto.dart';
@@ -436,7 +437,10 @@ Future<_RuntimeProfile> _resolveRuntimeProfile(SharedPreferences prefs) async {
   final cachedTier = prefs.getString(_runtimeProfileTierKey);
   if (cachedTier != null) {
     final cached = _RuntimeProfile.fromTier(cachedTier);
-    if (cached != null) return cached;
+    if (cached != null) {
+      GlassState.profileSource = 'cached tier';
+      return cached;
+    }
   }
 
   const defaults = _RuntimeProfile.standard();
@@ -452,9 +456,11 @@ Future<_RuntimeProfile> _resolveRuntimeProfile(SharedPreferences prefs) async {
         ? const _RuntimeProfile.high()
         : defaults;
     await prefs.setString(_runtimeProfileTierKey, profile.tier);
+    GlassState.profileSource = 'detected this launch';
     return profile;
   } catch (e) {
     debugPrint('Failed to resolve runtime profile: $e');
+    GlassState.profileSource = 'standard default, detection failed';
     return defaults;
   }
 }

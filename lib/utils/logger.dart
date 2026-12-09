@@ -320,8 +320,12 @@ class LogBuffer extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// [glassLevel] names the Sistrum glass level the app renders.
-  Future<String> exportWithDeviceInfo({String? glassLevel}) async {
+  /// [glassLevel] names the Sistrum glass level the app renders, and
+  /// [diagnostics] adds the sections the screen collected.
+  Future<String> exportWithDeviceInfo({
+    String? glassLevel,
+    String? diagnostics,
+  }) async {
     final buffer = StringBuffer();
 
     buffer.writeln('=' * 60);
@@ -366,6 +370,7 @@ class LogBuffer extends ChangeNotifier {
     buffer.writeln(rendererDiagnosticLine());
     if (glassLevel != null) buffer.writeln('Glass Level: $glassLevel');
     buffer.writeln();
+    if (diagnostics != null) buffer.write(diagnostics);
 
     buffer.writeln('--- Log Summary ---');
     buffer.writeln('Total Entries: ${_entries.length}');

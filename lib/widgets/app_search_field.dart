@@ -184,6 +184,7 @@ class AppSearchField extends StatelessWidget {
     }
     return Consumer(
       builder: (context, ref, child) => SistrumGlass.navigation(
+        surface: 'searchField',
         radius: glassRadius,
         blurEnabled: ref.watch(sistrumBlurEnabledProvider),
         samplesBackdrop: samplesBackdrop,

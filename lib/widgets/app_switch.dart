@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
 import 'package:material_3_expressive/material_3_expressive.dart';
+import 'package:sistrum/utils/glass_state.dart';
 import 'package:sistrum/providers/runtime_profile_provider.dart';
 import 'package:sistrum/theme/app_motion.dart';
 import 'package:sistrum/theme/material_expressive.dart';
@@ -85,6 +86,9 @@ class _SistrumSwitchState extends State<_SistrumSwitch>
   /// A tap lifts its finger before this, and keeps the thumb white.
   static const _liftDelay = Duration(milliseconds: 200);
   Timer? _lift;
+
+  /// What the lens decision read, for the Log Export.
+  Map<String, Object?> _glassSettings = const {};
 
   double? _dragPosition;
   bool _dragCancelled = false;
@@ -181,23 +185,38 @@ class _SistrumSwitchState extends State<_SistrumSwitch>
     final lensPossible =
         SistrumGlass.shaderFiltersSupported &&
         !MediaQuery.disableAnimationsOf(context);
-    if (!lensPossible) return _build(context, lens: false);
+    if (!lensPossible) {
+      _glassSettings = const {};
+      return _build(context, lens: false);
+    }
     return Consumer(
-      builder: (context, ref, _) => _build(
-        context,
-        // Where SistrumGlass would draw a lens: liquid level, clarity above
-        // its lens threshold, no contrast request.
-        lens:
-            widget.onChanged != null &&
-            ref.watch(sistrumLiquidGlassProvider) &&
-            ref.watch(sistrumBlurEnabledProvider) &&
-            SistrumTheme.glassClarityOf(context) > 0.2 &&
-            !ref.watch(
-              sistrumGlassContrastBlockedProvider(
-                MediaQuery.highContrastOf(context),
-              ),
+      builder: (context, ref, _) {
+        _glassSettings = {
+          'level': ref.read(sistrumGlassLevelProvider).name,
+          'blurEnabled': ref.read(sistrumBlurEnabledProvider),
+          'clarity': SistrumTheme.glassClarityOf(context),
+          'contrastBlocked': ref.read(
+            sistrumGlassContrastBlockedProvider(
+              MediaQuery.highContrastOf(context),
             ),
-      ),
+          ),
+        };
+        return _build(
+          context,
+          // Where SistrumGlass would draw a lens: liquid level, clarity above
+          // its lens threshold, no contrast request.
+          lens:
+              widget.onChanged != null &&
+              ref.watch(sistrumLiquidGlassProvider) &&
+              ref.watch(sistrumBlurEnabledProvider) &&
+              SistrumTheme.glassClarityOf(context) > 0.2 &&
+              !ref.watch(
+                sistrumGlassContrastBlockedProvider(
+                  MediaQuery.highContrastOf(context),
+                ),
+              ),
+        );
+      },
     );
   }
 
@@ -217,6 +236,7 @@ class _SistrumSwitchState extends State<_SistrumSwitch>
         child: GlassBackdropGroup(
           enabled: false,
           child: SistrumLiquidBackdrop(
+            surface: 'switch',
             borderRadius: radius,
             interaction: true,
             progress: held,
@@ -251,6 +271,19 @@ class _SistrumSwitchState extends State<_SistrumSwitch>
         ? const Color(0xff39393d)
         : const Color(0xff8e8e93);
     _followValue();
+    GlassState.record(
+      'switch',
+      lens
+          ? 'Premium Liquid Glass while held, opaque thumb at rest'
+          : 'Opaque surface',
+      {
+        'shaderFiltersSupported': SistrumGlass.shaderFiltersSupported,
+        'disableAnimations': MediaQuery.disableAnimationsOf(context),
+        'enabled': enabled,
+        ..._glassSettings,
+        'useLens': lens,
+      },
+    );
 
     final position = _dragPosition ?? (value ? 1.0 : 0.0);
     final control = AnimatedContainer(

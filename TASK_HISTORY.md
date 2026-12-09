@@ -15,3 +15,4 @@
 - M001-T009 — Cumulative review
 - TOR-005 — Close mission M001: official reviews and completion of open tasks, TASK_HISTORY, tasks.md, CI test
 - TOR-006 — New identity: Sistrum (rename, icons, About, support removal, languages, README, NOTICE, changelog)
+- TOR-007 — Device and rendering diagnostics in Log Export

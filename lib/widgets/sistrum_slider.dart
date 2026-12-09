@@ -4,6 +4,7 @@ import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
 import 'package:material_ui/material_ui.dart';
 import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoColors;
+import 'package:sistrum/utils/glass_state.dart';
 import 'package:sistrum/providers/runtime_profile_provider.dart';
 import 'package:sistrum/theme/app_motion.dart';
 import 'package:sistrum/theme/sistrum_theme.dart';
@@ -173,6 +174,25 @@ class _SistrumSliderState extends ConsumerState<SistrumSlider>
   @override
   Widget build(BuildContext context) {
     _lensAllowed = _allowsLens(context);
+    GlassState.record(
+      'slider',
+      _lensAllowed
+          ? 'Premium Liquid Glass while held, opaque thumb at rest'
+          : 'Opaque surface',
+      {
+        'shaderFiltersSupported': SistrumGlass.shaderFiltersSupported,
+        'level': ref.read(sistrumGlassLevelProvider).name,
+        'blurEnabled': ref.read(sistrumBlurEnabledProvider),
+        'clarity': SistrumTheme.glassClarityOf(context),
+        'disableAnimations': MediaQuery.disableAnimationsOf(context),
+        'contrastBlocked': ref.read(
+          sistrumGlassContrastBlockedProvider(
+            MediaQuery.highContrastOf(context),
+          ),
+        ),
+        'useLens': _lensAllowed,
+      },
+    );
     final enabled = widget.onChanged != null;
     final scheme = Theme.of(context).colorScheme;
     final dark = scheme.brightness == Brightness.dark;
@@ -352,6 +372,7 @@ class _SistrumSliderState extends ConsumerState<SistrumSlider>
             child: GlassBackdropGroup(
               enabled: false,
               child: SistrumLiquidBackdrop(
+                surface: 'slider',
                 borderRadius: radius,
                 interaction: true,
                 progress: lift,

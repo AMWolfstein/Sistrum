@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/physics.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart'
     show GlassBackdropGroup;
+import 'package:sistrum/utils/glass_state.dart';
 import 'package:sistrum/theme/app_motion.dart';
 import 'package:sistrum/theme/sistrum_theme.dart';
 import 'package:sistrum/widgets/sistrum_liquid_backdrop.dart';
@@ -322,6 +323,23 @@ class _SistrumSelectionPillState extends State<SistrumSelectionPill>
         !MediaQuery.disableAnimationsOf(context) &&
         !(widget.contrastBlocked ?? MediaQuery.highContrastOf(context));
     _lensEnabled = lensEnabled;
+    GlassState.record(
+      'selectionPill',
+      lensEnabled
+          ? 'Premium Liquid Glass while held, tinted pill at rest'
+          : 'Tinted surface',
+      {
+        'liquidInteraction': widget.liquidInteraction,
+        'shaderFiltersSupported':
+            debugSelectionLensSupported ??
+            ui.ImageFilter.isShaderFilterSupported,
+        'disableAnimations': MediaQuery.disableAnimationsOf(context),
+        'contrastBlocked':
+            widget.contrastBlocked ?? MediaQuery.highContrastOf(context),
+        'useLens': lensEnabled,
+        'selectionMaskShaderLoaded': _maskProgram != null,
+      },
+    );
     _syncLift();
     final outlines = SistrumTheme.glassOutlinesOf(context);
     final isDark = scheme.brightness == Brightness.dark;
@@ -559,6 +577,7 @@ class _SistrumSelectionPillState extends State<SistrumSelectionPill>
             child: GlassBackdropGroup(
               enabled: false,
               child: SistrumLiquidBackdrop(
+                surface: 'selectionPill',
                 borderRadius: BorderRadius.circular(_pillRadius),
                 interaction: true,
                 progress: progress,

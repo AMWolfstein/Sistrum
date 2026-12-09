@@ -657,6 +657,7 @@ class _SheetGlassButton extends ConsumerWidget {
       child: SistrumGlassPress(
         radius: _size / 2,
         child: SistrumGlass.navigation(
+          surface: 'pageSheetButton',
           radius: _size / 2,
           tintColor: dark ? Colors.black : Colors.white,
           tintOpacity: dark ? 0.45 : 0.55,

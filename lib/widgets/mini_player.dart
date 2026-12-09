@@ -1116,6 +1116,7 @@ class _MiniPlayerBodyState extends ConsumerState<_MiniPlayerBody>
                       key: _barKey,
                       radius: 32,
                       child: SistrumGlass.navigation(
+                        surface: 'miniPlayer',
                         tintOpacity: SistrumTheme.chromeOpacity(context),
                         blurEnabled: ref.watch(sistrumBlurEnabledProvider),
                         child: swipeable,
