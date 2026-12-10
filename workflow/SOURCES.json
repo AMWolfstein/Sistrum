@@ -1,0 +1,59 @@
+{
+  "superpowers-main": {
+    "archive_sha256": "75032ef73f7605e1f923831a677d22daae963fd0bc6b26a89d805a62016a4af5",
+    "zip_comment": "22f0b463e7a5e579904dd6211a520321035526f7",
+    "skills": [
+      "brainstorming",
+      "writing-plans",
+      "executing-plans",
+      "test-driven-development",
+      "systematic-debugging",
+      "requesting-code-review",
+      "receiving-code-review",
+      "verification-before-completion"
+    ]
+  },
+  "ECC-main": {
+    "archive_sha256": "e645365300f68ed49e07a49196e2e1a5aec4073f4015bb88d6a7a183b40dd656",
+    "zip_comment": "4adeee6732a12d1540f49a4d50a38ce8c97f9a53",
+    "skills": [
+      "android-clean-architecture",
+      "kotlin-patterns",
+      "kotlin-testing",
+      "kotlin-coroutines-flows",
+      "cpp-coding-standards",
+      "cpp-testing",
+      "search-first",
+      "documentation-lookup",
+      "security-review",
+      "context-and-decisions",
+      "unified-memory"
+    ]
+  },
+  "deepseek-stack-main": {
+    "archive_sha256": "94b3f5f483b93d96a30a863d9e5ca0b8e948dc1b45906f8399abec6c25aa40f3",
+    "zip_comment": "d4f1ebe72e8314c3a0c6135bb82f623c650f7218",
+    "skills": [
+      "ds-unstick",
+      "ds-context-reset",
+      "ds-ledger",
+      "ds-blast-radius",
+      "ds-lessons",
+      "ds-mode",
+      "ds-principles",
+      "ds-blueprint",
+      "ds-design-audit",
+      "ds-sharpen"
+    ]
+  },
+  "Sistrum-main": {
+    "archive_sha256": "c2f83212fe102eede5b30ca5a2dd6a1cce29897f92eda8211046dd6c5f18192e",
+    "zip_comment": "a020af2e05d8b4808c7f139a39719666c39f0862",
+    "skills": []
+  },
+  "desloppify-main": {
+    "archive_sha256": "d87867321bc1efbd35e324a18d1a7ca97316efccb45dfaf344a2cfa295338de5",
+    "zip_comment": "3a7735d531a96b6a226bfbdc9fd662b14195f857",
+    "skills": []
+  }
+}

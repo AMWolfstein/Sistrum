@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+if command -v python3 >/dev/null 2>&1; then
+  exec python3 workflow/git_guard.py pre-commit "$@"
+else
+  exec python workflow/git_guard.py pre-commit "$@"
+fi

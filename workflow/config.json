@@ -1,0 +1,1 @@
+{"gradle_root":"mobile","checks":[":sharedLogic:testAndroidHostTest",":androidApp:assembleDebug"],"reference":["Airmedy","AirmedyTests","AirmedyUITests","Packages","mobile/iosApp"],"development":["mobile/androidApp","mobile/sharedLogic","mobile/NativeLua","plugins"],"cgc_tree":"2575747b06db6379c4e7de2f5e65cbe9dddc4780"}

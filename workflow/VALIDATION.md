@@ -1,0 +1,6 @@
+# Bundle validation
+Sources extracted from the five supplied ZIPs, not downloaded. 30 SKILL.md files, two ECC agent guides, modified CGC source and Desloppify source are included. Source archive hashes in SOURCES.json. Upstream skill text is preserved; routing resolves policy conflicts.
+
+Passed locally: Python compilation of CLI/setup/CGC; CLI and setup help; Desloppify module help; 7 SQLite engine tests, 12 code-tools tests, 9 graph-check tests, 2 native-binding tests, 13 resource-index tests (3 skipped). Full suite timed out in LSP-related testing; CGC adapter tests skipped without installed CGC. No online dependency installation, Android build, device tests, or Airmedy indexing performed. Swift/Lua excluded by upstream inventory; no parser support claimed. Windows untested. Old CGC README and VALIDATION are historical, with obsolete paths/commands; use Workflow README. No native agent plugin registration; merge AGENTS.md to activate routing. Desloppify optional dependencies are not installed by default.
+
+Swift/Lua update: inventory, parser prefetch registration, optional LSP registration and fail-closed file coverage added. Full CGC extraction unverified: pinned dependencies unavailable in packaging environment. No application code changed.
