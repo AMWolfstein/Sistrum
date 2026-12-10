@@ -1,0 +1,65 @@
+{
+ "file": "sample.m4a",
+ "fileSize": 10313,
+ "format": "m4a",
+ "title": "The Track 2",
+ "sortTitle": "Track 0002",
+ "rawArtistNames": "Björk; Guest",
+ "rawAlbumArtistNames": "Björk",
+ "rawGenreNames": "Pop",
+ "rawComposerNames": "Đường",
+ "copyright": "",
+ "bpm": 0,
+ "label": "",
+ "isrc": "",
+ "releaseDate": "2024",
+ "originalDate": "2024",
+ "trackNumber": 3,
+ "discNumber": 1,
+ "totalTracks": 12,
+ "totalDiscs": 2,
+ "duration": 1,
+ "bitrate": 70,
+ "sampleRate": 44100,
+ "bitDepth": 16,
+ "codec": "aac",
+ "albumTitle": "Ánh Nắng",
+ "albumSortTitle": "Anh Nang",
+ "lyrics": "[00:01.00]Hello",
+ "artwork": null,
+ "properties": {
+  "ALBUM": [
+   "Ánh Nắng"
+  ],
+  "ALBUMARTIST": [
+   "Björk"
+  ],
+  "ARTIST": [
+   "Björk; Guest"
+  ],
+  "COMPOSER": [
+   "Đường"
+  ],
+  "DATE": [
+   "2024"
+  ],
+  "DISCNUMBER": [
+   "1/2"
+  ],
+  "ENCODING": [
+   "Lavf63.1.102"
+  ],
+  "GENRE": [
+   "Pop"
+  ],
+  "LYRICS": [
+   "[00:01.00]Hello"
+  ],
+  "TITLE": [
+   "The Track 2"
+  ],
+  "TRACKNUMBER": [
+   "3/12"
+  ]
+ }
+}

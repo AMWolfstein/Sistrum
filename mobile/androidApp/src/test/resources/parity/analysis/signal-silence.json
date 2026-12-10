@@ -1,0 +1,15 @@
+{
+  "file": "silence.wav",
+  "loudness_lufs": -70,
+  "loudness_range": 0,
+  "true_peak": "-inf",
+  "rms": "-inf",
+  "crest": 1,
+  "spectral_centroid": 1,
+  "spectral_rolloff": 0,
+  "spectral_flatness": 0,
+  "spectral_flux": 0,
+  "zcr": 0,
+  "tempo": 0,
+  "onset_variance": 0
+}

@@ -1,0 +1,15 @@
+{
+  "file": "sample.m4a",
+  "loudness_lufs": -21.829999999999998,
+  "loudness_range": 0,
+  "true_peak": -17.721132953863265,
+  "rms": -21.129698999999999,
+  "crest": 1.4799549999999999,
+  "spectral_centroid": 462.7568409090909,
+  "spectral_rolloff": 460.02727272727282,
+  "spectral_flatness": 0.0053898895454545454,
+  "spectral_flux": 0.0021921001818181827,
+  "zcr": 0.019955000000000001,
+  "tempo": 0,
+  "onset_variance": 0
+}

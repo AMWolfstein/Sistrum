@@ -1,0 +1,15 @@
+{
+  "file": "sine440.wav",
+  "loudness_lufs": -6.7000000000000002,
+  "loudness_range": 0,
+  "true_peak": -6.0205999132796242,
+  "rms": -9.0311730000000008,
+  "crest": 1.414172,
+  "spectral_centroid": 444.78440038684744,
+  "spectral_rolloff": 452.57185299805951,
+  "spectral_flatness": 0.0012058274081237909,
+  "spectral_flux": 0.0003815125869825919,
+  "zcr": 0.019955000000000001,
+  "tempo": 124.35290492664684,
+  "onset_variance": 0
+}

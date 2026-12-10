@@ -23,7 +23,7 @@ behavior parity with the desktop original.
 Every task: read the cited upstream files and tests in full, write the failing parity tests, implement,
 update its rows in `mobile/parity/status.tsv`, pass `check`, get independent review, `task-done`, commit.
 
-- [ ] T001 — Parity harness and reference fixtures
+- [x] T001 — Parity harness and reference fixtures
   - Depends on: none
   - Files: `mobile/tools/parity/`, `mobile/androidApp/src/test/resources/parity/`, `.../parity/harness/` tests
   - Reference: `Packages/NativeAnalysis`, `Packages/NativeTagLib`, `AirmedyTests/*`, `scripts/build-analysis-deps.sh`, `scripts/fetch-taglib.sh`

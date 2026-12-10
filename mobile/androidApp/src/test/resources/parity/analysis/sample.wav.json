@@ -1,0 +1,15 @@
+{
+  "file": "sample.wav",
+  "loudness_lufs": -21.760000000000002,
+  "loudness_range": 0,
+  "true_peak": -18.061799739838872,
+  "rms": -21.073988,
+  "crest": 1.4141760000000001,
+  "spectral_centroid": 468.48511363636356,
+  "spectral_rolloff": 460.51665909090917,
+  "spectral_flatness": 0.0057650261363636343,
+  "spectral_flux": 0.0014833078765909087,
+  "zcr": 0.019955000000000001,
+  "tempo": 0,
+  "onset_variance": 0
+}

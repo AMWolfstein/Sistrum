@@ -1,0 +1,60 @@
+{
+ "ffmpeg_demuxers": {
+  "dff": "absent",
+  "dsf": "yes",
+  "iff": "absent"
+ },
+ "inputs": {
+  "fixtures": {
+   "cover.mp3": "4d148c4b0df4098660e4c8e26747badcda58b3594f233b81a573f1d3633a0fc3",
+   "lossless.m4a": "a2ac234e05d2a282100436fc0f1618482bba39cafafe3faa1c6a3eec2cd037a8",
+   "multi.flac": "497112ab51a2d5ec79eff6685a86183cdea0429dcc0072b3f08ca3093703fd06",
+   "sample.aif": "c52e8fed42ef9c360eb53de36a94dbf7aee9ccacee535945557c29a19616f365",
+   "sample.aiff": "c52e8fed42ef9c360eb53de36a94dbf7aee9ccacee535945557c29a19616f365",
+   "sample.ape": "b05e359c60fa6a1a8bdb92611da30f830d212222de0cf597dbe0cadb5a0165f1",
+   "sample.dff": "d7be2c9f3d539dffd49e73a9462a5daba3645ca4b20636f4518c8182ded8f8b5",
+   "sample.dsf": "f3b2de2c2e783e887771a95aa302496eb3a82fcb606c3276d40650e887a6f9aa",
+   "sample.flac": "40668b35b028594bba2bae961cc687a3a1e2d3c4af847306610f4e59b4afeed0",
+   "sample.m4a": "08ffd776f56be5ecfc7833e40aa85095dc8ca7bd0bdd12c666d357000e85c037",
+   "sample.mp3": "c6aecc37dae34fdb533e1429c9214cf2600768487b2106a1aed8231bddb25c75",
+   "sample.ogg": "b064240a5cca0f9241b942b8d4680cedda555e5aab5f15c1d983767193a7f54d",
+   "sample.opus": "15e3fa37946be0637fbe78d04713243e071c595b51581667932e86e97d506dbd",
+   "sample.wav": "d659e344a05212e77473afb83d9607ab42d101acd0d6984b862a49057ffd686e",
+   "sample.wv": "39bee33ec03e4e7388f1533c94a00d268953a8ae2524111ac430c8f5823e7922"
+  },
+  "signals": {
+   "antiphase": "f304d4d26dd2cf43cc53b93596065236c76a794e51a5bb9c439a5c6162ca653b",
+   "clicks100": "c70dd26018e4193a54dc24b8c442b79b642300da4d5c3c8081487e004c7df5e7",
+   "clicks128": "7d5439e1f547553671f9900413f12d49273482fa6dd0a981881c63227e46f622",
+   "fullscale1k": "a52f6523ac4b0c8d5b0267a6b72dbec40dd4714e97f3a3072327fd19455b1ac8",
+   "levelsteps": "d8705fb95d078bfad8b8577156cf31d655a08496edb7ef0fdd1c91824f2334c7",
+   "noise": "8758c0531815943d89a1947c573e5036091c21b4eaa928a2f73dc916157650b4",
+   "silence": "6f9d38879c041d549646d87ddd563a34b95c14d77ec3df2f14bbebd317d794cb",
+   "sine440": "fb2e0c56e6e9e4a37cc84a2709b9099eb20f72cb7db342235646de9295e80f30",
+   "sweep": "eb3c2c0ad4cdc3b6d5ca6e46431c5463921f869e22d443d6c54575794469829e"
+  }
+ },
+ "pins": {
+  "aubio": "0.4.9",
+  "compiler": "cc (GCC) 16.2.1 20261122",
+  "cxx": "g++ (GCC) 16.2.1 20261122",
+  "ffmpeg": "9.0.2",
+  "fftw": "3.3.11",
+  "host": "Linux-x86_64",
+  "jobs": "8",
+  "original-commit": "e03ae81",
+  "sha256": {
+   "aubio": "df1244f6c4cf5bea382c8c2d35aa43bc31f4cf631fe325ae3992c219546a4202",
+   "ffmpeg": "84960df915059e8754fef2cd7c9afeb614062b1b5458ec471eecee619ee04e98",
+   "fftw": "5630c24cdeb33b131612f7eb4b1a9934234754f9f388ff8617458d0be6f239a1",
+   "taglib": "3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc"
+  },
+  "taglib": "2.3.2"
+ },
+ "recipe": "bash mobile/tools/parity/generate.sh <dir>",
+ "sample_dff": {
+  "code": -1,
+  "error": "FFA_ERR_OPEN",
+  "file": "sample.dff"
+ }
+}

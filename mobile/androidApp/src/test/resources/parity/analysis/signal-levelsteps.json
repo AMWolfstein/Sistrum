@@ -1,0 +1,15 @@
+{
+  "file": "levelsteps.wav",
+  "loudness_lufs": -9.0879999999999992,
+  "loudness_range": 20,
+  "true_peak": -6.0205999132796242,
+  "rms": -13.12053,
+  "crest": 2.2644880000000001,
+  "spectral_centroid": 460.39688974854914,
+  "spectral_rolloff": 453.27990715666692,
+  "spectral_flatness": 0.0046943984719535793,
+  "spectral_flux": 0.00057824427419729215,
+  "zcr": 0.019955000000000001,
+  "tempo": 128.54508185386658,
+  "onset_variance": 0
+}

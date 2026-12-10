@@ -1,0 +1,15 @@
+{
+  "file": "fullscale1k.wav",
+  "loudness_lufs": 0,
+  "loudness_range": 0,
+  "true_peak": 0,
+  "rms": -3.0105749999999998,
+  "crest": 1.414215,
+  "spectral_centroid": 1002.206150870407,
+  "spectral_rolloff": 1012.7264023210811,
+  "spectral_flatness": 0.00071091797292069576,
+  "spectral_flux": 0.00074278016186150886,
+  "zcr": 0.045351000000000002,
+  "tempo": 115.32101097106934,
+  "onset_variance": 0
+}

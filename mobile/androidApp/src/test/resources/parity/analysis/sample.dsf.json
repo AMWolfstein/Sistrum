@@ -1,0 +1,15 @@
+{
+  "file": "sample.dsf",
+  "loudness_lufs": 0,
+  "loudness_range": 0,
+  "true_peak": -5.7903060000000002,
+  "rms": -10.824574,
+  "crest": 1.785266,
+  "spectral_centroid": 66978.275000000009,
+  "spectral_rolloff": 137123.5,
+  "spectral_flatness": 0.24992225000000001,
+  "spectral_flux": 0.046431550000000009,
+  "zcr": 0.032029000000000002,
+  "tempo": 0,
+  "onset_variance": 0
+}

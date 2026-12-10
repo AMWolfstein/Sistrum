@@ -1,0 +1,39 @@
+{
+ "file": "sample.ogg",
+ "fileSize": 4408,
+ "format": "ogg",
+ "title": "",
+ "sortTitle": "",
+ "rawArtistNames": "",
+ "rawAlbumArtistNames": "",
+ "rawGenreNames": "",
+ "rawComposerNames": "",
+ "copyright": "",
+ "bpm": 0,
+ "label": "",
+ "isrc": "",
+ "releaseDate": "",
+ "originalDate": "",
+ "trackNumber": 0,
+ "discNumber": 0,
+ "totalTracks": 0,
+ "totalDiscs": 0,
+ "duration": 3,
+ "bitrate": 1,
+ "sampleRate": 44100,
+ "bitDepth": 0,
+ "codec": "vorbis",
+ "albumTitle": "",
+ "albumSortTitle": "",
+ "lyrics": "",
+ "artwork": null,
+ "properties": {
+  "UNICODETAG": [
+   "öäüoΣø"
+  ],
+  "UNUSUALTAG": [
+   "usual value",
+   "another value"
+  ]
+ }
+}

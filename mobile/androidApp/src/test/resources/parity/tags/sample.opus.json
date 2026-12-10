@@ -1,0 +1,38 @@
+{
+ "file": "sample.opus",
+ "fileSize": 35506,
+ "format": "opus",
+ "title": "",
+ "sortTitle": "",
+ "rawArtistNames": "",
+ "rawAlbumArtistNames": "",
+ "rawGenreNames": "",
+ "rawComposerNames": "",
+ "copyright": "",
+ "bpm": 0,
+ "label": "",
+ "isrc": "",
+ "releaseDate": "",
+ "originalDate": "",
+ "trackNumber": 0,
+ "discNumber": 0,
+ "totalTracks": 0,
+ "totalDiscs": 0,
+ "duration": 7,
+ "bitrate": 36,
+ "sampleRate": 48000,
+ "bitDepth": 0,
+ "codec": "opus",
+ "albumTitle": "",
+ "albumSortTitle": "",
+ "lyrics": "",
+ "artwork": null,
+ "properties": {
+  "ENCODER": [
+   "Xiph.Org Opus testvectormaker"
+  ],
+  "TESTDESCRIPTION": [
+   "This sample must be silent or very quiet.\nIf you can hear speech without turning the volume up very high the opus output gain is being handled incorrectly.\nThis file also has random modeswitches."
+  ]
+ }
+}

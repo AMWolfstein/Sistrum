@@ -1,0 +1,15 @@
+{
+  "file": "sample.ape",
+  "loudness_lufs": -3.6899999999999999,
+  "loudness_range": 0,
+  "true_peak": -3.0116117240620124,
+  "rms": -6.0287559999999996,
+  "crest": 1.4155740000000001,
+  "spectral_centroid": 444.37445098039211,
+  "spectral_rolloff": 453.46366013071906,
+  "spectral_flatness": 0.0010394592352941173,
+  "spectral_flux": 0.0018274403143790858,
+  "zcr": 0.019955000000000001,
+  "tempo": 109.10568618774414,
+  "onset_variance": 0
+}

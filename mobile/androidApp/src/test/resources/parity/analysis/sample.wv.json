@@ -1,0 +1,15 @@
+{
+  "file": "sample.wv",
+  "loudness_lufs": 0,
+  "loudness_range": 0,
+  "true_peak": -12.77656,
+  "rms": -25.611892999999998,
+  "crest": 4.3823650000000001,
+  "spectral_centroid": 1005.8135,
+  "spectral_rolloff": 1098.1925000000001,
+  "spectral_flatness": 0.053646424999999998,
+  "spectral_flux": 0.019180837499999999,
+  "zcr": 0.024306000000000001,
+  "tempo": 0,
+  "onset_variance": 0
+}

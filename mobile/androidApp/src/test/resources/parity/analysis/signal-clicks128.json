@@ -1,0 +1,15 @@
+{
+  "file": "clicks128.wav",
+  "loudness_lufs": -25.004999999999999,
+  "loudness_range": 0.67000000000000004,
+  "true_peak": -0.81917215357812767,
+  "rms": -23.336997,
+  "crest": 11.747169,
+  "spectral_centroid": 306.9409303675049,
+  "spectral_rolloff": 747.24791102514507,
+  "spectral_flatness": 0.039593170599613141,
+  "spectral_flux": 0.013490059713230175,
+  "zcr": 1.9999999999999999e-06,
+  "tempo": 129.45032501220703,
+  "onset_variance": 0
+}

@@ -1,0 +1,15 @@
+{
+  "file": "cover.mp3",
+  "loudness_lufs": -22.201000000000001,
+  "loudness_range": 0,
+  "true_peak": -18.489060772149386,
+  "rms": -21.519349999999999,
+  "crest": 1.416337,
+  "spectral_centroid": 458.83649999999983,
+  "spectral_rolloff": 460.51665909090917,
+  "spectral_flatness": 0.0048339327272727273,
+  "spectral_flux": 0.00141687911,
+  "zcr": 0.019955000000000001,
+  "tempo": 0,
+  "onset_variance": 0
+}

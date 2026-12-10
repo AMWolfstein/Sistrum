@@ -1,0 +1,15 @@
+{
+  "file": "sample.opus",
+  "loudness_lufs": -70,
+  "loudness_range": 0,
+  "true_peak": -70.941203000000002,
+  "rms": -90.570797999999996,
+  "crest": 9.5825200000000006,
+  "spectral_centroid": 1165.9097509641865,
+  "spectral_rolloff": 2335.744183195593,
+  "spectral_flatness": 0.85187723966942031,
+  "spectral_flux": 5.1372248596261481e-06,
+  "zcr": 0.024264000000000001,
+  "tempo": 152.73942565917969,
+  "onset_variance": 0
+}
