@@ -37,6 +37,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import me.misa198.airmedy.R
+import me.misa198.airmedy.domain.AudioQuality
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.sync.metadataObject
 import me.misa198.airmedy.sync.releaseYear
@@ -88,21 +89,19 @@ internal val trackInfoArtworkSize = 307.2.dp
 
 internal fun trackAudioQuality(track: LibraryTrack): TrackAudioQuality {
     val metadata = track.metadataObject()
-    val format = metadata.string("format").lowercase()
-    val codec = metadata.string("codec").lowercase()
-    val bitDepth = metadata.int("bit_depth")
-    val sampleRate = metadata.long("sample_rate")
-
-    if (format in setOf("mp3", "aac", "ogg", "opus")) return TrackAudioQuality.Lossy
-    if (format in setOf("dsf", "dff")) return TrackAudioQuality.Dsd
-    if (format in setOf("m4a", "mp4")) {
-        if (codec.isBlank()) return TrackAudioQuality.Unknown
-        if (codec != "alac") return TrackAudioQuality.Lossy
+    val quality = AudioQuality.from(
+        format = metadata.string("format"),
+        codec = metadata.string("codec").lowercase(),
+        bitDepth = metadata.int("bit_depth"),
+        sampleRate = metadata.long("sample_rate") ?: 0L,
+    )
+    return when (quality) {
+        AudioQuality.Lossy -> TrackAudioQuality.Lossy
+        AudioQuality.Lossless -> TrackAudioQuality.Lossless
+        AudioQuality.HiRes -> TrackAudioQuality.HiRes
+        AudioQuality.Dsd -> TrackAudioQuality.Dsd
+        null -> TrackAudioQuality.Unknown
     }
-    if (format in setOf("flac", "wav", "aiff", "ape", "wv", "m4a", "mp4")) {
-        return if (bitDepth > 16 || (sampleRate ?: 0) > 48_000) TrackAudioQuality.HiRes else TrackAudioQuality.Lossless
-    }
-    return TrackAudioQuality.Unknown
 }
 
 internal fun trackInfoValues(track: LibraryTrack): List<TrackInfoValue> {

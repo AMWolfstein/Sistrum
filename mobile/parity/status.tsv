@@ -1,22 +1,22 @@
-D-DOM-01	Unverified	
-D-DOM-02	Unverified	
-D-DOM-03	Unverified	
-D-DOM-04	Unverified	
-D-DOM-05	Unverified	
-D-DOM-06	Unverified	
-D-DOM-07	Unverified	
-D-DOM-08	Unverified	
-D-DOM-09	Unverified	
-D-DOM-10	Unverified	
-D-DOM-11	Unverified	
-D-DOM-12	Unverified	
-D-DOM-13	Unverified	
-D-DOM-14	Unverified	
-D-DOM-15	Unverified	
-D-DOM-16	Unverified	
-D-DOM-17	Unverified	
-D-DOM-18	Unverified	
-D-DOM-19	Unverified	
+D-DOM-01	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_01_path_is_the_track_identity
+D-DOM-02	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_02_raw_metadata_is_kept_and_split
+D-DOM-03	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_03_default_delimiters_and_interval
+D-DOM-04	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_04_valid_intervals_and_periods
+D-DOM-05	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_05_delimiter_validation
+D-DOM-06	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_06_signature_excludes_interval_and_keeps_order
+D-DOM-07	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_07_split_trims_and_deduplicates_by_canonical_lowercase
+D-DOM-08	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_08_normalization_key_folds_accents_and_whitespace
+D-DOM-09	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_09_sort_key_is_natural_and_article_insensitive
+D-DOM-10	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_10_library_error_cases_are_exact
+D-DOM-11	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_11_audio_quality_format_mapping
+D-DOM-12	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_12_lossless_is_promoted_strictly_above_16_bit_or_48_khz
+D-DOM-13	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_13_playback_state_raw_values
+D-DOM-14	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_14_repeat_mode_raw_values_and_cycle
+D-DOM-15	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_15_queue_capacity_defaults_and_truncates_without_dropping_current;shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_15_append_batch_excludes_existing_ids_before_trimming;shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_15_play_next_batch_moves_existing_tracks_at_capacity;shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_15_shuffled_restore_filters_whole_order_and_validates_shuffle;shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_15_zero_capacity_play_leaves_an_empty_queue;shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_15_restore_preserves_past_end_stopped_cursor;shared:me.misa198.airmedy.parity.domain.QueuePastEndTest#D_DOM_15_remove_before_the_past_end_shifts_the_cursor_and_previous_plays_the_final_track;shared:me.misa198.airmedy.parity.domain.QueuePastEndTest#D_DOM_15_library_pruning_keeps_a_past_end_cursor_past_the_filtered_end;shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_15_desktop_restore_missing_or_ordinary_unselected_id_stays_unselected
+D-DOM-16	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_16_next_and_previous_follow_repeat_rules;shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_16_previous_after_repeat_off_exhaustion_plays_final_track;shared:me.misa198.airmedy.parity.domain.QueuePastEndTest#D_DOM_16_repeat_changes_do_not_move_a_past_end_cursor
+D-DOM-17	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_17_lexorank_fixed_values_match_vectors
+D-DOM-18	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_18_lexorank_between_vectors
+D-DOM-19	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_19_invalid_lexorank_strings_are_rejected
 D-DOM-20	Unverified	
 D-DOM-21	Unverified	
 D-DOM-22	Unverified	
@@ -29,8 +29,8 @@ D-DOM-28	Unverified
 D-DOM-29	Unverified	
 D-DOM-30	Unverified	
 D-DOM-31	Unverified	
-D-DOM-32	Unverified	
-D-DOM-33	Unverified	
+D-DOM-32	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_32_metadata_dates_and_numbers_validate_without_a_year_field;shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_32_partial_date_parser_accepts_timestamp_suffixes
+D-DOM-33	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_33_theme_colors_parse_and_compute_foreground
 D-LIB-01	Unverified	
 D-LIB-02	Unverified	
 D-LIB-03	Unverified	
@@ -415,7 +415,7 @@ D-TST-13	Unverified
 D-TST-14	Unverified	
 D-TST-15	Unverified	
 D-TST-16	Unverified	
-D-TST-17	Unverified	
+D-TST-17	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_TST_17_required_lexorank_vectors_are_present_and_reproduced
 D-TST-18	Unverified	
 D-TST-19	Unverified	
 D-TST-20	Unverified	

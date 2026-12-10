@@ -1,0 +1,29 @@
+{
+  "task": "T002",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "678acce23d5b0303c5203e2d865639b5a0d67a4582e66766518a06dda30351d4",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T002\"]": 0
+  },
+  "review": {
+    "author": "Ptah",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Anubis re-review cf11f1af: both compatibility blockers closed; 384 host codec cases byte-identical to 573ae10; one-arg constructor restored; 22 T002 rows backed by passing host cases; no blocker in 27 staged files. iOS build and device runs unchecked."
+  },
+  "recovery": [
+    {
+      "task": "T002",
+      "report": {
+        "attempts": "1) Ported queue ported to Swift rules in the live shared PlaybackQueue: NEEDS_FIXES (append/restore/capacity order, Previous after exhaustion, Unicode keys). 2) Moved the live cursor past the end and patched the service for stopped display/restore: NEEDS_FIXES (Next then Play goes idle, pruning loses cursor, NBSP). 3) Added per-case service helpers and sweeps: NEEDS_FIXES (restored decoder plays old track, saved position attached to new track, Next on exhausted queue loses track, canonically equal delimiters accepted).",
+        "assumption": "T002 can switch the live Android queue to the desktop past-end cursor and patch the service case by case, although the service assumes the queue cursor is always the displayed, decoded and saved track.",
+        "probe": "Compared PlaybackQueue.next() at 573ae10 with the staged version, the service consumers of currentTrackId, PLAN.md T002/T008 and PARITY.md ownership.",
+        "result": "Assumption false. At 573ae10 next() leaves the cursor on the last track; the staged queue parks it past the end, and restore, resume, session save and manual Next all still rely on the old invariant. Replacing the Android queue and transport semantics is T008 in the plan and PARITY row D-PLAY-09; T002 is domain policy only.",
+        "new_strategy": "Keep one queue implementation. Desktop exhaustion behaviour is an explicit mode, tested by the T002 domain tests; the Android service keeps the 573ae10 retain-at-end behaviour and its service/model/UI edits are returned to 573ae10. T008 switches the service to desktop mode together with its transport state machine, using the review findings as required cases. For text, one canonical-equality helper for every Swift String equality or Set in the ported policies. Alternatives rejected: pulling the T008 transport rewrite into T002 (large, depends on T005); a service adapter hiding the cursor (another patch layer); a separate second queue class (against the T002 reuse step).",
+        "reason": "It removes the broken invariant at its source instead of patching more symptoms, adds no service regression, and leaves the service change with the task and tests that own it."
+      }
+    }
+  ]
+}

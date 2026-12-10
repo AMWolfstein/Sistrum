@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.first
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
@@ -38,8 +39,30 @@ internal fun decodePlaybackSession(encoded: String): PlaybackSession {
     }
 }
 
-internal fun encodePlaybackSession(session: PlaybackSession): String = buildJsonObject {
-    put("queue", PlaybackSessionJson.encodeToJsonElement(session.queue))
+/** 573ae10 wrote enum names; desktop mode writes the lowercase wire values. */
+@Serializable
+private data class StoredPlaybackQueueSnapshot(
+    val originalTrackIds: List<String> = emptyList(),
+    val activeTrackIds: List<String> = emptyList(),
+    val currentIndex: Int = -1,
+    val shuffle: Boolean = false,
+    val repeatMode: String = RepeatMode.Off.name,
+)
+
+private fun PlaybackQueueSnapshot.toStored(rulesMode: QueueRulesMode): StoredPlaybackQueueSnapshot =
+    StoredPlaybackQueueSnapshot(
+        originalTrackIds = originalTrackIds,
+        activeTrackIds = activeTrackIds,
+        currentIndex = currentIndex,
+        shuffle = shuffle,
+        repeatMode = if (rulesMode == QueueRulesMode.Android573ae10) repeatMode.name else repeatMode.raw,
+    )
+
+internal fun encodePlaybackSession(
+    session: PlaybackSession,
+    rulesMode: QueueRulesMode = QueueRulesMode.Android573ae10,
+): String = buildJsonObject {
+    put("queue", PlaybackSessionJson.encodeToJsonElement(session.queue.toStored(rulesMode)))
     put("positionMs", session.positionMs)
 }.toString()
 

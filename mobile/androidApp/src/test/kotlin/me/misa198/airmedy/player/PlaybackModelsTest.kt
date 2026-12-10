@@ -59,6 +59,45 @@ class PlaybackModelsTest {
     }
 
     @Test
+    fun `573ae10 literal session payload round-trips with legacy repeat names`() {
+        val payload =
+            """{"queue":{"originalTrackIds":["a","b"],"activeTrackIds":["a","b"],"currentIndex":1,"shuffle":true,"repeatMode":"All"},"positionMs":42000}"""
+        val decoded = decodePlaybackSession(payload)
+
+        assertEquals(RepeatMode.All, decoded.queue.repeatMode)
+        assertEquals(42_000L, decoded.positionMs)
+        assertEquals(payload, encodePlaybackSession(decoded))
+    }
+
+    @Test
+    fun `573ae10 queue-only payload and omitted default repeat remain readable`() {
+        val queueOnly =
+            """{"originalTrackIds":["a"],"activeTrackIds":["a"],"currentIndex":0,"shuffle":true,"repeatMode":"One"}"""
+        val decoded = decodePlaybackSession(queueOnly)
+        assertEquals(RepeatMode.One, decoded.queue.repeatMode)
+        assertEquals(
+            """{"queue":{"originalTrackIds":["a"],"activeTrackIds":["a"],"currentIndex":0,"shuffle":true,"repeatMode":"One"},"positionMs":0}""",
+            encodePlaybackSession(decoded),
+        )
+
+        val omittedDefault =
+            """{"queue":{"originalTrackIds":["a"],"activeTrackIds":["a"],"currentIndex":0,"shuffle":true},"positionMs":1}"""
+        val defaulted = decodePlaybackSession(omittedDefault)
+        assertEquals(RepeatMode.Off, defaulted.queue.repeatMode)
+        assertEquals(omittedDefault, encodePlaybackSession(defaulted))
+    }
+
+    @Test
+    fun `lowercase desktop session remains readable and writable`() {
+        val payload =
+            """{"queue":{"originalTrackIds":["a"],"activeTrackIds":["a"],"currentIndex":0,"shuffle":true,"repeatMode":"all"},"positionMs":7}"""
+        val decoded = decodePlaybackSession(payload)
+
+        assertEquals(RepeatMode.All, decoded.queue.repeatMode)
+        assertEquals(payload, encodePlaybackSession(decoded, QueueRulesMode.Desktop))
+    }
+
+    @Test
     fun `queue-only session from an earlier app version remains restorable`() {
         val legacyQueue = PlaybackQueueSnapshot(
             originalTrackIds = listOf("track-1"),

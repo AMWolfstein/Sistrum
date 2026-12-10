@@ -39,6 +39,8 @@ class TrackInfoContentTest {
         assertEquals(TrackAudioQuality.Lossy, trackAudioQuality(track("""{"format":"mp3","bitrate":320}""")))
         assertEquals(TrackAudioQuality.Lossless, trackAudioQuality(track("""{"format":"flac","bit_depth":16,"sample_rate":44100}""")))
         assertEquals(TrackAudioQuality.HiRes, trackAudioQuality(track("""{"format":"flac","bit_depth":24,"sample_rate":96000}""")))
+        // Sample rates above Int range must keep their Long value through the classifier.
+        assertEquals(TrackAudioQuality.HiRes, trackAudioQuality(track("""{"format":"flac","bit_depth":16,"sample_rate":3000000000}""")))
         assertEquals(TrackAudioQuality.Dsd, trackAudioQuality(track("""{"format":"dsf","bit_depth":1,"sample_rate":2822400}""")))
         assertEquals(TrackAudioQuality.Lossy, trackAudioQuality(track("""{"format":"m4a","codec":"aac"}""")))
         assertEquals(TrackAudioQuality.Lossless, trackAudioQuality(track("""{"format":"m4a","codec":"alac","bit_depth":16,"sample_rate":44100}""")))

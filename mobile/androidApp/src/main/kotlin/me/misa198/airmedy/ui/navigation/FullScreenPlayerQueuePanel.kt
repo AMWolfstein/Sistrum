@@ -530,11 +530,6 @@ internal fun commitQueueReorder(
     latestOnReorder: androidx.compose.runtime.State<(List<String>) -> Unit>,
 ) = latestOnReorder.value(latestOrderedIds.value)
 
-private fun RepeatMode.next(): RepeatMode = when (this) {
-    RepeatMode.Off -> RepeatMode.All
-    RepeatMode.All -> RepeatMode.One
-    RepeatMode.One -> RepeatMode.Off
-}
 
 /**
  * The scroll that brings a dropped row back into the list's resting viewport, or 0 when any of it

@@ -37,7 +37,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: Harness tests check fixture hashes and that every vector file names an existing upstream test.
   - Acceptance: Golden outputs exist for analyzer and tags, reproducible by one script, produced only by original sources. Rows owned by T001 are done in the status file.
 
-- [ ] T002 — Domain policies in shared Kotlin
+- [x] T002 — Domain policies in shared Kotlin
   - Depends on: T001
   - Files: `mobile/sharedLogic/src/commonMain/` (new `domain` package)
   - Reference: `Airmedy/Domain/{Library,Playback,Playlists}`
