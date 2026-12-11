@@ -201,4 +201,46 @@ Do not delete the mode or change only the service half.
 - A cache save failure is passed to the scanner's artwork reporter and the
   imported metadata is kept: the track falls back to album artwork or the
   generated placeholder. Cancellation is never converted into a successful
-  import.
+  import. T005 wires `MetadataImporter.reportArtworkError` to the scanner
+  snapshot, so the failure is counted and listed.
+
+## T005 scan follow-ups
+
+SAF differences and their approved platform form are recorded in
+`android-differences.md`. The following are intentionally left for their owning
+tasks:
+
+- **T007 library settings UI:** the folder picker (`ACTION_OPEN_DOCUMENT_TREE`),
+  revoked-grant relink screen, scan-now/cancel controls, progress/failure list
+  and the five interval choices. The service API and foreground notification
+  already exist; nothing in T005 edits the settings screen.
+- **T008 playback/queue:** `LibraryService.onTracksDeleted` and
+  `onFavoriteChanged` default to no-ops. T008 must pass the playback
+  reconciliation callbacks when it switches queue/persistence to local tracks;
+  T005's tests prove the callbacks receive the exact deleted IDs.
+- **T010 analysis:** `LocalLibraryRepository.persist` updates the file stamp but
+  cannot reset analysis rows that do not exist yet. T010 must reset
+  `analysis_pending_mask` and delete the per-track analysis/feature rows when an
+  existing size or mtime changed, exactly as `SQLiteStore.persist` does.
+- **T011 playlists:** `CleanupEntities` and the active artwork-key union omit
+  playlist tables until T011 creates them. Add playlist artwork keys to
+  `LocalLibraryDao.artworkKeys` when the table exists, otherwise cache cleanup
+  could remove playlist covers.
+- **T013 search:** the scanner imports tracks and relationships but does not
+  update a search index; the scheduler's `rebuildSearchIndexIfEmpty` point is
+  intentionally absent. T013 must add both to the same transaction boundary as
+  the import.
+- **T022 device run:** real SAF grant persistence, revocation, `/proc/self/fd`
+  TagLib reads, WorkManager background execution and the `dataSync` foreground
+  service are device-only. Host tests use a fake folder provider plus the
+  host-buildable walk and scheduling policies. The native bridge is covered on
+  the host with an extensionless descriptor-style path for all 15 fixtures,
+  including the explicit DSDIFF type that content detection misses.
+- **Local artist images:** `artist.jpg`, `artist.jpeg` and `artist.png` are
+  discovered by the same walk and read through the provider with the 32 MiB cap;
+  the real provider's stream behavior needs the device run.
+- **SAF symlinks:** the stock external-storage provider was not observed to
+  expose symlink documents, but SAF has no `isSymbolicLink` document flag. The
+  walker's symlink skip is proven on a real host filesystem only; a provider
+  that publishes symlinks as ordinary documents, or returns an escape path,
+  needs the device run and remains an open verification item.

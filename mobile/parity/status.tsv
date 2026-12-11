@@ -31,20 +31,20 @@ D-DOM-30	Unverified
 D-DOM-31	Unverified	
 D-DOM-32	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_32_metadata_dates_and_numbers_validate_without_a_year_field;shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_32_partial_date_parser_accepts_timestamp_suffixes
 D-DOM-33	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_33_theme_colors_parse_and_compute_foreground
-D-LIB-01	Unverified	
-D-LIB-02	Unverified	
-D-LIB-03	Unverified	
-D-LIB-04	Unverified	
-D-LIB-05	Unverified	
-D-LIB-06	Unverified	
-D-LIB-07	Unverified	
-D-LIB-08	Unverified	
-D-LIB-09	Unverified	
-D-LIB-10	Unverified	
-D-LIB-11	Unverified	
-D-LIB-12	Unverified	
+D-LIB-01	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#D_LIB_01_add_parent_replaces_child_and_duplicate_roots_fail
+D-LIB-02	Verified	unit:me.misa198.airmedy.parity.scan.LibraryScanRulesTest#D_LIB_02_extensions_are_the_exact_desktop_set
+D-LIB-03	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#D_LIB_03_and_G_02_walk_skips_symlinks_hidden_files_and_sees_every_directory;unit:me.misa198.airmedy.parity.scan.LibraryScanRulesTest#D_LIB_03_empty_cursor_is_never_a_complete_listing;unit:me.misa198.airmedy.parity.scan.LibraryScanRulesTest#D_LIB_03_unreadable_subdirectory_discards_the_partial_folder
+D-LIB-04	Verified	unit:me.misa198.airmedy.parity.scan.LibraryScanRulesTest#D_LIB_04_identity_is_the_pinned_path_hash;unit:me.misa198.airmedy.parity.scan.LibraryScanRulesTest#D_LIB_04_scan_access_path_does_not_change_the_canonical_track_path;unit:me.misa198.airmedy.parity.tags.TagLibParityTest#D_LIB_04_extensionless_descriptor_opens_every_supported_format
+D-LIB-05	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_05_incremental_rescan_skips_unchanged_files_and_deletes_missing_ones
+D-LIB-06	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_06_G_02_single_run_bounded_workers_and_cancellation_never_purge;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_06_cancel_during_folder_admission_keeps_registration_but_never_scans;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_06_cancel_before_the_foreground_scan_starts_is_not_lost;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_06_relink_cancel_before_request_consumed_releases_busy;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_06_cancel_after_scan_start_before_the_body_still_releases_busy;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_06_foreground_owner_runs_add_and_relink_scans;unit:me.misa198.airmedy.parity.scan.LibraryScanServiceTest#D_LIB_06_cancel_before_reserved_request_is_consumed_releases_busy;unit:me.misa198.airmedy.parity.scan.LibraryScanServiceTest#D_LIB_06_failed_admission_stops_the_real_service_after_failed_state
+D-LIB-07	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_07_accepted_add_survives_caller_cancellation
+D-LIB-08	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_08_per_file_failure_does_not_abort_the_folder;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_08_artwork_failure_keeps_metadata_and_reports;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_08_database_failure_for_one_file_does_not_abort_the_folder;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_08_local_artist_image_failure_does_not_abort_imported_tracks
+D-LIB-09	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#D_LIB_09_unavailable_folder_keeps_tracks_and_does_not_advance_schema;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_09_unreadable_directory_returning_an_empty_cursor_never_deletes_or_advances;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_09_moved_song_imports_and_only_ambiguous_old_album_deletion_is_withheld;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_09_unverified_empty_directory_without_tracks_is_harmless
+D-LIB-10	Verified	unit:me.misa198.airmedy.parity.scan.LibrarySchedulerTest#D_LIB_10_scheduler_startup_delay_manual_launch_and_interval_reschedule
+D-LIB-11	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_11_resplit_does_not_reread_files
+D-LIB-12	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_12_settings_and_relationship_rebuild_are_one_transaction
 D-LIB-13	Unverified	
-D-LIB-14	Unverified	
+D-LIB-14	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_14_favorites_notify_only_favorite_listeners_and_survive_rescans
 D-LIB-15	Verified	unit:me.misa198.airmedy.parity.tags.TagLibParityTest#D_LIB_15_tag_fields_match_the_desktop_extractor
 D-LIB-16	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_16_embedded_artwork_limits_are_enforced_before_use;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_16_partial_jpeg_and_png_are_rejected_on_every_artwork_path
 D-LIB-17	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_17_artwork_is_cached_at_64_and_640_pixels_and_backfilled;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_17_exif_orientation_is_applied_to_both_variants_on_save_and_backfill
@@ -448,7 +448,7 @@ D-DEP-19	Unverified
 D-DEP-20	Unverified	
 D-DEP-21	Unverified	
 D-DEP-22	Unverified	
-D-DEP-23	Unverified	
+D-DEP-23	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#D_DEP_23_saf_tree_document_ids_map_to_canonical_paths
 D-DEP-24	Unverified	
 D-DEP-25	Unverified	
 D-DEP-26	Unverified	
@@ -557,14 +557,14 @@ U-DLG-02	Unverified
 U-DLG-03	Unverified	
 U-DLG-04	Unverified	
 U-DLG-05	Unverified	
-G-01	Unverified	
-G-02	Unverified	
+G-01	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#G_01_multiple_saf_roots_keep_distinct_persisted_grants
+G-02	Verified	unit:me.misa198.airmedy.parity.scan.LibraryScanRulesTest#D_LIB_03_G_02_walk_descends_hidden_dirs_and_skips_hidden_files_and_symlinks;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_06_G_02_single_run_bounded_workers_and_cancellation_never_purge
 G-03	Verified	unit:me.misa198.airmedy.parity.tags.TagLibParityTest#G_03_full_tag_output_matches_every_golden_fixture
-G-04	Unverified	
+G-04	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#G_04_stable_identity_duplicate_and_rename_reconciliation
 G-05	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#G_05_local_relational_schema note: playlist and playlist-track tables are V006/D-DB-17 in T011
 G-06	Unverified	
 G-07	Unverified	
-G-08	Unverified	
+G-08	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#G_08_delimiter_split_and_all_relationship_tables_rebuild
 G-09	Unverified	
 G-10	Unverified	
 G-11	Unverified	
@@ -576,8 +576,8 @@ G-16	Unverified
 G-17	Unverified	
 G-18	Unverified	
 G-19	Unverified	
-G-20	Unverified	
-G-21	Unverified	
+G-20	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#G_20_missing_files_are_removed_but_unavailable_folders_are_kept;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#G_20_remove_folder_notifies_only_its_tracks_and_cleans_artwork
+G-21	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#G_21_revoked_or_missing_saf_grant_is_detected
 G-22	Unverified	
 G-23	Unverified	
 G-24	Unverified	
@@ -599,8 +599,8 @@ D-08	Unverified
 D-09	Unverified	
 D-10	Unverified	
 D-11	Unverified	
-D-12	Unverified	
-D-13	Unverified	
+D-12	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#D_12_add_and_remove_watched_folders_has_scoped_side_effects
+D-13	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#D_13_scan_interval_work_policy_matches_the_approved_choices;unit:me.misa198.airmedy.parity.scan.LibrarySchedulerTest#D_13_scan_interval_work_policy_matches_the_approved_choices;unit:me.misa198.airmedy.parity.scan.LibrarySchedulerTest#D_13_cold_worker_wake_waits_a_full_interval_after_a_slow_scan;unit:me.misa198.airmedy.parity.scan.LibraryTimerOwnerTest#D_13_timer_scans_use_the_foreground_owner_and_reserve_before_the_request;unit:me.misa198.airmedy.parity.scan.LibraryWorkerTest#D_13_worker_stop_during_foreground_setup_cancels_its_scan;unit:me.misa198.airmedy.parity.scan.LibraryWorkerTest#D_13_worker_completion_starts_the_timer_after_the_whole_scan;unit:me.misa198.airmedy.parity.scan.LibraryScanNotificationsTest#D_13_worker_notification_shows_progress_and_a_cancel_action
 D-14	Unverified	
 D-15	Unverified	
 D-16	Unverified	

@@ -101,7 +101,7 @@ struct PropertyArray {
     }
 };
 
-jobjectArray readTags(JNIEnv *env, jbyteArray pathBytes) {
+jobjectArray readTags(JNIEnv *env, jbyteArray pathBytes, jint fileType) {
     if (!pathBytes) {
         throwIo(env, "A file path is required");
         return nullptr;
@@ -113,7 +113,15 @@ jobjectArray readTags(JNIEnv *env, jbyteArray pathBytes) {
     path[static_cast<std::size_t>(pathLength)] = '\0';
 
     TagLibFile file;
-    file.value = taglib_file_new(path.data());
+    // A SAF descriptor is exposed as /proc/self/fd/N and has no extension.
+    // The caller supplies the pinned extension's TagLib type so every format,
+    // including the content-detection gap for DSDIFF, opens explicitly.
+    if (fileType >= 0) {
+        file.value = taglib_file_new_type(
+            path.data(), static_cast<TagLib_File_Type>(fileType));
+    } else {
+        file.value = taglib_file_new(path.data());
+    }
     if (!file.value) {
         throwIo(env, "TagLib cannot open the audio file");
         return nullptr;
@@ -216,7 +224,22 @@ extern "C" JNIEXPORT jobjectArray JNICALL
 Java_me_misa198_airmedy_library_metadata_NativeTagLib_nativeRead(
     JNIEnv *env, jobject /* receiver */, jbyteArray pathBytes) {
     try {
-        return readTags(env, pathBytes);
+        return readTags(env, pathBytes, -1);
+    } catch (const std::bad_alloc &) {
+        throwJava(env, "java/lang/OutOfMemoryError", "Not enough memory to read the tags");
+    } catch (const std::exception &error) {
+        throwIo(env, error.what());
+    } catch (...) {
+        throwIo(env, "Unknown native tag reader failure");
+    }
+    return nullptr;
+}
+
+extern "C" JNIEXPORT jobjectArray JNICALL
+Java_me_misa198_airmedy_library_metadata_NativeTagLib_nativeReadTyped(
+    JNIEnv *env, jobject /* receiver */, jbyteArray pathBytes, jint fileType) {
+    try {
+        return readTags(env, pathBytes, fileType);
     } catch (const std::bad_alloc &) {
         throwJava(env, "java/lang/OutOfMemoryError", "Not enough memory to read the tags");
     } catch (const std::exception &error) {

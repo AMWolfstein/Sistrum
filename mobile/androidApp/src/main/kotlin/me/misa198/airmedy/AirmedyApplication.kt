@@ -1,13 +1,15 @@
 package me.misa198.airmedy
 
 import android.app.Application
+import me.misa198.airmedy.library.scan.AndroidLibraryRuntime
+import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 import me.misa198.airmedy.library.storage.AirmedyStorage
 import me.misa198.airmedy.library.storage.LibraryBootstrap
 import me.misa198.airmedy.lyrics.createLyricsPluginService
 import me.misa198.airmedy.player.AndroidPlaybackRuntime
 import me.misa198.airmedy.sync.AndroidSyncRuntime
 
-internal open class AirmedyApplication : Application() {
+internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
     internal val lyricsPlugins by lazy { createLyricsPluginService(this) }
 
     /** The one app-scoped database and the graph rooted at it. */
@@ -18,8 +20,12 @@ internal open class AirmedyApplication : Application() {
             development = BuildConfig.FLAVOR == "dev",
         )
     }
+
+    /** Local folder scan service, created once the database is Ready. */
+    override val libraryRuntime: AndroidLibraryRuntime by lazy { AndroidLibraryRuntime(this) }
+
     internal open val bootstrap: LibraryBootstrap by lazy {
-        LibraryBootstrap(storage)
+        LibraryBootstrap(storage, onReady = { graph -> libraryRuntime.attach(graph) })
     }
 
     override fun onCreate() {

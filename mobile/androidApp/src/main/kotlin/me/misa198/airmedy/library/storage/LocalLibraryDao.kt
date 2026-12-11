@@ -29,19 +29,51 @@ internal data class RawTrackRow(
     val id: String,
     val path: String,
     val title: String,
+    val sortTitle: String,
     val albumId: String?,
     val albumTitle: String,
     val albumSortTitle: String,
+    val albumNormalizationKey: String,
     val albumReleaseDate: String,
     val albumOriginalDate: String,
     val albumCopyright: String,
     val albumArtworkKey: String,
+    val format: String,
+    val codec: String,
     val artworkKey: String,
     val rawArtists: String,
     val rawAlbumArtists: String,
     val rawGenres: String,
     val rawComposers: String,
+    val copyright: String,
+    val label: String,
+    val isrc: String,
+    val otherMetadata: String,
+    val releaseDate: String,
+    val originalDate: String,
+    val trackNumber: Int,
+    val totalTracks: Int,
+    val discNumber: Int,
+    val totalDiscs: Int,
+    val duration: Int,
+    val bitrate: Int,
+    val sampleRate: Int,
+    val bitDepth: Int,
+    val bpm: Int,
+    val fileSize: Long,
+    val mtime: Long,
 )
+
+internal data class LocalTrackStampRow(
+    val id: String,
+    val path: String,
+    val fileSize: Long,
+    val mtime: Long,
+)
+
+internal data class LocalTrackPathRow(val id: String, val path: String)
+
+internal data class LocalArtistIDRow(val id: String)
 
 /**
  * Typed access to the authoritative local tables. Services never build SQL for
@@ -129,22 +161,205 @@ internal interface LocalLibraryDao {
 
     @Query(
         """
-        SELECT t.id AS id, t.path AS path, t.title AS title, t.album_id AS albumId,
+        SELECT t.id AS id, t.path AS path, t.title AS title, t.sort_title AS sortTitle,
+               t.album_id AS albumId,
                COALESCE(a.title, '') AS albumTitle,
                COALESCE(a.sort_title, '') AS albumSortTitle,
+               COALESCE(a.normalization_key, '') AS albumNormalizationKey,
                COALESCE(a.release_date, '') AS albumReleaseDate,
                COALESCE(a.original_date, '') AS albumOriginalDate,
                COALESCE(a.copyright, '') AS albumCopyright,
                COALESCE(a.artwork_key, '') AS albumArtworkKey,
-               t.artwork_key AS artworkKey,
+               t.format AS format, t.codec AS codec, t.artwork_key AS artworkKey,
                t.raw_artist_names AS rawArtists,
                t.raw_album_artist_names AS rawAlbumArtists,
                t.raw_genre_names AS rawGenres,
-               t.raw_composer_names AS rawComposers
+               t.raw_composer_names AS rawComposers,
+               t.copyright AS copyright, t.label AS label, t.isrc AS isrc,
+               t.other_metadata AS otherMetadata,
+               t.release_date AS releaseDate, t.original_date AS originalDate,
+               t.track_number AS trackNumber, t.total_tracks AS totalTracks,
+               t.disc_number AS discNumber, t.total_discs AS totalDiscs,
+               t.duration AS duration, t.bitrate AS bitrate,
+               t.sample_rate AS sampleRate, t.bit_depth AS bitDepth,
+               t.bpm AS bpm, t.file_size AS fileSize, t.mtime AS mtime
         FROM tracks t LEFT JOIN albums a ON t.album_id = a.id ORDER BY t.id
         """,
     )
     suspend fun rawTracks(): List<RawTrackRow>
+
+    @Query(
+        """
+        SELECT t.id AS id, t.path AS path, t.title AS title, t.sort_title AS sortTitle,
+               t.album_id AS albumId,
+               COALESCE(a.title, '') AS albumTitle,
+               COALESCE(a.sort_title, '') AS albumSortTitle,
+               COALESCE(a.normalization_key, '') AS albumNormalizationKey,
+               COALESCE(a.release_date, '') AS albumReleaseDate,
+               COALESCE(a.original_date, '') AS albumOriginalDate,
+               COALESCE(a.copyright, '') AS albumCopyright,
+               COALESCE(a.artwork_key, '') AS albumArtworkKey,
+               t.format AS format, t.codec AS codec, t.artwork_key AS artworkKey,
+               t.raw_artist_names AS rawArtists,
+               t.raw_album_artist_names AS rawAlbumArtists,
+               t.raw_genre_names AS rawGenres,
+               t.raw_composer_names AS rawComposers,
+               t.copyright AS copyright, t.label AS label, t.isrc AS isrc,
+               t.other_metadata AS otherMetadata,
+               t.release_date AS releaseDate, t.original_date AS originalDate,
+               t.track_number AS trackNumber, t.total_tracks AS totalTracks,
+               t.disc_number AS discNumber, t.total_discs AS totalDiscs,
+               t.duration AS duration, t.bitrate AS bitrate,
+               t.sample_rate AS sampleRate, t.bit_depth AS bitDepth,
+               t.bpm AS bpm, t.file_size AS fileSize, t.mtime AS mtime
+        FROM tracks t LEFT JOIN albums a ON t.album_id = a.id
+        WHERE t.path = :root OR substr(t.path, 1, length(:prefix)) = :prefix
+        ORDER BY t.id
+        """,
+    )
+    suspend fun rawTracksUnder(root: String, prefix: String): List<RawTrackRow>
+
+    @Query(
+        """
+        SELECT id AS id, path AS path, file_size AS fileSize, mtime AS mtime
+        FROM tracks
+        WHERE path = :root OR substr(path, 1, length(:prefix)) = :prefix
+        """,
+    )
+    suspend fun trackStamps(root: String, prefix: String): List<LocalTrackStampRow>
+
+    @Query(
+        """
+        SELECT id AS id, path AS path FROM tracks
+        WHERE path = :root OR substr(path, 1, length(:prefix)) = :prefix
+        """,
+    )
+    suspend fun trackPathsUnder(root: String, prefix: String): List<LocalTrackPathRow>
+
+    @Query("SELECT id FROM tracks WHERE path = :path LIMIT 1")
+    suspend fun trackID(path: String): String?
+
+    @Query("DELETE FROM tracks WHERE id IN (:ids)")
+    suspend fun deleteTracks(ids: List<String>)
+
+    @Query(
+        """
+        INSERT INTO tracks (id, path, title, sort_title, album_id, release_date, original_date,
+            track_number, total_tracks, disc_number, total_discs, duration, bitrate, sample_rate,
+            bit_depth, format, codec, artwork_key, raw_artist_names, raw_album_artist_names,
+            raw_genre_names, raw_composer_names, copyright, label, isrc, bpm, other_metadata,
+            file_size, mtime, created_at, updated_at)
+        VALUES (:id, :path, :title, :sortTitle, :albumId, :releaseDate, :originalDate,
+            :trackNumber, :totalTracks, :discNumber, :totalDiscs, :duration, :bitrate, :sampleRate,
+            :bitDepth, :format, :codec, :artworkKey, :rawArtists, :rawAlbumArtists,
+            :rawGenres, :rawComposers, :copyright, :label, :isrc, :bpm, :otherMetadata,
+            :fileSize, :mtime, :now, :now)
+        ON CONFLICT(path) DO UPDATE SET
+            title = excluded.title, sort_title = excluded.sort_title,
+            album_id = excluded.album_id, release_date = excluded.release_date,
+            original_date = excluded.original_date, track_number = excluded.track_number,
+            total_tracks = excluded.total_tracks, disc_number = excluded.disc_number,
+            total_discs = excluded.total_discs, duration = excluded.duration,
+            bitrate = excluded.bitrate, sample_rate = excluded.sample_rate,
+            bit_depth = excluded.bit_depth, format = excluded.format, codec = excluded.codec,
+            artwork_key = excluded.artwork_key, raw_artist_names = excluded.raw_artist_names,
+            raw_album_artist_names = excluded.raw_album_artist_names,
+            raw_genre_names = excluded.raw_genre_names,
+            raw_composer_names = excluded.raw_composer_names,
+            copyright = excluded.copyright, label = excluded.label, isrc = excluded.isrc,
+            bpm = excluded.bpm, other_metadata = excluded.other_metadata,
+            file_size = excluded.file_size, mtime = excluded.mtime, updated_at = excluded.updated_at
+        """,
+    )
+    suspend fun upsertTrack(
+        id: String,
+        path: String,
+        title: String,
+        sortTitle: String,
+        albumId: String?,
+        releaseDate: String,
+        originalDate: String,
+        trackNumber: Int,
+        totalTracks: Int,
+        discNumber: Int,
+        totalDiscs: Int,
+        duration: Int,
+        bitrate: Int,
+        sampleRate: Int,
+        bitDepth: Int,
+        format: String,
+        codec: String,
+        artworkKey: String,
+        rawArtists: String,
+        rawAlbumArtists: String,
+        rawGenres: String,
+        rawComposers: String,
+        copyright: String,
+        label: String,
+        isrc: String,
+        bpm: Int,
+        otherMetadata: String,
+        fileSize: Long,
+        mtime: Long,
+        now: String,
+    )
+
+    @Query(
+        """
+        INSERT INTO lyrics (track_id, meta_content, created_at, updated_at)
+        VALUES (:trackId, :content, :now, :now)
+        ON CONFLICT(track_id) DO UPDATE SET
+            meta_content = excluded.meta_content, updated_at = excluded.updated_at
+        """,
+    )
+    suspend fun upsertLyrics(trackId: String, content: String, now: String)
+
+    @Query(
+        "UPDATE tracks SET is_favorite = CASE WHEN :setTo IS NULL THEN 1 - is_favorite ELSE :setTo END " +
+            "WHERE id = :id",
+    )
+    suspend fun setFavorite(id: String, setTo: Boolean?): Int
+
+    @Query("SELECT is_favorite FROM tracks WHERE id = :id LIMIT 1")
+    suspend fun isFavorite(id: String): Boolean?
+
+    @Query("UPDATE watched_folders SET bookmark_data = :bookmark WHERE id = :id")
+    suspend fun updateBookmark(id: String, bookmark: ByteArray)
+
+    @Query(
+        """
+        SELECT DISTINCT ta.artist_id AS id
+        FROM track_album_artists ta JOIN tracks t ON t.id = ta.track_id
+        WHERE t.path = :root OR substr(t.path, 1, length(:prefix)) = :prefix
+        """,
+    )
+    suspend fun albumArtistIDsUnder(root: String, prefix: String): List<LocalArtistIDRow>
+
+    @Query("SELECT id AS id FROM artists WHERE normalization_key = :key")
+    suspend fun artistsByNormalizationKey(key: String): List<LocalArtistIDRow>
+
+    @Query("UPDATE artists SET artwork_key_local = :key, updated_at = :now WHERE id = :id")
+    suspend fun updateArtistLocalArtwork(id: String, key: String, now: String)
+
+    @Query(
+        """
+        SELECT artwork_key AS artworkKey FROM tracks
+        UNION SELECT artwork_key FROM albums
+        UNION SELECT artwork_key_manual FROM artists
+        UNION SELECT artwork_key_local FROM artists
+        UNION SELECT artwork_key_online FROM artists
+        """,
+    )
+    suspend fun artworkKeys(): List<String?>
+
+    @Query("UPDATE library_sync_state SET delimiters_signature = :signature, updated_at = :now WHERE id = 1")
+    suspend fun updateSyncSignature(signature: String, now: String): Int
+
+    @Query("UPDATE library_sync_state SET metadata_schema_version = :version, updated_at = :now WHERE id = 1")
+    suspend fun updateSyncMetadataVersion(version: Int, now: String): Int
+
+    @Query("UPDATE library_sync_state SET updated_at = :now WHERE id = 1")
+    suspend fun touchSyncState(now: String): Int
 
     @Query("UPDATE tracks SET album_id = :albumId WHERE id = :trackId")
     suspend fun updateTrackAlbum(trackId: String, albumId: String?)

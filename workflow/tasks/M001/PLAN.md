@@ -65,7 +65,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/tags`: host JNI output equals the T001 tag outputs for every fixture.
   - Acceptance: Field-exact equality for all formats. Rows owned by T004 are done in the status file.
 
-- [ ] T005 — Folder access, scanning and library management
+- [x] T005 — Folder access, scanning and library management
   - Depends on: T004
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/library/scan`, manifest, WorkManager, foreground service
   - Reference: `Application/Library/LibraryService.swift`, `Infrastructure/Library/NativeLibraryFiles.swift`

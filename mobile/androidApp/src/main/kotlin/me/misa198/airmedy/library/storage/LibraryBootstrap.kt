@@ -38,7 +38,7 @@ internal data class LibraryGraph(
  */
 internal class LibraryBootstrap(
     private val storage: LibraryStorage,
-    private val onReady: suspend () -> Unit = {},
+    private val onReady: suspend (LibraryGraph) -> Unit = {},
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) {
     private val _status = MutableStateFlow<BootstrapStatus>(BootstrapStatus.Loading)
@@ -75,7 +75,7 @@ internal class LibraryBootstrap(
                         // Runtimes that need the database are constructed before
                         // Ready is published, so no UI or service can observe a
                         // half-built graph.
-                        onReady()
+                        onReady(graph!!)
                         _status.value = BootstrapStatus.Ready
                     }
                 }

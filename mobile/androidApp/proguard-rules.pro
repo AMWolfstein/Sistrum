@@ -20,6 +20,11 @@
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
 
+# WorkManager records the worker class name and constructs it reflectively.
+-keep class me.misa198.airmedy.library.scan.LibraryScanWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+
 # JNI method names are resolved by the native player and Lua bridge at runtime.
 -keepclasseswithmembernames class * {
     native <methods>;

@@ -113,6 +113,12 @@
     <string name="sync_insufficient_storage_description">Not enough storage to sync. Needs %1$s; %2$s is currently available.</string>
     <string name="close">Close</string>
     <string name="ok">OK</string>
+    <string name="library_scan_notification_channel">Library scan</string>
+    <string name="library_scan_notification_title">Scanning music library</string>
+    <string name="library_scan_notification_progress">%1$d of %2$d files</string>
+    <string name="library_scan_notification_complete">Library scan complete</string>
+    <string name="library_scan_notification_failed">Library scan needs attention</string>
+    <string name="library_scan_notification_cancel">Cancel scan</string>
     <string name="playback_notification_channel">Music playback</string>
     <string name="playback_notification_preparing">Preparing playback</string>
     <string name="player_previous">Previous</string>

@@ -33,6 +33,7 @@ markwon = "4.6.2"
 androidsvg = "1.4"
 okhttp = "5.5.1"
 robolectric = "4.14.1"
+work = "2.10.5"
 
 [libraries]
 androidx-window = { module = "androidx.window:window", version.ref = "androidx-window" }
@@ -73,6 +74,7 @@ room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
 room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 room-testing = { module = "androidx.room:room-testing", version.ref = "room" }
+androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
 reorderable = { module = "sh.calvin.reorderable:reorderable", version.ref = "reorderable" }
 vico-compose = { module = "com.patrykandpatrick.vico:compose", version.ref = "vico" }
 markwon-core = { module = "io.noties.markwon:core", version.ref = "markwon" }

@@ -31,13 +31,17 @@ internal interface MetadataExtractor {
  */
 internal class TagLibMetadataExtractor(
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
-    private val readNative: (ByteArray) -> Array<Any?>? = NativeTagLib::nativeRead,
+    private val readNative: (ByteArray, Int) -> Array<Any?>? = NativeTagLib::nativeReadTyped,
+    private val prepareNative: () -> Unit = NativeTagLib::ensureLoaded,
 ) : MetadataExtractor {
     override suspend fun extract(file: ScanFile): MetadataRead = withContext(ioDispatcher) {
         require(!file.path.contains('\u0000')) { "A file path must not contain NUL" }
-        NativeTagLib.ensureLoaded()
+        prepareNative()
         val payload = try {
-            readNative(file.path.toByteArray(Charsets.UTF_8))
+            readNative(
+                file.accessPath.toByteArray(Charsets.UTF_8),
+                NativeTagLib.fileType(file.path),
+            )
         } catch (failure: java.io.IOException) {
             throw MetadataReadException("Unable to read tags for ${file.path}", failure)
         } ?: throw MetadataReadException("Unable to read tags for ${file.path}")
@@ -115,7 +119,7 @@ internal class TagLibMetadataExtractor(
 
         // The original extractor refuses a file whose bytes changed while it was
         // being read: a persisted stamp must describe the bytes actually stored.
-        val current = File(file.path)
+        val current = File(file.accessPath)
         if (current.length() != file.size || current.lastModified() / 1_000 != file.mtime) {
             throw MetadataReadException("${file.path} changed while its tags were read")
         }

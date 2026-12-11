@@ -2,6 +2,8 @@ package me.misa198.airmedy.library.storage
 
 import androidx.room.withTransaction
 import java.time.Instant
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -13,6 +15,7 @@ import me.misa198.airmedy.domain.LibraryPolicy
 import me.misa198.airmedy.domain.LibrarySettings
 import me.misa198.airmedy.domain.MetadataRead
 import me.misa198.airmedy.domain.Track
+import me.misa198.airmedy.domain.TrackImport
 import me.misa198.airmedy.domain.WatchedFolder
 import me.misa198.airmedy.library.Md5LibraryIdentity
 import me.misa198.airmedy.sync.SyncDatabase
@@ -23,6 +26,13 @@ internal data class LocalLibraryState(
     val trackCount: Int,
     val appliedSignature: String,
     val metadataVersion: Int,
+)
+
+/** A persisted watched folder plus the platform grant needed to read it. */
+internal data class FolderGrant(
+    val id: String,
+    val path: String,
+    val bookmark: ByteArray,
 )
 
 /**
@@ -110,13 +120,254 @@ internal class LocalLibraryRepository(
         }
     }
 
-    suspend fun removeFolder(id: String): Boolean = database.withTransaction {
-        if (dao.folders().none { it.id == id }) return@withTransaction false
-        dao.deleteFolder(id)
-        true
+    /**
+     * Desktop `removeFolder` commits the folder and every track under it in one
+     * transaction, then returns the deleted IDs so playback can reconcile.
+     */
+    suspend fun removeFolder(folder: WatchedFolder): Set<String> = database.withTransaction {
+        currentCoroutineContext().ensureActive()
+        val deleted = dao.trackPathsUnder(folder.path, prefix(folder.path)).map { it.id }
+        deleteTracksInBatches(deleted)
+        dao.deleteFolder(folder.id)
+        cleanupEntities()
+        deleted.toSet()
     }
 
     suspend fun folders(): List<WatchedFolder> = dao.folders().map { WatchedFolder(it.id, it.path) }
+
+    suspend fun folderGrants(): List<FolderGrant> =
+        dao.folders().map { FolderGrant(it.id, it.path, it.bookmark) }
+
+    suspend fun updateBookmark(id: String, bookmark: ByteArray) {
+        dao.updateBookmark(id, bookmark)
+    }
+
+    suspend fun trackID(path: String): String? = dao.trackID(path)
+
+    suspend fun trackStamps(root: String): List<LocalTrackStampRow> =
+        dao.trackStamps(root, prefix(root))
+
+    /** Full stored metadata under [root], or the whole library when null. */
+    suspend fun tracks(root: String?): List<MetadataRead> {
+        val rows = if (root == null) dao.rawTracks() else dao.rawTracksUnder(root, prefix(root))
+        return rows.map(::metadataRead)
+    }
+
+    /**
+     * Port of desktop `SQLiteStore.persist`: relationships and the track row
+     * commit together. A conflict on the path keeps the existing track ID,
+     * play count, favorite flag and creation date.
+     */
+    suspend fun persist(value: TrackImport) {
+        val now = timestamp()
+        database.withTransaction {
+            currentCoroutineContext().ensureActive()
+            for (artist in (value.artists + value.albumArtists).distinctBy { it.id }) {
+                dao.upsertArtist(artist.id, artist.name, artist.sortName, artist.normalizationKey, now)
+            }
+            for (genre in value.genres) dao.upsertGenre(genre.id, genre.name, genre.normalizationKey)
+            for (composer in value.composers) dao.upsertComposer(composer.id, composer.name, composer.normalizationKey)
+
+            var track = value.track
+            val albumID = track.albumID
+            if (albumID != null) {
+                var album = value.album
+                if (track.artworkKey.isEmpty()) {
+                    val existing = dao.albumArtworkKey(albumID)
+                    if (existing != null) {
+                        album = album.copy(artworkKey = existing)
+                        track = track.copy(artworkKey = existing)
+                    }
+                }
+                dao.upsertAlbum(
+                    id = albumID,
+                    title = album.title,
+                    sortTitle = album.sortTitle,
+                    normalizationKey = album.normalizationKey,
+                    releaseDate = album.releaseDate,
+                    originalDate = album.originalDate,
+                    copyright = album.copyright,
+                    artworkKey = album.artworkKey,
+                    now = now,
+                )
+                val credits = if (value.albumArtists.isEmpty()) value.artists else value.albumArtists
+                dao.clearAlbumArtists(albumID)
+                credits.forEachIndexed { position, artist -> dao.insertAlbumArtist(albumID, artist.id, position) }
+            }
+
+            // The desktop resets analysis when an existing stamp changes.
+            // Analysis tables arrive with T010; the track stamp itself is
+            // updated here so a later task can derive the same decision.
+            dao.upsertTrack(
+                id = track.id,
+                path = track.path,
+                title = track.title,
+                sortTitle = track.sortTitle,
+                albumId = albumID,
+                releaseDate = track.releaseDate,
+                originalDate = track.originalDate,
+                trackNumber = track.trackNumber,
+                totalTracks = track.totalTracks,
+                discNumber = track.discNumber,
+                totalDiscs = track.totalDiscs,
+                duration = track.duration,
+                bitrate = track.bitrate,
+                sampleRate = track.sampleRate,
+                bitDepth = track.bitDepth,
+                format = track.format,
+                codec = track.codec,
+                artworkKey = track.artworkKey,
+                rawArtists = track.rawArtistNames,
+                rawAlbumArtists = track.rawAlbumArtistNames,
+                rawGenres = track.rawGenreNames,
+                rawComposers = track.rawComposerNames,
+                copyright = track.copyright,
+                label = track.label,
+                isrc = track.isrc,
+                bpm = track.bpm,
+                otherMetadata = track.otherMetadata,
+                fileSize = track.fileSize,
+                mtime = track.mtime,
+                now = now,
+            )
+
+            dao.clearTrackArtists(track.id)
+            value.artists.forEachIndexed { position, artist -> dao.insertTrackArtist(track.id, artist.id, position) }
+            dao.clearTrackAlbumArtists(track.id)
+            value.albumArtists.forEachIndexed { position, artist ->
+                dao.insertTrackAlbumArtist(track.id, artist.id, position)
+            }
+            dao.clearTrackGenres(track.id)
+            value.genres.forEachIndexed { position, genre -> dao.insertTrackGenre(track.id, genre.id, position) }
+            dao.clearTrackComposers(track.id)
+            value.composers.forEachIndexed { position, composer -> dao.insertTrackComposer(track.id, composer.id, position) }
+            if (value.lyrics.isNotEmpty()) dao.upsertLyrics(track.id, value.lyrics, now)
+            currentCoroutineContext().ensureActive()
+        }
+    }
+
+    /**
+     * Deletes tracks under [root] that the completed scan did not find. The
+     * caller only reaches this after a fully successful folder walk; an
+     * unavailable folder therefore never deletes anything.
+     */
+    suspend fun reconcile(
+        root: String,
+        found: Set<String>,
+        protectedDirectories: Set<String> = emptySet(),
+    ): Set<String> = database.withTransaction {
+        currentCoroutineContext().ensureActive()
+        val missing = dao.trackPathsUnder(root, prefix(root))
+            .filter { it.path !in found }
+            // An ambiguous directory may still contain the file. Keep every
+            // track under it while verified siblings reconcile normally.
+            .filter { row -> protectedDirectories.none { LibraryPolicy.contains(it, row.path) } }
+            .map { it.id }
+        deleteTracksInBatches(missing)
+        cleanupEntities()
+        missing.toSet()
+    }
+
+    suspend fun applySyncState(signature: String?, metadataVersion: Int?) {
+        val now = timestamp()
+        database.withTransaction {
+            currentCoroutineContext().ensureActive()
+            cleanupEntities()
+            if (signature != null) {
+                check(dao.updateSyncSignature(signature, now) == 1) { "The sync state row is missing" }
+            }
+            if (metadataVersion != null) {
+                check(dao.updateSyncMetadataVersion(metadataVersion, now) == 1) { "The sync state row is missing" }
+            }
+            check(dao.touchSyncState(now) == 1) { "The sync state row is missing" }
+        }
+    }
+
+    suspend fun setLocalArtwork(key: String, directory: String) {
+        val now = timestamp()
+        database.withTransaction {
+            var ids = dao.albumArtistIDsUnder(directory, prefix(directory)).map { it.id }
+            if (ids.isEmpty()) {
+                val name = directory.trimEnd('/').substringAfterLast('/')
+                ids = dao.artistsByNormalizationKey(LibraryPolicy.normalizationKey(name)).map { it.id }
+            }
+            if (ids.distinct().size == 1) dao.updateArtistLocalArtwork(ids.first(), key, now)
+        }
+    }
+
+    suspend fun artworkKeys(): Set<String> =
+        dao.artworkKeys().filterNotNull().filter { it.isNotEmpty() }.toSet()
+
+    /** Desktop `updateFavorite`: atomically flips or sets the persisted flag. */
+    suspend fun updateFavorite(id: String, setTo: Boolean?): Boolean = database.withTransaction {
+        val updated = dao.setFavorite(id, setTo)
+        if (updated == 0) throw LibraryException(LibraryError.MissingTrack)
+        dao.isFavorite(id) ?: throw LibraryException(LibraryError.MissingTrack)
+    }
+
+    private suspend fun deleteTracksInBatches(ids: List<String>) {
+        for (batch in ids.chunked(500)) {
+            currentCoroutineContext().ensureActive()
+            dao.deleteTracks(batch)
+        }
+    }
+
+    private suspend fun cleanupEntities() {
+        // Same order as Swift SQLiteStore.cleanupEntities: albums first so an
+        // album_artists row cannot keep an otherwise orphan artist (and its
+        // cached artwork key) alive after its last album is removed.
+        dao.cleanupAlbums()
+        dao.cleanupArtists()
+        dao.cleanupGenres()
+        dao.cleanupComposers()
+    }
+
+    private fun prefix(root: String): String = if (root == "/") "/" else "$root/"
+
+    private fun metadataRead(row: RawTrackRow): MetadataRead {
+        val track = Track(
+            id = row.id,
+            path = row.path,
+            title = row.title,
+            sortTitle = row.sortTitle,
+            albumID = row.albumId,
+            releaseDate = row.releaseDate,
+            originalDate = row.originalDate,
+            trackNumber = row.trackNumber,
+            totalTracks = row.totalTracks,
+            discNumber = row.discNumber,
+            totalDiscs = row.totalDiscs,
+            duration = row.duration,
+            bitrate = row.bitrate,
+            sampleRate = row.sampleRate,
+            bitDepth = row.bitDepth,
+            format = row.format,
+            codec = row.codec,
+            artworkKey = row.artworkKey,
+            rawArtistNames = row.rawArtists,
+            rawAlbumArtistNames = row.rawAlbumArtists,
+            rawGenreNames = row.rawGenres,
+            rawComposerNames = row.rawComposers,
+            copyright = row.copyright,
+            bpm = row.bpm,
+            label = row.label,
+            isrc = row.isrc,
+            otherMetadata = row.otherMetadata,
+            fileSize = row.fileSize,
+            mtime = row.mtime,
+        )
+        val album = Album(
+            id = row.albumId.orEmpty(),
+            title = row.albumTitle,
+            sortTitle = row.albumSortTitle,
+            normalizationKey = row.albumNormalizationKey,
+            releaseDate = row.albumReleaseDate,
+            originalDate = row.albumOriginalDate,
+            copyright = row.albumCopyright,
+            artworkKey = row.albumArtworkKey,
+        )
+        return MetadataRead(track = track, album = album)
+    }
 
     /**
      * Re-runs the domain import rules for every raw track. Album identity is
@@ -210,7 +461,9 @@ internal class LocalLibraryRepository(
         dao.cleanupGenres()
         dao.cleanupComposers()
         dao.cleanupAlbums()
-        dao.updateSyncState(settings.signature(), null, timestamp())
+        // The relationships are current, but the applied delimiter signature
+        // stays unchanged so the service still marks a resync pending and runs
+        // the desktop re-split path. File tags are never read again.
     }
 
     private fun decodeDelimiters(encoded: String): List<String> {

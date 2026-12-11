@@ -105,6 +105,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.androidx.lifecycle.viewmodelKtx)
+    implementation(libs.androidx.work.runtime)
 
     implementation(libs.compose.material3)
     implementation(libs.compose.lucideIcons)

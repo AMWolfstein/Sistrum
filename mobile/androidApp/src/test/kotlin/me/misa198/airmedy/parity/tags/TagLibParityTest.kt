@@ -72,6 +72,46 @@ class TagLibParityTest {
     }
 
     @Test
+    fun D_LIB_04_extensionless_descriptor_opens_every_supported_format() {
+        val directory = File(System.getProperty("java.io.tmpdir"), "airmedy-fd-${System.nanoTime()}").apply { mkdirs() }
+        try {
+            // SAF exposes a descriptor as /proc/self/fd/N, which has no file
+            // extension. TagLib must identify every supported format from the
+            // bytes while the persisted track path keeps the canonical path.
+            val goldenDirectory = File(repoRoot(), "mobile/androidApp/src/test/resources/parity/tags")
+            val goldens = goldenDirectory.listFiles().orEmpty().filter { it.extension == "json" }.sortedBy { it.name }
+            assertEquals(15, goldens.size)
+            for (goldenFile in goldens) {
+                val golden = Json.parseToJsonElement(goldenFile.readText()).jsonObject
+                val name = golden.getValue("file").jsonPrimitive.content
+                val source = fixtureFile(name)
+                val descriptor = File(directory, "fd")
+                descriptor.delete()
+                source.copyTo(descriptor)
+                descriptor.setLastModified(source.lastModified() / 1_000 * 1_000)
+                val metadata = runBlocking {
+                    extractor.extract(
+                        ScanFile(
+                            path = "/Music/$name",
+                            size = descriptor.length(),
+                            mtime = descriptor.lastModified() / 1_000,
+                            accessPath = descriptor.absolutePath,
+                        ),
+                    )
+                }
+                val expectedDuration = golden.getValue("duration").jsonPrimitive.content.toInt()
+                if (expectedDuration > 0) {
+                    assertTrue("$name reads through an extensionless descriptor", metadata.track.duration > 0)
+                }
+                assertEquals("/Music/$name", metadata.track.path)
+                assertEquals("$name title through descriptor", golden.text("title"), metadata.track.title)
+            }
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
+
+    @Test
     fun D_LIB_20_duration_comes_from_taglib_audio_properties() = forEachFixture { name, golden, metadata ->
         val expected = golden.getValue("duration").jsonPrimitive.content.toInt()
         assertEquals("$name duration", expected, metadata.track.duration)

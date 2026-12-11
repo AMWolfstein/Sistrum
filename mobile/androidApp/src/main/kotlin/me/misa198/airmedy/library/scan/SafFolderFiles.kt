@@ -1,0 +1,205 @@
+package me.misa198.airmedy.library.scan
+
+import android.content.ContentResolver
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import java.io.FileNotFoundException
+import java.io.IOException
+import java.util.Locale
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import me.misa198.airmedy.domain.LibraryPolicy
+import me.misa198.airmedy.library.metadata.ScanFile
+
+/**
+ * SAF implementation of [LibraryFiles].
+ *
+ * A selected tree URI is persisted by the platform. Reads go through
+ * `ContentResolver`; for the native tag reader the open descriptor is exposed
+ * as `/proc/self/fd/N`, so no file is copied and no direct storage path access
+ * is required. The canonical library path still comes from the document ID.
+ */
+internal class SafFolderFiles(
+    context: Context,
+    private val primaryRoot: String = SafPaths.externalStorageRoot(),
+    private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
+) : LibraryFiles {
+    private val resolver: ContentResolver = context.applicationContext.contentResolver
+
+    override suspend fun select(locator: String): AccessibleFolder = withContext(ioDispatcher) {
+        val uri = runCatching { Uri.parse(locator) }.getOrNull() ?: unavailableFolder()
+        val path = SafPaths.canonicalPath(uri, primaryRoot)
+        takeGrant(uri)
+        val documentUri = DocumentsContract.buildDocumentUriUsingTree(
+            uri,
+            DocumentsContract.getTreeDocumentId(uri),
+        )
+        if (!isDirectory(documentUri)) unavailableFolder()
+        AccessibleFolder(
+            id = UUID.randomUUID().toString().lowercase(Locale.ROOT),
+            path = path,
+            bookmark = uri.toString().toByteArray(Charsets.UTF_8),
+        )
+    }
+
+    override suspend fun scan(folder: AccessibleFolder): FolderScan = withContext(ioDispatcher) {
+        val uri = treeUri(folder)
+        requireGrant(uri)
+        if (SafPaths.canonicalPath(uri, primaryRoot) != folder.path) unavailableFolder()
+        LibraryWalk.scan(folder, SafFolderTree(uri))
+    }
+
+    override suspend fun <T> withAccess(folder: AccessibleFolder, operation: suspend () -> T): T {
+        requireGrant(treeUri(folder))
+        return operation()
+    }
+
+    override suspend fun refreshedBookmark(folder: AccessibleFolder): ByteArray? {
+        requireGrant(treeUri(folder))
+        // SAF persisted grants do not carry a stale flag. A grant that still
+        // resolves is current; a revoked one throws above and never changes
+        // the path-derived identity.
+        return null
+    }
+
+    override suspend fun <T> open(file: ScanFile, operation: suspend (ScanFile) -> T): T =
+        withContext(ioDispatcher) {
+            if (!file.locator.startsWith("content://")) return@withContext operation(file)
+            val descriptor = try {
+                resolver.openFileDescriptor(Uri.parse(file.locator), "r")
+            } catch (error: FileNotFoundException) {
+                throw IOException("Cannot open ${file.path}", error)
+            } ?: throw IOException("Cannot open ${file.path}")
+            descriptor.use {
+                operation(file.copy(accessPath = "/proc/self/fd/${it.fd}"))
+            }
+        }
+
+    override suspend fun artistImage(folder: AccessibleFolder, directory: String): ByteArray? =
+        withContext(ioDispatcher) {
+            val uri = treeUri(folder)
+            requireGrant(uri)
+            if (!LibraryPolicy.contains(folder.path, directory)) {
+                throw IOException("$directory is outside the selected root")
+            }
+            val relative = directory.removePrefix(folder.path).trimStart('/')
+            val treeDocumentId = DocumentsContract.getTreeDocumentId(uri)
+            val parentId = if (relative.isEmpty()) treeDocumentId else "$treeDocumentId/$relative"
+            val entries = listChildren(uri, parentId).entries
+            val selected = listOf("artist.jpg", "artist.jpeg", "artist.png").firstNotNullOfOrNull { wanted ->
+                entries.firstOrNull { it.name.lowercase(Locale.ROOT) == wanted }
+            } ?: return@withContext null
+            if (!LibraryPolicy.contains(directory, selected.path)) {
+                throw IOException("${selected.path} is outside $directory")
+            }
+            val size = selected.size ?: throw IOException("${selected.path} has no size")
+            if (size > ArtistImageCap) {
+                throw IOException("${selected.path} exceeds 32 MiB")
+            }
+            val stream = resolver.openInputStream(Uri.parse(selected.locator))
+                ?: throw IOException("Cannot read ${selected.path}")
+            stream.use { input ->
+                val data = input.readBytes()
+                if (data.size > ArtistImageCap) throw IOException("${selected.path} exceeds 32 MiB")
+                data
+            }
+        }
+
+    private fun treeUri(folder: AccessibleFolder): Uri =
+        runCatching { Uri.parse(folder.bookmark.toString(Charsets.UTF_8)) }.getOrNull()
+            ?: unavailableFolder()
+
+    private fun hasGrant(uri: Uri): Boolean =
+        resolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
+
+    private fun requireGrant(uri: Uri) {
+        if (uri.authority != SafPaths.ExternalStorageAuthority || !hasGrant(uri)) unavailableFolder()
+    }
+
+    private fun takeGrant(uri: Uri) {
+        val readWrite = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        try {
+            resolver.takePersistableUriPermission(uri, readWrite)
+        } catch (_: Exception) {
+            try {
+                resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            } catch (_: Exception) {
+                unavailableFolder()
+            }
+        }
+    }
+
+    private fun isDirectory(documentUri: Uri): Boolean {
+        val cursor = try {
+            resolver.query(documentUri, arrayOf(DocumentsContract.Document.COLUMN_MIME_TYPE), null, null, null)
+        } catch (_: Exception) {
+            unavailableFolder()
+        } ?: unavailableFolder()
+        return cursor.use {
+            it.moveToFirst() && it.getString(0) == DocumentsContract.Document.MIME_TYPE_DIR
+        }
+    }
+
+    private fun listChildren(treeUri: Uri, parentDocumentId: String): TreeListing {
+        val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, parentDocumentId)
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+            DocumentsContract.Document.COLUMN_SIZE,
+            DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+        )
+        val cursor = resolver.query(childrenUri, projection, null, null, null)
+            ?: throw IOException("Cannot list $parentDocumentId")
+        return cursor.use { values ->
+            val entries = mutableListOf<TreeEntry>()
+            while (values.moveToNext()) {
+                val documentId = values.getString(0) ?: continue
+                val displayName = values.getString(1) ?: documentId.substringAfterLast('/')
+                val mime = values.getString(2)
+                entries.add(
+                    TreeEntry(
+                        name = displayName,
+                        path = SafPaths.documentPath(documentId, primaryRoot),
+                        locator = DocumentsContract.buildDocumentUriUsingTree(treeUri, documentId).toString(),
+                        directory = mime == DocumentsContract.Document.MIME_TYPE_DIR,
+                        size = if (values.isNull(3)) null else values.getLong(3),
+                        mtime = if (values.isNull(4)) null else values.getLong(4) / 1_000,
+                    ),
+                )
+            }
+            // The stock external-storage provider maps a failed directory read
+            // to an empty cursor (FileUtils.listFilesOrEmpty). Only a non-empty
+            // result proves the directory could be read, so an empty cursor is
+            // reported as unverified and can never authorize deletion alone.
+            TreeListing(entries, complete = entries.isNotEmpty())
+        }
+    }
+
+    private inner class SafFolderTree(
+        private val treeUri: Uri,
+    ) : FolderTree {
+        private val treeDocumentId = DocumentsContract.getTreeDocumentId(treeUri)
+        private val rootPath = SafPaths.documentPath(treeDocumentId, primaryRoot)
+
+        override suspend fun list(directory: TreeDirectory): TreeListing {
+            val parentId = if (directory.path == rootPath) {
+                treeDocumentId
+            } else {
+                DocumentsContract.getDocumentId(Uri.parse(directory.locator))
+            }
+            val listing = listChildren(treeUri, parentId)
+            // A provider that lists the tree root as its own child must not make
+            // the walker loop forever. Filtering the self entry cannot make a
+            // readable non-empty listing ambiguous.
+            return listing.copy(entries = listing.entries.filter { it.path != rootPath })
+        }
+    }
+
+    private companion object {
+        const val ArtistImageCap = 32L * 1024L * 1024L
+    }
+}

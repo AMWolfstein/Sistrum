@@ -37,3 +37,15 @@ decode), so a damaged JPEG scan inside a complete container is accepted when the
 platform decoder returns an image. How macOS ImageIO renders such a file was not
 run here.
 `status.tsv` and `followups.md` follow this correction.
+
+## T003 applied delimiter signature (T005)
+
+The pinned `LibraryService.saveSettings` only writes the settings row and
+`SQLiteStore.saveSettings` does not change `library_sync_state`. A later full
+sync therefore reports `pendingResync` and re-splits from stored raw tags.
+
+T003 implemented the relationship rebuild inside the settings transaction
+(which satisfies D-LIB-12) but also advanced the applied signature immediately.
+That hid the desktop pending state. T005 keeps the transactional rebuild and
+leaves the applied signature unchanged until a successful full sync. The T003
+test now asserts that corrected value; no file is re-read in either path.

@@ -821,7 +821,10 @@ class StorageMigrationTest {
             repository.saveSettings(LibrarySettings(interval = "manual", artists = listOf(";")))
             val state = repository.state()
             assertEquals("manual", state.settings.interval)
-            assertEquals(state.settings.signature(), state.appliedSignature)
+            // The relationships are rebuilt in the settings transaction, but
+            // the applied signature waits for the next scan so the service can
+            // report a pending resync exactly like the desktop.
+            assertEquals("", state.appliedSignature)
         }
         db(storage) { database ->
             assertEquals(2, database.query("SELECT count(*) FROM track_artists").use { it.moveToFirst(); it.getInt(0) })
