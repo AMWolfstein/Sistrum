@@ -46,6 +46,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import android.os.Handler
@@ -54,6 +55,7 @@ import android.provider.Settings
 import android.view.WindowInsetsController
 import android.view.KeyEvent
 import me.misa198.airmedy.settings.ThemeMode
+import me.misa198.airmedy.ui.theme.AirmedyTheme
 import me.misa198.airmedy.settings.ThemePreferences
 import me.misa198.airmedy.pairing.AndroidNetworkChanges
 import me.misa198.airmedy.pairing.AndroidPairingClock
@@ -100,6 +102,9 @@ import me.misa198.airmedy.ui.screens.LibraryPlaylistsViewModel
 import me.misa198.airmedy.ui.screens.LibrarySearchViewModel
 import me.misa198.airmedy.ui.screens.playbackRequestFor
 import me.misa198.airmedy.ui.screens.PlaylistDetailsViewModel
+import me.misa198.airmedy.ui.screens.StorageStartupScreen
+import me.misa198.airmedy.library.storage.BootstrapStatus
+import me.misa198.airmedy.library.storage.LibraryBootstrap
 import me.misa198.airmedy.ui.screens.AlbumDetailsViewModel
 import me.misa198.airmedy.ui.screens.ArtistDetailsViewModel
 import me.misa198.airmedy.ui.screens.GenreDetailsViewModel
@@ -117,7 +122,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        syncViewModel.setLocalNetworkAccess(currentLocalNetworkAccess())
+        if (bootstrapReady()) syncViewModel.setLocalNetworkAccess(currentLocalNetworkAccess())
     }
     private val appUpdateViewModel: AppUpdateViewModel by viewModels {
         AppUpdateViewModel.Factory(
@@ -135,6 +140,13 @@ class MainActivity : ComponentActivity() {
     }
     private val reconciliationMutex = Mutex()
     private lateinit var lastFm: LastFmService
+    private var syncForegroundStarted = false
+    private var activityStarted = false
+    /** A playback command may have stopped the service while storage was failed. */
+    private var playbackRestartPending = false
+    private var bootstrapWaitJob: Job? = null
+    /** Undelivered pairing and Last.fm opens; saved across recreation and process death. */
+    private var pendingLinks = mutableListOf<Intent>()
     private var systemMusicVolumeState by mutableFloatStateOf(0f)
     private val viewModel: MainViewModel by viewModels {
         MainViewModel.Factory(ThemePreferences(applicationContext))
@@ -281,19 +293,46 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        syncViewModel.onAppForeground()
-        networkChanges.start()
+        activityStarted = true
+        deliverStartedWork()
+        if (bootstrapReady()) {
+            startSyncForegroundWork()
+        } else if (bootstrapWaitJob == null) {
+            bootstrapWaitJob = lifecycleScope.launch {
+                bootstrap().status.collect { if (it is BootstrapStatus.Ready) startSyncForegroundWork() }
+            }
+        }
     }
 
     override fun onStop() {
-        networkChanges.stop()
-        syncViewModel.onAppBackground()
+        activityStarted = false
+        bootstrapWaitJob?.cancel()
+        bootstrapWaitJob = null
+        if (syncForegroundStarted) {
+            networkChanges.stop()
+            syncViewModel.onAppBackground()
+            syncForegroundStarted = false
+        }
         super.onStop()
     }
 
     override fun onResume() {
         super.onResume()
-        syncViewModel.setLocalNetworkAccess(currentLocalNetworkAccess())
+        if (bootstrapReady()) syncViewModel.setLocalNetworkAccess(currentLocalNetworkAccess())
+    }
+
+    private fun bootstrap(): LibraryBootstrap = (application as AirmedyApplication).bootstrap
+
+    private fun bootstrapReady(): Boolean = bootstrap().status.value is BootstrapStatus.Ready
+
+    /** Test-only view of links still waiting for the Ready state. */
+    internal fun pendingLinkCount(): Int = pendingLinks.size
+
+    private fun startSyncForegroundWork() {
+        if (syncForegroundStarted) return
+        syncForegroundStarted = true
+        syncViewModel.onAppForeground()
+        networkChanges.start()
     }
 
     private fun currentLocalNetworkAccess(): LocalNetworkAccess = localNetworkAccessState(
@@ -321,21 +360,44 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        updateRequestedOrientation(resources.configuration)
-        AndroidSyncRuntime.initialize(applicationContext)
         lastFm = AndroidLastFmRuntime.initialize(applicationContext, AndroidSyncRuntime.syncStore())
-        handleLastFmIntent(intent)
-        if (savedInstanceState == null) handlePairingIntent(intent)
-        AndroidPlaybackRuntime.initialize(applicationContext, AndroidSyncRuntime.syncStore())
-        // Start the service once per app process so it can rebuild the last
-        // private playback session before Compose observes its StateFlows.
+        pendingLinks = if (savedInstanceState == null) {
+            // A fresh create is a new open. A recreated Activity receives the
+            // same launch intent again and must not treat it as another one.
+            mutableListOf<Intent>().also { addPendingLink(it, intent) }
+        } else {
+            savedInstanceState.getParcelableArrayList<Intent>(PendingLinksKey)
+                ?.toMutableList()
+                ?: mutableListOf()
+        }
+        updateRequestedOrientation(resources.configuration)
+        // Start the restore once per Activity create; the service does not need
+        // the database to be open, only the app-scoped instance.
         startService(Intent(this, PlaybackService::class.java))
         systemMusicVolumeState = currentSystemMusicVolume()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NotificationPermissionRequest)
         }
-
+        // Intent and service work is driven by bootstrap state, not by Compose,
+        // so it also runs when the failure screen is composed or the activity
+        // was recreated while startup was pending.
+        lifecycleScope.launch {
+            bootstrap().status.collect { status ->
+                if (status is BootstrapStatus.Failed) playbackRestartPending = true
+                if (status is BootstrapStatus.Ready) deliverStartedWork()
+            }
+        }
         setContent {
+            val bootstrapStatus by (application as AirmedyApplication).bootstrap.status.collectAsStateWithLifecycle()
+            if (bootstrapStatus !is BootstrapStatus.Ready) {
+                AirmedyTheme(themeMode = ThemeMode.System) {
+                    StorageStartupScreen(
+                        status = bootstrapStatus,
+                        onRetry = { (application as AirmedyApplication).bootstrap.retry() },
+                    )
+                }
+                return@setContent
+            }
             val appUpdate by appUpdateViewModel.update.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) {
                 if (BuildConfig.FLAVOR == "prod") appUpdateViewModel.checkOnce()
@@ -743,8 +805,38 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleLastFmIntent(intent)
-        handlePairingIntent(intent)
+        addPendingLink(pendingLinks, intent)
+        deliverStartedWork()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putParcelableArrayList(PendingLinksKey, ArrayList(pendingLinks))
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun addPendingLink(target: MutableList<Intent>, intent: Intent?) {
+        if (intent?.data == null) return
+        target += intent
+    }
+
+    /**
+     * The single drain path for started work. Links are owned by the Activity
+     * and saved in its instance state, so rotation and process recreation keep
+     * them; nothing is delivered while the Activity is stopped. A link is
+     * removed before handling, and every open is a separate delivery.
+     */
+    private fun deliverStartedWork() {
+        if (!activityStarted || !bootstrapReady()) return
+        if (playbackRestartPending) {
+            // Stays pending if Android refuses, so the next start tries again.
+            runCatching { startService(Intent(this, PlaybackService::class.java)) }
+                .onSuccess { playbackRestartPending = false }
+        }
+        while (pendingLinks.isNotEmpty()) {
+            val link = pendingLinks.removeAt(0)
+            handleLastFmIntent(link)
+            handlePairingIntent(link)
+        }
     }
 
     /** A pairing link copied from Airmedy Desktop is an alternative to scanning its QR code. */
@@ -785,6 +877,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val NotificationPermissionRequest = 51
+        const val PendingLinksKey = "pending_links"
     }
 
     private fun currentSystemMusicVolume(): Float {

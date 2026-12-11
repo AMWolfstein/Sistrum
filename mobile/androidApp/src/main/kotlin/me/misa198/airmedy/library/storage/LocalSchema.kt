@@ -1,0 +1,321 @@
+package me.misa198.airmedy.library.storage
+
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteStatement
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.driver.SupportSQLiteConnection
+import androidx.sqlite.execSQL
+
+/**
+ * The authoritative native schema, ported statement for statement from the
+ * pinned desktop migrations `SQLiteMigration+V001NativeStorage.swift` and
+ * `SQLiteMigration+V002LibraryImport.swift`.
+ *
+ * Table and column names are the compatibility surface: later Android tasks
+ * append migrations and must keep these statements immutable.
+ */
+internal data class LocalMigration(
+    val version: Int,
+    val name: String,
+    val statements: List<String>,
+)
+
+internal object AirmedyLocalSchema {
+    val migrations: List<LocalMigration>
+        get() = listOf(V001_NATIVE_STORAGE, V002_LIBRARY_IMPORT)
+
+    private val V001_NATIVE_STORAGE = LocalMigration(
+        version = 1,
+        name = "native_storage",
+        statements = listOf(
+            """
+            CREATE TABLE schema_migrations (
+                version INTEGER PRIMARY KEY CHECK (version > 0),
+                name TEXT NOT NULL,
+                applied_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+            )
+            """.trimIndent(),
+        ),
+    )
+
+    private val V002_LIBRARY_IMPORT = LocalMigration(
+        version = 2,
+        name = "library_import",
+        statements = listOf(
+            """
+            CREATE TABLE artists (
+                id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, sort_name TEXT NOT NULL,
+                normalization_key TEXT NOT NULL UNIQUE,
+                artwork_key_manual TEXT, artwork_key_local TEXT, artwork_key_online TEXT,
+                created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE albums (
+                id TEXT PRIMARY KEY NOT NULL, title TEXT NOT NULL, sort_title TEXT NOT NULL,
+                normalization_key TEXT NOT NULL UNIQUE,
+                release_date TEXT NOT NULL DEFAULT '', original_date TEXT NOT NULL DEFAULT '',
+                copyright TEXT NOT NULL DEFAULT '', artwork_key TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE genres (
+                id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, normalization_key TEXT NOT NULL UNIQUE
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE composers (
+                id TEXT PRIMARY KEY NOT NULL, name TEXT NOT NULL, normalization_key TEXT NOT NULL UNIQUE
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE tracks (
+                id TEXT PRIMARY KEY NOT NULL, path TEXT NOT NULL UNIQUE,
+                title TEXT NOT NULL, sort_title TEXT NOT NULL,
+                album_id TEXT REFERENCES albums(id) ON DELETE SET NULL,
+                release_date TEXT NOT NULL DEFAULT '', original_date TEXT NOT NULL DEFAULT '',
+                track_number INTEGER NOT NULL DEFAULT 0,
+                total_tracks INTEGER NOT NULL DEFAULT 0,
+                disc_number INTEGER NOT NULL DEFAULT 0,
+                total_discs INTEGER NOT NULL DEFAULT 0,
+                duration INTEGER NOT NULL DEFAULT 0,
+                bitrate INTEGER NOT NULL DEFAULT 0,
+                sample_rate INTEGER NOT NULL DEFAULT 0,
+                bit_depth INTEGER NOT NULL DEFAULT 0,
+                format TEXT NOT NULL DEFAULT '',
+                codec TEXT NOT NULL DEFAULT '',
+                artwork_key TEXT NOT NULL DEFAULT '',
+                raw_artist_names TEXT NOT NULL DEFAULT '',
+                raw_album_artist_names TEXT NOT NULL DEFAULT '',
+                raw_genre_names TEXT NOT NULL DEFAULT '',
+                raw_composer_names TEXT NOT NULL DEFAULT '',
+                copyright TEXT NOT NULL DEFAULT '',
+                label TEXT NOT NULL DEFAULT '',
+                isrc TEXT NOT NULL DEFAULT '',
+                bpm INTEGER NOT NULL DEFAULT 0, play_count INTEGER NOT NULL DEFAULT 0,
+                is_favorite INTEGER NOT NULL DEFAULT 0 CHECK (is_favorite IN (0, 1)),
+                other_metadata TEXT NOT NULL DEFAULT '{}', file_size INTEGER NOT NULL DEFAULT 0,
+                mtime INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE watched_folders (
+                id TEXT PRIMARY KEY NOT NULL, path TEXT NOT NULL UNIQUE,
+                bookmark_data BLOB NOT NULL, created_at TEXT NOT NULL
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE track_artists (
+                track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+                artist_id TEXT NOT NULL REFERENCES artists(id) ON DELETE CASCADE,
+                position INTEGER NOT NULL, PRIMARY KEY (track_id, artist_id)
+            )
+            """.trimIndent(),
+            "CREATE INDEX idx_track_artists_artist_id ON track_artists(artist_id, track_id)",
+            """
+            CREATE TABLE track_album_artists (
+                track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+                artist_id TEXT NOT NULL REFERENCES artists(id) ON DELETE CASCADE,
+                position INTEGER NOT NULL, PRIMARY KEY (track_id, artist_id)
+            )
+            """.trimIndent(),
+            "CREATE INDEX idx_track_album_artists_artist_id ON track_album_artists(artist_id, track_id)",
+            """
+            CREATE TABLE track_genres (
+                track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+                genre_id TEXT NOT NULL REFERENCES genres(id) ON DELETE CASCADE,
+                position INTEGER NOT NULL, PRIMARY KEY (track_id, genre_id)
+            )
+            """.trimIndent(),
+            "CREATE INDEX idx_track_genres_genre_id ON track_genres(genre_id, track_id)",
+            """
+            CREATE TABLE track_composers (
+                track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+                composer_id TEXT NOT NULL REFERENCES composers(id) ON DELETE CASCADE,
+                position INTEGER NOT NULL, PRIMARY KEY (track_id, composer_id)
+            )
+            """.trimIndent(),
+            "CREATE INDEX idx_track_composers_composer_id ON track_composers(composer_id, track_id)",
+            """
+            CREATE TABLE album_artists (
+                album_id TEXT NOT NULL REFERENCES albums(id) ON DELETE CASCADE,
+                artist_id TEXT NOT NULL REFERENCES artists(id) ON DELETE CASCADE,
+                position INTEGER NOT NULL, PRIMARY KEY (album_id, artist_id)
+            )
+            """.trimIndent(),
+            "CREATE INDEX idx_album_artists_artist_id ON album_artists(artist_id, album_id)",
+            """
+            CREATE TABLE lyrics (
+                track_id TEXT PRIMARY KEY NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+                meta_content TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE app_settings (
+                id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+                library_sync_interval TEXT NOT NULL DEFAULT '1h'
+                    CHECK (library_sync_interval IN ('manual', 'launch', '15s', '15m', '30m', '1h')),
+                artist_delimiters TEXT NOT NULL DEFAULT '[";","\\\\",","]',
+                album_artist_delimiters TEXT NOT NULL DEFAULT '[";","\\\\",","]',
+                genre_delimiters TEXT NOT NULL DEFAULT '[";","\\\\",","]',
+                composer_delimiters TEXT NOT NULL DEFAULT '[";","\\\\",","]'
+             )
+            """.trimIndent(),
+            "INSERT INTO app_settings (id) VALUES (1)",
+            """
+            CREATE TABLE library_sync_state (
+                id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+                delimiters_signature TEXT NOT NULL DEFAULT '',
+                metadata_schema_version INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL
+            )
+            """.trimIndent(),
+            "INSERT INTO library_sync_state (id, updated_at) VALUES (1, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))",
+            "CREATE INDEX idx_tracks_album_id ON tracks(album_id)",
+            "CREATE INDEX idx_tracks_sort_title ON tracks(sort_title, id)",
+        ),
+    )
+}
+
+internal class SchemaHistoryException(message: String) : IllegalStateException(message)
+
+/**
+ * Applies native migrations in one SQLite transaction and records exactly one
+ * `schema_migrations` row per version. The same engine runs inside Room's
+ * version-13 upgrade, in Room's `onCreate` callback and in host tests.
+ *
+ * Room 2.8 drives migrations through `SQLiteConnection`; the
+ * `SupportSQLiteDatabase` overload wraps it for the legacy callback path.
+ */
+internal object LocalSchemaMigrator {
+    fun validatePlan(migrations: List<LocalMigration>) {
+        if (migrations.isEmpty()) throw SchemaHistoryException("Migrations must not be empty")
+        val versions = migrations.map { it.version }
+        if (versions != (1..migrations.size).toList()) {
+            throw SchemaHistoryException("Migrations must be consecutive and start at version 1")
+        }
+        if (migrations.map { it.name }.any { it.isBlank() }) {
+            throw SchemaHistoryException("Every migration needs a name")
+        }
+    }
+
+    fun appliedVersions(connection: SQLiteConnection): List<Int> {
+        if (!tableExists(connection, "schema_migrations")) return emptyList()
+        return connection.prepare("SELECT version FROM schema_migrations ORDER BY version").useStatement { statement ->
+            buildList { while (statement.step()) add(statement.getInt(0)) }
+        }
+    }
+
+    fun appliedVersions(db: SupportSQLiteDatabase): List<Int> =
+        appliedVersions(SupportSQLiteConnection(db))
+
+    /**
+     * Checks that an already-open database carries the complete native
+     * history. A version-14 Room file opens without running Migration13To14,
+     * so the production open path calls this after Room is open; a removed,
+     * gapped or future ledger must stop startup instead of reaching Ready.
+     */
+    fun validate(connection: SQLiteConnection, migrations: List<LocalMigration> = AirmedyLocalSchema.migrations) {
+        validatePlan(migrations)
+        val applied = appliedVersions(connection)
+        if (applied != migrations.take(applied.size).map { it.version }) {
+            throw SchemaHistoryException("Unsupported or inconsistent native schema history")
+        }
+        if (applied.size != migrations.size) {
+            throw SchemaHistoryException("Native schema history is incomplete")
+        }
+    }
+
+    fun validate(db: SupportSQLiteDatabase, migrations: List<LocalMigration> = AirmedyLocalSchema.migrations) =
+        validate(SupportSQLiteConnection(db), migrations)
+
+    /**
+     * Same check for Room's pooled connection API (the transaction wrapper
+     * Room hands to `useWriterConnection` is a [androidx.room.PooledConnection],
+     * not a raw `SQLiteConnection`).
+     */
+    suspend fun validate(connection: androidx.room.PooledConnection, migrations: List<LocalMigration> = AirmedyLocalSchema.migrations) {
+        validatePlan(migrations)
+        val applied = connection.usePrepared("SELECT version FROM schema_migrations ORDER BY version") { statement ->
+            buildList { while (statement.step()) add(statement.getInt(0)) }
+        }
+        if (applied != migrations.take(applied.size).map { it.version }) {
+            throw SchemaHistoryException("Unsupported or inconsistent native schema history")
+        }
+        if (applied.size != migrations.size) {
+            throw SchemaHistoryException("Native schema history is incomplete")
+        }
+    }
+
+    /**
+     * @param ownsTransaction `null` detects the caller's transaction. A Room
+     * migration or `onCreate` callback supplies its own transaction; host tests
+     * run this method directly and get an explicit `BEGIN IMMEDIATE`.
+     */
+    fun apply(
+        connection: SQLiteConnection,
+        migrations: List<LocalMigration> = AirmedyLocalSchema.migrations,
+        ownsTransaction: Boolean? = null,
+        checkCancelled: () -> Unit = {},
+        checkBeforeCommit: () -> Unit = checkCancelled,
+    ) {
+        validatePlan(migrations)
+        val applied = appliedVersions(connection)
+        if (applied != migrations.take(applied.size).map { it.version }) {
+            throw SchemaHistoryException("Unsupported or inconsistent native schema history")
+        }
+        val pending = migrations.drop(applied.size)
+        if (pending.isEmpty()) {
+            checkCancelled()
+            return
+        }
+
+        val ownTransaction = ownsTransaction ?: !connection.inTransaction()
+        if (ownTransaction) connection.execSQL("BEGIN IMMEDIATE")
+        try {
+            for (migration in pending) {
+                checkCancelled()
+                for (statement in migration.statements) connection.execSQL(statement)
+                connection.prepare("INSERT INTO schema_migrations (version, name) VALUES (?, ?)").useStatement { statement ->
+                    statement.bindLong(1, migration.version.toLong())
+                    statement.bindText(2, migration.name)
+                    statement.step()
+                }
+            }
+            connection.prepare("PRAGMA foreign_key_check").useStatement { statement ->
+                if (statement.step()) throw SchemaHistoryException("Foreign key validation failed")
+            }
+            // The last statement this callback controls before Room commits.
+            checkBeforeCommit()
+            if (ownTransaction) connection.execSQL("COMMIT")
+        } catch (failure: Throwable) {
+            if (ownTransaction) runCatching { connection.execSQL("ROLLBACK") }
+            throw failure
+        }
+    }
+
+    fun apply(
+        db: SupportSQLiteDatabase,
+        migrations: List<LocalMigration> = AirmedyLocalSchema.migrations,
+        ownsTransaction: Boolean? = null,
+        checkCancelled: () -> Unit = {},
+        checkBeforeCommit: () -> Unit = checkCancelled,
+    ) = apply(SupportSQLiteConnection(db), migrations, ownsTransaction, checkCancelled, checkBeforeCommit)
+
+    fun tableExists(connection: SQLiteConnection, name: String): Boolean =
+        connection.prepare("SELECT 1 FROM sqlite_master WHERE type IN ('table','view') AND name = ? LIMIT 1").useStatement { statement ->
+            statement.bindText(1, name)
+            statement.step()
+        }
+
+    fun tableExists(db: SupportSQLiteDatabase, name: String): Boolean =
+        tableExists(SupportSQLiteConnection(db), name)
+
+    private inline fun <T> SQLiteStatement.useStatement(block: (SQLiteStatement) -> T): T =
+        try {
+            block(this)
+        } finally {
+            close()
+        }
+}

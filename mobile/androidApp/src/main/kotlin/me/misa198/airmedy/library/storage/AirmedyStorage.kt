@@ -1,0 +1,207 @@
+package me.misa198.airmedy.library.storage
+
+import android.content.Context
+import androidx.sqlite.db.SupportSQLiteDatabase
+import java.io.File
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import me.misa198.airmedy.sync.SyncDatabase
+
+internal sealed interface StorageStatus {
+    data object Loading : StorageStatus
+    data object Ready : StorageStatus
+    data class Failed(val message: String, val cause: Throwable? = null) : StorageStatus
+}
+
+/**
+ * The one app-scoped database. Constructing it is cheap and does no I/O: the
+ * file is opened on the first query, always on the caller's background thread.
+ * [start] performs that first open and publishes [status].
+ */
+internal interface LibraryStorage {
+    val status: StateFlow<StorageStatus>
+    val database: SyncDatabase
+    suspend fun start()
+    fun close()
+}
+
+/**
+ * The live state of one startup attempt. Room migrations are synchronous, so
+ * the check reads the attempt's own job: a coroutine cancellation flips
+ * [Job.isActive] immediately, before the migration could commit. [beforeCommit]
+ * exists so the host test can cancel at the final pre-commit check, which runs
+ * after Room has finished the whole create or upgrade.
+ */
+internal class StorageOpenAttempt {
+    @Volatile internal var job: Job? = null
+    @Volatile internal var beforeCommit: ((SupportSQLiteDatabase) -> Unit)? = null
+
+    fun check() {
+        if (job?.isActive == false) throw CancellationException("Storage startup was cancelled")
+    }
+
+    fun checkBeforeCommit(database: SupportSQLiteDatabase) {
+        beforeCommit?.invoke(database)
+        check()
+    }
+}
+
+/**
+ * Owns the one Room database for the process. The instance exists before any
+ * I/O, so every service can obtain the store immediately and simply query it;
+ * the query itself waits for the first open on a background thread.
+ *
+ * The legacy move and identity validation run inside [AirmedyOpenHelperFactory]
+ * before the framework helper opens the new file. The native ledger and PRAGMAs
+ * are checked on the opened handle before any caller receives it, and that
+ * verdict publishes Ready or Failed. [start] triggers the open. The same
+ * instance is retried after a failure: no second database is ever built.
+ */
+internal class AirmedyStorage(
+    context: Context,
+    private val filesDir: File,
+    private val development: Boolean,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val legacyRename: (File, File) -> Boolean = { from, to -> from.renameTo(to) },
+    internal val openAttempt: StorageOpenAttempt = StorageOpenAttempt(),
+) : LibraryStorage {
+    private val appContext = context.applicationContext
+    private val file = StoragePaths.databaseFile(filesDir, development)
+    private val legacyFile = appContext.getDatabasePath(StoragePaths.LegacyRoomDatabaseName)
+    private val _status = MutableStateFlow<StorageStatus>(StorageStatus.Loading)
+    private val startMutex = Mutex()
+
+    private val databaseInstance = SyncDatabase.create(
+        context = appContext,
+        databaseFile = file,
+        beforeOpen = { prepareDatabase(openAttempt) },
+        checkCancelled = openAttempt::check,
+        beforeCommit = openAttempt::checkBeforeCommit,
+        admit = ::admit,
+        onRejected = { failure -> _status.value = StorageStatus.Failed(failure.storageMessage(), failure) },
+    )
+
+    override val status: StateFlow<StorageStatus> = _status.asStateFlow()
+    override val database: SyncDatabase get() = databaseInstance
+
+    internal val isReady: Boolean get() = _status.value is StorageStatus.Ready
+
+    override suspend fun start() {
+        startMutex.withLock {
+            if (_status.value is StorageStatus.Ready) return
+            // A service query may have opened the database in the meantime.
+            _status.update { if (it is StorageStatus.Ready) it else StorageStatus.Loading }
+            openAttempt.job = coroutineContext[Job]
+            try {
+                withContext(ioDispatcher) {
+                    databaseInstance.openHelper.writableDatabase
+                    openAttempt.check()
+                }
+            } catch (failure: Throwable) {
+                // An accepted database stays usable even if this caller left.
+                _status.update {
+                    if (it is StorageStatus.Ready) it else StorageStatus.Failed(failure.storageMessage(), failure)
+                }
+                if (failure is CancellationException) throw failure
+            } finally {
+                // A later open must not inherit this attempt's cancellation.
+                openAttempt.job = null
+            }
+        }
+    }
+
+    /**
+     * The verdict on a newly opened handle. A version-14 file opens without
+     * Room's migration, so the native history is validated explicitly.
+     */
+    private fun admit(db: SupportSQLiteDatabase) {
+        LocalSchemaMigrator.validate(db, AirmedyLocalSchema.migrations)
+        validatePragmas(db)
+        _status.value = StorageStatus.Ready
+    }
+
+    /**
+     * Runs once, inside the helper's first open, before the framework creates
+     * or touches the new database file. It is deliberately synchronous: Room
+     * opens on a background thread and this is part of that open.
+     */
+    private fun prepareDatabase(attempt: StorageOpenAttempt) {
+        attempt.check()
+        StoragePaths.moveLegacyStorage(filesDir, development)
+        StoragePaths.migrateLegacyRoomDatabase(legacyFile, file, legacyRename)
+        StoragePaths.prepareDatabaseDirectory(file)
+        attempt.check()
+        val inspection = AirmedyDatabaseIdentity.inspect(file)
+        when (inspection.kind) {
+            AirmedyDatabaseIdentity.Kind.Foreign -> throw SchemaHistoryException(
+                "This is not an Airmedy native database; desktop import is not supported",
+            )
+            AirmedyDatabaseIdentity.Kind.Unreadable -> throw inspection.failure
+                ?: SchemaHistoryException("The database file cannot be read")
+            AirmedyDatabaseIdentity.Kind.New -> Unit
+            AirmedyDatabaseIdentity.Kind.Native,
+            AirmedyDatabaseIdentity.Kind.LegacyAndroid,
+            -> {
+                if (inspection.userVersion < 2) {
+                    throw SchemaHistoryException(
+                        "Native schema migration from version ${inspection.userVersion} is not available; the database was not changed",
+                    )
+                }
+                if (inspection.userVersion > AirmedyDatabaseIdentity.CurrentRoomSchemaVersion) {
+                    throw SchemaHistoryException(
+                        "Database schema version ${inspection.userVersion} is newer than this app supports; the database was not changed",
+                    )
+                }
+            }
+        }
+        attempt.check()
+    }
+
+    override fun close() {
+        runCatching { databaseInstance.close() }
+        _status.value = StorageStatus.Loading
+    }
+
+    private fun validatePragmas(db: SupportSQLiteDatabase) {
+        val busy = intPragma(db, "PRAGMA busy_timeout")
+        if (busy != 5000) throw SchemaHistoryException("Busy timeout is $busy ms, expected 5000")
+        if (intPragma(db, "PRAGMA foreign_keys") != 1) {
+            throw SchemaHistoryException("Foreign keys are not enabled")
+        }
+        val journal = textPragma(db, "PRAGMA journal_mode")
+        if (!journal.equals("wal", ignoreCase = true)) {
+            throw SchemaHistoryException("Database journal mode is $journal, expected WAL")
+        }
+        if (intPragma(db, "PRAGMA synchronous") != 1) {
+            throw SchemaHistoryException("Synchronous mode is not NORMAL")
+        }
+        if (intPragma(db, "PRAGMA application_id") != AirmedyDatabaseIdentity.ApplicationId) {
+            throw SchemaHistoryException("Native database identity was not adopted")
+        }
+        val version = intPragma(db, "PRAGMA user_version")
+        if (version != AirmedyDatabaseIdentity.CurrentRoomSchemaVersion) {
+            throw SchemaHistoryException("Unexpected database schema version $version")
+        }
+    }
+
+    private fun intPragma(db: SupportSQLiteDatabase, sql: String): Int =
+        db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else -1 }
+
+    private fun textPragma(db: SupportSQLiteDatabase, sql: String): String =
+        db.query(sql).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else "" }
+}
+
+private fun Throwable.storageMessage(): String {
+    val detail = message?.takeIf { it.isNotBlank() } ?: this::class.java.simpleName
+    return "Storage could not open: $detail"
+}

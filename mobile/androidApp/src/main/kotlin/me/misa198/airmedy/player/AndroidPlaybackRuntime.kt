@@ -20,8 +20,9 @@ internal object AndroidPlaybackRuntime {
     private lateinit var resolver: PlaybackItemResolver
 
     fun initialize(context: Context, syncStore: AndroidLibrarySyncStore) {
-        if (::appContext.isInitialized) return
-        appContext = context.applicationContext
+        val appContext = context.applicationContext
+        if (::appContext.isInitialized && this.appContext === appContext) return
+        this.appContext = appContext
         this.syncStore = syncStore
         resolver = PlaybackItemResolver { trackId ->
             val track = syncStore.tracks.first().firstOrNull { it.id == trackId }

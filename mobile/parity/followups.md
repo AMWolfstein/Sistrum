@@ -18,8 +18,8 @@ Do not delete the mode or change only the service half.
 - Shuffle with no selection leaves `-1` instead of selecting the first item.
 - Append ignores already queued IDs instead of moving them to the tail.
 - Play Next uses the Swift insertion point, source-order insert, incoming
-  capacity, and trim rules, including inserting at the front when there is no
-  selection.
+  capacity, and trim rules. An unselected cursor (`-1`) inserts at the front; an
+  exhausted cursor at `count` inserts at the tail.
 - Play uses source start fallback `0` instead of clamping to the capped tail.
 - Shuffle samples after the max-size cut (first 1,000) instead of shuffling the
   whole input first.
@@ -33,7 +33,9 @@ Do not delete the mode or change only the service half.
   transport and persistence use the same cursor rules. Pass the same mode to
   `encodePlaybackSession` so new saved sessions write lowercase repeat values;
   the reader accepts both spellings throughout. Default-mode tests must then
-  either move to desktop expectations or be retired with their behavior.
+  either move to desktop expectations or be retired with their behavior. When
+  T008 changes the save format, pass the rules mode through
+  `PlaybackSessionStore.save`.
 - **Natural completion followed by Play replays the last track.**
   `PlaybackService.swift:1042-1046` reselects the finished track before stopping;
   `play()` then loads that selected track. The current Android restart-from-first
@@ -60,3 +62,99 @@ Do not delete the mode or change only the service half.
   persistence together. Delete `LegacyPlaybackQueue573ae10.kt` and the
   differential test with the mode; keep the queue vector and past-end tests,
   switched to the single desktop implementation.
+
+## T003 schema and preference notes
+
+- `G-05` verifies the core local relational schema created by T003. Playlist
+  and playlist-track tables are V006 (`D-DB-17`) in T011; T003 does not create
+  them.
+- `D-DB-30` verifies the typed library-settings accessor and that no service
+  reads raw `app_settings` SQL. Playback, listening, analysis, lyrics and plugin
+  preferences keep their existing typed DataStore stores until their owning
+  tasks move them into the database.
+
+## T003 legacy move and schema versions
+
+- The legacy Room move is resumable: `-wal`, `-shm` and `-journal` move first,
+  the main file moves last, and a later start finishes any remaining sidecar
+  or the main file. Unit tests interrupt every rename and simulate the old
+  main-first crash state with a real uncheckpointed WAL.
+- The source is the real installed path, `Context.getDatabasePath("library-sync.db")`
+  under `databases/` (the relative name Room opened at `573ae10`), not
+  `filesDir`. A populated version-13 file with a committed, uncheckpointed WAL
+  is copied to that path and upgraded in the test. If both the legacy and the
+  new product file exist, startup reports a conflict and leaves both intact.
+- The one Room instance and its store exist before any I/O, so sync, playback
+  and services obtain them immediately. The file opens on the first query,
+  always on a background thread; the legacy move and identity checks run once
+  inside that first open, before the framework helper touches the new path.
+  `LibraryBootstrap.start()` triggers the open and publishes Ready or Failed.
+  A retry reuses the same Room instance; no second or discarded database is
+  built.
+- Room's standard open helper and `withTransaction` stay in use, so its
+  migrations, invalidation refresh and transaction handoff are unchanged.
+  Room schema versions 2 through 13 have forward migrations and upgrade.
+  Version 1 has no 1 to 2 migration and version 15 or newer is unknown; both
+  fail to the startup error screen with the file left untouched. The imported
+  repository history records only version 13 at `b04fc9a`; no shipped build
+  using version 1 is recorded here.
+- The database catalog is queried as `sqlite_master`, not `sqlite_schema`:
+  Android 12 and 13 ship SQLite 3.32, before the `sqlite_schema` alias. Host
+  tests open both a fresh database and a version-13 upgrade at API 31.
+- After Room opens, the production path validates the native
+  `schema_migrations` ledger and the pragmas before publishing Ready. A
+  complete version-14 file with a removed, gapped or future ledger fails with
+  the file untouched. An `android_metadata`-only version-0 file (an
+  interrupted first open) is retried, not rejected as foreign.
+- Settings re-split follows `LibraryPolicy.build`: both track and album artists
+  are upserted before `album_artists`, and the album key/id is re-derived from
+  the album title and the new first credited artist, so changing the split can
+  regroup an album instead of rewriting the old album's credits.
+- `D-DB-02`: Room is built with `journalMode = TRUNCATE`; the default
+  `AUTOMATIC` resolves to `WRITE_AHEAD_LOGGING` and would give the framework a
+  four-connection WAL reader pool. With `TRUNCATE` the framework keeps one
+  connection. `AirmedyDatabaseIdentity.configure` then applies
+  `journal_mode = WAL`, `busy_timeout = 5000`, `foreign_keys = ON` and
+  `synchronous = NORMAL` to that connection by PRAGMA. The host test asserts
+  the framework pool size is one, reads all four values on the same connection
+  used by Room, and repeats the check after reopening the file.
+
+## T003 startup command and link design
+
+- `PlaybackService` keeps the `8a229f8` command handling: one coroutine per
+  command, `restored.await()` then the shared `commandMutex`, no new queue or
+  transport ordering. Every `PlaybackController` command arrives through
+  `startForegroundService`; the service promotes a placeholder notification
+  before any database wait. The real track notification replaces it on play,
+  and a command that leaves no playing, paused or preparing item drops it.
+  A failed storage open reports a failure state, drops the foreground and
+  stops the service without crashing or clearing the saved session; `publishQueue`
+  and `onDestroy` skip the session write while storage is not Ready, so an
+  empty queue cannot overwrite a saved one. The Activity's actionless
+  `startService` restore request has no foreground obligation.
+- Pairing and Last.fm links are held by `MainActivity` in a pending list and
+  written to `onSaveInstanceState`, so rotation and process recreation keep
+  them. A fresh create adds the launch intent, every `onNewIntent` always adds
+  one, and a recreated Activity adds nothing. One drain path runs only while
+  the Activity is started and Ready, removes a link before handling it, and
+  keeps no delivered-history set, so the same URI opened again is a new
+  delivery.
+- Startup runs on the application-owned `LibraryBootstrap` scope. A retry
+  reuses the same owner and the same storage instance. Cancellation is read
+  from the attempt job inside Room's migration and `onCreate` callbacks; the
+  check is the last statement after `foreign_key_check` and identity adoption,
+  so a cancellation there rolls the whole upgrade back. A cancelled attempt
+  publishes `Failed` before returning, so the screen never stays on Loading.
+- `AirmedyOpenHelperFactory` wraps Room's stock framework helper: the legacy
+  move and identity probe run in `beforeOpen` immediately before the
+  framework helper touches the file, and `onCorruption` rethrows instead of
+  deleting the file. The identity probe reads `room_master_table` through a
+  read-only connection so a damaged page that passes the header check fails
+  before Room opens the file.
+- Album regrowth follows `SQLiteStore.swift:232-303` with two separate keys.
+  The album keeps the source album artwork. Only a track without artwork
+  inherits an existing destination album's key, and that key is written back
+  to the track; the destination key wins even when it is empty. A track with
+  its own artwork keeps it while the album still takes the source album key.
+  The table test covers track art or none, source album art and a missing,
+  art-less or art-bearing destination album.

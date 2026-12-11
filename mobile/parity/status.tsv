@@ -292,19 +292,19 @@ D-LST-21	Unverified
 D-LST-22	Unverified	
 D-LST-23	Unverified	
 D-LST-24	Unverified	
-D-DB-01	Unverified	
-D-DB-02	Unverified	
-D-DB-03	Unverified	
-D-DB-04	Unverified	
+D-DB-01	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_01_single_app_scoped_database_instance; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_01_sync_transaction_refreshes_room_observers note: sync activation and clearing use Room's withTransaction, so an already-subscribed Room flow receives the committed change
+D-DB-02	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_02_required_pragmas; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_02_one_connection_has_all_four_pragmas_and_reopen; unit:me.misa198.airmedy.parity.storage.StorageApi31Test#D_DB_02_fresh_database_opens_on_api_31; unit:me.misa198.airmedy.parity.storage.StorageApi31Test#D_DB_02_version_13_upgrade_opens_on_api_31; unit:me.misa198.airmedy.parity.storage.StorageApi31Test#D_DB_02_production_sources_use_the_sqlite_3_32_catalog_name; unit:me.misa198.airmedy.parity.storage.StorageApi31Test#D_DB_02_reopen_keeps_one_configured_connection_on_api_31 note: Room is built with journalMode=TRUNCATE so the framework keeps one connection; journal_mode=WAL, busy_timeout=5000, foreign_keys=ON and synchronous=NORMAL are applied to that connection by PRAGMA and hold after reopen; the host test asserts the framework pool size is 1
+D-DB-03	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_03_unmarked_database_is_rejected_without_changes
+D-DB-04	Verified	unit:me.misa198.airmedy.parity.storage.StoragePathsTest#D_DB_04_database_path_uses_development_and_product_directories; unit:me.misa198.airmedy.parity.storage.LegacyDatabaseMoveTest#D_DB_04_production_upgrade_moves_the_populated_legacy_database_with_wal; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_04_legacy_room_file_moves_to_the_product_directory note: source is Context.getDatabasePath("library-sync.db") under databases/, the path Room used at 573ae10; populated v13 plus uncheckpointed WAL moved together
 D-DB-05	Reference	
-D-DB-06	Unverified	
-D-DB-07	Unverified	
-D-DB-08	Unverified	
-D-DB-09	Unverified	
-D-DB-10	Unverified	
-D-DB-11	Unverified	
-D-DB-12	Unverified	
-D-DB-13	Unverified	
+D-DB-06	Verified	unit:me.misa198.airmedy.parity.storage.StoragePathsTest#D_DB_06_development_and_product_storage_never_cross; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_06_existing_product_database_wins_over_a_legacy_file; unit:me.misa198.airmedy.parity.storage.LegacyDatabaseMoveTest#D_DB_06_both_legacy_and_destination_are_kept_on_conflict note: a conflict leaves both files untouched and reports failure
+D-DB-07	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_07_corrupt_file_is_not_reset_and_can_be_repaired; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_07_damaged_page_after_header_probe_is_not_deleted; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_07_open_helper_corruption_callback_rethrows_without_deleting; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_07_retry_after_a_rejected_open_checks_the_file_identity_again note: the read-only identity probe reads room_master_table; the production open-helper callback rethrows corruption instead of deleting the file
+D-DB-08	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_08_future_gapped_and_disordered_history_is_rejected; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_08_bad_native_ledger_on_a_complete_v14_file_never_reaches_ready; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_08_android_metadata_only_v0_file_is_retryable; unit:me.misa198.airmedy.parity.storage.LegacyDatabaseMoveTest#D_DB_08_version_one_database_fails_without_being_wiped; unit:me.misa198.airmedy.parity.storage.LegacyDatabaseMoveTest#D_DB_08_future_room_version_fails_without_being_wiped; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_DB_08_D_APP_03_services_never_write_to_a_database_startup_rejects note: an android_metadata-only v0 file is a retryable interrupted first open, not a foreign database; the ledger and PRAGMAs are checked on the opened handle before any caller receives it
+D-DB-09	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_09_pending_migrations_commit_together_with_one_row_per_version; unit:me.misa198.airmedy.parity.storage.LegacyDatabaseMoveTest#D_DB_09_early_database_access_is_safe_during_a_failed_move; unit:me.misa198.airmedy.parity.storage.LegacyDatabaseMoveTest#D_DB_09_new_database_is_not_created_before_start note: the app-scoped instance is obtainable before start without creating the file; a first query that hits a failed legacy move throws and leaves the new path untouched
+D-DB-10	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_10_failed_first_migration_leaves_database_unclaimed
+D-DB-11	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_11_cancellation_before_commit_rolls_back; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_11_D_TST_26_cancelling_during_the_real_migration_then_retrying_keeps_the_v13_rows note: the attempt job is checked after Room's whole create or upgrade callback returns, including its schema validation and identity update, and before the framework commits; cancellation rolls the v13 upgrade back and the same LibraryBootstrap owner retries and commits the rows
+D-DB-12	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_12_v001_v002_tables_and_columns_exist
+D-DB-13	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_13_library_import_scan_state_and_folder_identity note: pinned V002 stores path, size and mtime; scan generations are runtime bookkeeping in later tasks, not a V002 column
 D-DB-14	Unverified	
 D-DB-15	Unverified	
 D-DB-16	Unverified	
@@ -318,12 +318,12 @@ D-DB-23	Unverified
 D-DB-24	Unverified	
 D-DB-25	Unverified	
 D-DB-26	Unverified	
-D-DB-27	Unverified	
-D-DB-28	Unverified	
-D-DB-29	Unverified	
-D-DB-30	Unverified	
-D-DB-31	Unverified	
-D-DB-32	Unverified	
+D-DB-27	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_27_settings_single_row_defaults_and_ordered_json
+D-DB-28	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_28_invalid_settings_leave_the_previous_row
+D-DB-29	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_29_settings_and_relationship_rebuild_are_one_transaction; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_29_album_only_artist_is_upserted_before_album_credit; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_29_album_regroups_when_the_first_credited_artist_changes; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_29_album_merge_keeps_destination_artwork_and_carries_old_album_fields; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_29_album_artwork_two_keys_table note: album-only credits are upserted before album_artists; album identity is re-derived; track and album artwork keys are ported separately from SQLiteStore.swift, with the destination album key winning only for an artwork-less track; the table test covers track art, source album art and a missing, art-less or art-bearing destination album
+D-DB-30	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_30_typed_accessors_keep_raw_settings_sql_in_storage note: playback/listening/analysis/lyrics/plugin preferences keep their existing typed DataStore stores until their owning tasks move them into app_settings
+D-DB-31	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_31_bound_text_preserves_quotes_unicode_and_null
+D-DB-32	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_32_foreign_keys_and_unique_constraints_are_enforced
 D-DB-33	Unverified	
 D-DB-34	Unverified	
 D-DB-35	Unverified	
@@ -363,9 +363,9 @@ D-SYN-33	Unverified
 D-SYN-34	Unverified	
 D-SYN-35	Unverified	
 D-SYN-36	Unverified	
-D-APP-01	Unverified	
-D-APP-02	Unverified	
-D-APP-03	Unverified	
+D-APP-01	Verified	unit:me.misa198.airmedy.parity.storage.LibraryBootstrapTest#D_APP_01_one_object_graph_is_built note: T003 roots the graph at storage and the local repository; later services join it in their owning tasks
+D-APP-02	Verified	unit:me.misa198.airmedy.parity.storage.LibraryBootstrapTest#D_APP_02_constructor_is_synchronous_and_start_publishes_ready; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_bootstrap_is_synchronous_and_services_run_before_ready; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_launch_and_new_intents_survive_activity_recreation; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_same_uri_opened_twice_after_delivery_is_delivered_twice; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_actionless_restore_start_creates_no_foreground_obligation; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_command_issued_during_startup_is_saved; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_ready_storage_adds_no_placeholder; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_placeholder_stays_until_the_last_pending_command_finishes note: the database object and its store are available synchronously without I/O, so services start before Ready and their database work waits for the storage verdict; only a startForegroundService command that arrives before Ready promotes a placeholder, which stays until the last pending command finishes; links are held by the Activity and saved in instance state, with the launch intent added only on a fresh create
+D-APP-03	Verified	unit:me.misa198.airmedy.parity.storage.LibraryBootstrapTest#D_APP_03_startup_failure_is_blocking_and_keeps_the_graph_unpublished; unit:me.misa198.airmedy.parity.storage.LibraryBootstrapTest#D_APP_03_failed_startup_retries_on_the_same_owner; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_03_links_wait_while_the_activity_is_stopped; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_03_playback_service_drops_the_placeholder_when_storage_fails; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_03_destroy_while_commands_are_pending_does_not_crash; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_03_retry_restores_the_session_a_failed_open_kept; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_03_playback_restart_waits_for_a_started_activity note: real Robolectric Activity and Service lifecycles; a failed open keeps the saved playback session, leaves the foreground and stops the service; retry runs on the application-owned bootstrap scope and a cancelled attempt never stays Loading
 D-APP-04	Reference	
 D-APP-05	Unverified	
 D-APP-06	Unverified	
@@ -424,7 +424,7 @@ D-TST-22	Unverified
 D-TST-23	Unverified	
 D-TST-24	Unverified	
 D-TST-25	Unverified	
-D-TST-26	Unverified	
+D-TST-26	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_TST_26_migration_row_pragmas_rollback_corrupt_and_legacy_move; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_TST_26_provider_lyrics_survive_the_full_v12_to_v14_path; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_11_D_TST_26_cancelling_during_the_real_migration_then_retrying_keeps_the_v13_rows
 D-TST-27	Unverified	
 D-DEP-01	Reference	
 D-DEP-02	Unverified	
@@ -488,7 +488,7 @@ U-SHELL-04	Unverified
 U-SHELL-05	Unverified	
 U-SHELL-06	Unverified	
 U-SHELL-07	Unverified	
-U-SHELL-08	Unverified	
+U-SHELL-08	Device-pending	device:me.misa198.airmedy.parity.device.StorageStartupDeviceTest#U_SHELL_08_startup_failure_shows_message_and_retry
 U-SHELL-09	Unverified	
 U-SHELL-10	Unverified	
 U-SHELL-11	Unverified	
@@ -561,7 +561,7 @@ G-01	Unverified
 G-02	Unverified	
 G-03	Unverified	
 G-04	Unverified	
-G-05	Unverified	
+G-05	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#G_05_local_relational_schema note: playlist and playlist-track tables are V006/D-DB-17 in T011
 G-06	Unverified	
 G-07	Unverified	
 G-08	Unverified	

@@ -1,0 +1,29 @@
+{
+  "task": "T003",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "91e47247c47c8c3a209a4210f5fba3799ba1a1a12b1c6897705e6971eb91af04",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T003\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Anubis read-only re-review of the 33 staged files at 8a229f8: both retry findings closed (identity rechecked on retry, D-DB-03/07; playback restart waits for a started Activity, D-APP-02/03); named tests pass in dev and prod host reports; git diff --cached --check passed. Device and release build not verified."
+  },
+  "recovery": [
+    {
+      "task": "T003",
+      "report": {
+        "attempts": "1) Custom SQLiteDriver/transaction wrapper plus per-entry-point startup gates: NEEDS_FIXES (wrong legacy DB path, startup crashes, broken migrations and observers). 2) Room helper restored, PlaybackService waits for Ready with a command deque, execPerConnectionSQL pragmas: NEEDS_FIXES (foreground deadline, lost/reordered commands, lost links, destructive corruption callback, cancellation, pragmas, artwork). 3) One serial command channel, placeholder foreground, process-scoped link inbox: NEEDS_FIXES (safety pause delayed, foreground lost between commands, link lost on process death, cancellation gap/second instance, busy_timeout on writer only, artwork keys).",
+        "assumption": "Asynchronous startup requires every live component (playback service, activity, sync) to wait for Ready before obtaining the store, so T003 has to redesign their command and link handling; and Room must keep Android's multi-connection WAL pool.",
+        "probe": "Read 8a229f8 SyncDatabase.create, AndroidSyncRuntime.initialize and PlaybackService.onCreate, and PARITY rows D-DB-01, D-APP-02/03/06.",
+        "result": "Assumption false. At 8a229f8 building Room does no I/O and the file is opened by the first query on a background thread, so components can get the store immediately and the one-time preparation can run inside that first open. D-DB-01 requires one single connection, so the WAL reader pool was never required and is the reason busy_timeout could not be met. Playback restore ordering and transport semantics (D-APP-06) belong to T008.",
+        "new_strategy": "Move the gate down into storage: one app-scoped Room instance; legacy move and identity check run once inside its first open; no discarded or second instance. Return PlaybackService command handling to 8a229f8 (no queue), keeping only a minimal guard for slow or failed storage. Replace the link inbox with pending links kept in Activity saved state. Use a single connection with WAL set by PRAGMA so all D-DB-02 settings apply to it. Cancellation check is the last statement of the migration callback. Port the two artwork keys literally from SQLiteStore.swift. Alternatives rejected: patching the serial queue again (T008 work, same failure class); bundled SQLite driver (new native dependency, rewrites all migrations); asking to relax D-DB-02 (a single connection meets it).",
+        "reason": "It deletes the new concurrency machinery that produced most findings instead of patching it, and matches the desktop single-connection store."
+      }
+    }
+  ]
+}

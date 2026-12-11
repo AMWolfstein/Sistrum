@@ -35,7 +35,7 @@ class ProviderLyricsStoreTest {
     fun opensV12AndPreservesLegacyLyrics() {
         val name = "lyrics-migration-${UUID.randomUUID()}.db"
         fun open() = Room.databaseBuilder(context, SyncDatabase::class.java, name)
-            .addMigrations(SyncDatabase.Migration12To13)
+            .addMigrations(SyncDatabase.Migration12To13, SyncDatabase.Migration13To14)
             .build()
         try {
             open().useDatabase { room ->

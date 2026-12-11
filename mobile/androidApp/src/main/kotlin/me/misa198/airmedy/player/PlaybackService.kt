@@ -48,7 +48,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.misa198.airmedy.MainActivity
+import me.misa198.airmedy.AirmedyApplication
 import me.misa198.airmedy.R
+import me.misa198.airmedy.library.storage.StorageStatus
 import me.misa198.airmedy.sync.AndroidSyncRuntime
 import me.misa198.airmedy.lastfm.AndroidLastFmRuntime
 import me.misa198.airmedy.lastfm.LastFmService
@@ -88,6 +90,11 @@ class PlaybackService : Service() {
     private var moodRadioLastRefillAttempt: Pair<String?, Int>? = null
     private var resumeOnFocusGain = false
     private var isDucked = false
+    private val foreground = PlaybackForeground(
+        startPlaceholder = { showStartupForeground() },
+        stopForeground = { stopForeground(STOP_FOREGROUND_REMOVE) },
+    )
+    @Volatile private var latestStartId = 0
     private lateinit var audioManager: AudioManager
     private lateinit var mediaSession: MediaSession
     private lateinit var focusRequest: AudioFocusRequest
@@ -112,25 +119,44 @@ class PlaybackService : Service() {
             }
         }
         listeningWriter = scope.launch {
-            val store = AndroidSyncRuntime.syncStore()
-            drainPlaybackListeningWrites(
-                writes = listeningWrites,
-                recover = {
-                    val now = System.currentTimeMillis()
-                    store.recoverOpenPlaybackAttempts(now)
-                    store.cleanupListening(now - ListeningRetentionMs)
-                },
-                onRecoveryFailure = { Log.w(PlaybackLogTag, "Unable to recover listening history", it) },
-                record = { store.recordListening(it) },
-            )
+            try {
+                awaitStorageReady()
+                val store = AndroidSyncRuntime.syncStore()
+                drainPlaybackListeningWrites(
+                    writes = listeningWrites,
+                    recover = {
+                        val now = System.currentTimeMillis()
+                        store.recoverOpenPlaybackAttempts(now)
+                        store.cleanupListening(now - ListeningRetentionMs)
+                    },
+                    onRecoveryFailure = { Log.w(PlaybackLogTag, "Unable to recover listening history", it) },
+                    record = { write ->
+                        // A failed storage open must not kill the service; the
+                        // write is dropped and the saved session stays intact.
+                        runCatching { store.recordListening(write) }
+                            .onFailure { Log.w(PlaybackLogTag, "Unable to record listening history", it) }
+                    },
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(PlaybackLogTag, "Listening history writer stopped", error)
+            }
         }
         sessionStore = PlaybackSessionStore(applicationContext)
         playbackPreferences = PlaybackPreferences(applicationContext)
         equalizerPreferences = EqualizerPreferences(applicationContext)
         normalizationPreferences = NormalizationPreferences(applicationContext)
         moodRadioJob = scope.launch {
-            AndroidSyncRuntime.syncStore().libraryAnalysisEnabled.collectLatest { enabled ->
-                if (!enabled) commandMutex.withLock { stopMoodRadio() }
+            try {
+                awaitStorageReady()
+                AndroidSyncRuntime.syncStore().libraryAnalysisEnabled.collectLatest { enabled ->
+                    if (!enabled) commandMutex.withLock { stopMoodRadio() }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(PlaybackLogTag, "Unable to observe library analysis", error)
             }
         }
         preferencesJob = scope.launch {
@@ -198,6 +224,8 @@ class PlaybackService : Service() {
         AndroidPlaybackSession.publish(mediaSession.sessionToken)
         restoreJob = scope.launch {
             try {
+                // Waits through a failed open, so Retry restores the session.
+                awaitStorageReady()
                 sessionStore.load()?.let { session ->
                     val saved = session.queue
                     val availableTrackIds = AndroidPlaybackRuntime.availableTrackIds(saved.originalTrackIds)
@@ -222,11 +250,17 @@ class PlaybackService : Service() {
         // Sync activation and Unpair replace the mirror while the service runs. Restoration
         // filters a saved session; this keeps the live queue and Now Playing in step.
         scope.launch {
-            restored.await()
-            AndroidSyncRuntime.syncStore().tracks
-                .map { tracks -> tracks.mapTo(HashSet()) { it.id } }
-                .distinctUntilChanged()
-                .collect { reconcileWithLibrary() }
+            try {
+                restored.await()
+                AndroidSyncRuntime.syncStore().tracks
+                    .map { tracks -> tracks.mapTo(HashSet()) { it.id } }
+                    .distinctUntilChanged()
+                    .collect { reconcileWithLibrary() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(PlaybackLogTag, "Unable to observe the library mirror", error)
+            }
         }
         scope.launch {
             while (true) {
@@ -259,39 +293,48 @@ class PlaybackService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (playbackActionReplacesRestoredQueue(intent?.action)) {
-            // A tap is more important than reconstructing the prior session. In
-            // particular, do not delay its Preparing state (and mini-player)
-            // behind DataStore I/O and validation of every saved queue entry.
-            restoreJob.cancel()
-            restored.complete(Unit)
-        }
-        when (intent?.action) {
-            ActionPlay, ActionShuffle -> dispatch(
-                action = intent.action!!,
-                trackIds = intent.getStringArrayExtra(TrackIdsExtra).orEmpty().toList(),
-                startIndex = intent.getIntExtra(StartIndexExtra, 0),
-            )
-            ActionSeek -> dispatch(ActionSeek, positionMs = intent.getLongExtra(PositionMsExtra, 0L))
-            ActionSetShuffle -> dispatch(ActionSetShuffle, enabled = intent.getBooleanExtra(EnabledExtra, false))
-            ActionSetRepeat -> dispatch(
-                ActionSetRepeat,
-                repeat = intent.getStringExtra(RepeatModeExtra)?.let { value -> runCatching { RepeatMode.valueOf(value) }.getOrNull() },
-            )
-            ActionSetCrossfade -> scope.launch {
-                playbackPreferences.setCrossfadeSeconds(
-                    intent.getIntExtra(CrossfadeSecondsExtra, CrossfadeDisabledSeconds),
-                )
+        val action = intent?.action ?: return START_NOT_STICKY
+        // An earlier command that is finishing cannot release the placeholder
+        // between its promotion and this command being counted.
+        foreground.admitting {
+            latestStartId = startId
+            // Meets Android's foreground deadline while storage is opening or
+            // failed. With storage ready, playback promotes itself as before.
+            if (action in ForegroundCommandActions && !storageReady() && !hasPlaybackPresentation()) {
+                foreground.showPlaceholder()
             }
-            ActionPlayNext, ActionAppend, ActionReorder -> dispatch(
-                action = intent.action!!,
-                trackIds = intent.getStringArrayExtra(TrackIdsExtra).orEmpty().toList(),
-            )
-            ActionStartMoodRadio -> dispatch(ActionStartMoodRadio, trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)))
-            ActionSelect -> dispatch(ActionSelect, trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)))
-            ActionRemove -> dispatch(ActionRemove, trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)))
-            null -> Unit
-            else -> dispatch(intent.action!!)
+            if (storageReady() && playbackActionReplacesRestoredQueue(action)) {
+                // A tap is more important than reconstructing the prior session. In
+                // particular, do not delay its Preparing state (and mini-player)
+                // behind DataStore I/O and validation of every saved queue entry.
+                abandonRestore()
+            }
+            when (action) {
+                ActionPlay, ActionShuffle -> dispatch(
+                    action = action,
+                    trackIds = intent.getStringArrayExtra(TrackIdsExtra).orEmpty().toList(),
+                    startIndex = intent.getIntExtra(StartIndexExtra, 0),
+                )
+                ActionSeek -> dispatch(ActionSeek, positionMs = intent.getLongExtra(PositionMsExtra, 0L))
+                ActionSetShuffle -> dispatch(ActionSetShuffle, enabled = intent.getBooleanExtra(EnabledExtra, false))
+                ActionSetRepeat -> dispatch(
+                    ActionSetRepeat,
+                    repeat = intent.getStringExtra(RepeatModeExtra)?.let { value -> runCatching { RepeatMode.valueOf(value) }.getOrNull() },
+                )
+                ActionSetCrossfade -> scope.launch {
+                    playbackPreferences.setCrossfadeSeconds(
+                        intent.getIntExtra(CrossfadeSecondsExtra, CrossfadeDisabledSeconds),
+                    )
+                }
+                ActionPlayNext, ActionAppend, ActionReorder -> dispatch(
+                    action = action,
+                    trackIds = intent.getStringArrayExtra(TrackIdsExtra).orEmpty().toList(),
+                )
+                ActionStartMoodRadio -> dispatch(ActionStartMoodRadio, trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)))
+                ActionSelect -> dispatch(ActionSelect, trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)))
+                ActionRemove -> dispatch(ActionRemove, trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)))
+                else -> dispatch(action)
+            }
         }
         return START_NOT_STICKY
     }
@@ -303,9 +346,11 @@ class PlaybackService : Service() {
             finishListeningCrossfade()
             enqueueListening(listeningTracker?.finish(PlaybackEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
             listeningWrites.close()
-            withTimeoutOrNull(2_000) { listeningWriter.join() }
+            // Without storage the writer is still waiting and has nothing to flush.
+            if (storageReady()) withTimeoutOrNull(2_000) { listeningWriter.join() }
         }
-        runBlocking { sessionStore.save(currentSession()) }
+        // An unfinished restore has nothing newer than the saved session.
+        if (storageReady() && restored.isCompleted) runBlocking { sessionStore.save(currentSession()) }
         decoder?.close()
         preferencesJob?.cancel()
         moodRadioJob?.cancel()
@@ -326,58 +371,105 @@ class PlaybackService : Service() {
         startIndex: Int = 0,
         enabled: Boolean = false,
         repeat: RepeatMode? = null,
-    ) = scope.launch {
-        restored.await()
-        // Listening history must not hold up transport if identity storage stalls.
-        withTimeoutOrNull(ListeningInitializationWaitMs) { listeningInitialization.join() }
-        commandMutex.withLock {
-            consumeNativeTransition()
-            Log.d(PlaybackLogTag, "Handling action=$action queueSize=${queue.snapshot().activeTrackIds.size}")
-            if (action in MoodRadioStoppingActions) stopMoodRadio()
-            when (action) {
-                ActionPlay -> handleTransition(runCatching { queue.play(PlaybackRequest(trackIds, startIndex)) }
-                    .getOrElse { QueueTransition.Stop }, PlaybackEndReason.SKIPPED)
-                ActionShuffle -> handleTransition(runCatching { queue.playShuffled(PlaybackRequest(trackIds, startIndex)) }
-                    .getOrElse { QueueTransition.Stop }, PlaybackEndReason.SKIPPED)
-                ActionPause -> {
-                    resumeOnFocusGain = false
-                    restoreFocusGain()
-                    pauseCurrent()
-                }
-                ActionPauseForTransientFocusLoss -> pauseForTransientFocusLoss()
-                ActionDuck -> duckForFocusLoss()
-                ActionRestoreFocus -> restoreAfterFocusGain()
-                ActionResume -> {
-                    resumeOnFocusGain = false
-                    resumeCurrent()
-                }
-                ActionStop -> stopPlayback()
-                ActionClearQueue -> handleTransition(queue.clear())
-                ActionNext -> handleTransition(queue.next(), PlaybackEndReason.SKIPPED, preservePlaybackState = true)
-                ActionPrevious -> {
-                    if ((decoder?.positionMs() ?: 0L) > PreviousRestartThresholdMs) seekCurrent(0L)
-                    else handleTransition(queue.previous(), PlaybackEndReason.SKIPPED, preservePlaybackState = true)
-                }
-                ActionSeek -> seekCurrent(positionMs)
-                ActionSetShuffle -> handleTransition(queue.setShuffle(enabled))
-                ActionSetRepeat -> repeat?.let(queue::setRepeatMode)
-                ActionPlayNext -> queue.playNext(trackIds)
-                ActionAppend -> queue.append(trackIds)
-                ActionStartMoodRadio -> trackIds.firstOrNull()?.let { startMoodRadio(it) }
-                ActionSelect -> trackIds.firstOrNull()?.let { handleTransition(queue.select(it), PlaybackEndReason.SKIPPED) }
-                ActionRemove -> trackIds.firstOrNull()?.let { handleTransition(queue.removeFromQueue(it), PlaybackEndReason.SKIPPED) }
-                ActionReorder -> queue.reorderQueue(trackIds)
+    ): Job {
+        foreground.commandAdmitted()
+        return scope.launch {
+        try {
+            val storage = (application as AirmedyApplication).storage.status.first { it !is StorageStatus.Loading }
+            if (storage is StorageStatus.Failed) {
+                handleCommandFailure(action, IllegalStateException("Storage could not open"))
+                return@launch
             }
-            if (action in PreloadResyncActions) {
-                // The old source must not remain part of a fade whose queued
-                // successor has just changed.
-                if (decoder?.isCrossfading() == true) {
-                    clearArtworkCrossfade()
-                    decoder?.snapCrossfade()
+            if (playbackActionReplacesRestoredQueue(action)) abandonRestore()
+            restored.await()
+            // Listening history must not hold up transport if identity storage stalls.
+            withTimeoutOrNull(ListeningInitializationWaitMs) { listeningInitialization.join() }
+            commandMutex.withLock {
+                consumeNativeTransition()
+                Log.d(PlaybackLogTag, "Handling action=$action queueSize=${queue.snapshot().activeTrackIds.size}")
+                if (action in MoodRadioStoppingActions) stopMoodRadio()
+                when (action) {
+                    ActionPlay -> handleTransition(runCatching { queue.play(PlaybackRequest(trackIds, startIndex)) }
+                        .getOrElse { QueueTransition.Stop }, PlaybackEndReason.SKIPPED)
+                    ActionShuffle -> handleTransition(runCatching { queue.playShuffled(PlaybackRequest(trackIds, startIndex)) }
+                        .getOrElse { QueueTransition.Stop }, PlaybackEndReason.SKIPPED)
+                    ActionPause -> {
+                        resumeOnFocusGain = false
+                        restoreFocusGain()
+                        pauseCurrent()
+                    }
+                    ActionPauseForTransientFocusLoss -> pauseForTransientFocusLoss()
+                    ActionDuck -> duckForFocusLoss()
+                    ActionRestoreFocus -> restoreAfterFocusGain()
+                    ActionResume -> {
+                        resumeOnFocusGain = false
+                        resumeCurrent()
+                    }
+                    ActionStop -> stopPlayback()
+                    ActionClearQueue -> handleTransition(queue.clear())
+                    ActionNext -> handleTransition(queue.next(), PlaybackEndReason.SKIPPED, preservePlaybackState = true)
+                    ActionPrevious -> {
+                        if ((decoder?.positionMs() ?: 0L) > PreviousRestartThresholdMs) seekCurrent(0L)
+                        else handleTransition(queue.previous(), PlaybackEndReason.SKIPPED, preservePlaybackState = true)
+                    }
+                    ActionSeek -> seekCurrent(positionMs)
+                    ActionSetShuffle -> handleTransition(queue.setShuffle(enabled))
+                    ActionSetRepeat -> repeat?.let(queue::setRepeatMode)
+                    ActionPlayNext -> queue.playNext(trackIds)
+                    ActionAppend -> queue.append(trackIds)
+                    ActionStartMoodRadio -> trackIds.firstOrNull()?.let { startMoodRadio(it) }
+                    ActionSelect -> trackIds.firstOrNull()?.let { handleTransition(queue.select(it), PlaybackEndReason.SKIPPED) }
+                    ActionRemove -> trackIds.firstOrNull()?.let { handleTransition(queue.removeFromQueue(it), PlaybackEndReason.SKIPPED) }
+                    ActionReorder -> queue.reorderQueue(trackIds)
                 }
-                preloadNext()
+                if (action in PreloadResyncActions) {
+                    // The old source must not remain part of a fade whose queued
+                    // successor has just changed.
+                    if (decoder?.isCrossfading() == true) {
+                        clearArtworkCrossfade()
+                        decoder?.snapCrossfade()
+                    }
+                    preloadNext()
+                }
+                publishQueue()
             }
-            publishQueue()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            handleCommandFailure(action, error)
+        } finally {
+            settleCommand()
+        }
+        }
+    }
+
+    private fun abandonRestore() {
+        restoreJob.cancel()
+        restored.complete(Unit)
+    }
+
+    private suspend fun awaitStorageReady() {
+        (application as AirmedyApplication).storage.status.first { it is StorageStatus.Ready }
+    }
+
+    private fun settleCommand() = foreground.commandFinished(::hasPlaybackPresentation) {
+        // The open never succeeded; the saved session remains for a later retry.
+        if (storageFailed()) stopSelf(latestStartId)
+    }
+
+    /**
+     * A command must never crash the process, and a failed storage open must
+     * not wipe the saved playback session. Real playback failures still use
+     * the normal [fail] state.
+     */
+    private fun handleCommandFailure(action: String, error: Throwable) {
+        Log.e(PlaybackLogTag, "Playback command failed action=$action", error)
+        if (storageReady()) {
+            fail(null, error.message ?: "Playback command failed")
+        } else {
+            state.value = PlaybackState.Failed(null, "Storage could not open")
+            mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_ERROR, 0L))
+            mediaSession.isActive = false
         }
     }
 
@@ -664,7 +756,7 @@ class PlaybackService : Service() {
         state.value = PlaybackState.Idle
         mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_STOPPED, 0L))
         mediaSession.isActive = false
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        foreground.remove()
     }
 
     /** Retains the final item when repeat-off playback or manual navigation exhausts the queue. */
@@ -704,7 +796,7 @@ class PlaybackService : Service() {
         state.value = PlaybackState.Failed(trackId, reason)
         mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_ERROR, 0L))
         mediaSession.isActive = false
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        foreground.remove()
     }
 
     private suspend fun publishQueue() {
@@ -727,8 +819,12 @@ class PlaybackService : Service() {
         updateNowPlayingTransportState()
         // Capture before the asynchronous DataStore write. A later command can
         // close the decoder, but cannot change this immutable session snapshot.
-        val session = currentSession(snapshot)
-        scope.launch { sessionStore.save(session) }
+        // Never persist a queue while the database has not opened: an empty
+        // snapshot would erase the saved session a retry could restore.
+        if (storageReady()) {
+            val session = currentSession(snapshot)
+            scope.launch { sessionStore.save(session) }
+        }
     }
 
     private fun currentSession(snapshot: PlaybackQueueSnapshot = queue.snapshot()): PlaybackSession {
@@ -748,7 +844,7 @@ class PlaybackService : Service() {
         state.value = PlaybackState.Idle
         mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_NONE, 0L))
         mediaSession.isActive = false
-        stopForeground(STOP_FOREGROUND_REMOVE)
+        foreground.remove()
         sessionStore.clear()
     }
 
@@ -868,8 +964,39 @@ class PlaybackService : Service() {
 
     private fun showForeground(item: PlaybackItem) {
         createChannel()
-        startForeground(NotificationId, notification(item), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        foreground.promote {
+            startForeground(NotificationId, notification(item), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+        }
     }
+
+    /**
+     * Satisfies the foreground-service deadline before the database is open.
+     * The real track notification replaces it as soon as playback starts.
+     */
+    private fun showStartupForeground() {
+        createChannel()
+        val notification = Notification.Builder(this, ChannelId)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(getString(R.string.playback_notification_preparing))
+            .setContentIntent(nowPlayingContentIntent())
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setStyle(Notification.MediaStyle().setMediaSession(mediaSession.sessionToken))
+            .build()
+        startForeground(NotificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+    }
+
+    private fun hasPlaybackPresentation(): Boolean = when (state.value) {
+        is PlaybackState.Playing, is PlaybackState.Paused, is PlaybackState.Preparing -> true
+        else -> false
+    }
+
+    private fun storageReady(): Boolean =
+        (application as AirmedyApplication).storage.status.value is StorageStatus.Ready
+
+    private fun storageFailed(): Boolean =
+        (application as AirmedyApplication).storage.status.value is StorageStatus.Failed
 
     private fun updateNotification() {
         val item = when (val current = state.value) {
@@ -1054,6 +1181,12 @@ class PlaybackService : Service() {
         )
         private val MoodRadioStoppingActions = setOf(
             ActionPlay, ActionShuffle, ActionStop, ActionClearQueue, ActionPlayNext, ActionAppend, ActionRemove, ActionReorder,
+        )
+        /** Every action [PlaybackController] sends through `startForegroundService`. */
+        private val ForegroundCommandActions = setOf(
+            ActionPlay, ActionShuffle, ActionPause, ActionResume, ActionStop, ActionClearQueue,
+            ActionNext, ActionPrevious, ActionSeek, ActionSetShuffle, ActionSetRepeat,
+            ActionPlayNext, ActionAppend, ActionSelect, ActionRemove, ActionReorder, ActionStartMoodRadio,
         )
         private val nowPlayingArtworkCache = LruCache<String, Bitmap>(20)
         internal val state = MutableStateFlow<PlaybackState>(PlaybackState.Idle)

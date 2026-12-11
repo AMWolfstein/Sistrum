@@ -72,10 +72,17 @@ internal object AndroidSyncRuntime {
     private val _state = MutableStateFlow<AndroidSyncState>(AndroidSyncState.Idle)
     val state: StateFlow<AndroidSyncState> = _state
 
+    /**
+     * Wraps the one app-scoped database object. This does no I/O: the first
+     * query opens the file on its own background thread, so services can hold
+     * the store while startup is still pending.
+     */
+    @Synchronized
     fun initialize(context: Context) {
-        if (::appContext.isInitialized) return
-        appContext = context.applicationContext
-        store = AndroidLibrarySyncStore(SyncDatabase.create(appContext), appContext.filesDir)
+        val app = context.applicationContext as me.misa198.airmedy.AirmedyApplication
+        if (::store.isInitialized && appContext === app) return
+        appContext = app
+        store = AndroidLibrarySyncStore(app.storage.database, app.filesDir)
     }
 
     @MainThread
@@ -88,14 +95,15 @@ internal object AndroidSyncRuntime {
         initialize(context)
         if (waitingService?.acceptPlan(payload, endpoint, mqttSession) == true) return
         handoffSession = mqttSession
-        val intent = Intent(appContext, LibrarySyncService::class.java)
+        val serviceContext = context.applicationContext
+        val intent = Intent(serviceContext, LibrarySyncService::class.java)
             .putExtra(LibrarySyncService.RequestExtra, payload)
             .putExtra(LibrarySyncService.HostExtra, endpoint.host)
             .putExtra(LibrarySyncService.PortExtra, endpoint.port)
-        runCatching { appContext.startForegroundService(intent) }.onFailure { error ->
+        runCatching { serviceContext.startForegroundService(intent) }.onFailure { error ->
             Log.e(LogTag, "Android refused to start the library sync service", error)
             handoffSession = null
-            failed(appContext.getString(R.string.sync_error_transport))
+            failed(serviceContext.getString(R.string.sync_error_transport))
         }
     }
 
@@ -109,8 +117,9 @@ internal object AndroidSyncRuntime {
         if (!context.hasLocalNetworkAccess() || state.value is AndroidSyncState.Running) return
         initialize(context)
         _awaitingPlanSession.value = mqttSession
-        val intent = Intent(appContext, LibrarySyncService::class.java).setAction(LibrarySyncService.ActionAwaitPlan)
-        runCatching { appContext.startForegroundService(intent) }.onFailure { error ->
+        val serviceContext = context.applicationContext
+        val intent = Intent(serviceContext, LibrarySyncService::class.java).setAction(LibrarySyncService.ActionAwaitPlan)
+        runCatching { serviceContext.startForegroundService(intent) }.onFailure { error ->
             _awaitingPlanSession.value = null
             Log.w(LogTag, "Cannot keep sync alive while the desktop prepares; the screen must stay on", error)
         }
@@ -127,8 +136,8 @@ internal object AndroidSyncRuntime {
     fun idle() { _state.value = AndroidSyncState.Idle }
     /** Reconciliation must never borrow the MQTT session while foreground sync owns it. */
     suspend fun awaitNoForegroundSync() { state.first { it !is AndroidSyncState.Running } }
-    suspend fun clearAll() { if (::appContext.isInitialized) store.clearAll() }
-    fun tracks(): Flow<List<LibraryTrack>> = if (::appContext.isInitialized) store.tracks else flowOf(emptyList())
+    suspend fun clearAll() { if (::store.isInitialized) store.clearAll() }
+    fun tracks(): Flow<List<LibraryTrack>> = if (::store.isInitialized) store.tracks else flowOf(emptyList())
     internal fun syncStore(): AndroidLibrarySyncStore = store
     internal fun takeMqttSession(): SyncSession? = handoffSession.also { handoffSession = null }
     private const val LogTag = "AirmedySyncRuntime"
@@ -185,22 +194,36 @@ class LibrarySyncService : Service() {
             AndroidSyncRuntime.takeMqttSession()?.disconnect()
             AndroidSyncRuntime.stopAwaitingPlan()
             AndroidSyncRuntime.failed(getString(R.string.sync_local_network_description))
-            stopSelf(startId)
+            promoteAndStop(getString(R.string.sync_local_network_description), startId)
             return START_NOT_STICKY
         }
         if (intent?.action == ActionAwaitPlan) {
             awaitPlan(startId)
             return START_NOT_STICKY
         }
-        val payload = intent?.getStringExtra(RequestExtra) ?: return START_NOT_STICKY
-        val host = intent.getStringExtra(HostExtra) ?: return START_NOT_STICKY
+        // Every startForegroundService start must reach startForeground, even
+        // when the payload is invalid or storage is not ready yet.
+        val payload = intent?.getStringExtra(RequestExtra)
+            ?: return promoteAndStop(getString(R.string.sync_error_transport), startId)
+        val host = intent.getStringExtra(HostExtra)
+            ?: return promoteAndStop(getString(R.string.sync_error_transport), startId)
         val port = intent.getIntExtra(PortExtra, 0)
-        if (port !in 1..65535) return START_NOT_STICKY
+        if (port !in 1..65535) {
+            return promoteAndStop(getString(R.string.sync_error_transport), startId)
+        }
         Log.i(LogTag, "Starting foreground library sync service (host=$host, port=$port)")
         AndroidSyncRuntime.initialize(applicationContext)
         showForeground(getString(R.string.sync_notification_connecting))
         val generation = checkNotNull(ownership.begin(SyncServiceWork.Sync, startId))
         startTransfer(payload, PairingEndpoint(host, port), AndroidSyncRuntime.takeMqttSession(), generation)
+        return START_NOT_STICKY
+    }
+
+    /** Promotes a start that cannot run, so Android never kills a foreground-service start. */
+    private fun promoteAndStop(text: String, startId: Int): Int {
+        showForeground(text)
+        notifyTerminal(text)
+        stopSelf(startId)
         return START_NOT_STICKY
     }
 

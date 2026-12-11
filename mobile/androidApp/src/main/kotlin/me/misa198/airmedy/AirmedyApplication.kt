@@ -1,8 +1,33 @@
 package me.misa198.airmedy
 
 import android.app.Application
+import me.misa198.airmedy.library.storage.AirmedyStorage
+import me.misa198.airmedy.library.storage.LibraryBootstrap
 import me.misa198.airmedy.lyrics.createLyricsPluginService
+import me.misa198.airmedy.player.AndroidPlaybackRuntime
+import me.misa198.airmedy.sync.AndroidSyncRuntime
 
-internal class AirmedyApplication : Application() {
+internal open class AirmedyApplication : Application() {
     internal val lyricsPlugins by lazy { createLyricsPluginService(this) }
+
+    /** The one app-scoped database and the graph rooted at it. */
+    internal val storage by lazy {
+        AirmedyStorage(
+            context = this,
+            filesDir = filesDir,
+            development = BuildConfig.FLAVOR == "dev",
+        )
+    }
+    internal open val bootstrap: LibraryBootstrap by lazy {
+        LibraryBootstrap(storage)
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        // Both runtimes wrap the app-scoped database object. They do no I/O and
+        // are available before the first query opens the file on a worker.
+        AndroidSyncRuntime.initialize(this)
+        AndroidPlaybackRuntime.initialize(this, AndroidSyncRuntime.syncStore())
+        bootstrap.start()
+    }
 }

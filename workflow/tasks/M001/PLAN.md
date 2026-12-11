@@ -46,7 +46,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: Common tests under `parity/domain` using the T001 vectors.
   - Acceptance: All vectors pass exactly. Rows owned by T002 are done in the status file.
 
-- [ ] T003 — Local library database, settings and startup
+- [x] T003 — Local library database, settings and startup
   - Depends on: T002
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/library/` (new), Room schema and migrations, startup path
   - Reference: `Infrastructure/SQLite/*`, `App/AppBootstrap.swift`

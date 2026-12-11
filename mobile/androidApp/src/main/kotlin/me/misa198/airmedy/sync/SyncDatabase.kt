@@ -11,9 +11,12 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
-import androidx.sqlite.db.SupportSQLiteDatabase
-import androidx.room.Transaction
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabaseIdentity
+import me.misa198.airmedy.library.storage.LocalLibraryDao
+import me.misa198.airmedy.library.storage.AirmedyLocalSchema
+import me.misa198.airmedy.library.storage.LocalSchemaMigrator
 import java.io.File
 import java.util.UUID
 import java.time.Instant
@@ -410,17 +413,69 @@ internal interface SyncDao {
 
 @Database(
     entities = [SyncPlanEntity::class, SyncAssetEntity::class, SyncTrackEntity::class, SyncPlaylistEntity::class, LibrarySearchDocumentEntity::class, PlaylistMutationEntity::class, LocalPlaylistEntity::class, PlaylistArtworkStagingEntity::class, SyncDocumentEntity::class, ProviderLyricEntity::class, ListeningSessionEntity::class, PlaybackAttemptEntity::class, DailyTrackListeningStatEntity::class, DailyPlaybackAttemptStatEntity::class],
-    version = 13,
+    version = 14,
     exportSchema = false,
 )
 internal abstract class SyncDatabase : RoomDatabase() {
     abstract fun syncDao(): SyncDao
+    abstract fun localLibraryDao(): LocalLibraryDao
 
     companion object {
-        fun create(context: Context): SyncDatabase = Room.databaseBuilder(context, SyncDatabase::class.java, "library-sync.db")
-            .addMigrations(Migration2To3, Migration3To4, Migration4To5, Migration5To6, Migration6To7, Migration7To8, Migration8To9, Migration9To10, Migration10To11, Migration11To12, Migration12To13)
-            .fallbackToDestructiveMigration()
+        /**
+         * One app-scoped database. [databaseFile] is owned by
+         * `AirmedyStorage`; callers must never build a second instance.
+         *
+         * Room's own open helper and transactions stay in charge: its
+         * migrations, invalidation refresh and crash-safe transaction handoff
+         * are the behavior the existing app relies on. [checkCancelled] runs
+         * inside the Migration13To14 and onCreate callbacks; [beforeCommit]
+         * runs after Room's own work, just before the framework commits.
+         * [admit] must accept an opened handle before any query can use it.
+         */
+        fun create(
+            context: Context,
+            databaseFile: File,
+            beforeOpen: () -> Unit = {},
+            checkCancelled: () -> Unit = {},
+            beforeCommit: (SupportSQLiteDatabase) -> Unit = { checkCancelled() },
+            admit: (SupportSQLiteDatabase) -> Unit = {},
+            onRejected: (Throwable) -> Unit = {},
+        ): SyncDatabase = Room.databaseBuilder(context, SyncDatabase::class.java, databaseFile.absolutePath)
+            // Room's AUTOMATIC choice enables the Android WAL connection pool,
+            // whose readers do not carry the desktop PRAGMAs. TRUNCATE keeps the
+            // framework on one connection; the database itself is switched to
+            // WAL by PRAGMA in AirmedyDatabaseIdentity.configure.
+            .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
+            .addMigrations(Migration2To3, Migration3To4, Migration4To5, Migration5To6, Migration6To7, Migration7To8, Migration8To9, Migration9To10, Migration10To11, Migration11To12, Migration12To13, migration13To14(checkCancelled))
+            .openHelperFactory(
+                me.misa198.airmedy.library.storage.AirmedyOpenHelperFactory(beforeOpen, beforeCommit, admit, onRejected),
+            )
+            .addCallback(AirmedyNativeStorageCallback(checkCancelled))
             .build()
+
+        /**
+         * Adds the authoritative local schema to the existing sync mirror. The
+         * Room upgrade transaction wraps the native migration engine, so either
+         * every table and ledger row is committed or none is.
+         */
+        internal fun migration13To14(checkCancelled: () -> Unit = {}): Migration = object : Migration(13, 14) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                LocalSchemaMigrator.apply(db, AirmedyLocalSchema.migrations, checkCancelled = checkCancelled)
+                AirmedyDatabaseIdentity.adoptApplicationId(db)
+            }
+        }
+
+        /** Default no-check instance for tests that open a version-13 file directly. */
+        internal val Migration13To14: Migration = migration13To14()
+
+        private class AirmedyNativeStorageCallback(
+            private val checkCancelled: () -> Unit,
+        ) : Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                LocalSchemaMigrator.apply(db, AirmedyLocalSchema.migrations, checkCancelled = checkCancelled)
+                AirmedyDatabaseIdentity.adoptApplicationId(db)
+            }
+        }
 
         private val Migration2To3 = object : Migration(2, 3) {
             override fun migrate(database: SupportSQLiteDatabase) {

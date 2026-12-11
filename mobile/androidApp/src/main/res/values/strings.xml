@@ -114,6 +114,7 @@
     <string name="close">Close</string>
     <string name="ok">OK</string>
     <string name="playback_notification_channel">Music playback</string>
+    <string name="playback_notification_preparing">Preparing playback</string>
     <string name="player_previous">Previous</string>
     <string name="player_play">Play</string>
     <string name="player_pause">Pause</string>
@@ -460,4 +461,8 @@
     <string name="sync_local_network_settings">Open app settings</string>
     <string name="lyrics_plugin_homepage">Homepage</string>
     <string name="lyrics_plugin_open_homepage">Open %1$s homepage</string>
+    <string name="storage_loading">Starting library…</string>
+    <string name="storage_failed_title">Storage could not open</string>
+    <string name="storage_recovery">Your library was not changed. Fix the storage problem, then retry.</string>
+    <string name="storage_retry">Retry</string>
 </resources>
