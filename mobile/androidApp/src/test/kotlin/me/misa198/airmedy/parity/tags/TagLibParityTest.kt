@@ -9,6 +9,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import me.misa198.airmedy.domain.PartialMetadataDate
+import me.misa198.airmedy.library.metadata.DiskArtworkCache
 import me.misa198.airmedy.library.metadata.MetadataArtworkValidator
 import me.misa198.airmedy.library.metadata.MetadataFallbacks
 import me.misa198.airmedy.library.metadata.ScanFile
@@ -161,6 +162,22 @@ class TagLibParityTest {
 
         // Every valid fixture extracts; a missing or empty tag set is not fatal.
         forEachFixture { _, _, _ -> }
+    }
+
+    @Test
+    fun G_06_native_fixture_embedded_artwork_is_cached_with_its_golden_hash() {
+        val folder = File(System.getProperty("java.io.tmpdir"), "airmedy-g06-tags-${System.nanoTime()}").apply { mkdirs() }
+        try {
+            val cache = DiskArtworkCache(folder)
+            forEachFixture { name, golden, metadata ->
+                val artwork = metadata.artwork ?: return@forEachFixture
+                val key = runBlocking { cache.save(artwork) }
+                assertEquals("$name artwork key hash", golden.artworkHash(), key.substringBefore('.'))
+                assertArrayEquals("$name cached artwork bytes", artwork, runBlocking { cache.original(key) })
+            }
+        } finally {
+            folder.deleteRecursively()
+        }
     }
 
     @Test

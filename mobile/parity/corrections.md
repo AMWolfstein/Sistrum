@@ -49,3 +49,20 @@ T003 implemented the relationship rebuild inside the settings transaction
 That hid the desktop pending state. T005 keeps the transactional rebuild and
 leaves the applied signature unchanged until a successful full sync. The T003
 test now asserts that corrected value; no file is re-read in either path.
+
+## D-ART-05 album artwork (T006)
+
+The pinned desktop returns the stored `albums.artwork_key` directly: the album
+list and detail queries select it (`SQLiteStore.swift:109-121` at `e03ae81`)
+and the album detail view loads that key (`AlbumDetailView.swift:29-31,68-70`).
+The original never resolves an empty album key through the album's tracks.
+
+`PARITY.md` row D-ART-05 asks for the first track's artwork as a fallback. Under
+the source-first rule the pinned source wins, so T006 implements the stored key
+only. Android and desktop have no behavior difference here: a blank album key
+shows the placeholder even when a track on that album has artwork. Scan keeps
+the original assignment rule (`SQLiteStore.swift:288-303`): embedded artwork
+writes the track and album key together, and a track without artwork inherits
+an existing stored album key. Track playback may still fall back from an empty
+track key to the stored album key (`SQLitePlayback.swift:23`); that is a
+different read path and does not affect the album cover.

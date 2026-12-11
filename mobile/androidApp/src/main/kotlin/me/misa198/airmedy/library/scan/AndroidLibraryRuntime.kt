@@ -11,6 +11,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import me.misa198.airmedy.BuildConfig
 import me.misa198.airmedy.library.Md5LibraryIdentity
+import me.misa198.airmedy.library.artwork.ArtworkPalettePublisher
+import me.misa198.airmedy.library.artwork.ArtworkPaletteReader
 import me.misa198.airmedy.library.metadata.DiskArtworkCache
 import me.misa198.airmedy.library.metadata.TagLibMetadataExtractor
 import me.misa198.airmedy.library.storage.LibraryGraph
@@ -30,6 +32,17 @@ internal open class AndroidLibraryRuntime(context: Context) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val ready = CompletableDeferred<LibraryService>()
+    private val dataDirectory = StoragePaths
+        .databaseFile(appContext.filesDir, BuildConfig.FLAVOR == "dev")
+        .parentFile
+        ?: appContext.filesDir
+
+    /** The one content-addressed artwork cache shared by scanning and palette reads. */
+    internal val artworkDirectory: File = File(dataDirectory, "artwork")
+    internal val artworkCache: DiskArtworkCache = DiskArtworkCache(artworkDirectory)
+    internal val artworkPalette: ArtworkPaletteReader = ArtworkPaletteReader(artworkDirectory)
+    internal val palettePublisher: ArtworkPalettePublisher =
+        ArtworkPalettePublisher(artworkPalette, scope) { artworkPalette.paletteForFile(it) }
 
     @Volatile private var instance: LibraryService? = null
 
@@ -41,14 +54,11 @@ internal open class AndroidLibraryRuntime(context: Context) {
             if (!ready.isCompleted) ready.complete(existing)
             return
         }
-        val development = BuildConfig.FLAVOR == "dev"
-        val dataDirectory = StoragePaths.databaseFile(appContext.filesDir, development).parentFile
-            ?: appContext.filesDir
         val scan = LibraryService(
             repository = graph.library,
             files = SafFolderFiles(appContext),
             extractor = TagLibMetadataExtractor(),
-            artwork = DiskArtworkCache(File(dataDirectory, "artwork")),
+            artwork = artworkCache,
             identity = Md5LibraryIdentity::id,
             scheduling = WorkManagerScanScheduling(appContext),
             foregroundOwner = ServiceForegroundScanOwner(appContext),

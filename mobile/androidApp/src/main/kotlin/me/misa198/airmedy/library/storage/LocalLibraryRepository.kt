@@ -18,6 +18,8 @@ import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.domain.TrackImport
 import me.misa198.airmedy.domain.WatchedFolder
 import me.misa198.airmedy.library.Md5LibraryIdentity
+import me.misa198.airmedy.library.artwork.AlbumArtworkRevisions
+import me.misa198.airmedy.library.artwork.ArtistArtworkRecord
 import me.misa198.airmedy.sync.SyncDatabase
 
 internal data class LocalLibraryState(
@@ -44,6 +46,8 @@ internal class LocalLibraryRepository(
     private val identity: (String) -> String = Md5LibraryIdentity::id,
     private val timestamp: () -> String = { Instant.now().toString() },
 ) {
+    /** Per-album artwork revisions; only albums whose cover changed are invalidated. */
+    val artworkRevisions = AlbumArtworkRevisions()
     private val dao = database.localLibraryDao()
     private val json = Json
 
@@ -85,7 +89,11 @@ internal class LocalLibraryRepository(
             encodeDelimiters(settings.genres),
             encodeDelimiters(settings.composers),
         )
+        var before = emptyMap<String, String?>()
+        var after = emptyMap<String, String?>()
         database.withTransaction {
+            val albumIDs = dao.albumIDs()
+            before = effectiveAlbumCovers(albumIDs)
             val updated = dao.updateSettings(
                 interval = settings.interval,
                 artists = encoded[0],
@@ -95,12 +103,22 @@ internal class LocalLibraryRepository(
             )
             check(updated == 1) { "The settings row is missing" }
             rebuildRelationships(settings)
+            after = effectiveAlbumCovers(albumIDs + dao.albumIDs())
         }
+        publishCoverChanges(before, after)
     }
 
     /** Rebuilds relationships from the raw fields using the saved settings. */
     suspend fun reloadRelationships() {
-        database.withTransaction { rebuildRelationships(settings()) }
+        var before = emptyMap<String, String?>()
+        var after = emptyMap<String, String?>()
+        database.withTransaction {
+            val albumIDs = dao.albumIDs()
+            before = effectiveAlbumCovers(albumIDs)
+            rebuildRelationships(settings())
+            after = effectiveAlbumCovers(albumIDs + dao.albumIDs())
+        }
+        publishCoverChanges(before, after)
     }
 
     suspend fun addFolder(
@@ -124,13 +142,22 @@ internal class LocalLibraryRepository(
      * Desktop `removeFolder` commits the folder and every track under it in one
      * transaction, then returns the deleted IDs so playback can reconcile.
      */
-    suspend fun removeFolder(folder: WatchedFolder): Set<String> = database.withTransaction {
-        currentCoroutineContext().ensureActive()
-        val deleted = dao.trackPathsUnder(folder.path, prefix(folder.path)).map { it.id }
-        deleteTracksInBatches(deleted)
-        dao.deleteFolder(folder.id)
-        cleanupEntities()
-        deleted.toSet()
+    suspend fun removeFolder(folder: WatchedFolder): Set<String> {
+        var deleted = emptySet<String>()
+        var before = emptyMap<String, String?>()
+        var after = emptyMap<String, String?>()
+        database.withTransaction {
+            currentCoroutineContext().ensureActive()
+            deleted = dao.trackPathsUnder(folder.path, prefix(folder.path)).map { it.id }.toSet()
+            val albumIDs = albumIDsForTracks(deleted)
+            before = effectiveAlbumCovers(albumIDs)
+            deleteTracksInBatches(deleted.toList())
+            dao.deleteFolder(folder.id)
+            cleanupEntities()
+            after = effectiveAlbumCovers(albumIDs)
+        }
+        publishCoverChanges(before, after)
+        return deleted
     }
 
     suspend fun folders(): List<WatchedFolder> = dao.folders().map { WatchedFolder(it.id, it.path) }
@@ -160,8 +187,13 @@ internal class LocalLibraryRepository(
      */
     suspend fun persist(value: TrackImport) {
         val now = timestamp()
+        var before = emptyMap<String, String?>()
+        var after = emptyMap<String, String?>()
         database.withTransaction {
             currentCoroutineContext().ensureActive()
+            val previousAlbumID = dao.albumIDForPath(value.track.path)
+            val affectedAlbums = setOfNotNull(previousAlbumID, value.track.albumID)
+            before = effectiveAlbumCovers(affectedAlbums)
             for (artist in (value.artists + value.albumArtists).distinctBy { it.id }) {
                 dao.upsertArtist(artist.id, artist.name, artist.sortName, artist.normalizationKey, now)
             }
@@ -243,7 +275,9 @@ internal class LocalLibraryRepository(
             value.composers.forEachIndexed { position, composer -> dao.insertTrackComposer(track.id, composer.id, position) }
             if (value.lyrics.isNotEmpty()) dao.upsertLyrics(track.id, value.lyrics, now)
             currentCoroutineContext().ensureActive()
+            after = effectiveAlbumCovers(affectedAlbums)
         }
+        publishCoverChanges(before, after)
     }
 
     /**
@@ -255,17 +289,27 @@ internal class LocalLibraryRepository(
         root: String,
         found: Set<String>,
         protectedDirectories: Set<String> = emptySet(),
-    ): Set<String> = database.withTransaction {
-        currentCoroutineContext().ensureActive()
-        val missing = dao.trackPathsUnder(root, prefix(root))
-            .filter { it.path !in found }
-            // An ambiguous directory may still contain the file. Keep every
-            // track under it while verified siblings reconcile normally.
-            .filter { row -> protectedDirectories.none { LibraryPolicy.contains(it, row.path) } }
-            .map { it.id }
-        deleteTracksInBatches(missing)
-        cleanupEntities()
-        missing.toSet()
+    ): Set<String> {
+        var missing = emptySet<String>()
+        var before = emptyMap<String, String?>()
+        var after = emptyMap<String, String?>()
+        database.withTransaction {
+            currentCoroutineContext().ensureActive()
+            val ids = dao.trackPathsUnder(root, prefix(root))
+                .filter { it.path !in found }
+                // An ambiguous directory may still contain the file. Keep every
+                // track under it while verified siblings reconcile normally.
+                .filter { row -> protectedDirectories.none { LibraryPolicy.contains(it, row.path) } }
+                .map { it.id }
+            val albumIDs = albumIDsForTracks(ids)
+            before = effectiveAlbumCovers(albumIDs)
+            deleteTracksInBatches(ids)
+            cleanupEntities()
+            after = effectiveAlbumCovers(albumIDs)
+            missing = ids.toSet()
+        }
+        publishCoverChanges(before, after)
+        return missing
     }
 
     suspend fun applySyncState(signature: String?, metadataVersion: Int?) {
@@ -292,6 +336,51 @@ internal class LocalLibraryRepository(
                 ids = dao.artistsByNormalizationKey(LibraryPolicy.normalizationKey(name)).map { it.id }
             }
             if (ids.distinct().size == 1) dao.updateArtistLocalArtwork(ids.first(), key, now)
+        }
+    }
+
+    suspend fun artistArtwork(id: String): ArtistArtworkRecord? =
+        dao.artistArtwork(id)?.let {
+            ArtistArtworkRecord(it.id, it.name, it.manualKey, it.localKey, it.onlineKey)
+        }
+
+    suspend fun saveManualArtistArtwork(id: String, key: String) {
+        check(dao.artistArtwork(id) != null) { "The artist is missing" }
+        dao.updateArtistManualArtwork(id, key, timestamp())
+    }
+
+    suspend fun saveOnlineArtistArtwork(id: String, key: String) {
+        check(dao.artistArtwork(id) != null) { "The artist is missing" }
+        dao.updateArtistOnlineArtwork(id, key, timestamp())
+    }
+
+    /**
+     * Album artwork exactly as the pinned desktop returns it: the stored
+     * `albums.artwork_key` only. A blank key means the album view draws its
+     * placeholder even when one of the album's tracks carries artwork; the
+     * desktop never resolves an album cover through its tracks.
+     */
+    suspend fun albumArtworkKey(albumID: String): String? =
+        dao.albumArtworkKey(albumID)?.takeIf { it.isNotBlank() }
+
+    /**
+     * Snapshot of the covers before/after a mutation. Only the stored album key
+     * can change the displayed cover, so only a stored-key change bumps the
+     * album revision.
+     */
+    private suspend fun effectiveAlbumCovers(albumIDs: Collection<String>): Map<String, String?> =
+        albumIDs.toSet().associateWith { albumArtworkKey(it) }
+
+    private suspend fun albumIDsForTracks(trackIDs: Collection<String>): Set<String> {
+        if (trackIDs.isEmpty()) return emptySet()
+        val albums = mutableSetOf<String>()
+        for (batch in trackIDs.toList().chunked(500)) albums += dao.albumIDsForTracks(batch)
+        return albums
+    }
+
+    private fun publishCoverChanges(before: Map<String, String?>, after: Map<String, String?>) {
+        for (albumID in before.keys + after.keys) {
+            if (before[albumID] != after[albumID]) artworkRevisions.artworkChanged(albumID)
         }
     }
 
@@ -343,7 +432,7 @@ internal class LocalLibraryRepository(
             bitDepth = row.bitDepth,
             format = row.format,
             codec = row.codec,
-            artworkKey = row.artworkKey,
+            artworkKey = row.artworkKey.ifBlank { row.albumArtworkKey },
             rawArtistNames = row.rawArtists,
             rawAlbumArtistNames = row.rawAlbumArtists,
             rawGenreNames = row.rawGenres,

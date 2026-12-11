@@ -148,19 +148,19 @@ D-ART-01	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_01
 D-ART-02	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_damaged_data_in_a_complete_container_follows_the_platform_decoder; unit:me.misa198.airmedy.parity.tags.TagLibParityTest#D_ART_02_invalid_embedded_picture_is_ignored_and_falls_back;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_fetched_artist_images_follow_the_desktop_generic_cache;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_imported_cover_files_keep_the_desktop_jpeg_png_rules
 D-ART-03	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_03_content_addressed_variants_never_duplicate_the_same_bytes
 D-ART-04	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_04_cache_writes_are_atomic_and_partial_files_are_never_readable
-D-ART-05	Unverified	
+D-ART-05	Verified	unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_05_album_cover_is_the_stored_key_only;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_05_album_revisions_follow_the_stored_key_only;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_05_relationship_rebuild_publishes_stored_cover_changes
 D-ART-06	Unverified	
-D-ART-07	Unverified	
-D-ART-08	Unverified	
-D-ART-09	Unverified	
-D-ART-10	Unverified	
-D-ART-11	Unverified	
-D-ART-12	Unverified	
-D-ART-13	Unverified	
-D-ART-14	Unverified	
+D-ART-07	Verified	shared:me.misa198.airmedy.parity.artwork.PaletteParityTest#D_ART_07_kmeans_uses_three_clusters_ten_iterations_and_deterministic_seeds;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_07_extraction_samples_64_and_24_pixels_and_clusters_three_colors;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_07_translucent_artwork_uses_premultiplied_srgb_bytes
+D-ART-08	Verified	shared:me.misa198.airmedy.parity.artwork.PaletteParityTest#D_ART_08_vibrant_is_saturation_weighted_and_dominant_is_the_largest_cluster
+D-ART-09	Verified	shared:me.misa198.airmedy.parity.artwork.PaletteParityTest#D_ART_09_muted_prefers_a_remaining_cluster_or_falls_back_to_the_backdrop
+D-ART-10	Verified	shared:me.misa198.airmedy.parity.artwork.PaletteParityTest#D_ART_10_average_hex_and_hex_parsing_match_the_desktop_contract
+D-ART-11	Verified	shared:me.misa198.airmedy.parity.artwork.PaletteParityTest#D_ART_11_default_palette_is_the_desktop_fallback;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_11_missing_and_corrupt_artwork_use_the_default_palette
+D-ART-12	Verified	unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_12_every_theme_color_derives_a_readable_foreground
+D-ART-13	Verified	unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_13_palette_reader_rechecks_the_original_and_falls_back_safely;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_13_playback_reuses_the_stamp_keyed_file_palette_cache;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_13_file_palette_cache_invalidates_missing_changed_and_corrupt_files
+D-ART-14	Verified	unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_14_palette_changes_publish_one_snapshot_to_every_surface;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_14_playback_snapshot_selects_the_current_artwork_in_production;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_14_bridge_close_clears_the_app_scoped_palette;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_14_playback_service_destruction_clears_the_published_palette
 D-ART-15	Unverified	
 D-ART-16	Unverified	
-D-ART-17	Unverified	
+D-ART-17	Verified	unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_17_living_artwork_is_ui_only_and_never_rewrites_stored_pixels
 D-ART-18	Unverified	
 D-ART-19	Unverified	
 D-ART-20	Unverified	
@@ -418,7 +418,7 @@ D-TST-16	Unverified
 D-TST-17	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_TST_17_required_lexorank_vectors_are_present_and_reproduced
 D-TST-18	Unverified	
 D-TST-19	Unverified	
-D-TST-20	Unverified	
+D-TST-20	Verified	shared:me.misa198.airmedy.parity.artwork.PaletteParityTest#D_TST_20_palette_vectors_are_reproduced_exactly
 D-TST-21	Unverified	
 D-TST-22	Unverified	
 D-TST-23	Unverified	
@@ -562,7 +562,7 @@ G-02	Verified	unit:me.misa198.airmedy.parity.scan.LibraryScanRulesTest#D_LIB_03_
 G-03	Verified	unit:me.misa198.airmedy.parity.tags.TagLibParityTest#G_03_full_tag_output_matches_every_golden_fixture
 G-04	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#G_04_stable_identity_duplicate_and_rename_reconciliation
 G-05	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#G_05_local_relational_schema note: playlist and playlist-track tables are V006/D-DB-17 in T011
-G-06	Unverified	
+G-06	Verified	unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#G_06_scan_persists_sidecar_artist_artwork;unit:me.misa198.airmedy.parity.tags.TagLibParityTest#G_06_native_fixture_embedded_artwork_is_cached_with_its_golden_hash;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#G_06_local_artwork_extraction_cache_thumbnails_and_artist_artwork
 G-07	Unverified	
 G-08	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#G_08_delimiter_split_and_all_relationship_tables_rebuild
 G-09	Unverified	

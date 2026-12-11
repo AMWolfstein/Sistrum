@@ -30,6 +30,7 @@ internal class FakeLibraryFiles : LibraryFiles {
     val partialFailures = ConcurrentHashMap.newKeySet<String>()
     val unverifiedEmpty = ConcurrentHashMap.newKeySet<String>()
     val artistImageFailures = ConcurrentHashMap.newKeySet<String>()
+    val artistImages = ConcurrentHashMap<String, ByteArray>()
     val scansPerformed = AtomicInteger()
     @Volatile var selecting = false
     @Volatile var delaySelection = false
@@ -87,7 +88,7 @@ internal class FakeLibraryFiles : LibraryFiles {
 
     override suspend fun artistImage(folder: AccessibleFolder, directory: String): ByteArray? {
         if (directory in artistImageFailures) throw java.io.IOException("Cannot read $directory")
-        return null
+        return artistImages[directory]
     }
 }
 

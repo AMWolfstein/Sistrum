@@ -74,7 +74,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/scan`: port of `LibraryServiceTests` cases over a fake folder provider.
   - Acceptance: Rescan keeps IDs, play counts and favorites; unavailable folders delete nothing. Rows owned by T005 are done in the status file.
 
-- [ ] T006 — Artwork pipeline, palette and artist artwork
+- [x] T006 — Artwork pipeline, palette and artist artwork
   - Depends on: T005
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/library/artwork`, `mobile/sharedLogic/src/commonMain` palette
   - Reference: `Infrastructure/Library/DiskArtworkCache.swift`, artwork and palette sources named in `D-ART`

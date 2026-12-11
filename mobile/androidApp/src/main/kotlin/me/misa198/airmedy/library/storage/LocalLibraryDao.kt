@@ -75,6 +75,14 @@ internal data class LocalTrackPathRow(val id: String, val path: String)
 
 internal data class LocalArtistIDRow(val id: String)
 
+internal data class LocalArtistArtworkRow(
+    val id: String,
+    val name: String,
+    val manualKey: String?,
+    val localKey: String?,
+    val onlineKey: String?,
+)
+
 /**
  * Typed access to the authoritative local tables. Services never build SQL for
  * `app_settings`; the settings row is read and written through this DAO.
@@ -340,6 +348,32 @@ internal interface LocalLibraryDao {
 
     @Query("UPDATE artists SET artwork_key_local = :key, updated_at = :now WHERE id = :id")
     suspend fun updateArtistLocalArtwork(id: String, key: String, now: String)
+
+    @Query(
+        """
+        SELECT id AS id, name AS name,
+               artwork_key_manual AS manualKey,
+               artwork_key_local AS localKey,
+               artwork_key_online AS onlineKey
+        FROM artists WHERE id = :id
+        """,
+    )
+    suspend fun artistArtwork(id: String): LocalArtistArtworkRow?
+
+    @Query("UPDATE artists SET artwork_key_manual = :key, updated_at = :now WHERE id = :id")
+    suspend fun updateArtistManualArtwork(id: String, key: String, now: String)
+
+    @Query("UPDATE artists SET artwork_key_online = :key, updated_at = :now WHERE id = :id")
+    suspend fun updateArtistOnlineArtwork(id: String, key: String, now: String)
+
+    @Query("SELECT album_id FROM tracks WHERE path = :path")
+    suspend fun albumIDForPath(path: String): String?
+
+    @Query("SELECT DISTINCT album_id FROM tracks WHERE id IN (:ids) AND album_id IS NOT NULL")
+    suspend fun albumIDsForTracks(ids: List<String>): List<String>
+
+    @Query("SELECT id FROM albums")
+    suspend fun albumIDs(): List<String>
 
     @Query(
         """

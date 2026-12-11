@@ -244,3 +244,15 @@ tasks:
   walker's symlink skip is proven on a real host filesystem only; a provider
   that publishes symlinks as ordinary documents, or returns an escape path,
   needs the device run and remains an open verification item.
+
+# M001 T006 palette publication follow-up
+
+T006 publishes the palette from the real playback snapshot in `PlaybackService`
+through `PlaybackArtworkPalette` and `ArtworkPalettePublisher`. The current
+service is the sync-era player, so its snapshot carries a resolved artwork file
+path and the publisher reads that local file. T008 replaces the transport with
+the local library queue; it must keep selecting the current track when the
+snapshot changes and pass `PlaybackItem.artworkPath` (or the local content key)
+through the same publisher. T021 is the first task that collects
+`AndroidLibraryRuntime.palettePublisher.snapshot` in main, mini and fullscreen
+surfaces; no Compose consumer exists yet.

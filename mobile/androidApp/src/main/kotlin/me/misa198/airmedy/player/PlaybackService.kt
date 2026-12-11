@@ -51,6 +51,7 @@ import me.misa198.airmedy.MainActivity
 import me.misa198.airmedy.AirmedyApplication
 import me.misa198.airmedy.R
 import me.misa198.airmedy.library.storage.StorageStatus
+import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 import me.misa198.airmedy.sync.AndroidSyncRuntime
 import me.misa198.airmedy.lastfm.AndroidLastFmRuntime
 import me.misa198.airmedy.lastfm.LastFmService
@@ -86,6 +87,7 @@ class PlaybackService : Service() {
     private var equalizerSettings = EqualizerSettings()
     private var preferencesJob: Job? = null
     private var moodRadioJob: Job? = null
+    private var playbackPalette: PlaybackArtworkPalette? = null
     private var moodRadioSeedId: String? = null
     private var moodRadioLastRefillAttempt: Pair<String?, Int>? = null
     private var resumeOnFocusGain = false
@@ -147,6 +149,9 @@ class PlaybackService : Service() {
         playbackPreferences = PlaybackPreferences(applicationContext)
         equalizerPreferences = EqualizerPreferences(applicationContext)
         normalizationPreferences = NormalizationPreferences(applicationContext)
+        playbackPalette = (application as? LibraryRuntimeHost)?.libraryRuntime?.let { runtime ->
+            PlaybackArtworkPalette(state, runtime.palettePublisher, scope)
+        }
         moodRadioJob = scope.launch {
             try {
                 awaitStorageReady()
@@ -354,6 +359,8 @@ class PlaybackService : Service() {
         decoder?.close()
         preferencesJob?.cancel()
         moodRadioJob?.cancel()
+        playbackPalette?.close()
+        playbackPalette = null
         unregisterReceiver(noisyAudioReceiver)
         AndroidPlaybackSession.clear()
         mediaSession.release()
