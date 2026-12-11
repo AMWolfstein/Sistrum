@@ -1,0 +1,39 @@
+# M001 corrections
+
+Corrections where the pinned original source wins over an audit row, recorded
+before the affected row is called verified. No file under `workflow/` is edited.
+
+## D-ART-02 fetched artist artwork (T004)
+
+The audit row says embedded/fetched images are JPEG/PNG only, at most 32 MiB,
+16384 px per side and 40 megapixels, citing
+`NativeMetadataArtworkFiles.swift`. That is the embedded tag-picture and
+metadata-editor boundary.
+
+The original source sends fetched artist images through a different path:
+
+- `ArtistArtworkLookup.swift` manual save calls
+  `DiskArtworkCache.registerArtistArtwork`; the automatic path calls the same
+  method.
+- `DiskArtworkCache.registerArtistArtwork` calls `save`, and `save` uses
+  `validatedSource`: JPEG, PNG or WebP, at most 32 MiB and at most 32768 px per
+  side.
+- `validateArtistArtwork` uses `validatedSource` as well.
+
+`REFERENCE.md` says the original source is the contract and wins over audit
+rows. Horus decided that fetched artist images therefore keep the desktop
+generic cache rules. The Android port mirrors that:
+
+| Path | Accepted types | Byte cap | Side cap | Pixel cap |
+| --- | --- | --- | --- | --- |
+| Embedded tag artwork (`MetadataArtworkValidator`) | JPEG, PNG | 32 MiB | 16384 px | 40 MP |
+| Imported cover files (`importCover`, desktop `readCover` + `save`) | JPEG, PNG | 32 MiB | 32768 px | none |
+| Fetched artist images (`registerArtistArtwork`, desktop `save`) | JPEG, PNG, WebP | 32 MiB | 32768 px | none |
+
+All three paths require a structurally complete container and a platform decode
+that returns an image. Compressed data is not inspected: the original does not
+inspect it either (`mime` ends at `CGImageSourceCreateImageAtIndex`, a deferred
+decode), so a damaged JPEG scan inside a complete container is accepted when the
+platform decoder returns an image. How macOS ImageIO renders such a file was not
+run here.
+`status.tsv` and `followups.md` follow this correction.

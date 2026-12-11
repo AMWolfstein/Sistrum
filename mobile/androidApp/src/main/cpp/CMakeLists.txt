@@ -13,14 +13,31 @@ endif()
 file(GLOB LUA_SOURCES CONFIGURE_DEPENDS "${LUA_ROOT}/lua/*.c")
 add_library(airmedy_lyrics SHARED lyrics_plugin_jni.cpp "${NATIVE_LUA}/NativeLua.c" ${LUA_SOURCES})
 target_include_directories(airmedy_lyrics PRIVATE "${NATIVE_LUA}/include" "${LUA_ROOT}")
+
+# Pinned TagLib 2.3.2 plus the unmodified desktop shim. The same project builds
+# the host parity library and the phone library.
+add_subdirectory("${MOBILE_ROOT}/NativeTagLib" "${CMAKE_CURRENT_BINARY_DIR}/native-taglib")
+add_library(airmedy_tags SHARED taglib_jni.cpp)
+target_include_directories(airmedy_tags PRIVATE
+    "${TAGLIB_SOURCE}/bindings/c"
+    "${TAGLIB_SOURCE}/taglib"
+    "${TAGLIB_SOURCE}/taglib/toolkit"
+    "${CMAKE_CURRENT_BINARY_DIR}/native-taglib/taglib"
+    "${CMAKE_CURRENT_BINARY_DIR}/native-taglib/taglib/taglib")
+target_link_libraries(airmedy_tags PRIVATE NativeTagLib tag_c z)
+target_compile_features(airmedy_tags PRIVATE cxx_std_17)
+
 if(NOT ANDROID)
     find_package(JNI REQUIRED)
     target_include_directories(airmedy_lyrics PRIVATE ${JNI_INCLUDE_DIRS})
+    target_include_directories(airmedy_tags PRIVATE ${JNI_INCLUDE_DIRS})
     return()
 endif()
 target_compile_options(airmedy_lyrics PRIVATE -Oz -ffunction-sections -fdata-sections -fvisibility=hidden)
 target_link_options(airmedy_lyrics PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
 target_link_libraries(airmedy_lyrics m)
+target_compile_options(airmedy_tags PRIVATE -Oz -ffunction-sections -fdata-sections -fvisibility=hidden)
+target_link_options(airmedy_tags PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
 
 set(FFMPEG_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}")
 set(FFMPEG_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/../../../build/ffmpeg/include")

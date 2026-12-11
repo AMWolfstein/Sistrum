@@ -87,6 +87,9 @@ tasks.withType<Test>().configureEach {
     providers.gradleProperty("lyricsHostLibrary").orNull?.let {
         systemProperty("airmedy.lyrics.hostLibrary", rootProject.file(it).absolutePath)
     }
+    providers.gradleProperty("hostJniDir").orNull?.let {
+        systemProperty("airmedy.tags.hostLibrary", rootProject.file("$it/libairmedy_tags.so").absolutePath)
+    }
 }
 
 kotlin {

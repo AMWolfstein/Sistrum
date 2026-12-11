@@ -158,3 +158,47 @@ Do not delete the mode or change only the service half.
   its own artwork keeps it while the album still takes the source album key.
   The table test covers track art or none, source album art and a missing,
   art-less or art-bearing destination album.
+
+## T004 metadata and artwork notes
+
+- TagLib 2.3.2 is fetched by `mobile/NativeTagLib/fetch.sh` after the pinned
+  SHA-256 check and built as a static library by the app's CMake project for
+  both `arm64-v8a` and the host gate. CMake runs the script on every configure
+  with a build-owned extraction path; a caller-supplied `TAGLIB_SOURCE` is
+  ignored and an external directory is never deleted. The verified archive is
+  extracted on every configure; the existing tree is kept only when identical,
+  otherwise it is replaced. The unmodified desktop
+  `Properties.cpp`/`NativeTagLib.h` are copied byte for byte; the JNI bridge is
+  the only new native file.
+- Embedded artwork is checked for structural completeness, then header bounds
+  and a bounded platform decode: JPEG or PNG only, at most 32 MiB, 16384 px per
+  side and 40 megapixels. A header-only, partial or otherwise undecodable
+  picture is ignored and the track keeps its other metadata, matching
+  `NativeMetadataArtworkFiles.mime`. JPEG marker fill bytes are legal. The
+  structural check is independent of the host decoder. Compressed data is not
+  inspected (see D-ART-02 in `corrections.md`), so a damaged scan inside a
+  complete file is accepted if the platform decoder returns an image; how a
+  phone renders it is device-only.
+- The artwork cache accepts JPEG, PNG and WebP up to 32768 px per side, exactly
+  like `DiskArtworkCache.validatedSource`, and refuses a source whose small
+  variant cannot be created. Imported cover files follow desktop `readCover`
+  (JPEG/PNG, 32 MiB). Fetched artist images follow the desktop
+  `registerArtistArtwork`/`validateArtistArtwork` rules; the correction is
+  recorded in `corrections.md`. Resized variants use Android's
+  `BitmapFactory` and JPEG quality 85; the cache applies EXIF orientation
+  (including mirrored cases) for JPEG, PNG `eXIf` and WebP `EXIF` to both
+  variants on first save and backfill, matching ImageIO's transform.
+- `MetadataFallbacks.displayTitle` supplies the full file name (extension
+  included) only for presentation, exactly where the desktop substitutes it.
+  Import persists the extracted empty title and sort title unchanged.
+- Duration, bit rate, sample rate, bit depth and codec come only from TagLib's
+  audio properties. A file TagLib rejects is recorded as a per-file extraction
+  failure, exactly as the desktop extractor throws for it; FFmpeg is not used
+  as a second metadata source.
+- `ArtworkResolution.key` returns no file key when both the track and album
+  keys are empty; the Compose image draws the generated placeholder itself, so
+  the cache never stores a placeholder file.
+- A cache save failure is passed to the scanner's artwork reporter and the
+  imported metadata is kept: the track falls back to album artwork or the
+  generated placeholder. Cancellation is never converted into a successful
+  import.

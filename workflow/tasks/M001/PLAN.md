@@ -56,7 +56,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/storage`: migration from a version-13 database, rollback, constraints, defaults, corrupt file.
   - Acceptance: Old installs upgrade without loss; failed writes leave previous state. Rows owned by T003 are done in the status file.
 
-- [ ] T004 — TagLib metadata and embedded artwork extraction
+- [x] T004 — TagLib metadata and embedded artwork extraction
   - Depends on: T003
   - Files: `mobile/NativeTagLib/` (new), `cpp/` JNI and CMake, `library/metadata`
   - Reference: `Infrastructure/Library/{TagLibMetadataExtractor,NativeMetadataArtworkFiles,DiskArtworkCache,LibraryIdentity}.swift`, `Packages/NativeTagLib`

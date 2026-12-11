@@ -107,3 +107,16 @@ data class WatchedFolder(
     val id: String,
     val path: String,
 )
+
+/** Resized artwork variants kept beside each original (desktop `sm` / `md`). */
+enum class ArtworkSize(val rawValue: String) {
+    Small("sm"),
+    Medium("md"),
+}
+
+interface ArtworkCache {
+    suspend fun original(key: String): ByteArray?
+    suspend fun save(data: ByteArray): String
+    suspend fun artwork(key: String, size: ArtworkSize): ByteArray?
+    suspend fun cleanup(activeKeys: suspend () -> Set<String>)
+}

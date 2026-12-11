@@ -45,12 +45,12 @@ D-LIB-11	Unverified
 D-LIB-12	Unverified	
 D-LIB-13	Unverified	
 D-LIB-14	Unverified	
-D-LIB-15	Unverified	
-D-LIB-16	Unverified	
-D-LIB-17	Unverified	
-D-LIB-18	Unverified	
-D-LIB-19	Unverified	
-D-LIB-20	Unverified	
+D-LIB-15	Verified	unit:me.misa198.airmedy.parity.tags.TagLibParityTest#D_LIB_15_tag_fields_match_the_desktop_extractor
+D-LIB-16	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_16_embedded_artwork_limits_are_enforced_before_use;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_16_partial_jpeg_and_png_are_rejected_on_every_artwork_path
+D-LIB-17	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_17_artwork_is_cached_at_64_and_640_pixels_and_backfilled;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_17_exif_orientation_is_applied_to_both_variants_on_save_and_backfill
+D-LIB-18	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_18_artist_images_are_capped_at_32_mib_before_decode
+D-LIB-19	Verified	unit:me.misa198.airmedy.parity.tags.TagLibParityTest#D_LIB_19_missing_tags_fall_back_to_the_file_name_without_dropping_the_file;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_19_artwork_cache_failure_keeps_metadata_and_cancellation_propagates
+D-LIB-20	Verified	unit:me.misa198.airmedy.parity.tags.TagLibParityTest#D_LIB_20_duration_comes_from_taglib_audio_properties
 D-LIB-21	Unverified	
 D-LIB-22	Unverified	
 D-LIB-23	Unverified	
@@ -144,10 +144,10 @@ D-ANL-18	Unverified
 D-ANL-19	Unverified	
 D-ANL-20	Unverified	
 D-ANL-21	Unverified	
-D-ART-01	Unverified	
-D-ART-02	Unverified	
-D-ART-03	Unverified	
-D-ART-04	Unverified	
+D-ART-01	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_01_artwork_resolution_prefers_track_then_album_then_placeholder
+D-ART-02	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_damaged_data_in_a_complete_container_follows_the_platform_decoder; unit:me.misa198.airmedy.parity.tags.TagLibParityTest#D_ART_02_invalid_embedded_picture_is_ignored_and_falls_back;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_fetched_artist_images_follow_the_desktop_generic_cache;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_imported_cover_files_keep_the_desktop_jpeg_png_rules
+D-ART-03	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_03_content_addressed_variants_never_duplicate_the_same_bytes
+D-ART-04	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_04_cache_writes_are_atomic_and_partial_files_are_never_readable
 D-ART-05	Unverified	
 D-ART-06	Unverified	
 D-ART-07	Unverified	
@@ -387,7 +387,7 @@ D-APP-21	Unverified
 D-NTV-01	Unverified	
 D-NTV-02	Unverified	
 D-NTV-03	Unverified	
-D-NTV-04	Unverified	
+D-NTV-04	Verified	unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_NTV_04_taglib_shim_is_the_pinned_original_plus_only_the_android_bridge;unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_NTV_04_jni_bridge_checks_the_first_picture_before_copying_it
 D-NTV-05	Unverified	
 D-NTV-06	Unverified	
 D-NTV-07	Unverified	
@@ -428,7 +428,7 @@ D-TST-26	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_
 D-TST-27	Unverified	
 D-DEP-01	Reference	
 D-DEP-02	Unverified	
-D-DEP-03	Unverified	
+D-DEP-03	Verified	unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_DEP_03_taglib_2_3_2_is_fetched_by_sha_and_built_with_the_cpp_shim;unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_DEP_03_cmake_only_builds_a_taglib_tree_tied_to_the_verified_archive
 D-DEP-04	Unverified	
 D-DEP-05	Unverified	
 D-DEP-06	Unverified	
@@ -559,7 +559,7 @@ U-DLG-04	Unverified
 U-DLG-05	Unverified	
 G-01	Unverified	
 G-02	Unverified	
-G-03	Unverified	
+G-03	Verified	unit:me.misa198.airmedy.parity.tags.TagLibParityTest#G_03_full_tag_output_matches_every_golden_fixture
 G-04	Unverified	
 G-05	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#G_05_local_relational_schema note: playlist and playlist-track tables are V006/D-DB-17 in T011
 G-06	Unverified	

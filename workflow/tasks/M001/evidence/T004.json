@@ -1,0 +1,29 @@
+{
+  "task": "T004",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "ba88e61ede34a9892d17a1cc99b11e5395c2f65365ab3368d59cabd8ec1dc77b",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T004\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Anubis channel-result-75f22de5: TagLib reuse verified against the SHA-pinned archive; damaged-scan finding withdrawn under the e03ae81 contract; 22 tag tests per flavor, 0 failures; gate T004 passed; no device or macOS run."
+  },
+  "recovery": [
+    {
+      "task": "T004",
+      "report": {
+        "attempts": "1) First port: header validation plus BitmapFactory, stamp-free TagLib reuse: NEEDS_FIXES (corrupt/valid JPEG mix-ups, EXIF, JNI copies, CMake bypass). 2) Real decode plus stamped TagLib tree: NEEDS_FIXES (partial images still cached, PNG orientation, artist rules, stamp trusts edited tree). 3) Container completeness walker and a manifest stored beside the tree: NEEDS_FIXES (intact container with broken scan data still accepted; editing tree and manifest together is accepted).",
+        "assumption": "Android must prove that compressed image data is undamaged before accepting artwork, and TagLib tree reuse can be trusted through metadata written next to the tree.",
+        "probe": "Read NativeMetadataArtworkFiles.mime and DiskArtworkCache.save/resized at e03ae81, PARITY rows D-LIB-16 and D-ART-02/04, and mobile/NativeTagLib/fetch.sh.",
+        "result": "Both false. The original checks type, header size limits and CGImageSourceCreateImageAtIndex, which is a deferred decode; it never inspects compressed data, and the rows list only formats and size limits. The platform decoders on Android report success for damaged JPEG scans with no public signal. Any record stored beside the extracted tree can be edited with it; only the SHA-verified archive is trustworthy.",
+        "new_strategy": "Image data: stop extending validation past the original contract; keep the existing container check and platform decode, document that damaged data inside a complete container is accepted when the platform decoder returns an image, as in the original which does not inspect it, and pin that with a test; macOS ImageIO behaviour stays unverified. TagLib: delete stamp and manifest, extract the verified archive on every configure and keep the existing tree only if diff -r finds it identical. Alternatives rejected: an own JPEG entropy checker or FFmpeg decode (stricter than the original, new rejection of covers users see on desktop); hashing the manifest into the script (a second pin to maintain).",
+        "reason": "It ties both checks to the one authoritative source each (original code, verified archive) instead of adding another heuristic layer."
+      }
+    }
+  ]
+}
