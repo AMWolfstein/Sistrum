@@ -24,7 +24,6 @@ import me.misa198.airmedy.domain.ThemeColor
 import me.misa198.airmedy.domain.ThemeColors
 import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.player.PlaybackQueue
-import me.misa198.airmedy.player.QueueRulesMode
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.player.PlaybackRequest
 import me.misa198.airmedy.player.QueueTransition
@@ -260,7 +259,7 @@ class DomainPolicyTest {
     @Test
     fun D_DOM_15_queue_capacity_defaults_and_truncates_without_dropping_current() {
         val ids = (0..1_100).map { "t$it" }
-        val queue = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val queue = PlaybackQueue()
         assertEquals(1_000, queue.maxSize)
         queue.play(PlaybackRequest(ids))
         assertEquals(1_000, queue.snapshot().activeTrackIds.size)
@@ -270,12 +269,12 @@ class DomainPolicyTest {
         assertEquals(3, queue.snapshot().activeTrackIds.size)
         assertEquals("t0", queue.snapshot().currentTrackId)
 
-        val restored = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val restored = PlaybackQueue()
         restored.setMaxSize(2)
         restored.restore(PlaybackQueueSnapshot(ids, ids, 0))
         assertEquals(2, restored.snapshot().activeTrackIds.size)
 
-        val appended = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val appended = PlaybackQueue()
         appended.setMaxSize(2)
         appended.play(PlaybackRequest(listOf("a", "b")))
         appended.append(listOf("c"))
@@ -290,7 +289,7 @@ class DomainPolicyTest {
         listOf("current", "future", "history", "one", "two", "three").forEach {
             assertTrue(it in vectorIds, "$it is missing from the queue vector")
         }
-        val queue = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val queue = PlaybackQueue()
         queue.setMaxSize(3)
         queue.restore(
             PlaybackQueueSnapshot(
@@ -307,7 +306,7 @@ class DomainPolicyTest {
         assertEquals(listOf("current", "one", "two"), queue.snapshot().activeTrackIds)
 
         // PlaybackQueueTests.swift:54-60.
-        val single = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val single = PlaybackQueue()
         single.setMaxSize(2)
         single.play(PlaybackRequest(listOf("a", "b"), 0))
         single.append(listOf("c"))
@@ -322,7 +321,7 @@ class DomainPolicyTest {
         listOf("current", "future", "history", "last").forEach {
             assertTrue(it in ids, "$it is missing from the queue vector")
         }
-        val queue = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val queue = PlaybackQueue()
         queue.setMaxSize(4)
         queue.restore(
             PlaybackQueueSnapshot(
@@ -345,7 +344,7 @@ class DomainPolicyTest {
         listOf("a", "b", "c", "current").forEach {
             assertTrue(it in vectorIds, "$it is missing from the queue vector")
         }
-        val valid = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val valid = PlaybackQueue()
         valid.setMaxSize(3)
         valid.restore(
             PlaybackQueueSnapshot(
@@ -359,7 +358,7 @@ class DomainPolicyTest {
         assertEquals("a", valid.snapshot().currentTrackId)
         assertTrue(valid.snapshot().shuffle)
 
-        val invalid = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val invalid = PlaybackQueue()
         invalid.restore(
             PlaybackQueueSnapshot(
                 originalTrackIds = listOf("a", "b"),
@@ -375,7 +374,7 @@ class DomainPolicyTest {
 
     @Test
     fun D_DOM_15_desktop_restore_missing_or_ordinary_unselected_id_stays_unselected() {
-        val missing = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val missing = PlaybackQueue()
         missing.restore(
             PlaybackQueueSnapshot(
                 originalTrackIds = listOf("a", "b"),
@@ -386,7 +385,7 @@ class DomainPolicyTest {
         assertEquals(-1, missing.snapshot().currentIndex)
         assertNull(missing.snapshot().currentTrackId)
 
-        val unselected = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val unselected = PlaybackQueue()
         unselected.restore(
             PlaybackQueueSnapshot(
                 originalTrackIds = listOf("a", "b"),
@@ -397,7 +396,7 @@ class DomainPolicyTest {
         assertEquals(-1, unselected.snapshot().currentIndex)
         assertNull(unselected.snapshot().currentTrackId)
 
-        val pastEnd = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val pastEnd = PlaybackQueue()
         pastEnd.restore(
             PlaybackQueueSnapshot(
                 originalTrackIds = listOf("a", "b"),
@@ -408,7 +407,7 @@ class DomainPolicyTest {
         assertEquals(2, pastEnd.snapshot().currentIndex)
         assertNull(pastEnd.snapshot().currentTrackId)
 
-        val emptyActive = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val emptyActive = PlaybackQueue()
         emptyActive.restore(
             PlaybackQueueSnapshot(
                 originalTrackIds = listOf("a", "b"),
@@ -423,7 +422,7 @@ class DomainPolicyTest {
     @Test
     fun D_DOM_15_restore_preserves_past_end_stopped_cursor() {
         val ids = queueIds().take(2)
-        val queue = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val queue = PlaybackQueue()
         queue.restore(PlaybackQueueSnapshot(originalTrackIds = ids, activeTrackIds = ids, currentIndex = ids.size))
         assertEquals(ids.size, queue.snapshot().currentIndex)
         assertNull(queue.snapshot().currentTrackId)
@@ -435,7 +434,7 @@ class DomainPolicyTest {
     @Test
     fun D_DOM_15_zero_capacity_play_leaves_an_empty_queue() {
         // PlaybackQueue.swift:33-39 replaces with prefix(0) and index -1.
-        val queue = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val queue = PlaybackQueue()
         queue.setMaxSize(0)
         assertEquals(QueueTransition.Stop, queue.play(PlaybackRequest(listOf("a", "b"), 1)))
         assertEquals(emptyList(), queue.snapshot().originalTrackIds)
@@ -451,7 +450,7 @@ class DomainPolicyTest {
     @Test
     fun D_DOM_16_next_and_previous_follow_repeat_rules() {
         val ids = queueIds().take(3)
-        val queue = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val queue = PlaybackQueue()
         queue.play(PlaybackRequest(ids))
         assertEquals(ids[1], queue.peekNext())
         queue.setRepeatMode(RepeatMode.One)
@@ -481,7 +480,7 @@ class DomainPolicyTest {
     fun D_DOM_16_previous_after_repeat_off_exhaustion_plays_final_track() {
         val ids = queueIds().take(2)
         assertEquals(2, ids.size)
-        val queue = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val queue = PlaybackQueue()
         queue.play(PlaybackRequest(ids, 0))
         assertEquals(QueueTransition.Play(ids[1]), queue.next())
         assertEquals(QueueTransition.StopAtCurrent, queue.next())

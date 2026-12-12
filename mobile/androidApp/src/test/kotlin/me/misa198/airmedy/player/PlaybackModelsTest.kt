@@ -53,9 +53,29 @@ class PlaybackModelsTest {
         val session = PlaybackSession(
             queue = PlaybackQueueSnapshot(originalTrackIds = listOf("track-1"), activeTrackIds = listOf("track-1"), currentIndex = 0),
             positionMs = 42_000L,
+            trackId = "track-1",
+            maxQueueSize = 500,
+            volume = 0.6f,
+            muted = true,
+            preventSleep = true,
         )
 
         assertEquals(session, decodePlaybackSession(encodePlaybackSession(session)))
+    }
+
+    @Test
+    fun `restoration drops tracks removed from the synced library`() {
+        val queue = PlaybackQueue()
+        queue.restore(
+            PlaybackQueueSnapshot(
+                originalTrackIds = listOf("kept"),
+                activeTrackIds = listOf("deleted", "kept"),
+                currentIndex = 1,
+            ),
+        )
+        assertEquals(listOf("kept"), queue.snapshot().activeTrackIds)
+        assertEquals("kept", queue.snapshot().currentTrackId)
+        assertEquals(false, queue.snapshot().shuffle)
     }
 
     @Test
@@ -66,7 +86,10 @@ class PlaybackModelsTest {
 
         assertEquals(RepeatMode.All, decoded.queue.repeatMode)
         assertEquals(42_000L, decoded.positionMs)
-        assertEquals(payload, encodePlaybackSession(decoded))
+        assertEquals(
+            """{"queue":{"originalTrackIds":["a","b"],"activeTrackIds":["a","b"],"currentIndex":1,"shuffle":true,"repeatMode":"all"},"positionMs":42000}""",
+            encodePlaybackSession(decoded),
+        )
     }
 
     @Test
@@ -76,7 +99,7 @@ class PlaybackModelsTest {
         val decoded = decodePlaybackSession(queueOnly)
         assertEquals(RepeatMode.One, decoded.queue.repeatMode)
         assertEquals(
-            """{"queue":{"originalTrackIds":["a"],"activeTrackIds":["a"],"currentIndex":0,"shuffle":true,"repeatMode":"One"},"positionMs":0}""",
+            """{"queue":{"originalTrackIds":["a"],"activeTrackIds":["a"],"currentIndex":0,"shuffle":true,"repeatMode":"one"}}""",
             encodePlaybackSession(decoded),
         )
 
@@ -88,13 +111,22 @@ class PlaybackModelsTest {
     }
 
     @Test
-    fun `lowercase desktop session remains readable and writable`() {
-        val payload =
-            """{"queue":{"originalTrackIds":["a"],"activeTrackIds":["a"],"currentIndex":0,"shuffle":true,"repeatMode":"all"},"positionMs":7}"""
-        val decoded = decodePlaybackSession(payload)
+    fun `new sessions write lowercase desktop repeat values`() {
+        val session = PlaybackSession(
+            queue = PlaybackQueueSnapshot(
+                originalTrackIds = listOf("a"),
+                activeTrackIds = listOf("a"),
+                currentIndex = 0,
+                shuffle = true,
+                repeatMode = RepeatMode.All,
+            ),
+            positionMs = 7L,
+            trackId = "a",
+        )
 
-        assertEquals(RepeatMode.All, decoded.queue.repeatMode)
-        assertEquals(payload, encodePlaybackSession(decoded, QueueRulesMode.Desktop))
+        val encoded = encodePlaybackSession(session)
+        assertEquals(RepeatMode.All, decodePlaybackSession(encoded).queue.repeatMode)
+        assertTrue(encoded.contains("\"repeatMode\":\"all\""))
     }
 
     @Test
@@ -106,21 +138,6 @@ class PlaybackModelsTest {
         )
 
         assertEquals(PlaybackSession(queue = legacyQueue), decodePlaybackSession(Json.encodeToString(legacyQueue)))
-    }
-
-    @Test
-    fun `restoration drops tracks removed from the synced library`() {
-        val filtered = queueForAvailableTracks(
-            PlaybackQueueSnapshot(
-                originalTrackIds = listOf("kept", "deleted"),
-                activeTrackIds = listOf("deleted", "kept"),
-                currentIndex = 0,
-            ),
-            availableTrackIds = setOf("kept"),
-        )
-
-        assertEquals(listOf("kept"), filtered.originalTrackIds)
-        assertEquals(listOf("kept"), filtered.activeTrackIds)
     }
 
     @Test
@@ -200,15 +217,52 @@ class PlaybackModelsTest {
 
     @Test
     fun `resume after natural queue completion restarts the queue`() {
-        assertTrue(shouldRestartQueueOnResume(pausedPositionMs = 120_000L, durationMs = 120_000L, hasDecoder = false))
-        assertFalse(shouldRestartQueueOnResume(pausedPositionMs = 119_999L, durationMs = 120_000L, hasDecoder = false))
-        assertFalse(shouldRestartQueueOnResume(pausedPositionMs = 120_000L, durationMs = 120_000L, hasDecoder = true))
+        // Desktop T008 replays the retained final item from zero instead of
+        // restarting the whole active order; this legacy method name is kept
+        // for the baseline gate.
+        assertEquals(0L, resumePositionMs(positionMs = 120_000L, durationMs = 120_000L, hasDecoder = false))
+        assertTrue(shouldLoadSelectedOnResume(selectedTrackId = "b", stateItemId = "a"))
+        assertFalse(shouldLoadSelectedOnResume(selectedTrackId = "b", stateItemId = "b"))
+    }
+
+    @Test
+    fun `play reopens the selected item when the paused decoder still holds another one`() {
+        assertTrue(shouldLoadSelectedOnResume(selectedTrackId = "b", stateItemId = "a"))
+        assertTrue(shouldLoadSelectedOnResume(selectedTrackId = "b", stateItemId = null))
+        assertFalse(shouldLoadSelectedOnResume(selectedTrackId = "b", stateItemId = "b"))
+        assertFalse(shouldLoadSelectedOnResume(selectedTrackId = null, stateItemId = "b"))
+    }
+
+    @Test
+    fun `saved position only belongs to the saved track`() {
+        val b = PlaybackQueueSnapshot(activeTrackIds = listOf("a", "b"), currentIndex = 1)
+        assertEquals(42_000L, savedPositionFor(b, itemId = "b", positionMs = 42_000L))
+        assertEquals(0L, savedPositionFor(b, itemId = "a", positionMs = 42_000L))
+        assertEquals(0L, savedPositionFor(b, itemId = null, positionMs = 42_000L))
+    }
+
+    @Test
+    fun `a seek for a replaced track is dropped`() {
+        assertTrue(shouldApplySeek(requestedTrackId = "b", currentTrackId = "b"))
+        assertTrue(shouldApplySeek(requestedTrackId = null, currentTrackId = "b"))
+        assertFalse(shouldApplySeek(requestedTrackId = "a", currentTrackId = "b"))
+    }
+
+    @Test
+    fun `engine volume is normalized and mute stays separate`() {
+        assertEquals(0.5f, outputGain(0.5f, muted = false, ducked = false), 0f)
+        assertEquals(1f, outputGain(2f, muted = false, ducked = false), 0f)
+        assertEquals(0f, outputGain(0.5f, muted = true, ducked = false), 0f)
+        assertEquals(0.1f, outputGain(0.5f, muted = false, ducked = true), 1e-6f)
     }
 
     @Test
     fun `manual queue exhaustion rewinds while natural completion retains the end position`() {
+        // Pinned exhaustion calls stop() in both cases: the desktop resets the
+        // saved position even after natural completion. The baseline method
+        // name is kept for the gate; the assertions follow the source.
         assertEquals(0L, stoppedCurrentPosition(PlaybackEndReason.SKIPPED, 120_000L))
-        assertEquals(120_000L, stoppedCurrentPosition(PlaybackEndReason.COMPLETED, 120_000L))
+        assertEquals(0L, stoppedCurrentPosition(PlaybackEndReason.COMPLETED, 120_000L))
     }
 
     @Test

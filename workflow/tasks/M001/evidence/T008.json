@@ -1,0 +1,40 @@
+{
+  "task": "T008",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "e41844fc39cfe5a53229f91c0590ffa73ccbeedd5458dd7f03dead04f6b7457f",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T008\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "channel-result-afb206d6-a7c0-496b-a08b-fa2bd29f711a: PASS, no remaining blocker in T008"
+  },
+  "recovery": [
+    {
+      "task": "T008",
+      "report": {
+        "attempts": "1) Ptah round 1 NEEDS_FIXES: commandMutex deadlock on library deletion event; Play with no current item; wake lock after queue exhaustion; sync-mirror entry points; volume change keeps mute. 2) Ptah round 2 NEEDS_FIXES: stale Play interrupted healthy playback; Remove of paused current started audio; empty-queue restore erased saved controls. 3) Ptah round 3 NEEDS_FIXES: stale Play during startup restore still reached publishQueue and abandonRestore and erased the saved session; Stop then Next/Remove started audio.",
+        "assumption": "A rejected or non-playing transport command can be handled after the command has already cancelled the pending restore, stopped Mood Radio and published the queue, and handleTransition only needs to preserve the Paused state.",
+        "probe": "Traced PlaybackService.onStartCommand/dispatch: abandonRestore ran in onStartCommand and again in dispatch before playRequested validated the IDs, and Mood Radio stopped before validation; publishQueue ran after every command even when rejected. handleTransition preserved only Paused, so Idle after an explicit Stop started the decoder. Tests only ran after restore had settled and never began from Stop.",
+        "result": "Assumption false. The shared root is ordering: validation and the transport-state decision must happen BEFORE any side effect (restore cancellation, Mood Radio stop, queue publish), and navigation must follow the pinned rule that only a playing session keeps playing.",
+        "new_strategy": "Resolve Play/Shuffle requests first in dispatch and return without side effects when the tapped item is unavailable; stop deferring restore cancellation in onStartCommand for those actions; make handleTransition start paused for Paused or Idle when the command preserves state and have Remove always preserve. Tests: gated restore library to hold restore open during a stale tap and check the persisted session before release; Stop then Next and Stop then Remove assert no non-paused Preparing.",
+        "reason": "One ordering rule closes the whole class of validate-before-side-effect and state-preservation cases instead of patching each command, and matches PlaybackService.swift:394-406 and 899-909."
+      }
+    },
+    {
+      "task": "T008",
+      "report": {
+        "attempts": "Rounds 4-6: added a request generation and settings-first restore; then moved the restore cancel to the selection commit and moved validation outside the command lock. Each closed the reported race, and the review then found a neighbouring one in the same startup path.",
+        "assumption": "That library changes only need observing once restore has finished, and that each race could be fixed where it was reported.",
+        "probe": "Traced every read-then-commit window and every save path in PlaybackService. PlaybackLibraryEvents has no replay and the collector subscribes only after restored.await, so deletions and favorite flips committed during restore or during a pending selection are lost. Selection lookups are guarded by the generation; other save paths wait for restore or are guarded.",
+        "result": "The remaining cause is a subscription that starts after the state it protects has already been read. Both event types are affected, not only deletion.",
+        "new_strategy": "Subscribe on the service creation thread before restore reads anything, buffer every event without loss, advance the generation on deletion immediately, and apply the buffered events under the command lock after restore. Test by holding restore after it read the available IDs, committing a deletion and a favorite flip, then releasing it.",
+        "reason": "Ordering the subscription before the first read covers every change committed afterwards, instead of adding another point check."
+      }
+    }
+  ]
+}

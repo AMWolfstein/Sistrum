@@ -226,7 +226,7 @@ class LibraryRelinkRetryTest {
 
     private fun initializeRuntimeDependencies(app: ScanTestApplication) {
         AndroidSyncRuntime.initialize(app)
-        AndroidPlaybackRuntime.initialize(app, AndroidSyncRuntime.syncStore())
+        AndroidPlaybackRuntime.initialize(app, app)
     }
 
     private suspend fun prepareService(files: GatedLibraryFiles = GatedLibraryFiles()): LibraryService {

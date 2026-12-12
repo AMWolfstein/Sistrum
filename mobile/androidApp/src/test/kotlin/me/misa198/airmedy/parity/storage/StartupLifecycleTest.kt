@@ -270,6 +270,40 @@ class StartupLifecycleTest {
     }
 
     @Test
+    fun D_APP_05_playback_shutdown_flushes_the_saved_session() {
+        app().releaseStartup()
+        awaitReady()
+        val store = PlaybackSessionStore(app())
+        runBlocking { store.clear() }
+        val playback = Robolectric.buildService(PlaybackService::class.java).create()
+        repeatCommand(playback.get(), RepeatMode.All, 1)
+        awaitCondition { runBlocking { store.load() }?.queue?.repeatMode == RepeatMode.All }
+        playback.destroy()
+        val saved = runBlocking { store.load() }
+        assertEquals(RepeatMode.All, saved?.queue?.repeatMode)
+    }
+
+    @Test
+    fun D_APP_06_playback_restore_publishes_no_queue_before_the_database_is_ready() {
+        val store = PlaybackSessionStore(app())
+        val queued = PlaybackSession(
+            queue = PlaybackQueueSnapshot(listOf("queued"), listOf("queued"), currentIndex = 0),
+            positionMs = 1_000L,
+            trackId = "queued",
+        )
+        runBlocking { store.save(queued) }
+        val playback = Robolectric.buildService(PlaybackService::class.java).create()
+        idle()
+        assertEquals(PlaybackQueueSnapshot(), PlaybackService.queueState.value)
+        app().releaseStartup()
+        awaitReady()
+        // The restore ran only after Ready; an unknown local track leaves an
+        // empty queue but keeps the saved session and controls for the next start.
+        awaitCondition { runBlocking { store.load() }?.queue?.activeTrackIds?.isEmpty() == true }
+        playback.destroy()
+    }
+
+    @Test
     fun D_APP_02_ready_storage_adds_no_placeholder() {
         app().releaseStartup()
         app().bootstrap.start()
@@ -287,7 +321,8 @@ class StartupLifecycleTest {
         file.parentFile?.mkdirs()
         file.writeText("not sqlite")
         val store = PlaybackSessionStore(app())
-        // The track is not in the library, so a restore that runs drops it.
+        // The track is not in the library, so a restore that runs drops the
+        // queue entry but keeps the saved session for the next start.
         val saved = PlaybackSession(
             queue = PlaybackQueueSnapshot(listOf("gone"), listOf("gone"), currentIndex = 0),
             positionMs = 10L,
@@ -303,7 +338,10 @@ class StartupLifecycleTest {
         assertTrue(file.delete())
         app().bootstrap.retry()
         awaitReady()
-        awaitCondition { runBlocking { store.load() } == null }
+        awaitCondition {
+            val restored = runBlocking { store.load() }
+            restored?.queue?.activeTrackIds?.isEmpty() == true && restored.trackId == null
+        }
         playback.destroy()
     }
 

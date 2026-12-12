@@ -91,7 +91,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/browse`: query ordering, grouping, details and settings state.
   - Acceptance: `D-LIB-30..34` and library settings work on local data. Rows owned by T007 are done in the status file.
 
-- [ ] T008 — Local queue, transport and saved playback state
+- [x] T008 — Local queue, transport and saved playback state
   - Depends on: T005
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/player`
   - Reference: `Domain/Playback/PlaybackQueue.swift`, `Application/Playback/PlaybackService.swift`

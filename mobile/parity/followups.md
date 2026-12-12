@@ -256,8 +256,25 @@ tasks:
   that publishes symlinks as ordinary documents, or returns an escape path,
   needs the device run and remains an open verification item.
 
-# M001 T006 palette publication follow-up
+# M001 T008 playback follow-up
 
+- The live queue now uses `QueueRulesMode`-free desktop semantics. The transitional legacy oracle and its differential test are deleted; the queue vector and past-end suites run on the single implementation.
+- Playback resolution, queue windows and reconciliation read the authoritative local library through `PlaybackLibrary`. The sync mirror also resolves playback IDs for the still-sync browse screens until T020 (see the transition note below); Last.fm, listening and mood radio keep their separate sync use until their owning tasks move them.
+- Saved sessions include `trackId`, `maxQueueSize`, `volume`, `muted` and `preventSleep`; the position is restored only for the track it was saved with. New sessions write lowercase repeat values and still read legacy Kotlin names.
+- `LibraryService.onTracksDeleted` and `onFavoriteChanged` now publish `PlaybackLibraryEvents`; the running service prunes the queue, keeps a past-end cursor, reloads a successor when the displayed item is deleted, and patches favorite state without reordering. A stopped service reads the database again at the next restore, so no event consumer is required for correctness.
+- Album, artist, genre, composer and library-shuffle windows live in `PlaybackSelection` and the local repository; the controller exposes them for T020.
+- `PlaybackController.seekTo` now sends the current track ID so a seek for a replaced track is dropped. Gapless hand-offs fall back to a normal load when the preloaded ID no longer matches the queue.
+- `PlaybackService` holds a partial wake lock only while playing when `preventSleep` is on. Exhaustion with repeat off resets the saved position to zero and releases the lock; the setting has no UI until T019/T021, so the row stays device-pending for the real sleep run.
+- The library-event collector already owns `commandMutex`; reconciliation now assumes that lock instead of taking it again, so a committed scan deletion cannot deadlock transport commands.
+- Play on a nonempty queue with no current item selects its first remaining entry and loads it, matching `PlaybackService.swift` play. A restored queue that lost its saved current follows the same rule.
+- A stale Play tap is rejected before changing the decoder, presentation, queue, Mood Radio, pending startup restore or saved session (resolved before `abandonRestore`; test `D_PLAY_32_stale_play_during_startup_restore_keeps_the_saved_session`). Play, Shuffle, album, collection and library-shuffle selections all resolve this way, and a later transport or selection command drops one that is still resolving (pinned `generation`). A selection accepted during startup waits for the saved controls and keeps them. It cancels the saved-queue restore only when it commits, so a superseded or rejected tap leaves the saved queue to be restored. Library deletions and favorite flips are subscribed before restore reads anything and applied after it, so none committed during startup is lost. Next, Previous and Remove pass the existing transport state: only a playing session keeps playing, paused or stopped navigation loads the successor silently. Removing the displayed paused queue item loads its successor paused; removing the last item stops. An empty or all-deleted saved queue keeps repeat, shuffle, volume, mute and prevent-sleep across service restarts.
+- **T020 transition:** `AndroidPlaybackRuntime` wraps the local `PlaybackLibrary` in `PlaybackLibraryWithFallback`. IDs that are not in the local tables resolve through `SyncMirrorPlaybackLibrary` to the sync mirror's app-private audio asset, so the still-sync browse screens keep playing. Requested IDs are resolved before Play replaces the live queue; missing entries are dropped and a tap on an unavailable entry leaves the live queue untouched. Remove the fallback when T020 switches the browsers to the T007 queries.
+- Play keeps a queue-sized window that contains the tapped track; Shuffle samples the whole request in source order before shuffling (pinned `playTracks` / `playSelection`).
+- **T020:** browse screens still pass the whole visible list through the playback Intent. A very large library can exceed the Android Intent size limit; pass a query or selection key when the screens move to the T007 queries.
+- A finite volume change unmutes and clamps the stored volume; mute toggles keep the previous volume, as pinned `PlaybackService.swift`.
+- **Play Next save-mode threading was not changed**, because no such behavior is approved. The existing command boundary is untouched.
+
+# M001 T006 palette publication follow-up
 T006 publishes the palette from the real playback snapshot in `PlaybackService`
 through `PlaybackArtworkPalette` and `ArtworkPalettePublisher`. The current
 service is the sync-era player, so its snapshot carries a resolved artwork file

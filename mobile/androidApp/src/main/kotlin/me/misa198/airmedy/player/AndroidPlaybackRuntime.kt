@@ -4,95 +4,77 @@ import android.content.Context
 import android.util.Log
 import java.io.File
 import kotlinx.coroutines.flow.first
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.jsonPrimitive
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.AirmedyApplication
+import me.misa198.airmedy.BuildConfig
+import me.misa198.airmedy.library.metadata.DiskArtworkCache
+import me.misa198.airmedy.library.storage.LocalLibraryRepository
+import me.misa198.airmedy.library.storage.StoragePaths
+import me.misa198.airmedy.sync.AndroidSyncRuntime
 
 /** Application-scoped composition root for Android playback. */
 internal object AndroidPlaybackRuntime {
-    private lateinit var appContext: Context
-    private lateinit var syncStore: AndroidLibrarySyncStore
-    private lateinit var resolver: PlaybackItemResolver
+    private var appContext: Context? = null
+    private var library: PlaybackLibrary? = null
+    private var resolver: PlaybackItemResolver? = null
 
-    fun initialize(context: Context, syncStore: AndroidLibrarySyncStore) {
+    fun initialize(context: Context, application: AirmedyApplication) {
         val appContext = context.applicationContext
-        if (::appContext.isInitialized && this.appContext === appContext) return
+        if (this.appContext === appContext && library != null) return
+        val dataDirectory = StoragePaths
+            .databaseFile(appContext.filesDir, BuildConfig.FLAVOR == "dev")
+            .parentFile
+            ?: appContext.filesDir
+        val artwork = DiskArtworkCache(File(dataDirectory, "artwork"))
+        val local = LocalPlaybackLibrary(
+            context = appContext,
+            repository = LocalLibraryRepository(application.storage.database),
+            artwork = artwork,
+        )
+        // The library browsers still send sync-mirror IDs until T020; resolve
+        // those before the player rejects a track the screen still offers.
+        initialize(
+            appContext,
+            PlaybackLibraryWithFallback(
+                primary = local,
+                fallback = SyncMirrorPlaybackLibrary(
+                    filesDir = appContext.filesDir,
+                    tracks = { AndroidSyncRuntime.syncStore().tracks.first() },
+                    analysis = { trackId -> AndroidSyncRuntime.syncStore().analysis(trackId) },
+                ),
+            ),
+        )
+    }
+
+    /** Test and host entry point with an explicit library adapter. */
+    fun initialize(context: Context, library: PlaybackLibrary) {
+        val appContext = context.applicationContext
+        if (this.appContext === appContext && this.library === library) return
         this.appContext = appContext
-        this.syncStore = syncStore
+        this.library = library
         resolver = PlaybackItemResolver { trackId ->
-            val track = syncStore.tracks.first().firstOrNull { it.id == trackId }
-            if (track == null) {
-                Log.w(PlaybackLogTag, "Resolve failed: track is not in synced library id=$trackId")
-                null
-            } else {
-                val storedPath = track.audioPath
-                val audio = resolveSyncedAudioFile(appContext.filesDir, storedPath)
-                if (audio?.isFile != true) {
-                    Log.w(PlaybackLogTag, "Resolve failed: audio asset missing id=$trackId storedPath=$storedPath resolvedPath=${audio?.absolutePath}")
-                    null
-                } else {
-                    val artwork = resolveSyncedAudioFile(appContext.filesDir, track.artworkPath)
-                        ?.takeIf(File::isFile)
-                        ?.absolutePath
-                    Log.d(PlaybackLogTag, "Resolved audio id=$trackId path=${audio.absolutePath} artwork=${artwork != null}")
-                    val metadata = track.metadataObject()
-                    fun firstName(key: String): String = ((metadata?.get(key) as? JsonArray)?.firstOrNull() as? JsonObject)
-                        ?.get("name")?.jsonPrimitive?.contentOrNull.orEmpty()
-                    PlaybackItem(
-                        trackId = track.id,
-                        title = track.title,
-                        artist = playbackArtistNames(metadata, track.artists),
-                        audioPath = audio.absolutePath,
-                        artworkPath = artwork,
-                        albumId = track.albumId,
-                        analysis = syncStore.analysis(track.id),
-                        album = track.album,
-                        albumArtist = firstName("album_artists"),
-                        trackNumber = track.trackNumber,
-                    )
-                }
-            }
+            val item = library.item(trackId)
+            if (item == null) Log.w(PlaybackLogTag, "Resolve failed: track is not in the local library id=$trackId")
+            else Log.d(PlaybackLogTag, "Resolved id=$trackId path=${item.audioPath} uri=${item.audioUri}")
+            item
         }
     }
 
-    /** Validates a restored queue with one library snapshot, without constructing playback items. */
-    suspend fun availableTrackIds(trackIds: Collection<String>): Set<String> {
-        check(::appContext.isInitialized) { "AndroidPlaybackRuntime is not initialized" }
-        if (trackIds.isEmpty()) return emptySet()
-        return availableSyncedTrackIds(appContext.filesDir, syncStore.tracks.first(), trackIds.toSet())
+    fun requireLibrary(): PlaybackLibrary = checkNotNull(library) {
+        "AndroidPlaybackRuntime is not initialized"
     }
+
+    /** Validates a restored queue against the authoritative local tracks. */
+    suspend fun availableTrackIds(trackIds: Collection<String>): Set<String> =
+        requireLibrary().availableTrackIds(trackIds)
 
     fun controller(): PlaybackController {
-        check(::appContext.isInitialized) { "AndroidPlaybackRuntime is not initialized" }
-        return PlaybackController(appContext, resolver)
+        val context = checkNotNull(appContext) { "AndroidPlaybackRuntime is not initialized" }
+        val resolver = checkNotNull(resolver) { "AndroidPlaybackRuntime is not initialized" }
+        return PlaybackController(context, resolver)
     }
 }
 
-internal fun playbackArtistNames(metadata: JsonObject?, fallback: String): String =
-    ((metadata?.get("artists") as? JsonArray).orEmpty())
-        .mapNotNull { artist ->
-            ((artist as? JsonObject)?.get("name") as? JsonPrimitive)
-                ?.contentOrNull
-                ?.trim()
-                ?.takeIf(String::isNotEmpty)
-        }
-        .joinToString(", ")
-        .ifBlank { fallback }
-
-internal fun resolveSyncedAudioFile(filesDir: File, storedPath: String?): File? = storedPath?.let { path ->
+/** Resolves an absolute local path or a legacy app-private relative asset. */
+internal fun resolvePlaybackFile(filesDir: File, storedPath: String?): File? = storedPath?.let { path ->
     File(path).let { candidate -> if (candidate.isAbsolute) candidate else File(filesDir, path) }
 }
-
-internal fun availableSyncedTrackIds(
-    filesDir: File,
-    tracks: List<LibraryTrack>,
-    requestedTrackIds: Set<String>,
-): Set<String> = tracks.asSequence()
-    .filter { it.id in requestedTrackIds }
-    .filter { resolveSyncedAudioFile(filesDir, it.audioPath)?.isFile == true }
-    .mapTo(LinkedHashSet()) { it.id }

@@ -210,6 +210,16 @@ internal class DiskArtworkCache(
         return runCatching { file.readBytes() }.getOrNull()
     }
 
+    /** Local file for a content key, preferring the requested resized variant. */
+    fun artworkFile(key: String, size: ArtworkSize? = null): File? {
+        val hash = hashOfKey(key) ?: return null
+        if (size != null) {
+            val variant = variantFile(hash, size)
+            if (variant.isFile) return variant
+        }
+        return File(directory, key).takeIf(File::isFile)
+    }
+
     private fun variantFile(hash: String, size: ArtworkSize) =
         File(directory, "${hash}_${size.rawValue}.jpg")
 

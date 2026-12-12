@@ -61,10 +61,43 @@ internal class PlaybackController(
     fun removeFromQueue(trackId: String) = context.startForegroundService(
         PlaybackService.intent(context, PlaybackService.ActionRemove).putExtra(PlaybackService.TrackIdExtra, trackId),
     )
-    fun reorderQueue(trackIds: List<String>) = tracksCommand(PlaybackService.ActionReorder, trackIds)
-    fun seekTo(positionMs: Long) = context.startForegroundService(
-        PlaybackService.intent(context, PlaybackService.ActionSeek).putExtra(PlaybackService.PositionMsExtra, positionMs),
+    fun setVolume(volume: Float) = context.startForegroundService(
+        PlaybackService.intent(context, PlaybackService.ActionSetVolume)
+            .putExtra(PlaybackService.VolumeExtra, volume.coerceIn(0f, 1f)),
     )
+    fun setMuted(muted: Boolean) = context.startForegroundService(
+        PlaybackService.intent(context, PlaybackService.ActionSetMuted).putExtra(PlaybackService.EnabledExtra, muted),
+    )
+    fun playAlbum(albumId: String, shuffled: Boolean, selectedTrackId: String? = null) {
+        val intent = PlaybackService.intent(context, PlaybackService.ActionPlayAlbum)
+            .putExtra(PlaybackService.AlbumIdExtra, albumId)
+            .putExtra(PlaybackService.ShuffledExtra, shuffled)
+        selectedTrackId?.let { intent.putExtra(PlaybackService.TrackIdExtra, it) }
+        context.startForegroundService(intent)
+    }
+    fun playArtist(artistId: String, selectedTrackId: String? = null) =
+        playCollection(PlaybackCollectionKind.Artist, artistId, selectedTrackId)
+    fun playGenre(genreId: String, selectedTrackId: String? = null) =
+        playCollection(PlaybackCollectionKind.Genre, genreId, selectedTrackId)
+    fun playComposer(composerId: String, selectedTrackId: String? = null) =
+        playCollection(PlaybackCollectionKind.Composer, composerId, selectedTrackId)
+    fun shuffleLibrary() = context.startForegroundService(
+        PlaybackService.intent(context, PlaybackService.ActionShuffleLibrary),
+    )
+    private fun playCollection(kind: PlaybackCollectionKind, id: String, selectedTrackId: String?) {
+        val intent = PlaybackService.intent(context, PlaybackService.ActionPlayCollection)
+            .putExtra(PlaybackService.CollectionKindExtra, kind.raw)
+            .putExtra(PlaybackService.CollectionIdExtra, id)
+        selectedTrackId?.let { intent.putExtra(PlaybackService.TrackIdExtra, it) }
+        context.startForegroundService(intent)
+    }
+    fun reorderQueue(trackIds: List<String>) = tracksCommand(PlaybackService.ActionReorder, trackIds)
+    fun seekTo(positionMs: Long) {
+        val intent = PlaybackService.intent(context, PlaybackService.ActionSeek)
+            .putExtra(PlaybackService.PositionMsExtra, positionMs)
+        state.value.trackIdOrNull()?.let { intent.putExtra(PlaybackService.TrackIdExtra, it) }
+        context.startForegroundService(intent)
+    }
     /**
      * A preference edit must not start the media foreground service: when no
      * track is playing it has no notification to promote within Android's

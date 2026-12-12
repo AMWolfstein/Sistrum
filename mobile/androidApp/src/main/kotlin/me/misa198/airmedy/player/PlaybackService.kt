@@ -21,19 +21,23 @@ import android.media.session.MediaSession
 import android.media.session.PlaybackState as AndroidMediaPlaybackState
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 import android.util.LruCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -66,6 +70,10 @@ class PlaybackService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val commandMutex = Mutex()
     private val restored = CompletableDeferred<Unit>()
+    /** Saved controls are applied; queue validation may still be running. */
+    private val settingsRestored = CompletableDeferred<Unit>()
+    /** Desktop `generation`: a selection resolved for an older value is dropped. */
+    private val requestGeneration = AtomicInteger()
     private lateinit var restoreJob: Job
     private val queue = PlaybackQueue()
     private var decoder: FfmpegDecoder? = null
@@ -92,6 +100,10 @@ class PlaybackService : Service() {
     private var moodRadioLastRefillAttempt: Pair<String?, Int>? = null
     private var resumeOnFocusGain = false
     private var isDucked = false
+    private var volume = 1f
+    private var muted = false
+    private var preventSleep = false
+    private var wakeLock: PowerManager.WakeLock? = null
     private val foreground = PlaybackForeground(
         startPlaceholder = { showStartupForeground() },
         stopForeground = { stopForeground(STOP_FOREGROUND_REMOVE) },
@@ -108,7 +120,7 @@ class PlaybackService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        AndroidPlaybackRuntime.initialize(applicationContext, AndroidSyncRuntime.syncStore())
+        AndroidPlaybackRuntime.initialize(applicationContext, application as AirmedyApplication)
         lastFm = AndroidLastFmRuntime.initialize(applicationContext, AndroidSyncRuntime.syncStore())
         listeningInitialization = scope.launch {
             try {
@@ -193,6 +205,9 @@ class PlaybackService : Service() {
             }
         }
         audioManager = getSystemService(AudioManager::class.java)
+        wakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Airmedy:Playback")
+            .apply { setReferenceCounted(false) }
         registerNoisyAudioReceiver()
         focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
@@ -215,7 +230,9 @@ class PlaybackService : Service() {
                 override fun onSkipToQueueItem(id: Long) {
                     queue.snapshot().activeTrackIds.getOrNull(id.toInt())?.let { dispatch(ActionSelect, trackIds = listOf(it)) }
                 }
-                override fun onSeekTo(pos: Long) { dispatch(ActionSeek, positionMs = pos) }
+                override fun onSeekTo(pos: Long) {
+                    dispatch(ActionSeek, positionMs = pos, trackIds = listOfNotNull(state.value.trackIdOrNull()))
+                }
                 override fun onStop() { dispatch(ActionStop) }
             })
             setPlaybackToLocal(
@@ -227,44 +244,97 @@ class PlaybackService : Service() {
             isActive = false
         }
         AndroidPlaybackSession.publish(mediaSession.sessionToken)
+        // Subscribed on this thread before restore reads anything: the flow has
+        // no replay, so a change committed during restore would otherwise be lost.
+        val libraryChanges = Channel<PlaybackLibraryEvent>(Channel.UNLIMITED)
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            PlaybackLibraryEvents.events.collect { event ->
+                // A selection resolved before this deletion is stale.
+                if (event is PlaybackLibraryEvent.TracksDeleted) requestGeneration.incrementAndGet()
+                libraryChanges.trySend(event)
+            }
+        }
         restoreJob = scope.launch {
             try {
                 // Waits through a failed open, so Retry restores the session.
                 awaitStorageReady()
                 sessionStore.load()?.let { session ->
                     val saved = session.queue
+                    // Settings belong to the session, not to its tracks. Apply
+                    // them before validation so an empty or all-deleted queue
+                    // still survives restore, and so a selection that replaces
+                    // the saved queue keeps them.
+                    commandMutex.withLock {
+                        queue.setMaxSize(
+                            session.maxQueueSize.takeIf { it in PlaybackQueueSizeChoices } ?: MaxPlaybackQueueSize,
+                        )
+                        queue.setRepeatMode(saved.repeatMode)
+                        queue.setShuffle(saved.shuffle)
+                        volume = session.volume.coerceIn(0f, 1f)
+                        muted = session.muted
+                        preventSleep = session.preventSleep
+                    }
+                    settingsRestored.complete(Unit)
+                    // Validate without the lock so a selection can commit
+                    // meanwhile; it then cancels this restore.
                     val availableTrackIds = AndroidPlaybackRuntime.availableTrackIds(saved.originalTrackIds)
                     commandMutex.withLock {
-                        if (availableTrackIds.isEmpty()) {
-                            clearRestoredSession()
+                        ensureActive()
+                        val remainingIds = saved.originalTrackIds.filter(availableTrackIds::contains)
+                        if (remainingIds.isEmpty()) {
+                            queue.restore(
+                                saved.copy(
+                                    originalTrackIds = emptyList(),
+                                    activeTrackIds = emptyList(),
+                                    currentIndex = -1,
+                                ),
+                            )
+                            restoreCurrent(0L)
                             return@withLock
                         }
-                        queue.restore(queueForAvailableTracks(saved, availableTrackIds))
-                        restoreCurrent(session.positionMs)
+                        queue.restore(saved.copy(originalTrackIds = remainingIds))
+                        applyOutputGain()
+                        // A position is only meaningful for the track it was saved with.
+                        val positionMs = if (session.trackId == null || session.trackId == queue.snapshot().currentTrackId) {
+                            session.positionMs
+                        } else {
+                            0L
+                        }
+                        restoreCurrent(positionMs)
                     }
                 }
             } catch (error: Throwable) {
                 if (error !is kotlinx.coroutines.CancellationException) {
-                    Log.w(PlaybackLogTag, "Unable to restore playback session; clearing it", error)
-                    commandMutex.withLock { clearRestoredSession() }
+                    Log.w(PlaybackLogTag, "Unable to restore playback session; resetting the live queue", error)
+                    commandMutex.withLock {
+                        ensureActive()
+                        clearRestoredSession()
+                    }
                 }
             } finally {
+                settingsRestored.complete(Unit)
                 restored.complete(Unit)
             }
         }
-        // Sync activation and Unpair replace the mirror while the service runs. Restoration
-        // filters a saved session; this keeps the live queue and Now Playing in step.
+        // The scanner publishes exact deleted IDs and committed favorite flips.
+        // Restoration filters a saved session; this keeps the live queue and
+        // Now Playing in step while the service runs.
         scope.launch {
             try {
                 restored.await()
-                AndroidSyncRuntime.syncStore().tracks
-                    .map { tracks -> tracks.mapTo(HashSet()) { it.id } }
-                    .distinctUntilChanged()
-                    .collect { reconcileWithLibrary() }
+                for (event in libraryChanges) {
+                    commandMutex.withLock {
+                        when (event) {
+                            is PlaybackLibraryEvent.TracksDeleted -> reconcileWithLibrary()
+                            is PlaybackLibraryEvent.FavoriteChanged ->
+                                syncFavorite(event.trackId, event.isFavorite)
+                        }
+                    }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Log.w(PlaybackLogTag, "Unable to observe the library mirror", error)
+                Log.w(PlaybackLogTag, "Unable to observe local library changes", error)
             }
         }
         scope.launch {
@@ -284,7 +354,7 @@ class PlaybackService : Service() {
                     } else if (maybeStartCrossfade()) {
                         consumeNativeTransition()
                     } else if (decoder?.isFinished() == true && state.value is PlaybackState.Playing) {
-                        handleTransition(queue.next(), PlaybackEndReason.COMPLETED)
+                        advanceAfterCompletion()
                         publishQueue()
                     }
                     if (refillMoodRadioIfNeeded()) publishQueue()
@@ -308,19 +378,17 @@ class PlaybackService : Service() {
             if (action in ForegroundCommandActions && !storageReady() && !hasPlaybackPresentation()) {
                 foreground.showPlaceholder()
             }
-            if (storageReady() && playbackActionReplacesRestoredQueue(action)) {
-                // A tap is more important than reconstructing the prior session. In
-                // particular, do not delay its Preparing state (and mini-player)
-                // behind DataStore I/O and validation of every saved queue entry.
-                abandonRestore()
-            }
             when (action) {
                 ActionPlay, ActionShuffle -> dispatch(
                     action = action,
                     trackIds = intent.getStringArrayExtra(TrackIdsExtra).orEmpty().toList(),
                     startIndex = intent.getIntExtra(StartIndexExtra, 0),
                 )
-                ActionSeek -> dispatch(ActionSeek, positionMs = intent.getLongExtra(PositionMsExtra, 0L))
+                ActionSeek -> dispatch(
+                    ActionSeek,
+                    positionMs = intent.getLongExtra(PositionMsExtra, 0L),
+                    trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)),
+                )
                 ActionSetShuffle -> dispatch(ActionSetShuffle, enabled = intent.getBooleanExtra(EnabledExtra, false))
                 ActionSetRepeat -> dispatch(
                     ActionSetRepeat,
@@ -338,6 +406,23 @@ class PlaybackService : Service() {
                 ActionStartMoodRadio -> dispatch(ActionStartMoodRadio, trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)))
                 ActionSelect -> dispatch(ActionSelect, trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)))
                 ActionRemove -> dispatch(ActionRemove, trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)))
+                ActionSetVolume -> dispatch(
+                    ActionSetVolume,
+                    volume = intent.getFloatExtra(VolumeExtra, 1f),
+                )
+                ActionSetMuted -> dispatch(ActionSetMuted, enabled = intent.getBooleanExtra(EnabledExtra, false))
+                ActionPlayAlbum -> dispatch(
+                    ActionPlayAlbum,
+                    trackIds = listOfNotNull(intent.getStringExtra(AlbumIdExtra)),
+                    enabled = intent.getBooleanExtra(ShuffledExtra, false),
+                    selectedTrackId = intent.getStringExtra(TrackIdExtra),
+                )
+                ActionPlayCollection -> dispatch(
+                    ActionPlayCollection,
+                    trackIds = listOfNotNull(intent.getStringExtra(CollectionIdExtra)),
+                    collectionKind = intent.getStringExtra(CollectionKindExtra),
+                    selectedTrackId = intent.getStringExtra(TrackIdExtra),
+                )
                 else -> dispatch(action)
             }
         }
@@ -362,12 +447,14 @@ class PlaybackService : Service() {
         playbackPalette?.close()
         playbackPalette = null
         unregisterReceiver(noisyAudioReceiver)
+        state.value = PlaybackState.Idle
+        updateWakeLock()
+        wakeLock = null
         AndroidPlaybackSession.clear()
         mediaSession.release()
         audioManager.abandonAudioFocusRequest(focusRequest)
         scope.cancel()
         clearArtworkCrossfade()
-        state.value = PlaybackState.Idle
         super.onDestroy()
     }
 
@@ -378,8 +465,17 @@ class PlaybackService : Service() {
         startIndex: Int = 0,
         enabled: Boolean = false,
         repeat: RepeatMode? = null,
+        volume: Float = 1f,
+        collectionKind: String? = null,
+        selectedTrackId: String? = null,
     ): Job {
         foreground.commandAdmitted()
+        // Taken on the calling thread so it follows the order of the commands.
+        val request = if (supersedesPendingSelection(action, trackIds.firstOrNull())) {
+            requestGeneration.incrementAndGet()
+        } else {
+            requestGeneration.get()
+        }
         return scope.launch {
         try {
             val storage = (application as AirmedyApplication).storage.status.first { it !is StorageStatus.Loading }
@@ -387,19 +483,34 @@ class PlaybackService : Service() {
                 handleCommandFailure(action, IllegalStateException("Storage could not open"))
                 return@launch
             }
-            if (playbackActionReplacesRestoredQueue(action)) abandonRestore()
-            restored.await()
+            // Desktop resolves a selection before it touches the queue, Mood
+            // Radio or the pending restore, so a stale tap changes nothing and a
+            // later command wins over a slow lookup.
+            var selection: (() -> QueueTransition)? = null
+            if (playbackActionReplacesRestoredQueue(action)) {
+                settingsRestored.await()
+                selection = resolveSelection(action, trackIds, startIndex, enabled, collectionKind, selectedTrackId)
+                    ?: return@launch
+                if (request != requestGeneration.get()) return@launch
+            } else {
+                restored.await()
+            }
             // Listening history must not hold up transport if identity storage stalls.
             withTimeoutOrNull(ListeningInitializationWaitMs) { listeningInitialization.join() }
             commandMutex.withLock {
                 consumeNativeTransition()
+                // A command admitted while this one waited for the lock wins.
+                if (selection != null) {
+                    if (request != requestGeneration.get()) return@withLock
+                    // Only a selection that is about to replace the queue may
+                    // give up the saved one.
+                    abandonRestore()
+                }
                 Log.d(PlaybackLogTag, "Handling action=$action queueSize=${queue.snapshot().activeTrackIds.size}")
                 if (action in MoodRadioStoppingActions) stopMoodRadio()
                 when (action) {
-                    ActionPlay -> handleTransition(runCatching { queue.play(PlaybackRequest(trackIds, startIndex)) }
-                        .getOrElse { QueueTransition.Stop }, PlaybackEndReason.SKIPPED)
-                    ActionShuffle -> handleTransition(runCatching { queue.playShuffled(PlaybackRequest(trackIds, startIndex)) }
-                        .getOrElse { QueueTransition.Stop }, PlaybackEndReason.SKIPPED)
+                    ActionPlay, ActionShuffle, ActionPlayAlbum, ActionPlayCollection, ActionShuffleLibrary ->
+                        selection?.let { handleTransition(it(), PlaybackEndReason.SKIPPED) }
                     ActionPause -> {
                         resumeOnFocusGain = false
                         restoreFocusGain()
@@ -414,20 +525,44 @@ class PlaybackService : Service() {
                     }
                     ActionStop -> stopPlayback()
                     ActionClearQueue -> handleTransition(queue.clear())
-                    ActionNext -> handleTransition(queue.next(), PlaybackEndReason.SKIPPED, preservePlaybackState = true)
-                    ActionPrevious -> {
-                        if ((decoder?.positionMs() ?: 0L) > PreviousRestartThresholdMs) seekCurrent(0L)
-                        else handleTransition(queue.previous(), PlaybackEndReason.SKIPPED, preservePlaybackState = true)
+                    ActionNext -> {
+                        val previous = queue.snapshot().currentTrackId
+                        val transition = queue.next()
+                        if (transition == QueueTransition.StopAtCurrent && previous != null) queue.select(previous)
+                        handleTransition(transition, PlaybackEndReason.SKIPPED, preservePlaybackState = true)
                     }
-                    ActionSeek -> seekCurrent(positionMs)
+                    ActionPrevious -> {
+                        // Desktop Previous: restart beyond three seconds, stop at
+                        // the first entry with repeat off, otherwise walk the queue.
+                        when {
+                            (decoder?.positionMs() ?: 0L) > PreviousRestartThresholdMs -> seekCurrent(0L)
+                            queue.snapshot().repeatMode == RepeatMode.Off && queue.snapshot().currentIndex == 0 ->
+                                stopPlayback()
+                            else -> handleTransition(queue.previous(), PlaybackEndReason.SKIPPED, preservePlaybackState = true)
+                        }
+                    }
+                    ActionSeek -> seekCurrent(positionMs, trackId = trackIds.firstOrNull())
                     ActionSetShuffle -> handleTransition(queue.setShuffle(enabled))
                     ActionSetRepeat -> repeat?.let(queue::setRepeatMode)
                     ActionPlayNext -> queue.playNext(trackIds)
                     ActionAppend -> queue.append(trackIds)
                     ActionStartMoodRadio -> trackIds.firstOrNull()?.let { startMoodRadio(it) }
                     ActionSelect -> trackIds.firstOrNull()?.let { handleTransition(queue.select(it), PlaybackEndReason.SKIPPED) }
-                    ActionRemove -> trackIds.firstOrNull()?.let { handleTransition(queue.removeFromQueue(it), PlaybackEndReason.SKIPPED) }
+                    ActionRemove -> trackIds.firstOrNull()?.let { trackId ->
+                        // Removing the displayed paused item loads its successor
+                        // without starting audio; playing keeps playing.
+                        handleTransition(
+                            queue.removeFromQueue(trackId),
+                            PlaybackEndReason.SKIPPED,
+                            preservePlaybackState = true,
+                        )
+                    }
                     ActionReorder -> queue.reorderQueue(trackIds)
+                    ActionSetVolume -> setVolume(volume)
+                    ActionSetMuted -> {
+                        muted = enabled
+                        applyOutputGain()
+                    }
                 }
                 if (action in PreloadResyncActions) {
                     // The old source must not remain part of a fade whose queued
@@ -448,6 +583,18 @@ class PlaybackService : Service() {
             settleCommand()
         }
         }
+    }
+
+    /** Commands after which desktop drops a selection that is still resolving. */
+    private fun supersedesPendingSelection(action: String, trackId: String?): Boolean = when {
+        playbackActionReplacesRestoredQueue(action) -> true
+        action == ActionStop || action == ActionClearQueue || action == ActionNext ||
+            action == ActionPrevious || action == ActionSelect -> true
+        action == ActionSeek -> trackId == null || trackId == state.value.trackIdOrNull()
+        action == ActionRemove -> trackId == queueState.value.currentTrackId
+        // Play on an empty queue selects the library, which is a selection too.
+        action == ActionResume -> restored.isCompleted && queueState.value.originalTrackIds.isEmpty()
+        else -> false
     }
 
     private fun abandonRestore() {
@@ -480,27 +627,72 @@ class PlaybackService : Service() {
         }
     }
 
-    /** Removes queue entries whose track or audio file left the active mirror. */
-    private suspend fun reconcileWithLibrary() = commandMutex.withLock {
+    /**
+     * Removes queue entries whose track IDs left the authoritative local library.
+     * The caller holds [commandMutex]; this must not take it again because the
+     * event collector already owns it.
+     */
+    private suspend fun reconcileWithLibrary() {
         consumeNativeTransition()
         val before = queue.snapshot()
-        if (before.originalTrackIds.isEmpty()) return@withLock
+        if (before.originalTrackIds.isEmpty()) return
         val available = AndroidPlaybackRuntime.availableTrackIds(before.originalTrackIds)
         val transition = queue.retainAvailable(available)
-        if (queue.snapshot() == before) return@withLock
-        Log.d(PlaybackLogTag, "Removed unavailable queue entries removed=${before.originalTrackIds.size - queue.snapshot().originalTrackIds.size} transition=$transition")
-        if (transition == QueueTransition.Stop) {
-            stopMoodRadio()
-            handleTransition(transition)
-        } else {
-            // The preloaded successor or the incoming side of a fade may be a removed track.
-            if (decoder?.isCrossfading() == true) {
-                clearArtworkCrossfade()
-                decoder?.snapCrossfade()
+        if (queue.snapshot() == before) return
+        Log.d(
+            PlaybackLogTag,
+            "Removed unavailable queue entries removed=${before.originalTrackIds.size - queue.snapshot().originalTrackIds.size} transition=$transition",
+        )
+        val stateBefore = state.value
+        when (transition) {
+            is QueueTransition.Play -> {
+                when (stateBefore) {
+                    is PlaybackState.Playing, is PlaybackState.Paused -> handleTransition(
+                        transition,
+                        PlaybackEndReason.SKIPPED,
+                        preservePlaybackState = stateBefore is PlaybackState.Paused,
+                    )
+                    // A stopped presentation has nothing to load; the new
+                    // selection becomes visible in the queue and on Play.
+                    else -> Unit
+                }
             }
-            preloadNext()
+            QueueTransition.StopAtCurrent, QueueTransition.Stop -> {
+                stopMoodRadio()
+                stopPlayback()
+            }
+            QueueTransition.Unchanged -> {
+                // The preloaded successor or the incoming side of a fade may be a removed track.
+                if (decoder?.isCrossfading() == true) {
+                    clearArtworkCrossfade()
+                    decoder?.snapCrossfade()
+                }
+                preloadNext()
+            }
         }
         publishQueue()
+    }
+
+    /** Favorite flips patch the displayed item without changing queue order or transport. */
+    private fun syncFavorite(trackId: String, isFavorite: Boolean) {
+        val patched = state.value.withFavorite(trackId, isFavorite)
+        if (patched == state.value) return
+        state.value = patched
+        when (val current = patched) {
+            is PlaybackState.Playing -> publishNowPlaying(
+                current.item,
+                AndroidMediaPlaybackState.STATE_PLAYING,
+                decoder?.positionMs() ?: current.positionMs,
+                current.durationMs,
+            )
+            is PlaybackState.Paused -> publishNowPlaying(
+                current.item,
+                AndroidMediaPlaybackState.STATE_PAUSED,
+                decoder?.positionMs() ?: current.positionMs,
+                current.durationMs,
+            )
+            else -> Unit
+        }
     }
 
     private suspend fun startMoodRadio(seedId: String) {
@@ -550,12 +742,28 @@ class PlaybackService : Service() {
             is QueueTransition.Play -> {
                 finishListeningCrossfade()
                 enqueueListening(listeningTracker?.finish(previousReason, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
-                playCurrent(startPaused = preservePlaybackState && state.value is PlaybackState.Paused)
+                // Desktop passes the existing transport state: only a playing session
+                // keeps playing; paused or stopped navigation loads the item silently.
+                playCurrent(startPaused = preservePlaybackState && (state.value is PlaybackState.Paused || state.value is PlaybackState.Idle))
             }
             QueueTransition.StopAtCurrent -> stopAtCurrentTrack(previousReason)
             QueueTransition.Stop -> stopPlayback()
             QueueTransition.Unchanged -> Unit
         }
+    }
+
+    /**
+     * Desktop end-of-queue: `advance()` parks the cursor past the end, then the
+     * service reselects the finished track before stopping. Play therefore
+     * replays that track instead of restarting the queue at its first item.
+     */
+    private suspend fun advanceAfterCompletion() {
+        // Desktop loading the next track drops a selection that is still resolving.
+        requestGeneration.incrementAndGet()
+        val previous = queue.snapshot().currentTrackId
+        val transition = queue.next()
+        if (transition == QueueTransition.StopAtCurrent && previous != null) queue.select(previous)
+        handleTransition(transition, PlaybackEndReason.COMPLETED)
     }
 
     private suspend fun playCurrent(startPositionMs: Long = 0L, startPaused: Boolean = false, startTracking: Boolean = true) {
@@ -575,11 +783,11 @@ class PlaybackService : Service() {
             // A normalization lookup can suspend. Do not leave a closed decoder
             // reachable while a queued session write may read playback state.
             decoder = null
-            val preparedDecoder = FfmpegDecoder()
+            val preparedDecoder = FfmpegDecoder(applicationContext.contentResolver)
             try {
                 preparedDecoder.setGlobalDspConfig(equalizerDspConfig(equalizerSettings))
-                preparedDecoder.setFocusGain(if (isDucked) DuckedFocusGain else 1f)
-                preparedDecoder.prepare(File(item.audioPath), normalizationGain(item, queue.peekNext()))
+                preparedDecoder.setFocusGain(outputGain(volume, muted, isDucked))
+                preparedDecoder.prepare(playbackSource(item), normalizationGain(item, queue.peekNext()))
                 if (startPositionMs > 0L) preparedDecoder.seekTo(clampSeekPosition(startPositionMs, preparedDecoder.durationMs()))
                 if (startPaused) {
                     preparedDecoder.pause()
@@ -588,6 +796,7 @@ class PlaybackService : Service() {
                 } else {
                     preparedDecoder.play()
                     state.value = PlaybackState.Playing(item, preparedDecoder.positionMs(), preparedDecoder.durationMs())
+                    updateWakeLock()
                     publishNowPlaying(item, AndroidMediaPlaybackState.STATE_PLAYING, preparedDecoder.positionMs(), preparedDecoder.durationMs())
                 }
                 decoder = preparedDecoder
@@ -607,17 +816,26 @@ class PlaybackService : Service() {
 
     /** Restores the selected item paused, so reopening the app never starts audio by itself. */
     private suspend fun restoreCurrent(savedPositionMs: Long) {
-        val trackId = queue.snapshot().currentTrackId ?: return clearRestoredSession()
+        val trackId = queue.snapshot().currentTrackId
+        if (trackId == null) {
+            queueState.value = queue.snapshot()
+            publishQueue()
+            return
+        }
         val item = AndroidPlaybackRuntime.controller().resolve(trackId)
-            ?: return clearRestoredSession()
+        if (item == null) {
+            state.value = PlaybackState.Idle
+            publishQueue()
+            return
+        }
         // Publish the retained item before FFmpeg opens it, so Compose can mount the mini player.
         state.value = PlaybackState.Paused(item, savedPositionMs.coerceAtLeast(0L), durationMs = 0L)
         try {
             decoder?.close()
-            decoder = FfmpegDecoder().also {
+            decoder = FfmpegDecoder(applicationContext.contentResolver).also {
                 it.setGlobalDspConfig(equalizerDspConfig(equalizerSettings))
-                it.setFocusGain(if (isDucked) DuckedFocusGain else 1f)
-                it.prepare(File(item.audioPath), normalizationGain(item, queue.peekNext()))
+                it.setFocusGain(outputGain(volume, muted, isDucked))
+                it.prepare(playbackSource(item), normalizationGain(item, queue.peekNext()))
                 val positionMs = clampSeekPosition(savedPositionMs, it.durationMs())
                 if (positionMs > 0L) it.seekTo(positionMs)
                 it.pause()
@@ -630,8 +848,11 @@ class PlaybackService : Service() {
             publishQueue()
             Log.d(PlaybackLogTag, "Restored paused playback id=$trackId positionMs=${decoder?.positionMs()}")
         } catch (error: Throwable) {
-            Log.w(PlaybackLogTag, "Unable to restore playback id=$trackId; clearing session", error)
-            clearRestoredSession()
+            Log.w(PlaybackLogTag, "Unable to restore playback id=$trackId; keeping the saved queue", error)
+            decoder?.close()
+            decoder = null
+            state.value = PlaybackState.Idle
+            publishQueue()
         }
     }
 
@@ -645,6 +866,7 @@ class PlaybackService : Service() {
             state.value = PlaybackState.Paused(current.item, positionMs, current.durationMs)
             publishNowPlaying(current.item, AndroidMediaPlaybackState.STATE_PAUSED, positionMs, current.durationMs)
         }
+        updateWakeLock()
         updateNotification()
     }
 
@@ -656,12 +878,12 @@ class PlaybackService : Service() {
 
     private fun duckForFocusLoss() {
         isDucked = true
-        decoder?.setFocusGain(DuckedFocusGain)
+        decoder?.setFocusGain(outputGain(volume, muted, ducked = true))
     }
 
     private fun restoreFocusGain() {
         isDucked = false
-        decoder?.setFocusGain(1f)
+        decoder?.setFocusGain(outputGain(volume, muted, ducked = false))
     }
 
     private suspend fun restoreAfterFocusGain() {
@@ -673,17 +895,41 @@ class PlaybackService : Service() {
 
     private suspend fun resumeCurrent() {
         val paused = state.value as? PlaybackState.Paused
-        val currentDecoder = decoder
-        if (paused != null && shouldRestartQueueOnResume(paused.positionMs, paused.durationMs, currentDecoder != null)) {
-            handleTransition(queue.restart())
+        val selectedId = queue.snapshot().currentTrackId
+        if (selectedId == null) {
+            // Swift `play()` with an empty order loads the whole library. A
+            // non-empty queue with no current item (Append or Play Next before
+            // the first track, or a restore that dropped the saved current)
+            // selects its first remaining item and loads it.
+            if (queue.snapshot().originalTrackIds.isEmpty()) {
+                playLibrary()
+                return
+            }
+            if (queue.restart() !is QueueTransition.Play) {
+                stopPlayback()
+                return
+            }
+            playCurrent(0L)
             return
         }
+        if (shouldLoadSelectedOnResume(selectedId, paused?.item?.trackId)) {
+            // Restore can leave a decoder on the previously stopped item while
+            // Append or Play Next changes the selection. Play opens the selection.
+            decoder?.close()
+            decoder = null
+            playCurrent(0L)
+            return
+        }
+        val currentDecoder = decoder
         if (paused == null || currentDecoder == null || currentDecoder.isOutputDisconnected()) {
             if (currentDecoder?.isOutputDisconnected() == true) {
                 currentDecoder.close()
                 decoder = null
             }
-            playCurrent(paused?.positionMs ?: 0L)
+            val positionMs = paused?.let {
+                resumePositionMs(it.positionMs, it.durationMs, hasDecoder = currentDecoder != null)
+            } ?: 0L
+            playCurrent(positionMs)
             return
         }
         if (audioManager.requestAudioFocus(focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
@@ -699,9 +945,126 @@ class PlaybackService : Service() {
             enqueueListening(listeningTracker?.start(paused.item.trackId, positionMs, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         }
         state.value = PlaybackState.Playing(paused.item, positionMs, paused.durationMs)
+        updateWakeLock()
         publishNowPlaying(paused.item, AndroidMediaPlaybackState.STATE_PLAYING, positionMs, paused.durationMs)
         updateNotification()
         Log.d(PlaybackLogTag, "Playback resumed id=${paused.item.trackId} positionMs=$positionMs")
+    }
+
+    /** Looks a selection up without changing anything; null rejects the request. */
+    private suspend fun resolveSelection(
+        action: String,
+        trackIds: List<String>,
+        startIndex: Int,
+        shuffled: Boolean,
+        collectionKind: String?,
+        selectedTrackId: String?,
+    ): (() -> QueueTransition)? = when (action) {
+        ActionPlay -> resolveRequest(trackIds, startIndex, shuffled = false)
+        ActionShuffle -> resolveRequest(trackIds, startIndex, shuffled = true)
+        ActionPlayAlbum -> resolveAlbum(trackIds.firstOrNull(), shuffled, selectedTrackId)
+        ActionPlayCollection -> resolveCollection(collectionKind, trackIds.firstOrNull(), selectedTrackId)
+        ActionShuffleLibrary -> resolveLibraryShuffle()
+        else -> null
+    }
+
+    /** Desktop album playback: requested item for an ordered run, sampled whole album for shuffle. */
+    private suspend fun resolveAlbum(
+        albumId: String?,
+        shuffled: Boolean,
+        selectedTrackId: String?,
+    ): (() -> QueueTransition)? {
+        if (albumId.isNullOrEmpty()) return null
+        val library = AndroidPlaybackRuntime.requireLibrary()
+        val items = library.albumItems(albumId)
+        val window = if (items.isEmpty() && selectedTrackId != null) {
+            library.item(selectedTrackId)?.let { PlaybackWindow(listOf(it.trackId), 0) }
+        } else {
+            albumPlaybackWindow(items, selectedTrackId, queue.maxSize, shuffled)
+        } ?: return null
+        return {
+            if (shuffled) {
+                queue.playShuffled(PlaybackRequest(window.trackIds, 0))
+            } else {
+                queue.play(PlaybackRequest(window.trackIds, window.startIndex))
+            }
+        }
+    }
+
+    /** Desktop Play artist/genre/composer centres the selected track in a max-size window. */
+    private suspend fun resolveCollection(
+        kind: String?,
+        collectionId: String?,
+        selectedTrackId: String?,
+    ): (() -> QueueTransition)? {
+        if (collectionId.isNullOrEmpty()) return null
+        val library = AndroidPlaybackRuntime.requireLibrary()
+        val items = when (kind) {
+            PlaybackCollectionKind.Artist.raw -> library.artistItems(collectionId)
+            PlaybackCollectionKind.Genre.raw -> library.genreItems(collectionId)
+            PlaybackCollectionKind.Composer.raw -> library.composerItems(collectionId)
+            else -> return null
+        }
+        val window = playbackWindow(items, selectedTrackId, queue.maxSize) ?: return null
+        return { queue.play(PlaybackRequest(window.trackIds, window.startIndex)) }
+    }
+
+    /** Desktop library-wide shuffle samples up to the queue capacity. */
+    private suspend fun resolveLibraryShuffle(): (() -> QueueTransition)? {
+        val items = AndroidPlaybackRuntime.requireLibrary().sampleItems(queue.maxSize)
+        if (items.isEmpty()) return null
+        return { queue.playShuffled(PlaybackRequest(items.map(PlaybackItem::trackId), 0)) }
+    }
+
+    /**
+     * Desktop `playTracks` and `shuffleTracks`: resolve the requested IDs before
+     * replacing the live queue, dropping missing ones. Play keeps a max-size
+     * window that contains the tapped item and rejects a tap on an unavailable
+     * one; Shuffle samples the whole request.
+     */
+    private suspend fun resolveRequest(
+        trackIds: List<String>,
+        startIndex: Int,
+        shuffled: Boolean,
+    ): (() -> QueueTransition)? {
+        val selectedId = trackIds.getOrNull(startIndex) ?: if (shuffled) null else return null
+        val items = AndroidPlaybackRuntime.requireLibrary().items(trackIds).distinctBy(PlaybackItem::trackId)
+        if (!shuffled && items.none { it.trackId == selectedId }) {
+            // Swift playTracks throws before touching the live track, queue or restore.
+            Log.w(PlaybackLogTag, "Rejected play request: selected track is no longer available id=$selectedId")
+            return null
+        }
+        val window = albumPlaybackWindow(items, selectedId, queue.maxSize, shuffled) ?: return null
+        return {
+            if (shuffled) {
+                queue.playShuffled(PlaybackRequest(window.trackIds, 0))
+            } else {
+                queue.play(PlaybackRequest(window.trackIds, window.startIndex))
+            }
+        }
+    }
+
+    /** Desktop Play on an empty queue selects the library pages in order. */
+    private suspend fun playLibrary() {
+        val library = AndroidPlaybackRuntime.requireLibrary()
+        val values = mutableListOf<PlaybackItem>()
+        while (values.size < queue.maxSize) {
+            val limit = minOf(500, queue.maxSize - values.size)
+            val page = library.libraryItems(values.size, limit)
+            values += page
+            if (page.size < limit) break
+        }
+        if (values.isEmpty()) {
+            stopPlayback()
+            return
+        }
+        val shuffled = queue.snapshot().shuffle
+        val transition = if (shuffled) {
+            queue.playShuffled(PlaybackRequest(values.map(PlaybackItem::trackId), 0))
+        } else {
+            queue.play(PlaybackRequest(values.map(PlaybackItem::trackId), 0))
+        }
+        handleTransition(transition, PlaybackEndReason.SKIPPED)
     }
 
     /**
@@ -720,8 +1083,12 @@ class PlaybackService : Service() {
         playCurrent(positionMs, startTracking = false)
     }
 
-    private fun seekCurrent(requestedPositionMs: Long) {
+    private fun seekCurrent(requestedPositionMs: Long, trackId: String? = null) {
         val current = state.value
+        if (!shouldApplySeek(trackId, current.trackIdOrNull())) {
+            Log.d(PlaybackLogTag, "Dropped seek for a replaced track requested=$trackId current=${current.trackIdOrNull()}")
+            return
+        }
         val item: PlaybackItem
         val durationMs: Long
         val playing: Boolean
@@ -761,6 +1128,7 @@ class PlaybackService : Service() {
         decoder?.close(); decoder = null; preloadedItem = null
         audioManager.abandonAudioFocusRequest(focusRequest)
         state.value = PlaybackState.Idle
+        updateWakeLock()
         mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_STOPPED, 0L))
         mediaSession.isActive = false
         foreground.remove()
@@ -785,10 +1153,13 @@ class PlaybackService : Service() {
         enqueueListening(listeningTracker?.finish(reason, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         clearArtworkCrossfade()
         decoder?.snapCrossfade()
-        decoder?.close(); decoder = null
+        decoder?.close(); decoder = null; preloadedItem = null
         audioManager.abandonAudioFocusRequest(focusRequest)
+        // Desktop exhaustion calls `stop()`: both manual and natural end reset
+        // the saved position to zero and release sleep inhibition.
         val positionMs = stoppedCurrentPosition(reason, durationMs)
         state.value = PlaybackState.Paused(item, positionMs, durationMs)
+        updateWakeLock()
         publishNowPlaying(item, AndroidMediaPlaybackState.STATE_PAUSED, positionMs, durationMs)
         updateNotification()
         Log.d(PlaybackLogTag, "Playback stopped at final queue track id=${item.trackId} positionMs=$positionMs")
@@ -801,6 +1172,7 @@ class PlaybackService : Service() {
         clearArtworkCrossfade()
         decoder?.close(); decoder = null; preloadedItem = null
         state.value = PlaybackState.Failed(trackId, reason)
+        updateWakeLock()
         mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_ERROR, 0L))
         mediaSession.isActive = false
         foreground.remove()
@@ -809,14 +1181,16 @@ class PlaybackService : Service() {
     private suspend fun publishQueue() {
         val snapshot = queue.snapshot()
         queueState.value = snapshot
-        val tracks = AndroidSyncRuntime.syncStore().tracks.first().associateBy { it.id }
+        val tracks = runCatching { AndroidPlaybackRuntime.requireLibrary().items(snapshot.activeTrackIds) }
+            .getOrDefault(emptyList())
+            .associateBy(PlaybackItem::trackId)
         mediaSession.setQueue(snapshot.activeTrackIds.mapIndexedNotNull { index, trackId ->
             tracks[trackId]?.let { track ->
                 MediaSession.QueueItem(
                     MediaDescription.Builder()
-                        .setMediaId(track.id)
+                        .setMediaId(track.trackId)
                         .setTitle(track.title)
-                        .setSubtitle(track.artists)
+                        .setSubtitle(track.artist)
                         .setDescription(track.album)
                         .build(),
                     index.toLong(),
@@ -835,24 +1209,69 @@ class PlaybackService : Service() {
     }
 
     private fun currentSession(snapshot: PlaybackQueueSnapshot = queue.snapshot()): PlaybackSession {
-        val positionMs = when (val current = state.value) {
+        val rawPositionMs = when (val current = state.value) {
             is PlaybackState.Playing -> decoder?.positionMs() ?: current.positionMs
             is PlaybackState.Paused -> decoder?.positionMs() ?: current.positionMs
             else -> 0L
         }
-        return PlaybackSession(snapshot, positionMs.coerceAtLeast(0L))
+        return PlaybackSession(
+            queue = snapshot,
+            positionMs = savedPositionFor(snapshot, state.value.trackIdOrNull(), rawPositionMs),
+            trackId = snapshot.currentTrackId,
+            maxQueueSize = queue.maxSize,
+            volume = volume,
+            muted = muted,
+            preventSleep = preventSleep,
+        )
     }
 
+    /**
+     * Resets the live queue without deleting the saved controls. `queue.clear()`
+     * would reset repeat and shuffle; restore an empty queue with the settings
+     * that were loaded from the session instead.
+     */
     private suspend fun clearRestoredSession() {
+        val settings = queue.snapshot()
         decoder?.close(); decoder = null; preloadedItem = null
-        queue.clear()
+        queue.restore(
+            PlaybackQueueSnapshot(
+                originalTrackIds = emptyList(),
+                activeTrackIds = emptyList(),
+                currentIndex = -1,
+                shuffle = settings.shuffle,
+                repeatMode = settings.repeatMode,
+            ),
+        )
         queueState.value = queue.snapshot()
         mediaSession.setQueue(emptyList())
         state.value = PlaybackState.Idle
         mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_NONE, 0L))
         mediaSession.isActive = false
         foreground.remove()
-        sessionStore.clear()
+        updateWakeLock()
+        if (storageReady()) sessionStore.save(currentSession())
+    }
+
+    private fun playbackSource(item: PlaybackItem): PlaybackSource =
+        item.audioUri?.let(PlaybackSource::Document)
+            ?: PlaybackSource.Path(resolvePlaybackFile(filesDir, item.audioPath) ?: File(item.audioPath))
+
+    /** A finite volume change is an explicit unmute; mute never rewrites the stored volume. */
+    private fun setVolume(value: Float) {
+        if (!value.isFinite()) return
+        volume = value.coerceIn(0f, 1f)
+        muted = false
+        applyOutputGain()
+    }
+
+    private fun applyOutputGain() {
+        decoder?.setFocusGain(outputGain(volume, muted, isDucked))
+    }
+
+    private fun updateWakeLock() {
+        val lock = wakeLock ?: return
+        val shouldHold = shouldHoldPlaybackWakeLock(state.value, preventSleep)
+        if (shouldHold && !lock.isHeld) lock.acquire() else if (!shouldHold && lock.isHeld) lock.release()
     }
 
     /** Keep native idle slot aligned with the queue's immediate next item. */
@@ -863,7 +1282,7 @@ class PlaybackService : Service() {
         currentDecoder.clearPreloaded()
         preloadedItem = nextId?.let { id -> AndroidPlaybackRuntime.controller().resolve(id) }
         preloadedItem?.let { item ->
-            runCatching { currentDecoder.preload(File(item.audioPath), normalizationGain(item, queue.peekNext())) }
+            runCatching { currentDecoder.preload(playbackSource(item), normalizationGain(item, queue.peekNext())) }
                 .onSuccess { loaded ->
                     if (!loaded) preloadedItem = null
                 }
@@ -877,12 +1296,17 @@ class PlaybackService : Service() {
     /** Native promotes audio first; this service transaction promotes queue/UI metadata. */
     private suspend fun consumeNativeTransition() {
         val transition = decoder?.consumeTransition() ?: return
-        val incoming = preloadedItem ?: return
+        val incoming = preloadedItem
         val queueTransition = queue.next()
-        if (queueTransition !is QueueTransition.Play || queueTransition.trackId != incoming.trackId) {
-            fail(incoming.trackId, "Native transition no longer matches the playback queue")
+        if (rejectedPreloadHandoff(queueTransition, incoming?.trackId)) {
+            // A missing, stale or rejected preload falls back to loading the
+            // queue's selected track normally instead of failing the queue.
+            Log.w(PlaybackLogTag, "Rejected preloaded hand-off; loading the queue selection")
+            if (queueTransition is QueueTransition.Play) playCurrent() else handleTransition(queueTransition, PlaybackEndReason.COMPLETED)
             return
         }
+        incoming ?: return
+        val previousTrackId = state.value.trackIdOrNull()
         preloadedItem = null
         val currentDecoder = decoder ?: return
         val positionMs = currentDecoder.positionMs()
@@ -898,8 +1322,12 @@ class PlaybackService : Service() {
         enqueueListening(listeningTracker?.finish(PlaybackEndReason.COMPLETED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         enqueueListening(listeningTracker?.start(incoming.trackId, positionMs, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         lastFm.startPlayback(incoming.trackId, positionMs)
-        publishNowPlaying(incoming, AndroidMediaPlaybackState.STATE_PLAYING, positionMs, durationMs)
-        updateNotification()
+        // Repeat One promotes the same track again; it is a new attempt but
+        // never a false track-change notification.
+        if (shouldNotifyTrackChange(previousTrackId, incoming.trackId)) {
+            publishNowPlaying(incoming, AndroidMediaPlaybackState.STATE_PLAYING, positionMs, durationMs)
+            updateNotification()
+        }
         // During a crossfade both native slots are live (incoming + outgoing).
         // Loading i+2 here would reuse the outgoing slot and cut i off instead
         // of letting it fade out. The ticker reloads after the fade completes.
@@ -1170,6 +1598,16 @@ class PlaybackService : Service() {
         internal const val ActionRemove = "me.misa198.airmedy.player.REMOVE"
         internal const val ActionReorder = "me.misa198.airmedy.player.REORDER"
         internal const val ActionStartMoodRadio = "me.misa198.airmedy.player.START_MOOD_RADIO"
+        internal const val ActionSetVolume = "me.misa198.airmedy.player.SET_VOLUME"
+        internal const val ActionSetMuted = "me.misa198.airmedy.player.SET_MUTED"
+        internal const val ActionPlayAlbum = "me.misa198.airmedy.player.PLAY_ALBUM"
+        internal const val ActionPlayCollection = "me.misa198.airmedy.player.PLAY_COLLECTION"
+        internal const val ActionShuffleLibrary = "me.misa198.airmedy.player.SHUFFLE_LIBRARY"
+        internal const val VolumeExtra = "volume"
+        internal const val AlbumIdExtra = "album_id"
+        internal const val CollectionKindExtra = "collection_kind"
+        internal const val CollectionIdExtra = "collection_id"
+        internal const val ShuffledExtra = "shuffled"
         internal const val TrackIdsExtra = "track_ids"
         internal const val TrackIdExtra = "track_id"
         internal const val StartIndexExtra = "start_index"
@@ -1184,16 +1622,18 @@ class PlaybackService : Service() {
         private const val ListeningInitializationWaitMs = 1_000L
         private const val ListeningRetentionMs = 180L * 24 * 60 * 60 * 1_000
         private val PreloadResyncActions = setOf(
-            ActionSetShuffle, ActionSetRepeat, ActionPlayNext, ActionRemove, ActionReorder, ActionStartMoodRadio,
+            ActionSetShuffle, ActionSetRepeat, ActionPlayNext, ActionAppend, ActionRemove, ActionReorder, ActionStartMoodRadio,
         )
         private val MoodRadioStoppingActions = setOf(
             ActionPlay, ActionShuffle, ActionStop, ActionClearQueue, ActionPlayNext, ActionAppend, ActionRemove, ActionReorder,
+            ActionPlayAlbum, ActionPlayCollection, ActionShuffleLibrary,
         )
         /** Every action [PlaybackController] sends through `startForegroundService`. */
         private val ForegroundCommandActions = setOf(
             ActionPlay, ActionShuffle, ActionPause, ActionResume, ActionStop, ActionClearQueue,
             ActionNext, ActionPrevious, ActionSeek, ActionSetShuffle, ActionSetRepeat,
             ActionPlayNext, ActionAppend, ActionSelect, ActionRemove, ActionReorder, ActionStartMoodRadio,
+            ActionSetVolume, ActionSetMuted, ActionPlayAlbum, ActionPlayCollection, ActionShuffleLibrary,
         )
         private val nowPlayingArtworkCache = LruCache<String, Bitmap>(20)
         internal val state = MutableStateFlow<PlaybackState>(PlaybackState.Idle)

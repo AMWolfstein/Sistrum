@@ -408,6 +408,15 @@ internal interface LocalLibraryDao {
     )
     suspend fun leastListenedTrackIDs(limit: Int): List<String>
 
+    @Query("SELECT id FROM tracks WHERE id IN (:ids)")
+    suspend fun existingTrackIDs(ids: List<String>): List<String>
+
+    @Query(
+        "SELECT id FROM (SELECT id, sort_title FROM tracks ORDER BY random() LIMIT :limit) " +
+            "ORDER BY sort_title, id",
+    )
+    suspend fun randomTrackIDs(limit: Int): List<String>
+
     @Query(
         "SELECT id FROM tracks " +
             "ORDER BY (julianday(created_at) IS NULL), julianday(created_at) DESC, id LIMIT :limit",

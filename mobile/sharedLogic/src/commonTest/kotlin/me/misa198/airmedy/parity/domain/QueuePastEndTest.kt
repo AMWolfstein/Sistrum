@@ -1,7 +1,6 @@
 package me.misa198.airmedy.parity.domain
 
 import me.misa198.airmedy.player.PlaybackQueue
-import me.misa198.airmedy.player.QueueRulesMode
 import me.misa198.airmedy.player.PlaybackRequest
 import me.misa198.airmedy.player.QueueTransition
 import me.misa198.airmedy.player.RepeatMode
@@ -17,7 +16,7 @@ import kotlin.test.assertTrue
  */
 class QueuePastEndTest {
     private fun exhausted(vararg ids: String): PlaybackQueue {
-        val queue = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val queue = PlaybackQueue()
         queue.play(PlaybackRequest(ids.toList(), 0))
         repeat(ids.size - 1) { assertTrue(queue.next() is QueueTransition.Play) }
         assertEquals(QueueTransition.StopAtCurrent, queue.next())
@@ -54,13 +53,13 @@ class QueuePastEndTest {
 
     @Test
     fun `remove current follows the successor or stops at the new end`() {
-        val middle = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val middle = PlaybackQueue()
         middle.play(PlaybackRequest(listOf("a", "b", "c"), 1))
         assertEquals(QueueTransition.Play("c"), middle.removeFromQueue("b"))
         assertEquals("c", middle.snapshot().currentTrackId)
         assertEquals(1, middle.snapshot().currentIndex)
 
-        val last = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val last = PlaybackQueue()
         last.play(PlaybackRequest(listOf("a", "b", "c"), 2))
         assertEquals(QueueTransition.Stop, last.removeFromQueue("c"))
         assertNull(last.snapshot().currentTrackId)
@@ -70,7 +69,7 @@ class QueuePastEndTest {
 
     @Test
     fun `removing every entry stops and resets the cursor`() {
-        val queue = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val queue = PlaybackQueue()
         queue.play(PlaybackRequest(listOf("a", "b", "c"), 0))
 
         assertEquals(QueueTransition.Play("b"), queue.removeFromQueue("a"))
@@ -82,7 +81,7 @@ class QueuePastEndTest {
 
     @Test
     fun `repeat all selects the first successor when the current final track is removed`() {
-        val queue = PlaybackQueue(rulesMode = QueueRulesMode.Desktop)
+        val queue = PlaybackQueue()
         queue.play(PlaybackRequest(listOf("a", "b", "c"), 2))
         queue.setRepeatMode(RepeatMode.All)
 

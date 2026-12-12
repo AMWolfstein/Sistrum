@@ -75,3 +75,25 @@ year descending, then title, and keeps the albumless group last. Creation date
 is a separate album browser sort column (`AlbumsView.swift`), not the grouping
 fallback. T007 matches the source: undated albums sort by title, not date
 added. No Android behavior difference remains; the test names the source order.
+
+## D-PLAY-32 saved playback fields (T008)
+
+`PARITY.md` row D-PLAY-32 also names playback speed. Pinned
+`Airmedy/Application/Playback/PlaybackPorts.swift` `SavedPlayback` has no speed
+field: it stores queue, current ID, position, volume, mute, shuffle, repeat,
+crossfade, queue size, EQ, normalization, prevent-sleep and auto-advance
+notifications. T008 persists the fields that exist. Android keeps EQ,
+normalization and crossfade in their typed preference stores, matching their
+owning tasks; the queue session carries queue, current track, position, volume,
+mute, queue size and prevent-sleep. The status row records the source-first
+correction rather than inventing a speed value.
+
+## D-PLAY local audio access (T008)
+
+Android cannot open the SAF canonical `/storage/...` path directly (the same
+approved constraint as scanning). Playback resolves each local track to its
+persisted tree grant and opens the document descriptor through
+`ContentResolver`; the decoder receives the descriptor exactly like the tag
+reader. Host tests use filesystem paths. The real provider, grant revocation
+and background audio output remain device cases for T022/T024, not a behavior
+difference from desktop.

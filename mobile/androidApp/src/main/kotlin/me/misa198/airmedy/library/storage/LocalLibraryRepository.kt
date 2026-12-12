@@ -432,6 +432,44 @@ internal class LocalLibraryRepository(
         return hydrateRows(dao.browseTrackPage(offset, limit))
     }
 
+    /** Desktop `SQLiteStore.playbackTracks(ids:)`: requested order, missing IDs omitted. */
+    suspend fun playbackTracks(ids: List<String>): List<Track> {
+        if (ids.isEmpty()) return emptyList()
+        return hydrateTracks(ids)
+    }
+
+    /** Desktop `SQLiteStore.albumTracks`: disc, track, sort title and ID beyond the detail page. */
+    suspend fun albumPlaybackTracks(id: String): List<Track> {
+        if (id.isEmpty()) throw LibraryException(LibraryError.InvalidSettings)
+        currentCoroutineContext().ensureActive()
+        return hydrateRows(dao.browseTracksForAlbum(id))
+    }
+
+    /** Desktop artist playback selection: every credit path in the grouped detail order. */
+    suspend fun artistPlaybackTracks(id: String): List<Track> =
+        artistDetails(id)?.tracks.orEmpty()
+
+    suspend fun genrePlaybackTracks(id: String): List<Track> =
+        genreDetails(id)?.tracks.orEmpty()
+
+    suspend fun composerPlaybackTracks(id: String): List<Track> =
+        composerDetails(id)?.tracks.orEmpty()
+
+    /** Desktop `SQLiteStore.samplePlaybackTracks`: random sample, returned in library order. */
+    suspend fun samplePlaybackTracks(limit: Int): List<Track> {
+        if (limit <= 0) throw LibraryException(LibraryError.InvalidSettings)
+        return hydrateTracks(dao.randomTrackIDs(limit))
+    }
+
+    /** IDs still represented by the authoritative local table, in requested order. */
+    suspend fun availablePlaybackTrackIDs(ids: Collection<String>): Set<String> {
+        if (ids.isEmpty()) return emptySet()
+        val requested = ids.toList()
+        val found = mutableSetOf<String>()
+        for (batch in requested.distinct().chunked(500)) found += dao.existingTrackIDs(batch)
+        return requested.filterTo(LinkedHashSet()) { it in found }
+    }
+
     /** Desktop `SQLiteStore.artistDetails`: every credit path, de-duplicated, playback order. */
     suspend fun artistDetails(id: String): LibraryEntityDetails? {
         currentCoroutineContext().ensureActive()

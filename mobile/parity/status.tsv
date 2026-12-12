@@ -43,7 +43,7 @@ D-LIB-09	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceT
 D-LIB-10	Verified	unit:me.misa198.airmedy.parity.scan.LibrarySchedulerTest#D_LIB_10_scheduler_startup_delay_manual_launch_and_interval_reschedule
 D-LIB-11	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_11_resplit_does_not_reread_files
 D-LIB-12	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_12_settings_and_relationship_rebuild_are_one_transaction
-D-LIB-13	Unverified	
+D-LIB-13	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_13_committed_folder_deletion_prunes_the_playback_queue_and_rewrites_the_saved_session;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_LIB_13_committed_deletion_reaches_the_running_playback_service_without_blocking_commands;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_LIB_13_D_PLAY_33_a_deletion_committed_during_restore_is_pruned note: the scan test covers the committed callback; the service test drives the real event consumer and a later transport command
 D-LIB-14	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_14_favorites_notify_only_favorite_listeners_and_survive_rescans
 D-LIB-15	Verified	unit:me.misa198.airmedy.parity.tags.TagLibParityTest#D_LIB_15_tag_fields_match_the_desktop_extractor
 D-LIB-16	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_16_embedded_artwork_limits_are_enforced_before_use;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_LIB_16_partial_jpeg_and_png_are_rejected_on_every_artwork_path
@@ -65,41 +65,41 @@ D-LIB-31	Verified	unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#
 D-LIB-32	Verified	unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_32_album_credits_prefer_ordered_album_credits_then_deduplicated_track_credits;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_32_entity_lists_use_stored_identity_and_sort_order
 D-LIB-33	Verified	unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_33_partial_album_and_track_dates_are_preserved
 D-LIB-34	Verified	unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_34_recently_added_uses_creation_order_limit_and_album_artwork;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_34_recently_added_orders_mixed_precision_timestamps
-D-PLAY-01	Unverified	
-D-PLAY-02	Unverified	
-D-PLAY-03	Unverified	
-D-PLAY-04	Unverified	
-D-PLAY-05	Unverified	
-D-PLAY-06	Unverified	
-D-PLAY-07	Unverified	
-D-PLAY-08	Unverified	
-D-PLAY-09	Unverified	
-D-PLAY-10	Unverified	
-D-PLAY-11	Unverified	
-D-PLAY-12	Unverified	
-D-PLAY-13	Unverified	
-D-PLAY-14	Unverified	
-D-PLAY-15	Unverified	
-D-PLAY-16	Unverified	
+D-PLAY-01	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_01_queue_capacity_defaults_to_one_thousand_and_drops_duplicate_ids
+D-PLAY-02	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_02_replace_keeps_source_order_and_out_of_range_start_falls_back_to_zero
+D-PLAY-03	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_03_shuffle_keeps_current_and_history_and_unshuffle_restores_source_order
+D-PLAY-04	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_04_play_next_moves_existing_track_without_duplicating_it
+D-PLAY-05	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_05_play_next_batch_at_capacity_moves_in_selection_order_and_keeps_current
+D-PLAY-06	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_06_play_next_of_a_new_track_at_capacity_keeps_incoming_and_current
+D-PLAY-07	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_07_append_batch_at_capacity_keeps_first_incoming_tracks_in_selection_order
+D-PLAY-08	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_08_removing_several_tracks_keeps_shuffled_order_and_wraps_only_for_repeat_all
+D-PLAY-09	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_09_advance_at_the_end_off_parks_past_the_end_and_one_replays_current
+D-PLAY-10	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_10_snapshot_persists_original_active_current_and_shuffle_together
+D-PLAY-11	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_PLAY_11_restore_validates_the_complete_active_set_before_trusting_shuffle
+D-PLAY-12	Device-pending	device:me.misa198.airmedy.parity.device.PlaybackDeviceTest#D_PLAY_12_the_application_exposes_one_playback_state_flow note: one app-scoped service; the connected run is T022
+D-PLAY-13	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_13_playback_errors_keep_the_failed_track_and_transport_states_are_distinct
+D-PLAY-14	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_14_a_rejected_preloaded_handoff_falls_back_to_the_queue_selection
+D-PLAY-15	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_15_gapless_and_repeat_one_only_notify_for_a_different_track
+D-PLAY-16	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_16_a_seek_for_a_replaced_track_is_dropped
 D-PLAY-17	Unverified	
 D-PLAY-18	Unverified	
 D-PLAY-19	Unverified	
-D-PLAY-20	Unverified	
-D-PLAY-21	Unverified	
-D-PLAY-22	Unverified	
-D-PLAY-23	Unverified	
+D-PLAY-20	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackSelectionParityTest#D_PLAY_20_album_playback_uses_disc_order_beyond_the_detail_page
+D-PLAY-21	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackSelectionParityTest#D_PLAY_21_shuffled_album_samples_the_whole_album_before_unshuffle_restores_source_order;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_21_shuffling_a_request_beyond_capacity_samples_all_of_it
+D-PLAY-22	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackSelectionParityTest#D_PLAY_22_collection_windows_centre_the_selected_track_and_stay_within_capacity
+D-PLAY-23	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackSelectionParityTest#D_PLAY_23_library_shuffle_samples_up_to_capacity_in_library_order
 D-PLAY-24	Unverified	
 D-PLAY-25	Unverified	
-D-PLAY-26	Unverified	
+D-PLAY-26	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_26_volume_is_normalized_mute_does_not_overwrite_it_and_duck_scales_output;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_26_volume_change_unmutes_and_mute_toggle_keeps_the_previous_volume;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_26_D_PLAY_32_restore_keeps_saved_controls_when_the_queue_is_empty note: the restore case proves volume and mute survive two service starts
 D-PLAY-27	Unverified	
 D-PLAY-28	Unverified	
 D-PLAY-29	Unverified	
 D-PLAY-30	Unverified	
 D-PLAY-31	Unverified	
-D-PLAY-32	Unverified	
-D-PLAY-33	Unverified	
-D-PLAY-34	Unverified	
-D-PLAY-35	Unverified	
+D-PLAY-32	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_32_saved_playback_keeps_queue_current_position_volume_and_options;unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_32_play_after_stop_opens_the_selected_item_not_the_stale_decoder;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_play_selects_the_first_remaining_item_when_the_queue_has_no_current;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_play_after_restore_without_a_current_selects_the_first_item;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_play_resolves_requested_ids_before_replacing_the_live_queue;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_stale_play_during_startup_restore_keeps_the_saved_session;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_next_and_remove_after_stop_load_the_successor_without_starting_audio;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_removing_the_paused_current_loads_the_successor_paused;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_removing_the_playing_current_loads_the_successor_playing;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_removing_the_last_paused_item_stops_without_loading;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_26_D_PLAY_32_restore_keeps_saved_controls_when_the_queue_is_empty;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_32_restore_keeps_saved_controls_when_every_track_is_gone;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_stop_during_a_slow_lookup_keeps_the_player_stopped;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_a_slow_first_selection_does_not_override_a_later_one;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_26_D_PLAY_32_a_play_before_restore_keeps_the_saved_controls;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_32_a_superseded_tap_during_restore_keeps_the_saved_queue;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_an_accepted_tap_does_not_wait_for_saved_queue_validation;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_a_tap_beyond_queue_capacity_plays_the_tapped_track note: the pinned SavedPlayback has no playback-speed field; EQ and crossfade preferences keep their own stores
+D-PLAY-33	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_33_pruning_keeps_the_cursor_and_drops_the_displayed_deleted_track;unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_33_restore_filters_deleted_tracks_and_keeps_the_saved_position_on_its_track;unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_33_favorite_patch_keeps_queue_and_transport_untouched;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_33_a_sync_mirror_track_keeps_resolving_until_t020;unit:me.misa198.airmedy.player.AndroidPlaybackRuntimeTest#D_PLAY_33_production_sync_lookup_excludes_a_known_missing_asset_and_an_unrequested_id;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_LIB_13_D_PLAY_33_a_deletion_committed_during_restore_is_pruned note: sync-mirror IDs resolve through the T020 transition fallback while the local library is authoritative
+D-PLAY-34	Device-pending	device:me.misa198.airmedy.parity.device.PlaybackDeviceTest#D_PLAY_34_sleep_inhibition_follows_playing_state_and_the_setting;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_34_queue_exhaustion_releases_the_wake_lock_and_saves_position_zero;unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_34_natural_completion_saves_the_restart_position_not_the_duration note: host tests cover release on exhaustion and the zero position; real sleep inhibition is the connected run in T022
+D-PLAY-35	Device-pending	device:me.misa198.airmedy.parity.device.PlaybackDeviceTest#D_PLAY_35_service_publishes_a_media_session_token note: MediaSession is published by the service; the connected run is T022
 D-AUD-01	Unverified	
 D-AUD-02	Unverified	
 D-AUD-03	Unverified	
@@ -306,7 +306,7 @@ D-DB-11	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_D
 D-DB-12	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_12_v001_v002_tables_and_columns_exist
 D-DB-13	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_13_library_import_scan_state_and_folder_identity note: pinned V002 stores path, size and mtime; scan generations are runtime bookkeeping in later tasks, not a V002 column
 D-DB-14	Unverified	
-D-DB-15	Unverified	
+D-DB-15	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_DB_15_saved_playback_state_keeps_the_v004_queue_position_and_options;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_26_D_PLAY_32_restore_keeps_saved_controls_when_the_queue_is_empty;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_32_restore_keeps_saved_controls_when_every_track_is_gone note: Android keeps the one-row V004 payload in the typed playback DataStore, not a duplicate Room table
 D-DB-16	Unverified	
 D-DB-17	Unverified	
 D-DB-18	Unverified	
@@ -367,8 +367,8 @@ D-APP-01	Verified	unit:me.misa198.airmedy.parity.storage.LibraryBootstrapTest#D_
 D-APP-02	Verified	unit:me.misa198.airmedy.parity.storage.LibraryBootstrapTest#D_APP_02_constructor_is_synchronous_and_start_publishes_ready; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_bootstrap_is_synchronous_and_services_run_before_ready; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_launch_and_new_intents_survive_activity_recreation; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_same_uri_opened_twice_after_delivery_is_delivered_twice; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_actionless_restore_start_creates_no_foreground_obligation; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_command_issued_during_startup_is_saved; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_ready_storage_adds_no_placeholder; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_02_placeholder_stays_until_the_last_pending_command_finishes note: the database object and its store are available synchronously without I/O, so services start before Ready and their database work waits for the storage verdict; only a startForegroundService command that arrives before Ready promotes a placeholder, which stays until the last pending command finishes; links are held by the Activity and saved in instance state, with the launch intent added only on a fresh create
 D-APP-03	Verified	unit:me.misa198.airmedy.parity.storage.LibraryBootstrapTest#D_APP_03_startup_failure_is_blocking_and_keeps_the_graph_unpublished; unit:me.misa198.airmedy.parity.storage.LibraryBootstrapTest#D_APP_03_failed_startup_retries_on_the_same_owner; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_03_links_wait_while_the_activity_is_stopped; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_03_playback_service_drops_the_placeholder_when_storage_fails; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_03_destroy_while_commands_are_pending_does_not_crash; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_03_retry_restores_the_session_a_failed_open_kept; unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_03_playback_restart_waits_for_a_started_activity note: real Robolectric Activity and Service lifecycles; a failed open keeps the saved playback session, leaves the foreground and stops the service; retry runs on the application-owned bootstrap scope and a cancelled attempt never stays Loading
 D-APP-04	Reference	
-D-APP-05	Unverified	
-D-APP-06	Unverified	
+D-APP-05	Verified	unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_05_playback_shutdown_flushes_the_saved_session
+D-APP-06	Verified	unit:me.misa198.airmedy.parity.storage.StartupLifecycleTest#D_APP_06_playback_restore_publishes_no_queue_before_the_database_is_ready
 D-APP-07	Unverified	
 D-APP-08	Unverified	
 D-APP-09	Unverified	
@@ -414,7 +414,7 @@ D-TST-12	Unverified
 D-TST-13	Unverified	
 D-TST-14	Unverified	
 D-TST-15	Unverified	
-D-TST-16	Unverified	
+D-TST-16	Verified	shared:me.misa198.airmedy.parity.playback.PlaybackQueueParityTest#D_TST_16_queue_vectors_match_the_pinned_playback_queue_tests
 D-TST-17	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_TST_17_required_lexorank_vectors_are_present_and_reproduced
 D-TST-18	Unverified	
 D-TST-19	Unverified	

@@ -1,28 +1,52 @@
 package me.misa198.airmedy.player
 
+import android.content.ContentResolver
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import java.io.Closeable
 import java.io.File
+
+/** Decoder input: a direct filesystem path or a SAF document reached by grant. */
+internal sealed interface PlaybackSource {
+    data class Path(val file: File) : PlaybackSource
+    data class Document(val uri: String) : PlaybackSource
+}
 
 /**
  * Thin JNI boundary. FFmpeg owns both demuxing and decoding; Android only
  * receives already-decoded float PCM through AAudio.
  */
-internal class FfmpegDecoder : Closeable {
+internal class FfmpegDecoder(
+    private val resolver: ContentResolver? = null,
+) : Closeable {
     private var handle: Long = nativeCreate()
 
-    fun prepare(file: File, normalizationGainDb: Float = 0f) {
+    fun prepare(source: PlaybackSource, normalizationGainDb: Float = 0f) {
         check(handle != 0L) { "Decoder is closed" }
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-            nativePrepare(handle, descriptor.detachFd(), normalizationGainDb)
-        }
+        withDescriptor(source) { fd -> nativePrepare(handle, fd, normalizationGainDb) }
     }
 
     /** Opens and decodes the next item into the engine's idle source slot. */
-    fun preload(file: File, normalizationGainDb: Float = 0f): Boolean {
+    fun preload(source: PlaybackSource, normalizationGainDb: Float = 0f): Boolean {
         check(handle != 0L) { "Decoder is closed" }
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-            return nativePreload(handle, descriptor.detachFd(), normalizationGainDb)
+        return withDescriptor(source) { fd -> nativePreload(handle, fd, normalizationGainDb) }
+    }
+
+    private fun <T> withDescriptor(source: PlaybackSource, block: (Int) -> T): T {
+        val descriptor = when (source) {
+            is PlaybackSource.Path -> ParcelFileDescriptor.open(source.file, ParcelFileDescriptor.MODE_READ_ONLY)
+            is PlaybackSource.Document -> {
+                val content = resolver ?: error("A content resolver is required for a SAF source")
+                content.openFileDescriptor(Uri.parse(source.uri), "r")
+                    ?: error("Cannot open ${source.uri}")
+            }
+        }
+        // The native slot opens `/proc/self/fd/N` and then closes the transferred
+        // descriptor itself, exactly like the previous `detachFd` bridge.
+        return try {
+            block(descriptor.detachFd())
+        } finally {
+            runCatching { descriptor.close() }
         }
     }
 

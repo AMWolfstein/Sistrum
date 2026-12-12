@@ -29,7 +29,8 @@ class PlaybackQueueTest {
             ),
         )
 
-        assertEquals("available", queue.snapshot().currentTrackId)
+        assertEquals(-1, queue.snapshot().currentIndex)
+        assertNull(queue.snapshot().currentTrackId)
     }
 
     @Test
@@ -64,7 +65,8 @@ class PlaybackQueueTest {
         val queue = PlaybackQueue()
         queue.play(PlaybackRequest(listOf("a", "b"), 1))
         assertEquals(QueueTransition.StopAtCurrent, queue.next())
-        assertEquals("b", queue.snapshot().currentTrackId)
+        assertEquals(2, queue.snapshot().currentIndex)
+        assertNull(queue.snapshot().currentTrackId)
 
         queue.setRepeatMode(RepeatMode.All)
         assertEquals(QueueTransition.Play("a"), queue.next())
@@ -195,8 +197,10 @@ class PlaybackQueueTest {
         val queue = PlaybackQueue()
         queue.play(PlaybackRequest(listOf("kept", "current"), 1))
 
-        assertEquals(QueueTransition.Stop, queue.retainAvailable(setOf("kept")))
-        assertEquals(PlaybackQueueSnapshot(), queue.snapshot())
+        assertEquals(QueueTransition.StopAtCurrent, queue.retainAvailable(setOf("kept")))
+        assertEquals(listOf("kept"), queue.snapshot().activeTrackIds)
+        assertEquals(1, queue.snapshot().currentIndex)
+        assertNull(queue.snapshot().currentTrackId)
     }
 
     @Test

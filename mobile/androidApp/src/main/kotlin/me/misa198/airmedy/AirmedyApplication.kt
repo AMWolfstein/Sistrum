@@ -7,6 +7,7 @@ import me.misa198.airmedy.library.storage.AirmedyStorage
 import me.misa198.airmedy.library.storage.LibraryBootstrap
 import me.misa198.airmedy.lyrics.createLyricsPluginService
 import me.misa198.airmedy.player.AndroidPlaybackRuntime
+import me.misa198.airmedy.player.PlaybackLibraryEvents
 import me.misa198.airmedy.sync.AndroidSyncRuntime
 
 internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
@@ -22,7 +23,13 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
     }
 
     /** Local folder scan service, created once the database is Ready. */
-    override val libraryRuntime: AndroidLibraryRuntime by lazy { AndroidLibraryRuntime(this) }
+    override val libraryRuntime: AndroidLibraryRuntime by lazy {
+        AndroidLibraryRuntime(
+            this,
+            onTracksDeleted = { ids -> PlaybackLibraryEvents.tracksDeleted(ids) },
+            onFavoriteChanged = { change -> PlaybackLibraryEvents.favoriteChanged(change.trackID, change.isFavorite) },
+        )
+    }
 
     internal open val bootstrap: LibraryBootstrap by lazy {
         LibraryBootstrap(storage, onReady = { graph -> libraryRuntime.attach(graph) })
@@ -33,7 +40,7 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
         // Both runtimes wrap the app-scoped database object. They do no I/O and
         // are available before the first query opens the file on a worker.
         AndroidSyncRuntime.initialize(this)
-        AndroidPlaybackRuntime.initialize(this, AndroidSyncRuntime.syncStore())
+        AndroidPlaybackRuntime.initialize(this, this)
         bootstrap.start()
     }
 }

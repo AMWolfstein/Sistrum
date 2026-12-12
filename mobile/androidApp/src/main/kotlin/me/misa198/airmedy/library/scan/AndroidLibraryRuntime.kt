@@ -28,7 +28,11 @@ internal interface LibraryRuntimeHost {
     val libraryRuntime: AndroidLibraryRuntime
 }
 
-internal open class AndroidLibraryRuntime(context: Context) {
+internal open class AndroidLibraryRuntime(
+    context: Context,
+    private val onTracksDeleted: suspend (Set<String>) -> Unit = {},
+    private val onFavoriteChanged: suspend (FavoriteChange) -> Unit = {},
+) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val ready = CompletableDeferred<LibraryService>()
@@ -62,6 +66,8 @@ internal open class AndroidLibraryRuntime(context: Context) {
             identity = Md5LibraryIdentity::id,
             scheduling = WorkManagerScanScheduling(appContext),
             foregroundOwner = ServiceForegroundScanOwner(appContext),
+            onTracksDeleted = onTracksDeleted,
+            onFavoriteChanged = onFavoriteChanged,
         )
         instance = scan
         scope.launch {

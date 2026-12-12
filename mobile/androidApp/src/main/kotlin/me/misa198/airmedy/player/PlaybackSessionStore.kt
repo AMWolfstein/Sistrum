@@ -10,6 +10,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.floatOrNull
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
@@ -18,10 +22,19 @@ import kotlinx.serialization.json.put
 private val Context.playbackDataStore by preferencesDataStore(name = "playback_session")
 private val QueueSnapshotKey = stringPreferencesKey("queue_snapshot")
 
-/** Everything needed to reopen the current item without resuming audio automatically. */
+/**
+ * Everything needed to reopen the current item without resuming audio
+ * automatically. `trackId` owns `positionMs`, so a saved position is never
+ * applied to a different selected track.
+ */
 internal data class PlaybackSession(
     val queue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
     val positionMs: Long = 0L,
+    val trackId: String? = null,
+    val maxQueueSize: Int = MaxPlaybackQueueSize,
+    val volume: Float = 1f,
+    val muted: Boolean = false,
+    val preventSleep: Boolean = false,
 )
 
 private val PlaybackSessionJson = Json { ignoreUnknownKeys = true }
@@ -33,37 +46,45 @@ internal fun decodePlaybackSession(encoded: String): PlaybackSession {
         PlaybackSession(
             queue = PlaybackSessionJson.decodeFromJsonElement(root.getValue("queue")),
             positionMs = root["positionMs"]?.jsonPrimitive?.longOrNull ?: 0L,
+            trackId = root["trackId"]?.jsonPrimitive?.contentOrNull,
+            maxQueueSize = root["maxQueueSize"]?.jsonPrimitive?.intOrNull ?: MaxPlaybackQueueSize,
+            volume = root["volume"]?.jsonPrimitive?.floatOrNull ?: 1f,
+            muted = root["muted"]?.jsonPrimitive?.booleanOrNull ?: false,
+            preventSleep = root["preventSleep"]?.jsonPrimitive?.booleanOrNull ?: false,
         )
     } else {
         PlaybackSession(queue = PlaybackSessionJson.decodeFromString<PlaybackQueueSnapshot>(encoded))
     }
 }
 
-/** 573ae10 wrote enum names; desktop mode writes the lowercase wire values. */
 @Serializable
 private data class StoredPlaybackQueueSnapshot(
     val originalTrackIds: List<String> = emptyList(),
     val activeTrackIds: List<String> = emptyList(),
     val currentIndex: Int = -1,
     val shuffle: Boolean = false,
-    val repeatMode: String = RepeatMode.Off.name,
+    val repeatMode: String = RepeatMode.Off.raw,
 )
 
-private fun PlaybackQueueSnapshot.toStored(rulesMode: QueueRulesMode): StoredPlaybackQueueSnapshot =
+private fun PlaybackQueueSnapshot.toStored(): StoredPlaybackQueueSnapshot =
     StoredPlaybackQueueSnapshot(
         originalTrackIds = originalTrackIds,
         activeTrackIds = activeTrackIds,
         currentIndex = currentIndex,
         shuffle = shuffle,
-        repeatMode = if (rulesMode == QueueRulesMode.Android573ae10) repeatMode.name else repeatMode.raw,
+        // T008 writes the desktop lowercase wire values. Readers still accept
+        // the legacy Kotlin enum names through RepeatModeSerializer.
+        repeatMode = repeatMode.raw,
     )
 
-internal fun encodePlaybackSession(
-    session: PlaybackSession,
-    rulesMode: QueueRulesMode = QueueRulesMode.Android573ae10,
-): String = buildJsonObject {
-    put("queue", PlaybackSessionJson.encodeToJsonElement(session.queue.toStored(rulesMode)))
-    put("positionMs", session.positionMs)
+internal fun encodePlaybackSession(session: PlaybackSession): String = buildJsonObject {
+    put("queue", PlaybackSessionJson.encodeToJsonElement(session.queue.toStored()))
+    if (session.positionMs != 0L) put("positionMs", session.positionMs)
+    session.trackId?.let { put("trackId", it) }
+    if (session.maxQueueSize != MaxPlaybackQueueSize) put("maxQueueSize", session.maxQueueSize)
+    if (session.volume != 1f) put("volume", session.volume)
+    if (session.muted) put("muted", true)
+    if (session.preventSleep) put("preventSleep", true)
 }.toString()
 
 /** Android-private persistence adapter; queue semantics remain in sharedLogic. */

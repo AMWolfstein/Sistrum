@@ -19,6 +19,12 @@ import me.misa198.airmedy.library.scan.LibraryPhase
 import me.misa198.airmedy.library.scan.LibraryService
 import me.misa198.airmedy.library.storage.AirmedyStorage
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
+import me.misa198.airmedy.player.PlaybackQueue
+import me.misa198.airmedy.player.PlaybackRequest
+import me.misa198.airmedy.player.PlaybackSession
+import me.misa198.airmedy.player.QueueTransition
+import me.misa198.airmedy.player.decodePlaybackSession
+import me.misa198.airmedy.player.encodePlaybackSession
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -622,6 +628,58 @@ class LibraryServiceScanTest {
         assertEquals("manual", state().settings.interval)
         assertEquals(2, intQuery("SELECT count(*) FROM track_artists"))
         assertTrue(f.service.currentSnapshot().pendingResync)
+    }
+
+    @Test
+    fun D_LIB_13_committed_folder_deletion_prunes_the_playback_queue_and_rewrites_the_saved_session() = runBlocking {
+        val deleted = Collections.synchronizedSet(mutableSetOf<String>())
+        val f = fixture(onTracksDeleted = { ids -> deleted += ids })
+        val music = "/Music"
+        val files = listOf("a", "b", "c", "d").map { scanFile("$music/$it.mp3") }
+        f.files.set(music, files)
+        f.service.addFolder(music)
+        f.service.waitForSync()
+
+        val ids = listOf("a", "b", "c", "d").map { name ->
+            repository.trackID("$music/$name.mp3") ?: error("missing track $name")
+        }
+        assertEquals(4, ids.toSet().size)
+        val queue = PlaybackQueue()
+        queue.play(PlaybackRequest(ids, 0))
+        val saved = PlaybackSession(
+            queue = queue.snapshot(),
+            positionMs = 5_000L,
+            trackId = queue.snapshot().currentTrackId,
+        )
+        assertEquals(saved, decodePlaybackSession(encodePlaybackSession(saved)))
+
+        f.files.set(music, listOf(files[0], files[2], files[3]))
+        f.service.sync()
+        f.service.waitForSync()
+        assertEquals(setOf(ids[1]), deleted)
+
+        val available = repository.availablePlaybackTrackIDs(queue.snapshot().originalTrackIds)
+        assertEquals(QueueTransition.Unchanged, queue.retainAvailable(available))
+        assertEquals(listOf(ids[0], ids[2], ids[3]), queue.snapshot().activeTrackIds)
+        assertEquals(ids[0], queue.snapshot().currentTrackId)
+        assertEquals(ids[2], queue.peekNext())
+        val rewritten = decodePlaybackSession(
+            encodePlaybackSession(PlaybackSession(queue = queue.snapshot(), trackId = queue.snapshot().currentTrackId)),
+        )
+        assertEquals(listOf(ids[0], ids[2], ids[3]), rewritten.queue.activeTrackIds)
+        assertEquals(ids[0], rewritten.trackId)
+
+        val folder = repository.folders().first()
+        deleted.clear()
+        f.service.removeFolder(folder)
+        assertEquals(ids.filterNot { it == ids[1] }.toSet(), deleted.toSet())
+        assertEquals(QueueTransition.Stop, queue.retainAvailable(emptySet()))
+        assertEquals(emptyList<String>(), queue.snapshot().activeTrackIds)
+        val empty = decodePlaybackSession(
+            encodePlaybackSession(PlaybackSession(queue = queue.snapshot(), trackId = queue.snapshot().currentTrackId)),
+        )
+        assertTrue(empty.queue.activeTrackIds.isEmpty())
+        assertNull(empty.trackId)
     }
 
     @Test
