@@ -419,6 +419,8 @@ internal fun AppDestinationContent(
                                 onCancel = settings.onCancelLibraryWork,
                                 onSettingsChanged = settings.onLibrarySettingsChanged,
                                 modifier = settingsPageModifier,
+                                analysis = settings.libraryAnalysis,
+                                analysisActions = settings.libraryAnalysisActions,
                             )
                             AppStackPage.SettingsPlayback -> PlaybackSettingsContent(
                                 livingArtworkBackground = settings.livingArtworkBackground,

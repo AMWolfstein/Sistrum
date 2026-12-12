@@ -446,4 +446,30 @@
     <string name="sync_local_network_allow">Cho phép truy cập</string>
     <string name="sync_local_network_settings">Mở cài đặt ứng dụng</string>
     <string name="lyrics_plugin_open_homepage">Mở trang chủ %1$s</string>
+    <string name="library_analysis_title">Phân tích thư viện</string>
+    <string name="library_analysis_enable">Bật phân tích thư viện</string>
+    <string name="library_analysis_enable_desc">Quét thư viện nhạc của bạn ở chế độ nền để đo độ lớn và đặc điểm âm thanh của từng bản nhạc.\nBắt buộc trước khi có thể sử dụng tính năng Chuẩn hóa âm lượng và Chế độ âm thanh radio.\nQuá trình này có thể mất một khoảng thời gian, phụ thuộc vào cấu hình máy của bạn.</string>
+    <string name="library_analysis_progress_title">Analysis progress</string>
+    <string name="library_analysis_analyzed" formatted="true">Analyzed %1$d/%2$d tracks (%3$s)</string>
+    <string name="library_analysis_failed">Failed analysis tracks</string>
+    <string name="library_analysis_retry">Retry failed tracks</string>
+    <string name="library_analysis_workers">Số luồng xử lý đồng thời</string>
+    <string name="library_analysis_worker_count_value" formatted="true">%1$d luồng</string>
+    <string name="library_analysis_worker_count_desc">Nhiều luồng xử lý hơn giúp tăng tốc quá trình phân tích, nhưng dùng nhiều CPU hơn và có thể làm máy nóng hơn.</string>
+    <string name="library_analysis_error">Lỗi phân tích</string>
+    <string name="library_analysis_requires_enable">Bật Phân tích thư viện để dùng Chuẩn hóa âm lượng</string>
+    <string name="normalization_title">Chuẩn hóa âm lượng</string>
+    <string name="normalization_enable">Bật chuẩn hóa âm lượng</string>
+    <string name="normalization_enable_desc">Điều chỉnh âm lượng phát theo mức độ to mục tiêu</string>
+    <string name="normalization_mode">Chế độ</string>
+    <string name="normalization_mode_desc">Theo bài hát: cân bằng âm lượng từng bài.\nTheo album: giữ độ to tương đối giữa các bài trong cùng album.</string>
+    <string name="normalization_track_mode">Theo bài hát</string>
+    <string name="normalization_album_mode">Theo album</string>
+    <string name="normalization_target_lufs">Độ to mục tiêu (LUFS)</string>
+    <string name="normalization_mark_quiet">Nhỏ</string>
+    <string name="normalization_mark_balanced">Cân bằng (Khuyến nghị)</string>
+    <string name="normalization_mark_loud">To</string>
+    <string name="normalization_mark_very_loud">Rất to</string>
+    <string name="normalization_prevent_clip">Chống vỡ tiếng</string>
+    <string name="normalization_prevent_clip_desc">Tự động giảm âm lượng tăng thêm nếu có nguy cơ làm vỡ tiếng</string>
 </resources>

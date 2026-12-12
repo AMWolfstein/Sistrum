@@ -31,6 +31,10 @@
             android:name=".library.scan.LibraryScanService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <service
+            android:name=".library.analysis.LibraryAnalysisService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
         <receiver
             android:name=".library.scan.LibraryScanCancelReceiver"
             android:exported="false" />

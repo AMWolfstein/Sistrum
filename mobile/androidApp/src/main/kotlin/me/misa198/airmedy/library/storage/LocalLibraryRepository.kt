@@ -199,6 +199,7 @@ internal class LocalLibraryRepository(
         var after = emptyMap<String, String?>()
         database.withTransaction {
             currentCoroutineContext().ensureActive()
+            val previousStamp = dao.previousStamp(value.track.path)
             val previousAlbumID = dao.albumIDForPath(value.track.path)
             val affectedAlbums = setOfNotNull(previousAlbumID, value.track.albumID)
             before = effectiveAlbumCovers(affectedAlbums)
@@ -235,9 +236,6 @@ internal class LocalLibraryRepository(
                 credits.forEachIndexed { position, artist -> dao.insertAlbumArtist(albumID, artist.id, position) }
             }
 
-            // The desktop resets analysis when an existing stamp changes.
-            // Analysis tables arrive with T010; the track stamp itself is
-            // updated here so a later task can derive the same decision.
             dao.upsertTrack(
                 id = track.id,
                 path = track.path,
@@ -270,6 +268,15 @@ internal class LocalLibraryRepository(
                 mtime = track.mtime,
                 now = now,
             )
+            // Desktop `SQLiteStore.persist`: a changed size or mtime puts both
+            // analysis components back into the queue and drops the stale rows.
+            if (previousStamp != null &&
+                (previousStamp.fileSize != track.fileSize || previousStamp.mtime != track.mtime)
+            ) {
+                dao.resetAnalysisPending(track.id)
+                dao.deleteAnalysisComponents(track.id)
+                dao.deleteTrackFeatures(track.id)
+            }
 
             dao.clearTrackArtists(track.id)
             value.artists.forEachIndexed { position, artist -> dao.insertTrackArtist(track.id, artist.id, position) }

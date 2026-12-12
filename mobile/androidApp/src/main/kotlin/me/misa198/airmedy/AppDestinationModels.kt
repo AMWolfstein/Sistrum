@@ -12,6 +12,7 @@ import me.misa198.airmedy.lyrics.LyricsSearchResult
 import me.misa198.airmedy.player.ArtworkCrossfadeTransition
 import me.misa198.airmedy.player.EqualizerSettings
 import me.misa198.airmedy.player.LivingArtworkStyle
+import me.misa198.airmedy.player.NormalizationEdit
 import me.misa198.airmedy.player.NormalizationSettings
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.player.PlaybackState
@@ -37,6 +38,8 @@ import me.misa198.airmedy.ui.screens.LibraryComposersUiState
 import me.misa198.airmedy.ui.screens.LibraryGenresUiState
 import me.misa198.airmedy.ui.screens.LibraryPlaylistsUiState
 import me.misa198.airmedy.ui.screens.LibrarySearchUiState
+import me.misa198.airmedy.ui.screens.AnalysisSettingsUiState
+import me.misa198.airmedy.ui.screens.LibraryAnalysisActions
 import me.misa198.airmedy.ui.screens.LibrarySettingsUiState
 import me.misa198.airmedy.ui.screens.LibraryTracksUiState
 import me.misa198.airmedy.ui.screens.PlaylistDetailsUiState
@@ -165,6 +168,8 @@ internal data class SettingsDestinationModel(
     val onOptimizeLibrarySearch: () -> Unit = {},
     val onCancelLibraryWork: () -> Unit = {},
     val onLibrarySettingsChanged: (LibrarySettings) -> Unit = {},
+    val libraryAnalysis: AnalysisSettingsUiState? = null,
+    val libraryAnalysisActions: LibraryAnalysisActions = LibraryAnalysisActions(),
     val syncState: SyncUiState = SyncUiState(),
     val onRequestLocalNetworkAccess: () -> Unit = {},
     val onPairingQrScanned: (String) -> Boolean = { false },
@@ -194,7 +199,7 @@ internal data class SettingsDestinationModel(
     val onKeepScreenOnForLyricsChanged: (Boolean) -> Unit = {},
     val normalizationAvailable: Boolean = false,
     val normalization: NormalizationSettings = NormalizationSettings(),
-    val onNormalizationChanged: (NormalizationSettings) -> Unit = {},
+    val onNormalizationChanged: (NormalizationEdit) -> Unit = {},
     val equalizer: EqualizerSettings = EqualizerSettings(),
     val onEqualizerEnabledChanged: (Boolean) -> Unit = {},
     val onEqualizerPresetSelected: (String) -> Unit = {},

@@ -45,9 +45,11 @@ fun <T> Selection(
     onValueSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
+    enabled: Boolean = true,
 ) {
     val colors = LocalAirmedyColors.current
     var expanded by remember { mutableStateOf(false) }
+    if (!enabled && expanded) expanded = false
     val selectedOption = options.firstOrNull { it.value == selectedValue }
 
     AnchoredPopupMenu(
@@ -60,10 +62,10 @@ fun <T> Selection(
         shape = RoundedCornerShape(28.dp),
         anchor = {
             if (labelRes == null) {
-                SelectionValue(selectedOption) { expanded = true }
+                SelectionValue(selectedOption, enabled = enabled) { expanded = true }
             } else ActionList(
                 items = listOf(ActionListItem(labelRes, trailingContent = {
-                    SelectionValue(selectedOption) { expanded = true }
+                    SelectionValue(selectedOption, enabled = enabled) { expanded = true }
                 })),
                 containerStyle = ActionListContainerStyle.Plain,
             )
@@ -85,6 +87,7 @@ fun <T> Selection(
 private fun <T> SelectionValue(
     option: SelectionOption<T>?,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     val colors = LocalAirmedyColors.current
@@ -93,6 +96,7 @@ private fun <T> SelectionValue(
             .heightIn(min = 48.dp)
             .selectable(
                 selected = false,
+                enabled = enabled,
                 onClick = onClick,
                 role = Role.Button,
                 interactionSource = remember { MutableInteractionSource() },

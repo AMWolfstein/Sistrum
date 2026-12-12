@@ -445,4 +445,30 @@
     <string name="sync_local_network_description">パソコンの検出、ペア設定、同期のためにローカルネットワークへのアクセスを許可してください。オフライン再生は引き続き利用できます。</string>
     <string name="sync_local_network_allow">アクセスを許可</string>
     <string name="sync_local_network_settings">アプリの設定を開く</string>
+    <string name="library_analysis_title">ライブラリ分析</string>
+    <string name="library_analysis_enable">ライブラリ分析を有効にする</string>
+    <string name="library_analysis_enable_desc">バックグラウンドで音楽ライブラリをスキャンし、各トラックのラウドネスと音声特性を測定します。\n音量正規化とムードラジオを使用する前に必須です。\nこの処理にはお使いの端末の性能によって時間がかかる場合があります。</string>
+    <string name="library_analysis_progress_title">Analysis progress</string>
+    <string name="library_analysis_analyzed" formatted="true">Analyzed %1$d/%2$d tracks (%3$s)</string>
+    <string name="library_analysis_failed">Failed analysis tracks</string>
+    <string name="library_analysis_retry">Retry failed tracks</string>
+    <string name="library_analysis_workers">同時ワーカー数</string>
+    <string name="library_analysis_worker_count_value" formatted="true">%1$d ワーカー</string>
+    <string name="library_analysis_worker_count_desc">ワーカー数を増やすと解析は速くなりますが、CPU 使用率が上がり、コンピューターが熱くなりやすくなります。</string>
+    <string name="library_analysis_error">解析エラー</string>
+    <string name="library_analysis_requires_enable">音量正規化を使うには、ライブラリ分析を有効にしてください</string>
+    <string name="normalization_title">音量正規化</string>
+    <string name="normalization_enable">音量正規化を有効にする</string>
+    <string name="normalization_enable_desc">再生音量を目標ラウドネスレベルに調整します</string>
+    <string name="normalization_mode">モード</string>
+    <string name="normalization_mode_desc">トラックごと: 各曲を同じ音量に。\nアルバムごと: 同じアルバム内の曲間の相対的な音量差を維持します。</string>
+    <string name="normalization_track_mode">トラックごと</string>
+    <string name="normalization_album_mode">アルバムごと</string>
+    <string name="normalization_target_lufs">目標ラウドネス (LUFS)</string>
+    <string name="normalization_mark_quiet">静か</string>
+    <string name="normalization_mark_balanced">バランス（推奨）</string>
+    <string name="normalization_mark_loud">大きい</string>
+    <string name="normalization_mark_very_loud">非常に大きい</string>
+    <string name="normalization_prevent_clip">クリッピング防止</string>
+    <string name="normalization_prevent_clip_desc">クリッピングが発生する場合はゲインを下げます</string>
 </resources>

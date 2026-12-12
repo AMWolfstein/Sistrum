@@ -10,7 +10,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import java.text.NumberFormat
+import kotlin.math.roundToInt
+import me.misa198.airmedy.library.analysis.AnalysisProgress
+import me.misa198.airmedy.library.analysis.formattedAnalysisPercent
+import me.misa198.airmedy.ui.components.AirmedyTrackSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -70,6 +82,8 @@ internal fun LibrarySettingsContent(
     onCancel: () -> Unit = {},
     onSettingsChanged: (LibrarySettings) -> Unit = {},
     modifier: Modifier = Modifier,
+    analysis: AnalysisSettingsUiState? = null,
+    analysisActions: LibraryAnalysisActions = LibraryAnalysisActions(),
 ) {
     if (!state.isLoaded) {
         Text(
@@ -99,6 +113,8 @@ internal fun LibrarySettingsContent(
         if (state.failed > 0 || state.phase == LibraryPhase.Failed || state.phase == LibraryPhase.Cancelled) {
             LibraryFailureCard(state)
         }
+        // Desktop places LibraryAnalysisSection after folders and status, before the scan interval.
+        analysis?.let { LibraryAnalysisCard(it, analysisActions) }
         LabeledCard(label = stringResource(R.string.library_scan_interval)) {
             RadioList(
                 options = LibraryScanIntervals.map { SelectionOption(it, intervalLabel(it)) },
@@ -472,6 +488,136 @@ private fun DelimiterEditor(
                 )
             }
         }
+    }
+}
+
+/** Callbacks of the analysis section (desktop `AnalysisSettingsModel` commands). */
+internal data class LibraryAnalysisActions(
+    val onEnabledChanged: (Boolean) -> Unit = {},
+    val onWorkersChanged: (Int) -> Unit = {},
+    val onWorkersCommitted: () -> Unit = {},
+    val onRetry: () -> Unit = {},
+    val onResume: () -> Unit = {},
+    val onErrorDismissed: () -> Unit = {},
+)
+
+/** Port of desktop `LibraryAnalysisSection` (pinned e03ae81). */
+@Composable
+private fun LibraryAnalysisCard(analysis: AnalysisSettingsUiState, actions: LibraryAnalysisActions) {
+    val colors = LocalAirmedyColors.current
+    val enabled = analysis.settings.enabled
+    LabeledCard(label = stringResource(R.string.library_analysis_title), modifier = Modifier.testTag("analysis.section")) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(stringResource(R.string.library_analysis_enable), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.textMain)
+                    Text(stringResource(R.string.library_analysis_enable_desc), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                }
+                Spacer(Modifier.width(16.dp))
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = actions.onEnabledChanged,
+                    enabled = !analysis.busy,
+                    modifier = Modifier.testTag("analysis.enabled"),
+                )
+            }
+            if (enabled) {
+                val locale = LocalConfiguration.current.locales[0]
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.library_analysis_progress_title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = colors.textMain)
+                        if (analysis.progress.state == AnalysisProgress.State.Analyzing) {
+                            CircularProgressIndicator(Modifier.size(14.dp).testTag("analysis.analyzing"), strokeWidth = 2.dp, color = colors.primary)
+                        }
+                    }
+                    Text(
+                        text = stringResource(
+                            R.string.library_analysis_analyzed,
+                            analysis.progress.libraryDone,
+                            analysis.progress.libraryTotal,
+                            formattedAnalysisPercent(analysis.progress, locale),
+                        ),
+                        modifier = Modifier.testTag("analysis.progress"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textMuted,
+                    )
+                    if (analysis.throttled) {
+                        Text(stringResource(R.string.library_analysis_throttled), modifier = Modifier.testTag("analysis.throttled"), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                    }
+                    if (analysis.paused) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.library_analysis_paused), modifier = Modifier.weight(1f).testTag("analysis.paused"), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                            AirmedyPillButton(
+                                label = stringResource(R.string.library_analysis_resume),
+                                onClick = actions.onResume,
+                                variant = AirmedyPillButtonVariant.Secondary,
+                                enabled = !analysis.busy,
+                                modifier = Modifier.width(180.dp).testTag("analysis.resume"),
+                            )
+                        }
+                    }
+                }
+            }
+            if (enabled && analysis.progress.failed > 0) {
+                Column(
+                    Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp).testTag("analysis.failures"),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(stringResource(R.string.library_analysis_failed), style = MaterialTheme.typography.bodyMedium, color = colors.textMain)
+                        Text(NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(analysis.progress.failed), style = MaterialTheme.typography.bodyMedium, color = colors.textMain)
+                    }
+                    analysis.failures.forEach { failure ->
+                        Column {
+                            Text(failure.title, style = MaterialTheme.typography.bodyMedium, color = colors.textMain)
+                            Text(failure.path, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
+                        }
+                    }
+                    AirmedyPillButton(
+                        label = stringResource(R.string.library_analysis_retry),
+                        onClick = actions.onRetry,
+                        variant = AirmedyPillButtonVariant.Secondary,
+                        enabled = !analysis.busy,
+                        modifier = Modifier.testTag("analysis.retry"),
+                    )
+                }
+            }
+            if (analysis.maxWorkers > 1) {
+                val workersEnabled = enabled && !analysis.busy
+                Column(Modifier.fillMaxWidth().padding(16.dp).testTag("analysis.workersSection"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.library_analysis_workers), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (enabled) colors.textMain else colors.textMuted)
+                        Text(stringResource(R.string.library_analysis_worker_count_value, analysis.workerChoice), modifier = Modifier.testTag("analysis.workerValue"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (enabled) colors.textMain else colors.textMuted)
+                    }
+                    Text(stringResource(R.string.library_analysis_worker_count_desc), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+                    val workersLabel = stringResource(R.string.library_analysis_workers)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("1", style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
+                        AirmedyTrackSlider(
+                            value = analysis.workerChoice.toFloat(),
+                            onValueChange = { actions.onWorkersChanged(it.roundToInt()) },
+                            onValueChangeFinished = actions.onWorkersCommitted,
+                            enabled = workersEnabled,
+                            valueRange = 1f..analysis.maxWorkers.toFloat(),
+                            modifier = Modifier.weight(1f).testTag("analysis.workers").semantics { contentDescription = workersLabel },
+                            trackHeight = 6.dp,
+                        )
+                        Text(NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(analysis.maxWorkers), style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
+                    }
+                }
+            }
+        }
+    }
+    analysis.error?.let { error ->
+        AirmedyDialog(
+            title = stringResource(R.string.library_analysis_error),
+            description = error,
+            dismissLabel = stringResource(R.string.ok),
+            onDismiss = actions.onErrorDismissed,
+        )
     }
 }
 

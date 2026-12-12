@@ -445,4 +445,30 @@
     <string name="sync_local_network_description">允许访问本地网络以查找、配对和同步电脑。离线播放仍然可用。</string>
     <string name="sync_local_network_allow">允许访问</string>
     <string name="sync_local_network_settings">打开应用设置</string>
+    <string name="library_analysis_title">媒体库分析</string>
+    <string name="library_analysis_enable">启用媒体库分析</string>
+    <string name="library_analysis_enable_desc">在后台扫描你的音乐库，测量每首曲目的响度和音频特征。\n必须先完成分析才能使用音量均衡和心情电台功能。\n此过程可能需要一些时间，具体取决于你设备的性能。</string>
+    <string name="library_analysis_progress_title">Analysis progress</string>
+    <string name="library_analysis_analyzed" formatted="true">Analyzed %1$d/%2$d tracks (%3$s)</string>
+    <string name="library_analysis_failed">Failed analysis tracks</string>
+    <string name="library_analysis_retry">Retry failed tracks</string>
+    <string name="library_analysis_workers">并发工作线程</string>
+    <string name="library_analysis_worker_count_value" formatted="true">%1$d 个工作线程</string>
+    <string name="library_analysis_worker_count_desc">更多工作线程可以加快分析速度，但会占用更多 CPU，也可能让电脑更热。</string>
+    <string name="library_analysis_error">分析错误</string>
+    <string name="library_analysis_requires_enable">请先启用媒体库分析以使用音量均衡</string>
+    <string name="normalization_title">音量标准化</string>
+    <string name="normalization_enable">启用音量标准化</string>
+    <string name="normalization_enable_desc">将播放音量调整到目标响度水平</string>
+    <string name="normalization_mode">模式</string>
+    <string name="normalization_mode_desc">按曲目：每首歌音量统一。\n按专辑：保留同一专辑内各曲目之间的相对响度。</string>
+    <string name="normalization_track_mode">按曲目</string>
+    <string name="normalization_album_mode">按专辑</string>
+    <string name="normalization_target_lufs">目标响度 (LUFS)</string>
+    <string name="normalization_mark_quiet">安静</string>
+    <string name="normalization_mark_balanced">平衡（推荐）</string>
+    <string name="normalization_mark_loud">响亮</string>
+    <string name="normalization_mark_very_loud">非常响亮</string>
+    <string name="normalization_prevent_clip">防止削波</string>
+    <string name="normalization_prevent_clip_desc">如果会导致削波则降低增益</string>
 </resources>

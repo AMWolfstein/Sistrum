@@ -453,4 +453,30 @@
     <string name="sync_local_network_description">Erlaube den Zugriff auf das lokale Netzwerk, um deinen Computer zu finden, zu koppeln und zu synchronisieren. Offline-Wiedergabe bleibt verfügbar.</string>
     <string name="sync_local_network_allow">Zugriff erlauben</string>
     <string name="sync_local_network_settings">App-Einstellungen öffnen</string>
+    <string name="library_analysis_title">Bibliotheksanalyse</string>
+    <string name="library_analysis_enable">Bibliotheksanalyse aktivieren</string>
+    <string name="library_analysis_enable_desc">Durchsucht deine Musikbibliothek im Hintergrund, um Lautstärke und Klangmerkmale jedes Titels zu ermitteln.\nErforderlich, bevor Lautstärkenormalisierung und Mood Radio genutzt werden können.\nDieser Vorgang kann je nach Leistung deines Geräts eine Weile dauern.</string>
+    <string name="library_analysis_progress_title">Analysis progress</string>
+    <string name="library_analysis_analyzed" formatted="true">Analyzed %1$d/%2$d tracks (%3$s)</string>
+    <string name="library_analysis_failed">Failed analysis tracks</string>
+    <string name="library_analysis_retry">Retry failed tracks</string>
+    <string name="library_analysis_workers">Gleichzeitige Worker</string>
+    <string name="library_analysis_worker_count_value" formatted="true">%1$d Worker</string>
+    <string name="library_analysis_worker_count_desc">Mehr Worker beschleunigen die Analyse, verbrauchen aber mehr CPU und können den Computer stärker erhitzen.</string>
+    <string name="library_analysis_error">Analysefehler</string>
+    <string name="library_analysis_requires_enable">Aktiviere die Bibliotheksanalyse, um die Lautstärkenormalisierung zu nutzen</string>
+    <string name="normalization_title">Lautstärkenormalisierung</string>
+    <string name="normalization_enable">Lautstärkenormalisierung aktivieren</string>
+    <string name="normalization_enable_desc">Passt die Wiedergabelautstärke an einen Ziel-Lautheitswert an</string>
+    <string name="normalization_mode">Modus</string>
+    <string name="normalization_mode_desc">Pro Titel: gleicht jeden Song an.\nPro Album: behält die relative Lautstärke zwischen Titeln desselben Albums bei.</string>
+    <string name="normalization_track_mode">Pro Titel</string>
+    <string name="normalization_album_mode">Pro Album</string>
+    <string name="normalization_target_lufs">Ziel-Lautheit (LUFS)</string>
+    <string name="normalization_mark_quiet">Leise</string>
+    <string name="normalization_mark_balanced">Ausgewogen (Empfohlen)</string>
+    <string name="normalization_mark_loud">Laut</string>
+    <string name="normalization_mark_very_loud">Sehr laut</string>
+    <string name="normalization_prevent_clip">Clipping verhindern</string>
+    <string name="normalization_prevent_clip_desc">Verringert die Verstärkung, wenn es sonst zu Clipping käme</string>
 </resources>

@@ -445,4 +445,30 @@
     <string name="sync_local_network_description">อนุญาตให้เข้าถึงเครือข่ายภายในเพื่อค้นหา จับคู่ และซิงค์กับคอมพิวเตอร์ คุณยังคงฟังเพลงแบบออฟไลน์ได้</string>
     <string name="sync_local_network_allow">อนุญาตการเข้าถึง</string>
     <string name="sync_local_network_settings">เปิดการตั้งค่าแอป</string>
+    <string name="library_analysis_title">การวิเคราะห์ไลบรารี</string>
+    <string name="library_analysis_enable">เปิดใช้งานการวิเคราะห์ไลบรารี</string>
+    <string name="library_analysis_enable_desc">สแกนคลังเพลงของคุณในพื้นหลังเพื่อวัดความดังและคุณลักษณะเสียงของแต่ละแทร็ก\nจำเป็นก่อนที่จะใช้การปรับระดับเสียงให้เท่ากันและโหมดวิทยุตามอารมณ์ได้\nกระบวนการนี้อาจใช้เวลาสักครู่ ขึ้นอยู่กับสเปกเครื่องของคุณ</string>
+    <string name="library_analysis_progress_title">Analysis progress</string>
+    <string name="library_analysis_analyzed" formatted="true">Analyzed %1$d/%2$d tracks (%3$s)</string>
+    <string name="library_analysis_failed">Failed analysis tracks</string>
+    <string name="library_analysis_retry">Retry failed tracks</string>
+    <string name="library_analysis_workers">จำนวนเวิร์กเกอร์พร้อมกัน</string>
+    <string name="library_analysis_worker_count_value" formatted="true">%1$d เวิร์กเกอร์</string>
+    <string name="library_analysis_worker_count_desc">เวิร์กเกอร์ที่มากขึ้นช่วยให้การวิเคราะห์เร็วขึ้น แต่จะใช้ CPU มากขึ้นและอาจทำให้คอมพิวเตอร์ร้อนขึ้นได้</string>
+    <string name="library_analysis_error">ข้อผิดพลาดในการวิเคราะห์</string>
+    <string name="library_analysis_requires_enable">เปิดใช้งานการวิเคราะห์ไลบรารีเพื่อใช้การปรับระดับเสียงให้เท่ากัน</string>
+    <string name="normalization_title">การปรับระดับเสียงให้เป็นมาตรฐาน</string>
+    <string name="normalization_enable">เปิดใช้งานการปรับระดับเสียงให้เป็นมาตรฐาน</string>
+    <string name="normalization_enable_desc">ปรับระดับเสียงเล่นให้อยู่ในระดับความดังเป้าหมาย</string>
+    <string name="normalization_mode">โหมด</string>
+    <string name="normalization_mode_desc">ต่อแทร็ก: ปรับระดับเสียงแต่ละเพลงให้เท่ากัน\nต่ออัลบั้ม: คงความดังสัมพัทธ์ระหว่างแทร็กในอัลบั้มเดียวกัน</string>
+    <string name="normalization_track_mode">ต่อแทร็ก</string>
+    <string name="normalization_album_mode">ต่ออัลบั้ม</string>
+    <string name="normalization_target_lufs">ความดังเป้าหมาย (LUFS)</string>
+    <string name="normalization_mark_quiet">เบา</string>
+    <string name="normalization_mark_balanced">สมดุล (แนะนำ)</string>
+    <string name="normalization_mark_loud">ดัง</string>
+    <string name="normalization_mark_very_loud">ดังมาก</string>
+    <string name="normalization_prevent_clip">ป้องกันเสียงแตก</string>
+    <string name="normalization_prevent_clip_desc">ลดเกนหากอาจทำให้เสียงแตก</string>
 </resources>

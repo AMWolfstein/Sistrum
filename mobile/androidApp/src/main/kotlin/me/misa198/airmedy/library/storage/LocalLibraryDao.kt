@@ -18,6 +18,11 @@ internal data class LocalSyncStateRow(
     val updatedAt: String,
 )
 
+internal data class LocalFileStampRow(
+    val fileSize: Long,
+    val mtime: Long,
+)
+
 internal data class LocalFolderRow(
     val id: String,
     val path: String,
@@ -574,6 +579,19 @@ internal interface LocalLibraryDao {
 
     @Query("SELECT id FROM tracks WHERE path = :path LIMIT 1")
     suspend fun trackID(path: String): String?
+
+    /** Desktop `SQLiteStore.persist`: the stamp read before the upsert. */
+    @Query("SELECT file_size AS fileSize, mtime AS mtime FROM tracks WHERE path = :path")
+    suspend fun previousStamp(path: String): LocalFileStampRow?
+
+    @Query("UPDATE tracks SET analysis_pending_mask = 3 WHERE id = :id")
+    suspend fun resetAnalysisPending(id: String)
+
+    @Query("DELETE FROM track_analysis_components WHERE track_id = :id")
+    suspend fun deleteAnalysisComponents(id: String)
+
+    @Query("DELETE FROM track_features WHERE track_id = :id")
+    suspend fun deleteTrackFeatures(id: String)
 
     @Query("DELETE FROM tracks WHERE id IN (:ids)")
     suspend fun deleteTracks(ids: List<String>)

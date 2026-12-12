@@ -218,10 +218,10 @@ tasks:
   `onFavoriteChanged` default to no-ops. T008 must pass the playback
   reconciliation callbacks when it switches queue/persistence to local tracks;
   T005's tests prove the callbacks receive the exact deleted IDs.
-- **T010 analysis:** `LocalLibraryRepository.persist` updates the file stamp but
-  cannot reset analysis rows that do not exist yet. T010 must reset
-  `analysis_pending_mask` and delete the per-track analysis/feature rows when an
-  existing size or mtime changed, exactly as `SQLiteStore.persist` does.
+- **T010 analysis (resolved in T010):** `LocalLibraryRepository.persist` now
+  resets `analysis_pending_mask` and deletes the per-track analysis/feature rows
+  when an existing size or mtime changed, as `SQLiteStore.persist` does.
+  `AnalysisServiceParityTest` covers it through the real scanner.
 - **T011 playlists:** `CleanupEntities` and the active artwork-key union omit
   playlist tables until T011 creates them. Add playlist artwork keys to
   `LocalLibraryDao.artworkKeys` when the table exists, otherwise cache cleanup
@@ -300,7 +300,9 @@ flag a disconnect. Robolectric tests cover service commands and delayed
 library lookups. Album ordering and library sampling use the T008 library
 tests alongside the service tests with supplied library results.
 
-- T010 supplies analysis for local normalization. Gain is per deck.
+- T010 supplies analysis for local normalization (resolved in T010). Gain is
+  per deck. `PlaybackNormalization` reads the local analysis tables and
+  `NormalizationParityTest` drives the real store and next-track path.
 - T019 covers translated controls. T021 covers system notification permission,
   artwork and tap behavior on the player surfaces.
 - T022 needs the connected audio and settings tests, audible gapless/overlap
@@ -308,3 +310,32 @@ tests alongside the service tests with supplied library results.
   unsupported output/startup failure, and playback from granted SAF files.
   The graph is opened on first decoder use and reused for active track
   replacements. Stop, output loss and service teardown release the stream.
+
+## T010 follow-ups
+
+- **Notices:** the repository-wide `NOTICES` file already lists aubio
+  (GPL-3.0-or-later), FFTW (GPL-2.0-or-later) and the analysis FFmpeg build at
+  line 9. The APK needs its own bundled notices because those libraries are
+  statically linked. `mobile/NativeAnalysis/licenses/NOTICE` plus the upstream
+  license texts are now packaged in the APK as `assets/` by
+  `androidApp/build.gradle.kts`; `mobile/NativeAnalysis/README.md` records the
+  source and build provenance.
+- **Two FFmpeg builds:** the analyzer links its own FFmpeg built by the
+  NativeAnalysis Android script, separate from `scripts/build-ffmpeg-android.sh`
+  used by playback. Merging them into one build is open for a later task.
+- **T012 mood views:** the mood radio and density grid read the T010 mood
+  values. Their screens belong to T012.
+- **T022 device runs:** `AnalysisDeviceTest` and `AnalysisSettingsDeviceTest`
+  are written and compile into the androidTest APK but were not run. They cover
+  the device tolerances against the goldens, the supported formats, the worker
+  cap and the two settings screens.
+- **Pre-cancelled native run:** the native `-5` (cancelled before start) code is
+  mapped, but no host test starts a run with the flag already set.
+- **Foreground time limit:** `onTimeout` goes through `cancelRun`, so the pass
+  stays paused while the process lives. Opening the app retries a refused start
+  but does not clear the pause; Resume on the analysis settings screen does.
+- **Missing wiring tests:** no test drives the `PlaybackService` subscriptions
+  to analysis events and the analysis switch, or the `retryForeground` call in
+  `MainActivity`. The classes behind them are tested directly.
+- **Older T010 dev builds:** V003 gained `mood_formula_version` during T010. A
+  dev build installed from an earlier T010 state needs its app data cleared.

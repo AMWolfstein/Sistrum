@@ -1,0 +1,14 @@
+Airmedy library analysis bundles the following statically linked libraries:
+
+aubio 0.4.9 - https://aubio.org/
+GNU General Public License, version 3 or later. Full text: aubio-COPYING.
+
+FFTW 3.3.11 (single precision) - https://fftw.org/
+GNU General Public License, version 2 or later. Full text: fftw-COPYING.
+Copyright notice: fftw-COPYRIGHT.
+
+FFmpeg 9.0.2 - https://ffmpeg.org/
+Built locally for library analysis. Full license texts: ffmpeg-COPYING.GPLv2,
+ffmpeg-COPYING.GPLv3, ffmpeg-COPYING.LGPLv2.1 and ffmpeg-LICENSE.md.
+
+Source and build provenance: mobile/NativeAnalysis/README.md.

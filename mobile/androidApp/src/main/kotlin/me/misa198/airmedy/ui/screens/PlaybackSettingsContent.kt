@@ -30,6 +30,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -259,59 +260,103 @@ internal fun EqualizerContent(
     }
 }
 
+/**
+ * Port of desktop `PlaybackNormalizationSection` (pinned e03ae81): a note when
+ * library analysis is off, the enable switch disabled without analysis, and
+ * mode, target (-24...-6 LUFS with marks) and prevent clipping disabled unless
+ * normalization and analysis are both on.
+ */
 @Composable
 internal fun VolumeNormalizationContent(
     normalizationAvailable: Boolean,
     normalization: me.misa198.airmedy.player.NormalizationSettings,
-    onNormalizationChanged: (me.misa198.airmedy.player.NormalizationSettings) -> Unit,
+    onNormalizationChanged: (me.misa198.airmedy.player.NormalizationEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = LocalAirmedyColors.current
+    val controlsEnabled = normalization.enabled && normalizationAvailable
+    // Each control submits its own field edit, applied to the latest stored
+    // settings. A lambda captured by an earlier gesture therefore cannot
+    // replay an old mode or prevent-clip value.
+    val edits = me.misa198.airmedy.player.NormalizationEdits
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing)) {
         me.misa198.airmedy.ui.components.Card {
+            if (!normalizationAvailable) {
+                Text(
+                    text = stringResource(R.string.library_analysis_requires_enable),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).testTag("normalization.requiresAnalysis"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted,
+                )
+                ActionListDivider(style = ActionListDividerStyle.FullWidth)
+            }
             ActionList(
                 items = listOf(
                     ActionListItem(
-                        labelRes = R.string.playback_volume_normalization,
-                        trailingContent = { Switch(checked = normalization.enabled && normalizationAvailable, enabled = normalizationAvailable, onCheckedChange = { onNormalizationChanged(normalization.copy(enabled = it)) }) },
-                        onClick = { if (normalizationAvailable) onNormalizationChanged(normalization.copy(enabled = !normalization.enabled)) },
-                    ),
-                    ActionListItem(
-                        labelRes = R.string.playback_normalization_prevent_clip,
-                        trailingContent = { Switch(checked = normalization.preventClip, enabled = normalizationAvailable && normalization.enabled, onCheckedChange = { onNormalizationChanged(normalization.copy(preventClip = it)) }) },
-                        onClick = { if (normalizationAvailable && normalization.enabled) onNormalizationChanged(normalization.copy(preventClip = !normalization.preventClip)) },
+                        labelRes = R.string.normalization_enable,
+                        trailingContent = {
+                            Switch(
+                                checked = normalization.enabled,
+                                enabled = normalizationAvailable,
+                                onCheckedChange = { onNormalizationChanged(edits.enabled(it)) },
+                                modifier = Modifier.testTag("playback.normalization"),
+                            )
+                        },
+                        onClick = { if (normalizationAvailable) onNormalizationChanged(edits.enabled(!normalization.enabled)) },
                     ),
                 ),
                 containerStyle = ActionListContainerStyle.Plain,
-                dividerStyle = ActionListDividerStyle.FullWidth,
             )
-            if (normalization.enabled && normalizationAvailable) {
-                ActionListDivider(style = ActionListDividerStyle.FullWidth)
-                Selection(
-                    labelRes = R.string.playback_normalization_mode,
-                    options = listOf(
-                        SelectionOption(me.misa198.airmedy.player.NormalizationMode.Track, R.string.playback_normalization_mode_track),
-                        SelectionOption(me.misa198.airmedy.player.NormalizationMode.Album, R.string.playback_normalization_mode_album),
-                    ),
-                    selectedValue = normalization.mode,
-                    onValueSelected = { onNormalizationChanged(normalization.copy(mode = it)) },
-                )
-            }
-        }
-        AnimatedVisibility(
-            visible = normalization.enabled && normalizationAvailable,
-            enter = fadeIn(animationSpec = tween(durationMillis = 200)),
-            exit = fadeOut(animationSpec = tween(durationMillis = 150)),
-        ) {
-            LabeledCard(label = stringResource(R.string.playback_normalization_target)) {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                    Text(text = stringResource(R.string.playback_normalization_target_value, normalization.targetLufs.toInt()), style = MaterialTheme.typography.labelMedium, color = me.misa198.airmedy.ui.theme.LocalAirmedyColors.current.textMuted)
-                    LufsTargetSlider(
-                        targetLufs = normalization.targetLufs,
-                        enabled = true,
-                        onTargetChanged = { onNormalizationChanged(normalization.copy(targetLufs = it)) },
+            TextHelper(text = stringResource(R.string.normalization_enable_desc), modifier = Modifier.padding(bottom = 12.dp))
+            ActionListDivider(style = ActionListDividerStyle.FullWidth)
+            Selection(
+                labelRes = R.string.normalization_mode,
+                options = listOf(
+                    SelectionOption(me.misa198.airmedy.player.NormalizationMode.Track, R.string.normalization_track_mode),
+                    SelectionOption(me.misa198.airmedy.player.NormalizationMode.Album, R.string.normalization_album_mode),
+                ),
+                selectedValue = normalization.mode,
+                onValueSelected = { if (controlsEnabled) onNormalizationChanged(edits.mode(it)) },
+                enabled = controlsEnabled,
+                modifier = Modifier.testTag("normalization.mode"),
+            )
+            TextHelper(text = stringResource(R.string.normalization_mode_desc), modifier = Modifier.padding(bottom = 12.dp))
+            ActionListDivider(style = ActionListDividerStyle.FullWidth)
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.normalization_target_lufs), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = if (controlsEnabled) colors.textMain else colors.textMuted)
+                    Text(
+                        stringResource(R.string.normalization_target_value, normalization.targetLufs.toInt()),
+                        modifier = Modifier.testTag("normalization.targetValue"),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = if (controlsEnabled) colors.textMain else colors.textMuted,
                     )
                 }
+                LufsTargetSlider(
+                    targetLufs = normalization.targetLufs,
+                    enabled = controlsEnabled,
+                    onTargetChanged = { onNormalizationChanged(edits.targetLufs(it)) },
+                )
             }
+            ActionListDivider(style = ActionListDividerStyle.FullWidth)
+            ActionList(
+                items = listOf(
+                    ActionListItem(
+                        labelRes = R.string.normalization_prevent_clip,
+                        trailingContent = {
+                            Switch(
+                                checked = normalization.preventClip,
+                                enabled = controlsEnabled,
+                                onCheckedChange = { onNormalizationChanged(edits.preventClip(it)) },
+                                modifier = Modifier.testTag("normalization.preventClip"),
+                            )
+                        },
+                        onClick = { if (controlsEnabled) onNormalizationChanged(edits.preventClip(!normalization.preventClip)) },
+                    ),
+                ),
+                containerStyle = ActionListContainerStyle.Plain,
+            )
+            TextHelper(text = stringResource(R.string.normalization_prevent_clip_desc), modifier = Modifier.padding(bottom = 12.dp))
         }
     }
 }

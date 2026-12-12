@@ -90,6 +90,7 @@ tasks.withType<Test>().configureEach {
     providers.gradleProperty("hostJniDir").orNull?.let {
         systemProperty("airmedy.player.hostLibrary", rootProject.file("$it/libairmedy_player.so").absolutePath)
         systemProperty("airmedy.tags.hostLibrary", rootProject.file("$it/libairmedy_tags.so").absolutePath)
+        systemProperty("airmedy.analysis.hostLibrary", rootProject.file("$it/libairmedy_analysis.so").absolutePath)
     }
 }
 
@@ -149,6 +150,12 @@ dependencies {
 
 android {
     sourceSets.getByName("main").assets.directories.add(layout.buildDirectory.dir("generated/lyricsPluginAssets").get().asFile.path)
+    // Static analysis libraries are distributed inside the APK, so their
+    // notices and upstream license texts travel with it.
+    sourceSets.getByName("main").assets.directories.add(rootProject.file("NativeAnalysis/licenses").path)
+    // T010 device analysis tests: the shared fixtures and their host reference outputs (test APK only).
+    sourceSets.getByName("androidTest").assets.directories.add(rootProject.file("../AirmedyTests/LibraryFixtures.bundle").path)
+    sourceSets.getByName("androidTest").assets.directories.add(file("src/test/resources/parity/analysis").path)
     namespace = "me.misa198.airmedy"
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) {

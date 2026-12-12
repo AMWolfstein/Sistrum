@@ -117,3 +117,69 @@ difference from desktop.
   100 neutral. Disabling EQ also bypasses width and preamp.
 - D-TST-21 covers the PCM ring and timeline. Spectrum remains classified
   separately under the existing D-AUD-18 through D-AUD-20 decisions.
+
+## T010 analysis and normalization at e03ae81
+
+- D-PLAY-30. REFERENCE correction applies: gain comes from analyzed integrated
+  loudness and true peak in `track_features`, not ReplayGain tags. Album mode
+  needs a continuous album run, as in Normalization.swift.
+- D-ANL-07. The pinned native cancel flag is set by the timeout and task
+  cancellation handler in `FFmpegAudioAnalyzer.swift:24-44`; desktop has no
+  `cancelRun` method. Android keeps the same native flag and adds a foreground
+  notification Cancel action that stops the workers and pauses the pass; Resume
+  continues it. That foreground control is Android-specific.
+- D-PLAY-29/30, G-16. Pinned `PlaybackService` resolves the gain again at
+  hand-off (`startPreloaded(nextGainDB:)`, `beginCrossfade(nextGainDB:)`) and
+  reapplies it after promotion. Android gives every deck a stable native serial
+  and binds each gain write to it; the native side resolves the serial against
+  the live slots under the audio-thread edit, so a write for a deck freed at a
+  gapless boundary is dropped instead of landing on its old address. Manual
+  hand-off and crossfade pass the incoming gain in the same edit as the slot
+  swap. Automatic gapless promotion has no service command, so a committed
+  analysis result or settings change refreshes the queued deck as soon as it
+  lands, and promotion renders the current value. A queued deck that finishes
+  opening gets its gain resolved again and applied by the native install itself,
+  under the same edit as the slot swap, so no earlier write can be lost.
+- D-ANL-04. Granted SAF files are analyzed through a `/proc/self/fd` path of the
+  opened descriptor, so the same native reader is used as for plain files.
+- G-16. Normalization is stored in DataStore. Turning analysis off commits the
+  SQLite setting first and then turns normalization off, matching desktop's
+  order. The post-commit work runs non-cancellably and the analysis service stops
+  its workers even if the settings caller goes away. The committed analysis
+  switch also drives live decks: an off signal applies zero gain to the active
+  and preloaded decks even when the DataStore write fails, and gain calculation
+  treats that write failure as logging only, retrying it at the next hand-off.
+  Saved targets and modes are validated on load and on edit. Each control
+  applies a single-field edit to the latest stored settings (desktop uses
+  independent setters), so a stale slider gesture cannot replay an older Album
+  mode or Prevent clipping value.
+- D-DB-30 storage rule: `LocalAnalysisRepository` lives in `library/storage`
+  because it runs raw `app_settings` SQL.
+- D-ANL-05. Each worker claims a track before it reads it from the store, so two
+  workers in one run never analyze the same track. Claims are owned by the run,
+  not shared globally: a stop that is still joining cancelled native work cannot
+  erase a newer run's claims. Desktop does this under its actor; Android has
+  independent throttle and resume entry points, which is why the run-scoped form
+  is required.
+- D-ANL-17. Pinned `savePercentiles` marks the percentile generation current
+  before the per-track mood batches commit. Android writes the schema's
+  never-computed `-1` sentinel until `finishMood` succeeds after the last batch.
+  `mood_formula_version` is a separate durable formula identifier (a V003
+  column), while `mood_derivation_version` remains the calculation counter
+  stored in each track's `mood_version`. A library recalculated many times is
+  therefore still recomputed when the formula changes. This closes the restart
+  and formula-upgrade gaps without a new migration.
+- D-16 (Auto platform form). Worker count stays a setting capped at
+  max(1, cores / 2) with default 2. A pass starts only when pending work exists,
+  and workers start only after the foreground service has actually called
+  `startForeground`; a refused or failed start leaves every track pending and
+  schedules a bounded retry. The app's resume path retries immediately, and a
+  retry owns its admission instead of cancelling itself. When the pass finishes,
+  the service is released. Every foreground start has its own request id, so a
+  previous service instance that is still being destroyed cannot refuse or end
+  a newer admission, and a start that is abandoned while queued still reaches
+  `startForeground` before it stops itself. The pass re-reads its stop, pause,
+  throttle and enabled state after admission. The notification carries progress
+  and Cancel. The pass stops while battery saver is on or the thermal status is
+  severe or worse, then continues. The foreground time-limit callback stops it
+  the same way Cancel does.

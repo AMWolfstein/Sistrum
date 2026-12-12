@@ -49,7 +49,7 @@ class AudioDeviceTest {
             player.play()
             await { player.positionMs() > 0 }
             player.openDeck(tone(660),0f).use { assertTrue(player.preload(it)) }
-            assertTrue(player.beginCrossfade(500))
+            assertTrue(player.beginCrossfade(500, 0f))
             assertEquals(NativeTransition.CrossfadeStarted, player.consumeTransition())
             assertTrue(player.isCrossfading())
             await { !player.isCrossfading() }
@@ -57,7 +57,7 @@ class AudioDeviceTest {
             assertFalse(player.isOutputDisconnected())
             player.stop()
             assertFalse(player.hasPreloaded())
-            assertFalse(player.startPreloaded())
+            assertFalse(player.startPreloaded(0f))
         }
     }
 

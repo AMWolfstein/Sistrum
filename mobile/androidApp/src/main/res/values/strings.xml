@@ -528,4 +528,37 @@
     <string name="library_error_unavailable_folder">The folder is not available. Relink it or grant access again.</string>
     <string name="library_error_storage_closed">The library storage is not open.</string>
     <string name="library_error_missing_track">The track is missing from the library.</string>
+    <string name="library_analysis_title">Library Analysis</string>
+    <string name="library_analysis_enable">Enable Library Analysis</string>
+    <string name="library_analysis_enable_desc">Scans your music library in the background to measure each track\'s loudness and audio characteristics.\nRequired for Volume Normalization, Mood Radio, and the Mood tab in smart playlist creation.\nThis process can take a while, depending on your machine\'s specs.</string>
+    <string name="library_analysis_progress_title">Analysis progress</string>
+    <string name="library_analysis_analyzed" formatted="true">Analyzed %1$d/%2$d tracks (%3$s)</string>
+    <string name="library_analysis_failed">Failed analysis tracks</string>
+    <string name="library_analysis_retry">Retry failed tracks</string>
+    <string name="library_analysis_workers">Concurrent Workers</string>
+    <string name="library_analysis_worker_count_value" formatted="true">%1$d workers</string>
+    <string name="library_analysis_worker_count_desc">More workers speed up analysis, but use more CPU and can make your computer run hotter.</string>
+    <string name="library_analysis_error">Analysis error</string>
+    <string name="library_analysis_requires_enable">Enable Library Analysis to use Volume Normalization</string>
+    <string name="normalization_title">Volume Normalization</string>
+    <string name="normalization_enable">Enable Volume Normalization</string>
+    <string name="normalization_enable_desc">Adjust playback volume to a target loudness level</string>
+    <string name="normalization_mode">Mode</string>
+    <string name="normalization_mode_desc">Track: levels each song the same.\nAlbum: keeps relative loudness between tracks on the same album.</string>
+    <string name="normalization_track_mode">Per Track</string>
+    <string name="normalization_album_mode">Per Album</string>
+    <string name="normalization_target_lufs">Target Loudness (LUFS)</string>
+    <string name="normalization_mark_quiet">Quiet</string>
+    <string name="normalization_mark_balanced">Balanced (Recommended)</string>
+    <string name="normalization_mark_loud">Loud</string>
+    <string name="normalization_mark_very_loud">Very Loud</string>
+    <string name="normalization_prevent_clip">Prevent Clipping</string>
+    <string name="normalization_prevent_clip_desc">Reduce gain if it would clip the audio</string>
+    <string name="library_analysis_notification_channel">Library analysis</string>
+    <string name="library_analysis_notification_title">Analyzing music library</string>
+    <string name="library_analysis_notification_cancel">Cancel analysis</string>
+    <string name="library_analysis_paused">Analysis paused</string>
+    <string name="library_analysis_throttled">Analysis waits while battery saver is on or the phone is too warm</string>
+    <string name="library_analysis_resume">Resume analysis</string>
+    <string name="normalization_target_value">%1$d LUFS</string>
 </resources>

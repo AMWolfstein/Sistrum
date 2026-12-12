@@ -27,10 +27,61 @@ target_include_directories(airmedy_tags PRIVATE
 target_link_libraries(airmedy_tags PRIVATE NativeTagLib tag_c z)
 target_compile_features(airmedy_tags PRIVATE cxx_std_17)
 
+# On-device analysis: the unmodified desktop NativeAnalysis sources (byte-identical
+# to e03ae81) behind a small JNI wrapper, linked statically to the pinned FFmpeg
+# 9.0.2 analysis build, aubio 0.4.9 and FFTW 3.3.11. The original header leaves
+# AVChannelLayout locals uninitialized before av_channel_layout_copy(); zero
+# initialization is the same build adaptation the T001 host harness uses. No
+# source is changed.
+set(NATIVE_ANALYSIS "${MOBILE_ROOT}/NativeAnalysis/Sources/NativeAnalysis")
+if(ANDROID)
+    set(ANALYSIS_DEPS "${MOBILE_ROOT}/build/analysis-android/${ANDROID_ABI}")
+    if(NOT EXISTS "${ANALYSIS_DEPS}/ffmpeg/lib/libavfilter.a"
+            OR NOT EXISTS "${ANALYSIS_DEPS}/aubio/lib/libaubio.a"
+            OR NOT EXISTS "${ANALYSIS_DEPS}/fftw/lib/libfftw3f.a")
+        execute_process(
+            COMMAND bash "${MOBILE_ROOT}/NativeAnalysis/build-android.sh" "${ANDROID_ABI}"
+            COMMAND_ERROR_IS_FATAL ANY
+        )
+    endif()
+else()
+    set(ANALYSIS_DEPS "${MOBILE_ROOT}/build/parity/deps")
+    if(NOT EXISTS "${ANALYSIS_DEPS}/ffmpeg/lib/libavfilter.a"
+            OR NOT EXISTS "${ANALYSIS_DEPS}/aubio/lib/libaubio.a"
+            OR NOT EXISTS "${ANALYSIS_DEPS}/fftw/lib/libfftw3f.a")
+        execute_process(COMMAND bash "${MOBILE_ROOT}/tools/parity/build.sh" COMMAND_ERROR_IS_FATAL ANY)
+    endif()
+endif()
+add_library(airmedy_analysis SHARED
+    analysis_jni.c
+    "${NATIVE_ANALYSIS}/bridge.c"
+    "${NATIVE_ANALYSIS}/ffmpeg_shared_mu.c")
+set_target_properties(airmedy_analysis PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
+target_include_directories(airmedy_analysis PRIVATE
+    "${NATIVE_ANALYSIS}/include"
+    "${NATIVE_ANALYSIS}"
+    "${ANALYSIS_DEPS}/ffmpeg/include"
+    "${ANALYSIS_DEPS}/aubio/include")
+target_compile_options(airmedy_analysis PRIVATE -O2 -ftrivial-auto-var-init=zero)
+target_link_libraries(airmedy_analysis PRIVATE
+    -Wl,--start-group
+    "${ANALYSIS_DEPS}/ffmpeg/lib/libavfilter.a"
+    "${ANALYSIS_DEPS}/ffmpeg/lib/libavformat.a"
+    "${ANALYSIS_DEPS}/ffmpeg/lib/libavcodec.a"
+    "${ANALYSIS_DEPS}/ffmpeg/lib/libswresample.a"
+    "${ANALYSIS_DEPS}/ffmpeg/lib/libavutil.a"
+    -Wl,--end-group
+    "${ANALYSIS_DEPS}/aubio/lib/libaubio.a"
+    "${ANALYSIS_DEPS}/fftw/lib/libfftw3f.a"
+    m dl)
+target_link_options(airmedy_analysis PRIVATE -Wl,--exclude-libs,ALL -Wl,--no-undefined)
+
 if(NOT ANDROID)
     find_package(JNI REQUIRED)
     target_include_directories(airmedy_lyrics PRIVATE ${JNI_INCLUDE_DIRS})
     target_include_directories(airmedy_tags PRIVATE ${JNI_INCLUDE_DIRS})
+    target_include_directories(airmedy_analysis PRIVATE ${JNI_INCLUDE_DIRS})
+    target_link_libraries(airmedy_analysis PRIVATE pthread)
     set(FF "${MOBILE_ROOT}/build/parity/deps/ffmpeg")
     if(NOT EXISTS "${FF}/lib/libavformat.a")
         execute_process(COMMAND bash "${MOBILE_ROOT}/tools/parity/build.sh" COMMAND_ERROR_IS_FATAL ANY)
@@ -50,6 +101,7 @@ target_link_options(airmedy_lyrics PRIVATE -Wl,--gc-sections -Wl,-z,max-page-siz
 target_link_libraries(airmedy_lyrics m)
 target_compile_options(airmedy_tags PRIVATE -Oz -ffunction-sections -fdata-sections -fvisibility=hidden)
 target_link_options(airmedy_tags PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
+target_link_options(airmedy_analysis PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
 
 set(FFMPEG_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}")
 set(FFMPEG_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/../../../build/ffmpeg/include")

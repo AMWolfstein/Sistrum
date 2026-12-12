@@ -105,6 +105,32 @@ internal class SafFolderFiles(
             }
         }
 
+    override suspend fun <T> openTrack(
+        folder: AccessibleFolder,
+        path: String,
+        operation: suspend (String) -> T,
+    ): T {
+        val uri = treeUri(folder)
+        requireGrant(uri)
+        if (!LibraryPolicy.contains(folder.path, path) || path == folder.path) {
+            throw IOException("$path is outside the selected root")
+        }
+        val relative = path.removePrefix(folder.path).trimStart('/')
+        val treeDocumentId = DocumentsContract.getTreeDocumentId(uri)
+        val separator = if (treeDocumentId.endsWith(':')) "" else "/"
+        val documentUri = DocumentsContract.buildDocumentUriUsingTree(uri, "$treeDocumentId$separator$relative")
+        val descriptor = withContext(ioDispatcher) {
+            try {
+                resolver.openFileDescriptor(documentUri, "r")
+            } catch (error: FileNotFoundException) {
+                throw IOException("Cannot open $path", error)
+            } catch (error: SecurityException) {
+                throw IOException("Cannot open $path", error)
+            } ?: throw IOException("Cannot open $path")
+        }
+        return descriptor.use { operation("/proc/self/fd/${it.fd}") }
+    }
+
     override suspend fun artistImage(folder: AccessibleFolder, directory: String): ByteArray? =
         withContext(ioDispatcher) {
             val uri = treeUri(folder)

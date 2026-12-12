@@ -453,4 +453,30 @@
     <string name="sync_local_network_description">Permite el acceso a la red local para encontrar, vincular y sincronizar tu ordenador. La reproducción sin conexión sigue disponible.</string>
     <string name="sync_local_network_allow">Permitir acceso</string>
     <string name="sync_local_network_settings">Abrir ajustes de la app</string>
+    <string name="library_analysis_title">Análisis de la biblioteca</string>
+    <string name="library_analysis_enable">Activar análisis de la biblioteca</string>
+    <string name="library_analysis_enable_desc">Escanea tu biblioteca musical en segundo plano para medir la sonoridad y las características de audio de cada pista.\nNecesario antes de poder usar la normalización de volumen y la Radio de estados de ánimo.\nEste proceso puede tardar un tiempo, según las prestaciones de tu equipo.</string>
+    <string name="library_analysis_progress_title">Analysis progress</string>
+    <string name="library_analysis_analyzed" formatted="true">Analyzed %1$d/%2$d tracks (%3$s)</string>
+    <string name="library_analysis_failed">Failed analysis tracks</string>
+    <string name="library_analysis_retry">Retry failed tracks</string>
+    <string name="library_analysis_workers">Trabajadores simultáneos</string>
+    <string name="library_analysis_worker_count_value" formatted="true">%1$d trabajadores</string>
+    <string name="library_analysis_worker_count_desc">Más trabajadores aceleran el análisis, pero usan más CPU y pueden hacer que tu equipo se caliente más.</string>
+    <string name="library_analysis_error">Error de análisis</string>
+    <string name="library_analysis_requires_enable">Activa el análisis de la biblioteca para usar la normalización de volumen</string>
+    <string name="normalization_title">Normalización de volumen</string>
+    <string name="normalization_enable">Activar normalización de volumen</string>
+    <string name="normalization_enable_desc">Ajusta el volumen de reproducción a un nivel de sonoridad objetivo</string>
+    <string name="normalization_mode">Modo</string>
+    <string name="normalization_mode_desc">Por pista: iguala cada canción.\nPor álbum: conserva la sonoridad relativa entre pistas del mismo álbum.</string>
+    <string name="normalization_track_mode">Por pista</string>
+    <string name="normalization_album_mode">Por álbum</string>
+    <string name="normalization_target_lufs">Sonoridad objetivo (LUFS)</string>
+    <string name="normalization_mark_quiet">Suave</string>
+    <string name="normalization_mark_balanced">Equilibrado (Recomendado)</string>
+    <string name="normalization_mark_loud">Fuerte</string>
+    <string name="normalization_mark_very_loud">Muy fuerte</string>
+    <string name="normalization_prevent_clip">Evitar recorte</string>
+    <string name="normalization_prevent_clip_desc">Reduce la ganancia si pudiera provocar recorte de audio</string>
 </resources>

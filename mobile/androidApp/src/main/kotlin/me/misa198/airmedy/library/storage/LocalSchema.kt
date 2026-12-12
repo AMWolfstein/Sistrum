@@ -8,8 +8,11 @@ import androidx.sqlite.execSQL
 
 /**
  * The authoritative native schema, ported statement for statement from the
- * pinned desktop migrations `SQLiteMigration+V001NativeStorage.swift` and
- * `SQLiteMigration+V002LibraryImport.swift`.
+ * pinned desktop migrations `SQLiteMigration+V001NativeStorage.swift`,
+ * `SQLiteMigration+V002LibraryImport.swift` and
+ * `SQLiteMigration+V003LibraryAnalysis.swift`. The one Android-only addition
+ * is the V003 column `app_settings.mood_formula_version` (D-ANL-17, see
+ * `parity/corrections.md`).
  *
  * Table and column names are the compatibility surface: later Android tasks
  * append migrations and must keep these statements immutable.
@@ -22,7 +25,7 @@ internal data class LocalMigration(
 
 internal object AirmedyLocalSchema {
     val migrations: List<LocalMigration>
-        get() = listOf(V001_NATIVE_STORAGE, V002_LIBRARY_IMPORT)
+        get() = listOf(V001_NATIVE_STORAGE, V002_LIBRARY_IMPORT, V003_LIBRARY_ANALYSIS)
 
     private val V001_NATIVE_STORAGE = LocalMigration(
         version = 1,
@@ -176,6 +179,47 @@ internal object AirmedyLocalSchema {
             "CREATE INDEX idx_tracks_sort_title ON tracks(sort_title, id)",
         ),
     )
+
+    private val V003_LIBRARY_ANALYSIS = LocalMigration(
+        version = 3,
+        name = "library_analysis",
+        statements = listOf(
+            "ALTER TABLE app_settings ADD COLUMN library_analysis_enabled INTEGER NOT NULL DEFAULT 0 CHECK (library_analysis_enabled IN (0,1))",
+            "ALTER TABLE app_settings ADD COLUMN library_analysis_workers INTEGER NOT NULL DEFAULT 2",
+            "ALTER TABLE app_settings ADD COLUMN mood_derivation_version INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE app_settings ADD COLUMN mood_formula_version INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE app_settings ADD COLUMN analysis_generation INTEGER NOT NULL DEFAULT 0",
+            "ALTER TABLE app_settings ADD COLUMN percentile_generation INTEGER NOT NULL DEFAULT -1",
+            "ALTER TABLE tracks ADD COLUMN analysis_pending_mask INTEGER NOT NULL DEFAULT 3",
+            "CREATE INDEX idx_analysis_pending ON tracks(created_at,id) WHERE analysis_pending_mask != 0",
+            """
+            CREATE TABLE track_analysis_components (
+                track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+                component TEXT NOT NULL CHECK (component IN ('ffmpeg','aubio')),
+                version INTEGER NOT NULL,
+                status TEXT NOT NULL CHECK (status IN ('complete','failed')),
+                PRIMARY KEY(track_id,component)
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE track_features (
+                track_id TEXT PRIMARY KEY REFERENCES tracks(id) ON DELETE CASCADE,
+                analyzed_at TEXT NOT NULL,
+                loudness_lufs REAL, loudness_range REAL, true_peak REAL, rms REAL, crest REAL,
+                spectral_centroid REAL, spectral_rolloff REAL, spectral_flatness REAL, spectral_flux REAL, zcr REAL,
+                tempo REAL, onset_variance REAL,
+                energy REAL, danceability REAL, brightness REAL, mood_version INTEGER NOT NULL DEFAULT 0
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE feature_percentiles (
+                feature_name TEXT PRIMARY KEY,
+                p1 REAL NOT NULL, p5 REAL NOT NULL, p50 REAL NOT NULL, p95 REAL NOT NULL, p99 REAL NOT NULL,
+                computed_at TEXT NOT NULL
+            )
+            """.trimIndent(),
+        ),
+    )
 }
 
 internal class SchemaHistoryException(message: String) : IllegalStateException(message)
@@ -229,6 +273,26 @@ internal object LocalSchemaMigrator {
 
     fun validate(db: SupportSQLiteDatabase, migrations: List<LocalMigration> = AirmedyLocalSchema.migrations) =
         validate(SupportSQLiteConnection(db), migrations)
+
+    /**
+     * The desktop `SQLiteMigrations.apply` runs every newer native migration
+     * when a store opens. Room's version stays 14, so an already-open file
+     * whose ledger is an exact prefix of at least V001-V002 (the history every
+     * shipped Android version-14 file carries) receives the later migrations
+     * here, in one transaction. A removed, gapped, future or missing ledger is
+     * left untouched for [validate] to reject.
+     */
+    fun upgrade(
+        db: SupportSQLiteDatabase,
+        migrations: List<LocalMigration> = AirmedyLocalSchema.migrations,
+        checkCancelled: () -> Unit = {},
+    ) {
+        validatePlan(migrations)
+        val applied = appliedVersions(db)
+        if (applied.size < 2 || applied.size >= migrations.size) return
+        if (applied != migrations.take(applied.size).map { it.version }) return
+        apply(db, migrations, checkCancelled = checkCancelled)
+    }
 
     /**
      * Same check for Room's pooled connection API (the transaction wrapper

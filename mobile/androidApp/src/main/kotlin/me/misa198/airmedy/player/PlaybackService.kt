@@ -54,6 +54,7 @@ import kotlinx.coroutines.sync.withLock
 import me.misa198.airmedy.MainActivity
 import me.misa198.airmedy.AirmedyApplication
 import me.misa198.airmedy.R
+import me.misa198.airmedy.library.storage.LocalAnalysisRepository
 import me.misa198.airmedy.library.storage.StorageStatus
 import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 import me.misa198.airmedy.sync.AndroidSyncRuntime
@@ -85,6 +86,8 @@ class PlaybackService : Service() {
     private lateinit var playbackPreferences: PlaybackPreferences
     private lateinit var equalizerPreferences: EqualizerPreferences
     private lateinit var normalizationPreferences: NormalizationPreferences
+    private lateinit var playbackNormalization: PlaybackNormalization
+    private lateinit var playbackDeckGains: PlaybackDeckGains
     private lateinit var lastFm: LastFmService
     @Volatile private var listeningTracker: ListeningTracker? = null
     private lateinit var listeningInitialization: Job
@@ -165,6 +168,42 @@ class PlaybackService : Service() {
         playbackPreferences = PlaybackPreferences(applicationContext)
         equalizerPreferences = EqualizerPreferences(applicationContext)
         normalizationPreferences = NormalizationPreferences(applicationContext)
+        playbackNormalization = PlaybackNormalization(
+            repository = { LocalAnalysisRepository((application as AirmedyApplication).storage.database) },
+            disable = { normalizationPreferences.disable() },
+            resolve = { AndroidPlaybackRuntime.controller().resolve(it) },
+        )
+        playbackDeckGains = PlaybackDeckGains(
+            scope = scope,
+            decoder = { decoder },
+            active = {
+                when (val value = state.value) {
+                    is PlaybackState.Playing -> value.item
+                    is PlaybackState.Paused -> value.item
+                    is PlaybackState.Preparing -> value.item
+                    else -> null
+                }
+            },
+            nextId = { queue.peekNext() },
+            preloaded = { preloadedItem },
+            followingId = { followingId() },
+            gain = { item, next -> normalizationGain(item, next) },
+            refreshLock = commandMutex,
+        )
+        playbackDeckGains.start()
+        val analysisEnabled = (application as? LibraryRuntimeHost)?.libraryRuntime?.analysisEnabled
+        if (analysisEnabled != null) {
+            PlaybackAnalysisGate(scope, analysisEnabled) {
+                // The SQLite analysis switch is the committed state. A DataStore
+                // write can fail while that commit succeeds, so silence live
+                // decks from this signal rather than waiting for a preference
+                // update.
+                commandMutex.withLock {
+                    runCatching { normalizationPreferences.disable() }
+                    refreshNormalizationGains()
+                }
+            }.start()
+        }
         playbackPalette = (application as? LibraryRuntimeHost)?.libraryRuntime?.let { runtime ->
             PlaybackArtworkPalette(state, runtime.palettePublisher, scope)
         }
@@ -379,8 +418,9 @@ class PlaybackService : Service() {
             consumeNativeTransition()
         } else if (listeningFadeOutgoing == null && state.value is PlaybackState.Playing && decoder?.takeEnd() == true) {
             val current = decoder
-            if (current != null && preloadedItem != null && preloadedItem?.trackId == queue.peekNext() &&
-                current.startPreloaded()
+            val incoming = preloadedItem
+            if (current != null && incoming != null && incoming.trackId == queue.peekNext() &&
+                current.startPreloaded(normalizationGain(incoming, followingId()))
             ) {
                 acceptTransition(NativeTransition.GaplessPromoted)
             } else {
@@ -882,6 +922,9 @@ class PlaybackService : Service() {
                     publishNowPlaying(item, AndroidMediaPlaybackState.STATE_PLAYING, preparedDecoder.positionMs(), preparedDecoder.durationMs())
                 }
                 decoder = preparedDecoder
+                // Desktop `load` applies gain again after the deck opens, so a
+                // change that landed during the open is not lost.
+                refreshNormalizationGains()
                 lastFm.startPlayback(item.trackId, preparedDecoder.positionMs())
                 if (!startPaused && startTracking) enqueueListening(listeningTracker?.start(item.trackId, preparedDecoder.positionMs(), System.currentTimeMillis(), SystemClock.elapsedRealtime()))
                 if (!startPaused && !startTracking) listeningTracker?.resumeAfterInterruption(SystemClock.elapsedRealtime())
@@ -923,6 +966,7 @@ class PlaybackService : Service() {
                 it.pause()
                 state.value = PlaybackState.Paused(item, positionMs, it.durationMs())
                 publishNowPlaying(item, AndroidMediaPlaybackState.STATE_PAUSED, positionMs, it.durationMs())
+                refreshNormalizationGains()
                 lastFm.startPlayback(item.trackId, positionMs)
             }
             preloadNext()
@@ -1366,7 +1410,11 @@ class PlaybackService : Service() {
         preloadJob = null
         preloadTarget = null
         preloadedItem = null
-        decoder?.clearPreloaded()
+        // A native gapless promotion clears the queued flag under the same
+        // native edit as the slot swap. Pass the id: the clear must not free a
+        // deck that won that race, and the identity stays for ConsumeTransition.
+        val output = decoder ?: return
+        output.clearPreloaded(output.preloadedDeckId)
     }
 
     private fun followingId(): String? {
@@ -1403,9 +1451,10 @@ class PlaybackService : Service() {
                     commandMutex.withLock {
                         ensureActive()
                         if (ticket == requestGeneration.get() && output === decoder &&
-                            preloadTarget == target && queue.peekNext() == next && !output.isCrossfading() &&
-                            output.preload(deck)
-                        ) preloadedItem = item
+                            preloadTarget == target && queue.peekNext() == next && !output.isCrossfading()
+                        ) {
+                            if (playbackDeckGains.install(output, deck, item, target.second)) preloadedItem = item
+                        }
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -1467,6 +1516,10 @@ class PlaybackService : Service() {
         publishNowPlaying(incoming, AndroidMediaPlaybackState.STATE_PLAYING, positionMs, durationMs)
         updateNotification()
         notifyAdvance(previousTrackId, incoming)
+        // Desktop `ended()` reapplies gain right after a hand-off. The incoming
+        // deck may have been preloaded before its analysis finished or before
+        // the latest settings change, including a native gapless promotion.
+        refreshNormalizationGains()
         // During a crossfade both native slots are live (incoming + outgoing).
         // Loading i+2 here would reuse the outgoing slot and cut i off instead
         // of letting it fade out. The ticker reloads after the fade completes.
@@ -1475,33 +1528,15 @@ class PlaybackService : Service() {
         Log.d(PlaybackLogTag, "Consumed native transition=$transition id=${incoming.trackId}")
     }
 
-    private suspend fun normalizationGain(item: PlaybackItem, nextId: String?): Float {
-        val analyses = AndroidSyncRuntime.syncStore().activeAnalyses()
-        if (analyses.isEmpty()) {
-            if (normalizationSettings.enabled) normalizationPreferences.disable()
-            return 0f
-        }
-        val next = nextId?.let { AndroidPlaybackRuntime.controller().resolve(it) }
-        val continuousAlbum = normalizationSettings.mode == NormalizationMode.Album &&
-            item.albumId.isNotEmpty() && item.albumId == next?.albumId
-        val albumAnalyses = if (continuousAlbum) {
-            AndroidSyncRuntime.syncStore().tracks.first().filter { it.albumId == item.albumId }.mapNotNull { analyses[it.id] }
-        } else emptyList()
-        return normalizationGainDb(normalizationSettings, item.analysis, albumAnalyses, continuousAlbum)
-    }
+    /** Desktop `PlaybackService.gain(for:next:)`, see [PlaybackNormalization]. */
+    private suspend fun normalizationGain(item: PlaybackItem, nextId: String?): Float =
+        playbackNormalization.gain(normalizationSettings, item, nextId)
 
     private suspend fun refreshNormalizationGains() {
-        val current = when (val value = state.value) {
-            is PlaybackState.Playing -> value.item
-            is PlaybackState.Paused -> value.item
-            is PlaybackState.Preparing -> value.item
-            else -> null
-        } ?: return
-        val nextId = queue.peekNext()
-        decoder?.setNormalizationGains(normalizationGain(current, nextId), preloadedItem?.let { normalizationGain(it, followingId()) } ?: 0f)
+        playbackDeckGains.refresh()
     }
 
-    private fun maybeStartCrossfade(): Boolean {
+    private suspend fun maybeStartCrossfade(): Boolean {
         val current = state.value as? PlaybackState.Playing ?: return false
         val currentDecoder = decoder ?: return false
         val incoming = preloadedItem ?: return false
@@ -1516,9 +1551,12 @@ class PlaybackService : Service() {
             )
         ) return false
         val effectiveDurationMs = fadeWindowMs(crossfadeSeconds.value, current.durationMs)
-        if (!currentDecoder.beginCrossfade(effectiveDurationMs)) {
+        // Desktop `maybeCrossfade` resolves the incoming gain immediately
+        // before the native fade starts, not when the deck was preloaded.
+        val incomingGain = normalizationGain(incoming, followingId())
+        if (!currentDecoder.beginCrossfade(effectiveDurationMs, incomingGain)) {
             preloadedItem = null
-            currentDecoder.clearPreloaded()
+            currentDecoder.clearPreloaded(currentDecoder.preloadedDeckId)
             return false
         }
         listeningFadeMaxMs = effectiveDurationMs

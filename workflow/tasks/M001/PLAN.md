@@ -110,7 +110,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/audio`: host JNI tests of timeline, ring buffer, ramp, EQ and width; `PlaybackCrossfadeTests` port. Device tests for real output.
   - Acceptance: Timeline and ring vectors exact; crossfade never exceeds half the outgoing track. Rows owned by T009 are done in the status file.
 
-- [ ] T010 — On-device analysis, mood values and normalization
+- [x] T010 — On-device analysis, mood values and normalization
   - Depends on: T009
   - Files: `mobile/NativeAnalysis/`, `cpp/`, `library/analysis`
   - Reference: `Packages/NativeAnalysis`, `Application/Analysis`, `Domain/Analysis`, `Domain/Playback/Normalization.swift`, `Infrastructure/SQLite/SQLitePlayback.swift`

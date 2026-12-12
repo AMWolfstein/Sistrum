@@ -122,9 +122,11 @@ internal class AirmedyStorage(
 
     /**
      * The verdict on a newly opened handle. A version-14 file opens without
-     * Room's migration, so the native history is validated explicitly.
+     * Room's migration, so newer native migrations are applied to a valid
+     * prefix ledger and the native history is then validated explicitly.
      */
     private fun admit(db: SupportSQLiteDatabase) {
+        LocalSchemaMigrator.upgrade(db, AirmedyLocalSchema.migrations, openAttempt::check)
         LocalSchemaMigrator.validate(db, AirmedyLocalSchema.migrations)
         validatePragmas(db)
         _status.value = StorageStatus.Ready

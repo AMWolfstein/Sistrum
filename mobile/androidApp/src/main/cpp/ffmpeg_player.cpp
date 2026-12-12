@@ -28,6 +28,7 @@ namespace {
 constexpr int kOutputChannels = 2;
 constexpr int kFocusDuckFadeOutMs = 120;
 constexpr int kFocusDuckFadeInMs = 240;
+std::atomic<uint64_t> next_deck_id{1};
 
 constexpr float next_focus_gain(float current, float target, int output_rate) {
     const int duration_ms = target < current ? kFocusDuckFadeOutMs : kFocusDuckFadeInMs;
@@ -39,6 +40,7 @@ static_assert(next_focus_gain(1.0f, 0.2f, 48'000) < 1.0f);
 static_assert(next_focus_gain(0.2f, 1.0f, 48'000) > 0.2f);
 
 struct SourceSlot {
+    uint64_t id = 0;
     AVFormatContext *format = nullptr;
     AVCodecContext *codec = nullptr;
     AVPacket *packet = nullptr;
@@ -161,6 +163,7 @@ void start_worker(SourceSlot &s, int64_t ms) {
 
 bool open_slot(SourceSlot &slot, const std::string &path, int output_rate, float normalization_gain_db,
                std::string &error) {
+    slot.id = next_deck_id.fetch_add(1);
     if (avformat_open_input(&slot.format, path.c_str(), nullptr, nullptr) < 0 ||
         avformat_find_stream_info(slot.format, nullptr) < 0) {
         error = "FFmpeg could not open this audio file";
@@ -239,6 +242,16 @@ struct PlaybackEngine {
     float applied_focus_gain = 1;
     SourceSlot *current() { return slots[active].get(); }
     SourceSlot *idle() { return slots[1 - active].get(); }
+    // Deck ids are the slot's serial, never its address. A control-side write
+    // can arrive after the render thread promoted a gapless deck and freed the
+    // old slot; a stale id must not touch that address.
+    SourceSlot *find(uint64_t id) {
+        for (auto &slot : slots) {
+            if (slot && slot->id == id)
+                return slot.get();
+        }
+        return nullptr;
+    }
 };
 
 // Only the control side waits. Hold across pointer/state changes only,
@@ -451,6 +464,12 @@ ENTRY(void, Release)(JNIEnv *, jclass, jlong deck) {
     auto *s = reinterpret_cast<SourceSlot *>(deck);
     delete s;
 }
+ENTRY(jlong, DeckId)(JNIEnv *, jclass, jlong deck) {
+    // The detached deck is owned by the caller until Prepare/Preload transfers
+    // it, so reading its serial needs no engine edit.
+    auto *s = reinterpret_cast<SourceSlot *>(deck);
+    return s ? static_cast<jlong>(s->id) : 0;
+}
 ENTRY(void, Prepare)(JNIEnv *, jclass, jlong handle, jlong deck) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     auto *s = reinterpret_cast<SourceSlot *>(deck);
@@ -466,13 +485,16 @@ ENTRY(void, Prepare)(JNIEnv *, jclass, jlong handle, jlong deck) {
         std::fill_n(band.z2, 2, 0.);
     }
 }
-ENTRY(jboolean, Preload)(JNIEnv *, jclass, jlong handle, jlong deck) {
+ENTRY(jboolean, Preload)(JNIEnv *, jclass, jlong handle, jlong deck, jfloat gain_db) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     auto *s = reinterpret_cast<SourceSlot *>(deck);
     std::unique_ptr<SourceSlot> slot(s);
     Edit edit(*e);
     if (!e->current() || e->fading || e->transition || e->output_rate != s->output_rate)
         return false;
+    // The gain lands with the install: the render thread can promote this deck
+    // on the very next block, and a detached deck has no id to write to.
+    s->gain = linear(gain_db);
     e->slots[1 - e->active].swap(slot);
     e->queued = true;
     return true;
@@ -481,20 +503,24 @@ ENTRY(void, SetGapless)(JNIEnv *, jclass, jlong handle, jboolean enabled) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     e->gapless = enabled;
 }
-ENTRY(void, ClearPreloaded)(JNIEnv *, jclass, jlong handle) {
+ENTRY(jboolean, ClearPreloaded)(JNIEnv *, jclass, jlong handle, jlong deck_id) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     std::unique_ptr<SourceSlot> old;
     Edit edit(*e);
-    if (!e->fading) {
-        e->queued = false;
-        old.swap(e->slots[1 - e->active]);
-    }
+    // Check and clear under the same edit as the render thread's promotion.
+    // A promotion that won the race has already made this deck active, so a
+    // stale "clear the preload" request must not free it.
+    if (e->fading || !e->queued || !e->idle() || e->idle()->id != static_cast<uint64_t>(deck_id))
+        return false;
+    e->queued = false;
+    old.swap(e->slots[1 - e->active]);
+    return true;
 }
 ENTRY(jboolean, HasPreloaded)(JNIEnv *, jclass, jlong handle) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     return e->queued;
 }
-ENTRY(jboolean, BeginCrossfade)(JNIEnv *, jclass, jlong handle, jlong ms) {
+ENTRY(jboolean, BeginCrossfade)(JNIEnv *, jclass, jlong handle, jlong ms, jfloat next_gain_db) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     Edit edit(*e);
     if (!e->playing || !e->queued || e->fading || e->transition || ms <= 0 || e->output_disconnected)
@@ -502,6 +528,10 @@ ENTRY(jboolean, BeginCrossfade)(JNIEnv *, jclass, jlong handle, jlong ms) {
     const int64_t duration = std::min<int64_t>({ms, 12000, e->current()->duration_ms / 2});
     if (!duration || e->idle()->failed)
         return false;
+    // The incoming deck carries the gain resolved at hand-off. Applying it
+    // under the same edit as the slot swap keeps a positional write from
+    // landing on the wrong deck if playback promotes concurrently.
+    e->idle()->gain = linear(next_gain_db);
     e->queued = false;
     e->active = 1 - e->active;
     const int64_t frames = duration * e->output_rate / 1000;
@@ -512,12 +542,13 @@ ENTRY(jboolean, BeginCrossfade)(JNIEnv *, jclass, jlong handle, jlong ms) {
     e->transition = 2;
     return true;
 }
-ENTRY(jboolean, StartPreloaded)(JNIEnv *, jclass, jlong handle) {
+ENTRY(jboolean, StartPreloaded)(JNIEnv *, jclass, jlong handle, jfloat next_gain_db) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     {
         Edit edit(*e);
         if (!e->queued || e->fading || e->transition || e->idle()->failed)
             return false;
+        e->idle()->gain = linear(next_gain_db);
         e->active = 1 - e->active;
         e->queued = false;
     }
@@ -536,13 +567,15 @@ ENTRY(jint, ConsumeTransition)(JNIEnv *, jclass, jlong handle) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     return e->transition.exchange(0);
 }
-ENTRY(void, SetNormalizationGains)(JNIEnv *, jclass, jlong handle, jfloat active, jfloat next) {
+ENTRY(void, SetNormalizationGain)(JNIEnv *, jclass, jlong handle, jlong deck_id, jfloat gain_db) {
+    // Bind the write to a deck that is still installed. The engine can swap
+    // slots and free one between the service resolving a gain and this call
+    // (the gapless render thread promotes at the end of a track), so the
+    // serial is looked up against the live slots under the same edit.
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     Edit edit(*e);
-    if (e->current())
-        e->current()->gain = linear(active);
-    if (e->queued)
-        e->idle()->gain = linear(next);
+    if (auto *slot = e->find(static_cast<uint64_t>(deck_id)))
+        slot->gain = linear(gain_db);
 }
 ENTRY(void, SetFocusGain)(JNIEnv *, jclass, jlong handle, jfloat gain) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);

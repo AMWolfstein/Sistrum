@@ -28,6 +28,15 @@ internal interface LibraryFiles {
      */
     suspend fun <T> open(file: ScanFile, operation: suspend (ScanFile) -> T): T = operation(file)
 
+    /**
+     * Desktop `withAccess(folder) { analyzer.analyze(path:) }`: runs
+     * [operation] with a path a native reader can open for the track at
+     * [path] inside [folder]. SAF implementations open the document and pass
+     * `/proc/self/fd/N`; filesystem implementations pass [path] through.
+     */
+    suspend fun <T> openTrack(folder: AccessibleFolder, path: String, operation: suspend (String) -> T): T =
+        withAccess(folder) { operation(path) }
+
     suspend fun refreshedBookmark(folder: AccessibleFolder): ByteArray? = null
 
     suspend fun artistImage(folder: AccessibleFolder, directory: String): ByteArray? = null

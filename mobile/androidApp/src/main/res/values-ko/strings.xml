@@ -445,4 +445,30 @@
     <string name="sync_local_network_description">컴퓨터를 찾고 페어링하고 동기화하려면 로컬 네트워크 접근을 허용하세요. 오프라인 재생은 계속 사용할 수 있습니다.</string>
     <string name="sync_local_network_allow">접근 허용</string>
     <string name="sync_local_network_settings">앱 설정 열기</string>
+    <string name="library_analysis_title">라이브러리 분석</string>
+    <string name="library_analysis_enable">라이브러리 분석 활성화</string>
+    <string name="library_analysis_enable_desc">백그라운드에서 음악 라이브러리를 스캔하여 각 트랙의 음량과 오디오 특성을 측정합니다.\n음량 정규화와 무드 라디오를 사용하려면 반드시 필요합니다.\n이 과정은 사용 중인 기기 사양에 따라 시간이 걸릴 수 있습니다.</string>
+    <string name="library_analysis_progress_title">Analysis progress</string>
+    <string name="library_analysis_analyzed" formatted="true">Analyzed %1$d/%2$d tracks (%3$s)</string>
+    <string name="library_analysis_failed">Failed analysis tracks</string>
+    <string name="library_analysis_retry">Retry failed tracks</string>
+    <string name="library_analysis_workers">동시 작업자 수</string>
+    <string name="library_analysis_worker_count_value" formatted="true">작업자 %1$d개</string>
+    <string name="library_analysis_worker_count_desc">작업자 수를 늘리면 분석 속도는 빨라지지만 CPU 사용량이 늘고 컴퓨터가 더 뜨거워질 수 있습니다.</string>
+    <string name="library_analysis_error">분석 오류</string>
+    <string name="library_analysis_requires_enable">음량 정규화를 사용하려면 라이브러리 분석을 활성화하세요</string>
+    <string name="normalization_title">음량 정규화</string>
+    <string name="normalization_enable">음량 정규화 사용</string>
+    <string name="normalization_enable_desc">재생 음량을 목표 음량 수준으로 조정합니다</string>
+    <string name="normalization_mode">모드</string>
+    <string name="normalization_mode_desc">트랙별: 각 곡을 동일한 음량으로.\n앨범별: 같은 앨범 내 트랙 간 상대적 음량을 유지합니다.</string>
+    <string name="normalization_track_mode">트랙별</string>
+    <string name="normalization_album_mode">앨범별</string>
+    <string name="normalization_target_lufs">목표 음량 (LUFS)</string>
+    <string name="normalization_mark_quiet">조용함</string>
+    <string name="normalization_mark_balanced">균형 (권장)</string>
+    <string name="normalization_mark_loud">큼</string>
+    <string name="normalization_mark_very_loud">매우 큼</string>
+    <string name="normalization_prevent_clip">클리핑 방지</string>
+    <string name="normalization_prevent_clip_desc">클리핑이 발생할 경우 게인을 낮춥니다</string>
 </resources>

@@ -469,4 +469,30 @@
     <string name="sync_local_network_description">Разрешите доступ к локальной сети для поиска, сопряжения и синхронизации с компьютером. Воспроизведение офлайн останется доступным.</string>
     <string name="sync_local_network_allow">Разрешить доступ</string>
     <string name="sync_local_network_settings">Открыть настройки приложения</string>
+    <string name="library_analysis_title">Анализ библиотеки</string>
+    <string name="library_analysis_enable">Включить анализ библиотеки</string>
+    <string name="library_analysis_enable_desc">Сканирует вашу музыкальную библиотеку в фоновом режиме, измеряя громкость и звуковые характеристики каждого трека.\nТребуется перед использованием нормализации громкости и Радио настроения.\nЭтот процесс может занять некоторое время в зависимости от характеристик вашего устройства.</string>
+    <string name="library_analysis_progress_title">Analysis progress</string>
+    <string name="library_analysis_analyzed" formatted="true">Analyzed %1$d/%2$d tracks (%3$s)</string>
+    <string name="library_analysis_failed">Failed analysis tracks</string>
+    <string name="library_analysis_retry">Retry failed tracks</string>
+    <string name="library_analysis_workers">Количество параллельных воркеров</string>
+    <string name="library_analysis_worker_count_value" formatted="true">%1$d воркеров</string>
+    <string name="library_analysis_worker_count_desc">Большее число воркеров ускоряет анализ, но сильнее нагружает процессор и может привести к большему нагреву компьютера.</string>
+    <string name="library_analysis_error">Ошибка анализа</string>
+    <string name="library_analysis_requires_enable">Включите анализ библиотеки, чтобы использовать нормализацию громкости</string>
+    <string name="normalization_title">Нормализация громкости</string>
+    <string name="normalization_enable">Включить нормализацию громкости</string>
+    <string name="normalization_enable_desc">Регулирует громкость воспроизведения до целевого уровня громкости</string>
+    <string name="normalization_mode">Режим</string>
+    <string name="normalization_mode_desc">По трекам: выравнивает каждый трек.\nПо альбомам: сохраняет относительную громкость между треками одного альбома.</string>
+    <string name="normalization_track_mode">По трекам</string>
+    <string name="normalization_album_mode">По альбомам</string>
+    <string name="normalization_target_lufs">Целевая громкость (LUFS)</string>
+    <string name="normalization_mark_quiet">Тихо</string>
+    <string name="normalization_mark_balanced">Сбалансированно (Рекомендуется)</string>
+    <string name="normalization_mark_loud">Громко</string>
+    <string name="normalization_mark_very_loud">Очень громко</string>
+    <string name="normalization_prevent_clip">Защита от клиппинга</string>
+    <string name="normalization_prevent_clip_desc">Снижает усиление, чтобы избежать клиппинга звука</string>
 </resources>

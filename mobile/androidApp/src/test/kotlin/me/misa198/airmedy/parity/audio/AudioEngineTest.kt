@@ -4,6 +4,13 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import me.misa198.airmedy.parity.storage.StartupGateApplication
 import me.misa198.airmedy.player.*
 import org.junit.Assert.*
@@ -69,15 +76,148 @@ class AudioEngineTest {
     }
 
     @Test
+    fun D_PLAY_29_D_PLAY_30_G_16_deck_gain_survives_crossfade_and_gapless_promotion() {
+        // A preloaded deck can finish analysis or see a settings change before
+        // it becomes active. The incoming gain is applied with the promotion,
+        // and a stale write for the outgoing deck must stay on that deck.
+        FfmpegDecoder().use { player ->
+            val outgoing = player.prepare(wav(files.newFile(), 4800, 8192), 0f)
+            player.openDeck(wav(files.newFile(), 4800, 16384), 0f).use { incoming ->
+                assertTrue(player.preload(incoming))
+                // Preset and hand-off gains differ: crossfade must apply the
+                // argument it was given, not leave the preload's old value.
+                player.setDeckNormalizationGain(player.preloadedDeckId, -6f)
+                player.play()
+                assertTrue(player.beginCrossfade(10, 6f))
+                val pcm = player.render(1000)
+                assertEquals(1f, pcm[999 * 2], 0.01f)
+                // The service still sees the outgoing track as current while
+                // the native fade has already promoted the incoming deck.
+                player.setDeckNormalizationGain(outgoing, -6f)
+                assertEquals(1f, player.render(1)[0], 0.01f)
+            }
+        }
+        FfmpegDecoder().use { player ->
+            val outgoing = player.prepare(wav(files.newFile(), 4800, 8192), 0f)
+            player.openDeck(wav(files.newFile(), 2400, 16384), 0f).use { incoming ->
+                assertTrue(player.preload(incoming))
+                assertEquals(incoming.id, player.preloadedDeckId)
+                player.setDeckNormalizationGain(player.preloadedDeckId, 6f)
+                player.play()
+                val pcm = player.render(4900)
+                val boosted = 0.5f * 10f.pow(6f / 20f)
+                assertEquals(boosted, pcm[4800 * 2], 1e-3f)
+                // Native gapless promotion swaps slots before ConsumeTransition
+                // reaches the service. A positional active write used to land
+                // the outgoing gain on the incoming deck.
+                assertEquals(NativeTransition.GaplessPromoted, player.consumeTransition())
+                assertEquals(incoming.id, player.activeDeckId)
+                assertEquals(0L, player.preloadedDeckId)
+                player.setDeckNormalizationGain(outgoing, -6f)
+                assertEquals(boosted, player.render(100).take(200).max(), 1e-3f)
+            }
+        }
+    }
+
+    @Test
+    fun D_PLAY_29_D_PLAY_30_G_16_gapless_promotion_wins_a_clear_race_and_keeps_its_deck_id() {
+        FfmpegDecoder().use { player ->
+            val outgoing = player.prepare(wav(files.newFile(), 4800, 8192), 0f)
+            player.openDeck(wav(files.newFile(), 2400, 16384), 0f).use { incoming ->
+                assertTrue(player.preload(incoming))
+                player.play()
+                // Move one frame past the drain boundary so the render thread
+                // promotes before the service's clear attempt.
+                player.render(4801)
+                assertFalse(player.clearPreloaded(player.preloadedDeckId))
+                assertEquals(NativeTransition.GaplessPromoted, player.consumeTransition())
+                assertEquals(incoming.id, player.activeDeckId)
+                assertEquals(0L, player.preloadedDeckId)
+                // A stale write for the outgoing serial must not reach the
+                // promoted deck after the slots swapped.
+                player.setDeckNormalizationGain(outgoing, -6f)
+                assertEquals(0.5f, player.render(1)[0], 1e-3f)
+            }
+        }
+    }
+
+    @Test
+    fun D_PLAY_29_G_16_analysis_result_after_preload_reaches_first_promoted_frames() = runBlocking {
+        FfmpegDecoder().use { player ->
+            player.prepare(wav(files.newFile(), 4800, 8192), 0f)
+            val incoming = player.openDeck(wav(files.newFile(), 2400, 16384), 0f)
+            assertTrue(player.preload(incoming))
+            val outgoingItem = PlaybackItem("outgoing", "Outgoing", "", "/outgoing")
+            val incomingItem = PlaybackItem("incoming", "Incoming", "", "/incoming")
+            var incomingGain = 0f
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            try {
+                val gains = PlaybackDeckGains(
+                    scope = scope,
+                    decoder = { player },
+                    active = { outgoingItem },
+                    nextId = { null },
+                    preloaded = { incomingItem },
+                    followingId = { null },
+                    gain = { item, _ -> if (item.trackId == "incoming") incomingGain else 0f },
+                )
+                gains.start()
+                withTimeout(5_000) { while (gains.subscriberCount == 0) delay(1) }
+                player.play()
+                // Analysis finishes after the deck was installed. The queued
+                // deck must carry the new gain before native promotion, so the
+                // first promoted frames are not rendered at the old level.
+                incomingGain = 6f
+                PlaybackAnalysisEvents.resultsChanged()
+                withTimeout(5_000) { while (gains.refreshCount == 0) delay(5) }
+                val pcm = player.render(4900)
+                assertEquals(0.5f * 10f.pow(6f / 20f), pcm[4800 * 2], 1e-3f)
+            } finally {
+                scope.cancel()
+            }
+        }
+    }
+
+    @Test
+    fun D_PLAY_29_G_16_gain_changed_while_the_next_deck_opened_lands_with_the_install() = runBlocking {
+        FfmpegDecoder().use { player ->
+            player.prepare(wav(files.newFile(), 4800, 8192), 0f)
+            val item = PlaybackItem("incoming", "Incoming", "", "/incoming")
+            var current = -6f
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            try {
+                val gains = PlaybackDeckGains(
+                    scope = scope,
+                    decoder = { player },
+                    active = { null },
+                    nextId = { null },
+                    preloaded = { null },
+                    followingId = { null },
+                    gain = { _, _ -> current },
+                )
+                player.openDeck(wav(files.newFile(), 2400, 16384), current).use { deck ->
+                    current = 6f
+                    assertTrue(gains.install(player, deck, item, null))
+                }
+                player.play()
+                val pcm = player.render(4900)
+                assertEquals(0.5f * 10f.pow(6f / 20f), pcm[4800 * 2], 1e-3f)
+            } finally {
+                scope.cancel()
+            }
+        }
+    }
+
+    @Test
     fun D_AUD_09_D_AUD_10_D_AUD_12_D_PLAY_17_equal_power_shorter_than_callback() {
         FfmpegDecoder().use { player ->
             assertEquals(0, AudioHost.ramp())
             player.prepare(wav(files.newFile(), 4800, 16384, 0))
             player.openDeck(wav(files.newFile(), 7200, 0, 16384), 0f).use { assertTrue(player.preload(it)) }
             player.play()
-            assertFalse(player.beginCrossfade(0))
-            assertTrue(player.beginCrossfade(12000))
-            assertFalse(player.beginCrossfade(1))
+            assertFalse(player.beginCrossfade(0, 0f))
+            assertTrue(player.beginCrossfade(12000, 0f))
+            assertFalse(player.beginCrossfade(1, 0f))
             assertEquals(NativeTransition.CrossfadeStarted, player.consumeTransition())
             val pcm = player.render(4096)
             for (i in 0..2400) {
@@ -117,7 +257,7 @@ class AudioEngineTest {
                 player.openDeck(b,0f).use { assertTrue(player.preload(it)) }
                 player.setGlobalDspConfig(GlobalDspConfig(6f,0f,FloatArray(10).apply { this[index] = 6f }))
                 player.play()
-                assertTrue(player.beginCrossfade(10))
+                assertTrue(player.beginCrossfade(10, 0f))
                 val w = 2*PI*hz/48000
                 val alpha = sin(w)*sinh(ln(2.0)*.5*w/sin(w))
                 val gain = 10.0.pow(6.0/40)
@@ -149,7 +289,7 @@ class AudioEngineTest {
             player.pause()
             assertArrayEquals(FloatArray(64),player.render(32),0f)
             assertEquals(1010L,player.positionMs())
-            player.clearPreloaded()
+            player.clearPreloaded(player.preloadedDeckId)
             player.play()
             player.render(47520)
             assertNull(player.consumeTransition())
@@ -157,7 +297,7 @@ class AudioEngineTest {
             assertFalse(player.takeEnd())
             player.stop()
             assertEquals(0L,player.positionMs())
-            assertFalse(player.startPreloaded())
+            assertFalse(player.startPreloaded(0f))
             assertThrows(IllegalStateException::class.java) { player.prepare(PlaybackSource.Path(files.newFile())) }
         }
     }

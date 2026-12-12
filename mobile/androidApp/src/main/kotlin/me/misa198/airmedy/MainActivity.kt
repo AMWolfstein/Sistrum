@@ -12,6 +12,8 @@ import androidx.window.layout.FoldingFeature
 import me.misa198.airmedy.ui.navigation.PlayerFoldingFeature
 import me.misa198.airmedy.ui.navigation.PlayerFoldOrientation
 import android.os.Bundle
+import android.util.Log
+import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 import android.os.Build
 import android.Manifest
 import android.content.pm.ActivityInfo
@@ -158,6 +160,7 @@ class MainActivity : ComponentActivity() {
         MainViewModel.Factory(ThemePreferences(applicationContext))
     }
     private val librarySettingsViewModel: LibrarySettingsViewModel by viewModels()
+    private val analysisSettingsViewModel: me.misa198.airmedy.ui.screens.AnalysisSettingsViewModel by viewModels()
     private val syncViewModel: SyncViewModel by viewModels {
         val preferences = PairingPreferences(applicationContext)
         val syncSession = HiveMqSyncSession()
@@ -326,6 +329,12 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         if (bootstrapReady()) syncViewModel.setLocalNetworkAccess(currentLocalNetworkAccess())
+        // Android may have refused a foreground start while the app was away
+        // (for example after a WorkManager scan). Resume is the user-visible
+        // moment where a foreground start is allowed again.
+        (application as? LibraryRuntimeHost)?.libraryRuntime?.analysis?.let { analysis ->
+            lifecycleScope.launch { analysis.retryForeground() }
+        }
     }
 
     private fun bootstrap(): LibraryBootstrap = (application as AirmedyApplication).bootstrap
@@ -470,6 +479,11 @@ class MainActivity : ComponentActivity() {
             } else {
                 remember { mutableStateOf(librarySettingsViewModel.uiState.value) }
             }
+            val analysisSettingsUiState by if (activePage == AppStackPage.SettingsLibrary) {
+                analysisSettingsViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(analysisSettingsViewModel.uiState.value) }
+            }
             val playbackController = AndroidPlaybackRuntime.controller()
             val playbackPreferences = remember { me.misa198.airmedy.player.PlaybackPreferences(applicationContext) }
             val normalizationPreferences = remember { me.misa198.airmedy.player.NormalizationPreferences(applicationContext) }
@@ -497,10 +511,15 @@ class MainActivity : ComponentActivity() {
             )
             val savedLyricsSettings by lyricsPreferences.settings.collectAsStateWithLifecycle(initialValue = null)
             val lyricsSettings = savedLyricsSettings ?: me.misa198.airmedy.lyrics.LyricsSettings()
-            // Avoid clearing a valid preference while Room is still loading the active manifest.
-            val normalizationAvailable by AndroidSyncRuntime.syncStore().analysisAvailable.collectAsStateWithLifecycle(initialValue = true)
-            LaunchedEffect(normalizationAvailable) {
-                if (!normalizationAvailable) normalizationPreferences.disable()
+            // Desktop gates normalization on the local "Analyze library" setting
+            // and restores it as `saved && analysisEnabled`. Null means the
+            // analysis service has not loaded yet, so nothing is cleared.
+            val libraryAnalysisEnabled by remember {
+                (application as? LibraryRuntimeHost)?.libraryRuntime?.analysisEnabled ?: kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
+            }.collectAsStateWithLifecycle()
+            val normalizationAvailable = libraryAnalysisEnabled == true
+            LaunchedEffect(libraryAnalysisEnabled) {
+                if (libraryAnalysisEnabled == false) normalizationPreferences.disable()
             }
             val playbackState by playbackController.state.collectAsStateWithLifecycle()
             val playbackQueue by playbackController.queue.collectAsStateWithLifecycle()
@@ -701,6 +720,15 @@ class MainActivity : ComponentActivity() {
                     onOptimizeLibrarySearch = librarySettingsViewModel::optimizeSearch,
                     onCancelLibraryWork = librarySettingsViewModel::cancel,
                     onLibrarySettingsChanged = librarySettingsViewModel::saveSettings,
+                    libraryAnalysis = analysisSettingsUiState,
+                    libraryAnalysisActions = me.misa198.airmedy.ui.screens.LibraryAnalysisActions(
+                        onEnabledChanged = analysisSettingsViewModel::setEnabled,
+                        onWorkersChanged = analysisSettingsViewModel::chooseWorkers,
+                        onWorkersCommitted = analysisSettingsViewModel::saveWorkerChoice,
+                        onRetry = analysisSettingsViewModel::retry,
+                        onResume = analysisSettingsViewModel::resume,
+                        onErrorDismissed = analysisSettingsViewModel::dismissError,
+                    ),
                     syncState = syncUiState,
                     onRequestLocalNetworkAccess = ::requestLocalNetworkAccess,
                     onPairingQrScanned = { raw ->
@@ -740,7 +768,18 @@ class MainActivity : ComponentActivity() {
                     onKeepScreenOnForLyricsChanged = { enabled -> preferenceScope.launch { playbackPreferences.setKeepScreenOnForLyrics(enabled) } },
                     normalizationAvailable = normalizationAvailable,
                     normalization = normalizationSettings,
-                    onNormalizationChanged = { settings -> preferenceScope.launch { normalizationPreferences.update { settings } } },
+                    onNormalizationChanged = { edit ->
+                        preferenceScope.launch {
+                            try {
+                                normalizationPreferences.update { current -> current.edit() }
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                // Desktop rejects enabling without analysis and invalid targets.
+                                Log.w("AirmedyNormalization", "Normalization change rejected", error)
+                            }
+                        }
+                    },
                     equalizer = equalizerSettings,
                     onEqualizerEnabledChanged = { enabled -> preferenceScope.launch { equalizerPreferences.setEnabled(enabled) } },
                     onEqualizerPresetSelected = { key -> preferenceScope.launch { equalizerPreferences.selectPreset(key) } },
