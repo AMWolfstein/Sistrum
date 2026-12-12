@@ -15,14 +15,17 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.util.UUID
-import kotlin.math.round
+import kotlin.math.abs
+import kotlin.math.floor
+import kotlin.math.sign
+import androidx.datastore.preferences.core.floatPreferencesKey
 
 internal data class EqualizerPreset(val key: String, val name: String, val gainsDb: List<Float>)
 internal data class EqualizerProfile(val key: String, val name: String, val gainsDb: List<Float>, val isDefault: Boolean)
 
 internal val EqualizerFrequenciesHz = listOf(32, 64, 125, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000)
 
-/** Desktop EQ preset catalog. Keep keys, order, and curves in sync with internal/app/eq. */
+/** Desktop EQ preset catalog. Keep keys, order, and curves in sync with Domain/Playback/EQPreset.swift. */
 internal val EqualizerPresets = listOf(
     EqualizerPreset("flat", "Flat", listOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)),
     EqualizerPreset("classical", "Classical", listOf(0f, 0f, 0f, 0f, 0f, 0f, -7f, -7f, -7f, -9.5f)),
@@ -59,10 +62,14 @@ internal val EqualizerPresets = listOf(
 
 internal data class EqualizerSettings(
     val enabled: Boolean = false,
+    val preampDb: Float = 0f,
+    val widthPercent: Float = 100f,
+    val widthAvailable: Boolean = false,
     val presetKey: String = "flat",
     val editedGainsDb: Map<String, List<Float>> = emptyMap(),
     val userProfiles: List<EqualizerProfile> = emptyList(),
     val legacyOverrideGainsDb: List<Float>? = null,
+    val invalidSnapshot: Boolean = false,
 ) {
     val profiles: List<EqualizerProfile> get() = EqualizerPresets.map { preset ->
         val gains = editedGainsDb[preset.key] ?: if (preset.key == presetKey) legacyOverrideGainsDb ?: preset.gainsDb else preset.gainsDb
@@ -72,6 +79,12 @@ internal data class EqualizerSettings(
     val gainsDb: List<Float> get() = selectedProfile.gainsDb
 }
 
+// Every successful output stream is stereo PCM with the native mid/side stage.
+private val StereoWidthSupported by lazy {
+    runCatching { FfmpegDecoder.supportsStereoWidth() }.getOrDefault(false)
+}
+private val PreampKey = floatPreferencesKey("equalizer_preamp")
+private val WidthKey = floatPreferencesKey("equalizer_width")
 private val EqualizerEnabledKey = booleanPreferencesKey("equalizer_enabled")
 private val EqualizerPresetKey = stringPreferencesKey("equalizer_preset")
 private val EqualizerOverrideKey = stringPreferencesKey("equalizer_override_gains")
@@ -80,14 +93,22 @@ private val EqualizerUserProfilesKey = stringPreferencesKey("equalizer_user_prof
 
 internal class EqualizerPreferences(private val context: Context) {
     val settings: Flow<EqualizerSettings> = context.playbackPreferencesDataStore.data.map { values ->
-        val userProfiles = parseUserProfiles(values[EqualizerUserProfilesKey])
+        val userProfiles = decodeUserProfiles(values[EqualizerUserProfilesKey])
+        val edits = decodeProfileEdits(values[EqualizerProfileEditsKey])
+        val legacy = parseGains(values[EqualizerOverrideKey])
+        if (edits == null || userProfiles == null || (values[EqualizerOverrideKey] != null && legacy == null)) {
+            return@map EqualizerSettings(invalidSnapshot = true)
+        }
         val preset = values[EqualizerPresetKey].orEmpty().takeIf { key -> EqualizerPresets.any { it.key == key } || userProfiles.any { it.key == key } } ?: "flat"
         EqualizerSettings(
             enabled = values[EqualizerEnabledKey] ?: false,
+            widthAvailable = StereoWidthSupported,
+            preampDb = values[PreampKey]?.takeIf(Float::isFinite)?.coerceIn(-12f,12f) ?: 0f,
+            widthPercent = values[WidthKey]?.takeIf(Float::isFinite)?.coerceIn(0f,200f) ?: 100f,
             presetKey = preset,
-            editedGainsDb = parseProfileEdits(values[EqualizerProfileEditsKey]),
+            editedGainsDb = edits,
             userProfiles = userProfiles,
-            legacyOverrideGainsDb = parseGains(values[EqualizerOverrideKey]),
+            legacyOverrideGainsDb = legacy,
         )
     }
 
@@ -95,16 +116,18 @@ internal class EqualizerPreferences(private val context: Context) {
 
     suspend fun selectPreset(key: String) = context.playbackPreferencesDataStore.edit { values ->
         val userProfiles = parseUserProfiles(values[EqualizerUserProfilesKey])
+        if (EqualizerPresets.none { it.key == key } && userProfiles.none { it.key == key }) return@edit
+        values[EqualizerEnabledKey] = true
         val currentKey = values[EqualizerPresetKey].orEmpty().takeIf { it in EqualizerPresets.map(EqualizerPreset::key) || userProfiles.any { profile -> profile.key == it } } ?: "flat"
         val edits = parseProfileEdits(values[EqualizerProfileEditsKey]).toMutableMap()
         parseGains(values[EqualizerOverrideKey])?.let { edits[currentKey] = it }
         values[EqualizerProfileEditsKey] = encodeProfileEdits(edits)
-        values[EqualizerPresetKey] = key.takeIf { it in EqualizerPresets.map(EqualizerPreset::key) || userProfiles.any { profile -> profile.key == it } } ?: "flat"
+        values[EqualizerPresetKey] = key
         values.remove(EqualizerOverrideKey)
     }
 
     suspend fun setBand(settings: EqualizerSettings, index: Int, gainDb: Float) {
-        if (index !in 0 until EqualizerFrequenciesHz.size) return
+        if (!gainDb.isFinite() || index !in 0 until EqualizerFrequenciesHz.size) return
         context.playbackPreferencesDataStore.edit { values ->
             val userProfiles = parseUserProfiles(values[EqualizerUserProfilesKey])
             val selectedUserProfile = userProfiles.firstOrNull { it.key == settings.presetKey }
@@ -113,26 +136,46 @@ internal class EqualizerPreferences(private val context: Context) {
                 values[EqualizerUserProfilesKey] = encodeUserProfiles(userProfiles.map { profile ->
                     if (profile.key == selectedUserProfile.key) profile.copy(gainsDb = gains) else profile
                 })
-                values[EqualizerPresetKey] = selectedUserProfile.key
-                values.remove(EqualizerOverrideKey)
                 return@edit
             }
+            if (EqualizerPresets.none { it.key == settings.presetKey }) return@edit
             val edits = parseProfileEdits(values[EqualizerProfileEditsKey]).toMutableMap()
             val gains = (edits[settings.presetKey] ?: settings.gainsDb).toMutableList()
             gains[index] = normalizeEqGain(gainDb)
-            values[EqualizerPresetKey] = presetFor(settings.presetKey).key
             edits[settings.presetKey] = gains
             values[EqualizerProfileEditsKey] = encodeProfileEdits(edits)
-            values.remove(EqualizerOverrideKey)
+            if ((values[EqualizerPresetKey] ?: "flat") == settings.presetKey) values.remove(EqualizerOverrideKey)
+        }
+    }
+
+    suspend fun setWidth(value: Float) {
+        if (StereoWidthSupported && value.isFinite()) {
+            context.playbackPreferencesDataStore.edit { it[WidthKey] = value.coerceIn(0f, 200f) }
+        }
+    }
+
+    suspend fun setPreamp(value: Float) {
+        if (value.isFinite()) context.playbackPreferencesDataStore.edit { it[PreampKey] = value.coerceIn(-12f, 12f) }
+    }
+
+    suspend fun renameProfile(key: String, name: String) {
+        if (!validProfileName(name)) return
+        context.playbackPreferencesDataStore.edit { values ->
+            val profiles = parseUserProfiles(values[EqualizerUserProfilesKey])
+            if (profiles.none { it.key == key }) return@edit
+            values[EqualizerUserProfilesKey] = encodeUserProfiles(profiles.map {
+                if (it.key == key) it.copy(name = name.trim()) else it
+            })
         }
     }
 
     suspend fun createProfile(name: String) {
         val trimmedName = name.trim()
-        if (trimmedName.isEmpty()) return
+        if (!validProfileName(trimmedName)) return
         context.playbackPreferencesDataStore.edit { values ->
             val profile = EqualizerProfile("user_${UUID.randomUUID()}", trimmedName, List(EqualizerFrequenciesHz.size) { 0f }, false)
             values[EqualizerUserProfilesKey] = encodeUserProfiles(parseUserProfiles(values[EqualizerUserProfilesKey]) + profile)
+            values[EqualizerEnabledKey] = true
             values[EqualizerPresetKey] = profile.key
             values.remove(EqualizerOverrideKey)
         }
@@ -154,33 +197,64 @@ internal class EqualizerPreferences(private val context: Context) {
 }
 
 internal fun presetFor(key: String): EqualizerPreset = EqualizerPresets.firstOrNull { it.key == key } ?: EqualizerPresets.first()
-internal fun normalizeEqGain(gainDb: Float): Float = (round(gainDb.coerceIn(-12f, 12f) * 2f) / 2f).let { if (it == 0f) 0f else it }
+internal fun validProfileName(name: String): Boolean {
+    val trimmed = name.trim()
+    return trimmed.isNotEmpty() && Regex("\\X").findAll(trimmed).take(81).count() <= 80
+}
+
+internal fun normalizeEqGain(gainDb: Float): Float =
+    (sign(gainDb) * floor(abs(gainDb).coerceAtMost(12f) * 2f + .5f) / 2f).let { if (it == 0f) 0f else it }
+
 internal fun equalizerDspConfig(settings: EqualizerSettings) = GlobalDspConfig(
-    eqBandGainsDb = (if (settings.enabled) settings.gainsDb else List(EqualizerFrequenciesHz.size) { 0f }).toFloatArray(),
+    preampGainDb = if (settings.enabled) settings.preampDb else 0f,
+    stereoWidth = if (settings.enabled && settings.widthAvailable) settings.widthPercent / 100f else 1f,
+    eqBandGainsDb = if (settings.enabled) settings.gainsDb.toFloatArray() else FloatArray(10),
 )
 
-private fun parseGains(value: String?): List<Float>? = value?.split(',')?.mapNotNull(String::toFloatOrNull)
-    ?.takeIf { it.size == EqualizerFrequenciesHz.size }?.map(::normalizeEqGain)
+private fun validatedGains(values: List<String>?): List<Float>? {
+    if (values?.size != 10) return null
+    return values.map { text ->
+        val gain = text.toDoubleOrNull() ?: return null
+        if (gain !in -12.0..12.0) return null
+        gain.toFloat()
+    }
+}
 
-private fun parseProfileEdits(value: String?): Map<String, List<Float>> = value.orEmpty().split(';').mapNotNull { entry ->
-    val (key, gains) = entry.split('=', limit = 2).let { it.firstOrNull().orEmpty() to it.getOrNull(1) }
-    parseGains(gains)?.let { key to it }
-}.filter { (key, _) -> EqualizerPresets.any { it.key == key } }.toMap()
+private fun parseGains(value: String?) = validatedGains(value?.split(','))
+
+private fun parseProfileEdits(value: String?) = decodeProfileEdits(value).orEmpty()
+
+private fun decodeProfileEdits(value: String?): Map<String, List<Float>>? {
+    if (value.isNullOrEmpty()) return emptyMap()
+    val edits = mutableMapOf<String, List<Float>>()
+    for (entry in value.split(';')) {
+        val key = entry.substringBefore('=')
+        if (key in edits || EqualizerPresets.none { it.key == key }) return null
+        edits[key] = parseGains(entry.substringAfter('=', "")) ?: return null
+    }
+    return edits
+}
 
 private fun encodeProfileEdits(edits: Map<String, List<Float>>): String = edits.entries
     .filter { (key, gains) -> EqualizerPresets.any { it.key == key } && gains.size == EqualizerFrequenciesHz.size }
     .joinToString(";") { (key, gains) -> "$key=${gains.joinToString(",")}" }
 
-internal fun parseUserProfiles(value: String?): List<EqualizerProfile> = runCatching {
-    Json.parseToJsonElement(value.orEmpty()).jsonArray.mapNotNull { element ->
+internal fun parseUserProfiles(value: String?) = decodeUserProfiles(value).orEmpty()
+
+private fun decodeUserProfiles(value: String?): List<EqualizerProfile>? = runCatching {
+    if (value == null) return emptyList()
+    Json.parseToJsonElement(value).jsonArray.map { element ->
         val profile = element.jsonObject
         val key = profile["key"]?.jsonPrimitive?.contentOrNull.orEmpty()
         val name = profile["name"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
-        val gains = profile["gains"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull?.toFloatOrNull() }
-            ?.takeIf { it.size == EqualizerFrequenciesHz.size }?.map(::normalizeEqGain)
-        EqualizerProfile(key, name, gains.orEmpty(), false).takeIf { key.startsWith("user_") && name.isNotEmpty() && gains != null }
+        require(key.startsWith("user_") && validProfileName(name))
+        val gains = validatedGains(profile["gains"]?.jsonArray?.map {
+            require(!it.jsonPrimitive.isString)
+            it.jsonPrimitive.content
+        })
+        EqualizerProfile(key, name, requireNotNull(gains), false)
     }
-}.getOrDefault(emptyList())
+}.getOrNull()
 
 internal fun encodeUserProfiles(profiles: List<EqualizerProfile>): String = JsonArray(profiles.map { profile ->
     JsonObject(mapOf(

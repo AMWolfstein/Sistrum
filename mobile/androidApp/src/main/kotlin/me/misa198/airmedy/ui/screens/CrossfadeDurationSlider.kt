@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import me.misa198.airmedy.R
@@ -64,6 +65,7 @@ internal fun CrossfadeDurationSlider(
             .testTag(CrossfadeDurationSliderTrackTag)
             .semantics {
                 progressBarRangeInfo = ProgressBarRangeInfo(value, range, 0)
+                if (!enabled) disabled()
                 if (enabled) setProgress { requested ->
                     onSecondsChanged(requested.toInt().coerceIn(1, 12))
                     true

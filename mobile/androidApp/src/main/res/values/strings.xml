@@ -218,6 +218,10 @@
     <string name="playback_blend_artwork_during_crossfade">Blend artwork and background</string>
     <string name="playback_show_quality_badge">Show audio quality badge</string>
     <string name="playback_keep_screen_on_for_lyrics">Keep screen on while viewing lyrics</string>
+    <string name="track_advance">Track changes</string>
+    <string name="equalizer_preamp">Preamp</string>
+    <string name="equalizer_width">Stereo width</string>
+    <string name="equalizer_rename">Rename profile</string>
     <string name="equalizer_title">Equalizer</string>
     <string name="equalizer_enable">Enable Equalizer</string>
     <string name="equalizer_preset">Preset</string>

@@ -40,6 +40,7 @@ internal fun EqualizerProfileMenuBottomSheet(
     onDismiss: () -> Unit,
     onCreate: () -> Unit,
     onReset: () -> Unit,
+    onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
     AirmedyBottomSheet(
@@ -51,6 +52,7 @@ internal fun EqualizerProfileMenuBottomSheet(
             if (isDefault) {
                 add(ContextActionMenuEntry.Action(stringResource(R.string.equalizer_profile_reset), MaterialSymbols.Refresh) { onReset() })
             } else {
+                add(ContextActionMenuEntry.Action(stringResource(R.string.equalizer_rename), MaterialSymbols.Edit) { onRename() })
                 add(ContextActionMenuEntry.Action(stringResource(R.string.equalizer_profile_delete), MaterialSymbols.Delete, destructive = true) { onDelete() })
             }
         })
@@ -58,12 +60,12 @@ internal fun EqualizerProfileMenuBottomSheet(
 }
 
 @Composable
-internal fun CreateEqualizerProfileBottomSheet(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
-    var name by remember { mutableStateOf("") }
+internal fun CreateEqualizerProfileBottomSheet(onDismiss: () -> Unit, onCreate: (String) -> Unit, initialName: String? = null) {
+    var name by remember { mutableStateOf(initialName.orEmpty()) }
     val saveLabel = stringResource(R.string.save)
-    val valid = name.trim().isNotEmpty()
+    val valid = me.misa198.airmedy.player.validProfileName(name)
     AirmedyBottomSheet(
-        title = { Text(stringResource(R.string.equalizer_profile_create), style = MaterialTheme.typography.titleMedium) },
+        title = { Text(stringResource(if (initialName == null) R.string.equalizer_profile_create else R.string.equalizer_rename), style = MaterialTheme.typography.titleMedium) },
         onDismiss = onDismiss,
         trailingAction = {
             EqualizerProfileSheetAction(

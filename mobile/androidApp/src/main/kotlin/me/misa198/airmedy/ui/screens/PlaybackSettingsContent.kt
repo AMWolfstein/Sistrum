@@ -7,6 +7,22 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +64,8 @@ internal fun PlaybackSettingsContent(
     onSongTransitionSelected: () -> Unit,
     onVolumeNormalizationSelected: () -> Unit,
     onEqualizerSelected: () -> Unit,
+    autoAdvanceNotifications: Boolean = true,
+    onAutoAdvanceNotifications: (Boolean) -> Unit = {},
     livingArtworkBackground: Boolean = true,
     onLivingArtworkBackgroundChanged: (Boolean) -> Unit = {},
     livingArtworkStyle: LivingArtworkStyle = LivingArtworkStyle.Mesh,
@@ -69,6 +87,11 @@ internal fun PlaybackSettingsContent(
                     ActionListItem(
                         labelRes = R.string.equalizer_title,
                         onClick = onEqualizerSelected,
+                    ),
+                    ActionListItem(
+                        labelRes = R.string.track_advance,
+                        trailingContent = { Switch(checked = autoAdvanceNotifications, onCheckedChange = onAutoAdvanceNotifications) },
+                        onClick = { onAutoAdvanceNotifications(!autoAdvanceNotifications) },
                     ),
                     ActionListItem(
                         labelRes = R.string.playback_show_quality_badge,
@@ -140,9 +163,10 @@ internal fun EqualizerContent(
     onEnabledChanged: (Boolean) -> Unit,
     onPresetSelected: (String) -> Unit,
     onBandChanged: (Int, Float) -> Unit,
+    onPreamp: (Float) -> Unit,
+    onWidth: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val enabledLabel = stringResource(R.string.equalizer_enable)
     val colors = LocalAirmedyColors.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing)) {
         me.misa198.airmedy.ui.components.Card {
@@ -165,44 +189,72 @@ internal fun EqualizerContent(
             )
         }
         LabeledCard(label = stringResource(R.string.equalizer_bands)) {
-            Column(
-                modifier = Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                    settings.gainsDb.forEachIndexed { index, gain ->
-                        val frequency = EqualizerFrequenciesHz[index]
-                        val frequencyLabel = if (frequency < 1_000) {
-                            stringResource(R.string.equalizer_frequency_hz, frequency)
-                        } else {
-                            stringResource(R.string.equalizer_frequency_khz, frequency / 1_000)
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text(
-                                text = frequencyLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.textMuted,
-                            )
-                            Text(
-                                text = stringResource(R.string.equalizer_gain_value, gain),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = colors.textMuted,
-                            )
-                        }
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)) {
+                for (index in -1..9) {
+                    val frequency = EqualizerFrequenciesHz.getOrNull(index)
+                    val label = when {
+                        frequency == null -> stringResource(R.string.equalizer_preamp)
+                        frequency < 1000 -> stringResource(R.string.equalizer_frequency_hz, frequency)
+                        else -> stringResource(R.string.equalizer_frequency_khz, frequency / 1000)
+                    }
+                    val gain = settings.gainsDb.getOrNull(index) ?: settings.preampDb
+                    Column(Modifier.width(68.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.equalizer_gain_value, gain), style = MaterialTheme.typography.labelSmall)
                         AirmedyTrackSlider(
                             value = gain,
+                            enabled = settings.enabled,
                             valueRange = -12f..12f,
-                            onValueChange = { onBandChanged(index, normalizeEqGain(it)) },
-                            modifier = Modifier.semantics { contentDescription = "$enabledLabel $frequencyLabel" },
+                            onValueChange = {
+                                if (index == -1) onPreamp(normalizeEqGain(it)) else onBandChanged(index, normalizeEqGain(it))
+                            },
+                            modifier = Modifier.layout { measurable, _ ->
+                                val length = 190.dp.roundToPx()
+                                val child = measurable.measure(Constraints.fixed(length, 48.dp.roundToPx()))
+                                val shift = (child.width - child.height) / 2
+                                layout(child.height, child.width) { child.place(-shift, shift) }
+                            }.rotate(-90f).semantics { contentDescription = label },
                             trackHeight = 6.dp,
                             activeTrackColor = colors.primary,
                             inactiveTrackColor = colors.buttonSecondary,
-                            trackAlignment = Alignment.TopCenter,
                         )
+                        Text(label, style = MaterialTheme.typography.labelSmall)
                     }
                 }
+            }
+        }
+        val widthLabel = stringResource(R.string.equalizer_width)
+        var width by remember(settings.widthPercent) { mutableFloatStateOf(settings.widthPercent) }
+        var dragging by remember { mutableStateOf(false) }
+        LabeledCard(label = widthLabel) {
+            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("${width.roundToInt()}%")
+                Canvas(Modifier.size(160.dp,90.dp)) {
+                    val diameter = size.width
+                    val bounds = Size(diameter,diameter)
+                    val top = Offset(0f,size.height - diameter/2)
+                    drawArc(colors.buttonSecondary,180f,180f,true,top,bounds)
+                    val angle = width * .45f
+                    drawArc(colors.primary.copy(alpha = .5f),270f-angle,2*angle,true,top,bounds)
+                    drawCircle(colors.primary,3.dp.toPx(),Offset(center.x,size.height))
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("0")
+                    AirmedyTrackSlider(
+                        value = width,
+                        onInteractionChange = { dragging = it },
+                        onValueChange = {
+                            width = it
+                            if (!dragging) onWidth(it.roundToInt().toFloat())
+                        },
+                        onValueChangeFinished = { onWidth(width.roundToInt().toFloat()) },
+                        enabled = settings.widthAvailable,
+                        valueRange = 0f..200f,
+                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp).semantics { contentDescription = widthLabel },
+                        trackHeight = 6.dp,
+                    )
+                    Text("200")
+                }
+            }
         }
     }
 }
@@ -275,7 +327,6 @@ internal fun SongTransitionContent(
 ) {
     val enabled = crossfadeSeconds > 0
     val displayedSeconds = if (enabled) crossfadeSeconds else lastEnabledCrossfadeSeconds
-    val crossfadeLabel = stringResource(R.string.playback_crossfade)
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing),
@@ -301,49 +352,45 @@ internal fun SongTransitionContent(
                 containerStyle = ActionListContainerStyle.Plain,
             )
         }
-        AnimatedVisibility(
-            visible = enabled,
-            enter = fadeIn(animationSpec = tween(durationMillis = 200)),
-            exit = fadeOut(animationSpec = tween(durationMillis = 150)),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing)) {
-                LabeledCard(label = stringResource(R.string.playback_crossfade_duration)) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.playback_crossfade_duration_value, displayedSeconds),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = me.misa198.airmedy.ui.theme.LocalAirmedyColors.current.textMuted,
-                        )
-                        CrossfadeDurationSlider(
-                            seconds = displayedSeconds,
-                            onSecondsChanged = onCrossfadeSecondsChanged,
-                            enabled = enabled,
-                            modifier = Modifier.semantics { contentDescription = crossfadeLabel },
-                        )
-                    }
-                }
-                me.misa198.airmedy.ui.components.Card {
-                    ActionList(
-                        items = listOf(
-                            ActionListItem(
-                                labelRes = R.string.playback_blend_artwork_during_crossfade,
-                                trailingContent = {
-                                    Switch(
-                                        checked = blendArtworkDuringCrossfade,
-                                        onCheckedChange = onBlendArtworkDuringCrossfadeChanged,
-                                    )
-                                },
-                                onClick = {
-                                    onBlendArtworkDuringCrossfadeChanged(!blendArtworkDuringCrossfade)
-                                },
-                            ),
-                        ),
-                        containerStyle = ActionListContainerStyle.Plain,
+        Column(verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing)) {
+            val duration = stringResource(R.string.playback_crossfade_duration)
+            val seconds = stringResource(R.string.playback_crossfade_duration_value, displayedSeconds)
+            LabeledCard(label = if (enabled) duration else "$duration · $seconds") {
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    if (enabled) Text(
+                        text = seconds,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = me.misa198.airmedy.ui.theme.LocalAirmedyColors.current.textMuted,
+                    )
+                    CrossfadeDurationSlider(
+                        seconds = displayedSeconds,
+                        onSecondsChanged = onCrossfadeSecondsChanged,
+                        enabled = enabled,
+                        modifier = Modifier.semantics { contentDescription = duration },
                     )
                 }
+            }
+            me.misa198.airmedy.ui.components.Card {
+                ActionList(
+                    items = listOf(
+                        ActionListItem(
+                            labelRes = R.string.playback_blend_artwork_during_crossfade,
+                            trailingContent = {
+                                Switch(
+                                    checked = blendArtworkDuringCrossfade,
+                                    onCheckedChange = onBlendArtworkDuringCrossfadeChanged,
+                                )
+                            },
+                            onClick = {
+                                onBlendArtworkDuringCrossfadeChanged(!blendArtworkDuringCrossfade)
+                            },
+                        ),
+                    ),
+                    containerStyle = ActionListContainerStyle.Plain,
+                )
             }
         }
     }

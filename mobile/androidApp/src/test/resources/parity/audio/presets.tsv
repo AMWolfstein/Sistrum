@@ -1,0 +1,31 @@
+flat	Flat	0,0,0,0,0,0,0,0,0,0
+classical	Classical	0,0,0,0,0,0,-7,-7,-7,-9.5
+club	Club	0,0,8,5.5,5.5,5.5,3,0,0,0
+dance	Dance	9.5,7,2.5,0,0,-5.5,-7,-7,0,0
+full_bass	Full Bass	-8,9.5,9.5,5.5,1.5,-4,-8,-10.5,-11,-11
+full_treble	Full Treble	-9.5,-9.5,-9.5,-4,2.5,11,12,12,12,12
+full_bass_treble	Full Bass & Treble	7,5.5,0,-7,-5,1.5,8,11,12,12
+headphones	Headphones	5,11,5.5,-3,-2.5,1.5,5,9.5,12,12
+large_hall	Large Hall	10.5,10.5,5.5,5.5,0,-5,-5,-5,0,0
+live	Live	-5,0,4,5.5,5.5,5.5,4,2.5,2.5,2.5
+party	Party	7,7,0,0,0,0,0,0,7,7
+pop	Pop	-1.5,5,7,8,5.5,0,-2.5,-2.5,-1.5,-1.5
+reggae	Reggae	0,0,0,-5.5,0,6.5,6.5,0,0,0
+rock	Rock	8,5,-5.5,-8,-3,4,9,11,11,11
+jazz	Jazz	3,2,1,2,-1,-1,0,1,2,3
+hip_hop	Hip-Hop	5,4,3,1,-1,-1,0,-1,1,2
+ska	Ska	-2.5,-5,-4,0,4,5.5,9,9.5,11,9.5
+soft	Soft	5,1.5,0,-2.5,0,4,8,9.5,11,12
+soft_rock	Soft Rock	4,4,2.5,0,-4,-5.5,-3,0,2.5,9
+techno	Techno	8,5.5,0,-5.5,-5,0,8,9.5,9.5,9
+bass_booster	Bass Booster	5.5,4.5,3,1.5,0,0,0,0,0,0
+treble_booster	Treble Booster	0,0,0,0,0,0,1.5,3,4.5,5.5
+acoustic_vocal	Acoustic / Vocal	2.5,1.5,0.5,0,1,2,2.5,2,1.5,1
+electronic_dance	Electronic / Dance	4.5,3.5,1.5,-0.5,-1.5,0,1.5,2.5,3.5,4
+rnb_soul	R&B / Soul	4.5,3.5,1.5,0,1,1.5,2,1.5,2.5,3
+vocal_booster	Vocal Booster	-2,-1,0,1,2,3,2.5,1.5,1,0
+loudness	Loudness	5,3.5,1.5,0,-1,0,1,2,3.5,4.5
+spoken_word_podcast	Spoken Word / Podcast	-3,-2,-1,1,2.5,3.5,3,2,1,0
+harman_target	Harman Target	3.5,3,1.5,0,0,0.5,1.5,2.5,3.5,4
+sony_excited	Sony Excited	4,3,1,0,0,1,2,3,4,5
+sony_mellow	Sony Mellow	2,1.5,1,0,-1,-1,0,1,1.5,2

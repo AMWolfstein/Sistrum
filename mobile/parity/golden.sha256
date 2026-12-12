@@ -44,3 +44,4 @@ ae229b6435e9dc4dbcf87b31c166577e2f180e201dcbcb99ae082ee64c00b87d  mobile/android
 70fe2d91a5f3c3a4dc8c58813fc071a0d8c2337287dbcc4ae3080f1426457889  mobile/androidApp/src/test/resources/parity/vectors/palette.json
 e474f6a3a0e3ac0ec6b840fc6d187f1e3257d1f7fa1d793b4e06f7da48cd69e6  mobile/androidApp/src/test/resources/parity/vectors/queue.json
 8f7c9bd372bcf828b77db78acec78ce554f21e39451b1c403dfe8cca5ff8ea03  mobile/androidApp/src/test/resources/parity/vectors/timeline.json
+cb09212a0a9e7af82944c74465c7a0244d90271a40830fcfafd877fd1748bd08  mobile/androidApp/src/test/resources/parity/audio/presets.tsv

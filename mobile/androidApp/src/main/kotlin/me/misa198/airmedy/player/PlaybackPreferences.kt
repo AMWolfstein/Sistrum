@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
 internal val Context.playbackPreferencesDataStore by preferencesDataStore(name = "playback_preferences")
+private val AutoAdvanceKey = booleanPreferencesKey("auto_advance_notifications")
 private val CrossfadeSecondsKey = intPreferencesKey("crossfade_seconds")
 private val LastEnabledCrossfadeSecondsKey = intPreferencesKey("last_enabled_crossfade_seconds")
 private val BlendArtworkDuringCrossfadeKey = booleanPreferencesKey("blend_artwork_during_crossfade")
@@ -32,6 +33,7 @@ internal data class CrossfadeSettings(
     val seconds: Int,
     val lastEnabledSeconds: Int,
     val blendArtworkDuringCrossfade: Boolean,
+    val autoAdvanceNotifications: Boolean = true,
 )
 
 /** Persistent playback options, deliberately separate from the resumable queue session. */
@@ -40,6 +42,7 @@ internal class PlaybackPreferences(private val context: Context) {
         val seconds = clampCrossfadeSeconds(preferences[CrossfadeSecondsKey] ?: CrossfadeDisabledSeconds)
         CrossfadeSettings(
             seconds = seconds,
+            autoAdvanceNotifications = preferences[AutoAdvanceKey] ?: true,
             lastEnabledSeconds = clampEnabledCrossfadeSeconds(
                 preferences[LastEnabledCrossfadeSecondsKey] ?: CrossfadeDefaultSeconds,
             ),
@@ -69,6 +72,10 @@ internal class PlaybackPreferences(private val context: Context) {
     }
     val keepScreenOnForLyrics: Flow<Boolean> = context.playbackPreferencesDataStore.data.map {
         it[KeepScreenOnForLyricsKey] ?: false
+    }
+
+    suspend fun setAutoAdvanceNotifications(enabled: Boolean) {
+        context.playbackPreferencesDataStore.edit { it[AutoAdvanceKey] = enabled }
     }
 
     suspend fun setCrossfadeSeconds(seconds: Int) {

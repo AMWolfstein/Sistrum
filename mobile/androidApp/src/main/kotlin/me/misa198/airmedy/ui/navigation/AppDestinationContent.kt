@@ -437,6 +437,8 @@ internal fun AppDestinationContent(
                                 onVolumeNormalizationSelected = {
                                     onIntent(AppIntent.OpenPage(AppStackPage.SettingsVolumeNormalization))
                                 },
+                                autoAdvanceNotifications = settings.autoAdvanceNotifications,
+                                onAutoAdvanceNotifications = settings.onAutoAdvanceNotifications,
                                 onEqualizerSelected = {
                                     onIntent(AppIntent.OpenPage(AppStackPage.SettingsEqualizer))
                                 },
@@ -461,6 +463,8 @@ internal fun AppDestinationContent(
                                 onEnabledChanged = onEqualizerEnabledChanged,
                                 onPresetSelected = onEqualizerPresetSelected,
                                 onBandChanged = onEqualizerBandChanged,
+                                onPreamp = settings.onPreamp,
+                                onWidth = settings.onWidth,
                                 modifier = settingsPageModifier,
                             )
                             AppStackPage.SettingsSyncScanner -> if (syncUiState.localNetworkAccess != me.misa198.airmedy.LocalNetworkAccess.Granted) SyncContent(

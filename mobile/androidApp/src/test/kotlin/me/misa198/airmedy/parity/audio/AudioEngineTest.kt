@@ -1,0 +1,164 @@
+package me.misa198.airmedy.parity.audio
+
+import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.*
+import me.misa198.airmedy.parity.storage.StartupGateApplication
+import me.misa198.airmedy.player.*
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+internal object AudioHost {
+    external fun ring(): Int
+    external fun timeline(): Int
+    external fun ramp(): Int
+    external fun render(handle: Long, frames: Int): FloatArray
+    external fun disconnect(handle: Long)
+    external fun rejectStart(handle: Long)
+}
+
+internal fun FfmpegDecoder.handle() = javaClass.getDeclaredField("handle").apply { isAccessible = true }.getLong(this)
+internal fun FfmpegDecoder.render(frames: Int) = AudioHost.render(handle(), frames)
+
+internal fun wav(file: File, frames: Int, left: Int, right: Int = left, rate: Int = 48000): PlaybackSource.Path {
+    val bytes = ByteBuffer.allocate(44 + frames * 4).order(ByteOrder.LITTLE_ENDIAN)
+    bytes.put("RIFF".toByteArray()).putInt(36 + frames * 4).put("WAVEfmt ".toByteArray())
+        .putInt(16).putShort(1).putShort(2).putInt(rate).putInt(rate * 4).putShort(4).putShort(16)
+        .put("data".toByteArray()).putInt(frames * 4)
+    repeat(frames) { bytes.putShort(left.toShort()).putShort(right.toShort()) }
+    file.writeBytes(bytes.array())
+    return PlaybackSource.Path(file)
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = StartupGateApplication::class, manifest = Config.NONE)
+class AudioEngineTest {
+    @get:Rule val files = TemporaryFolder()
+
+    @Test
+    fun D_AUD_03_D_AUD_04_D_AUD_05_D_TST_21_ring_wrap_and_discard() {
+        FfmpegDecoder().use { assertEquals(0, AudioHost.ring()) }
+    }
+
+    @Test
+    fun D_AUD_07_D_AUD_08_D_TST_21_timeline_and_failed_ends() {
+        FfmpegDecoder().use { assertEquals(0, AudioHost.timeline()) }
+    }
+
+    @Test
+    fun D_AUD_11_D_NTV_06_D_NTV_07_D_DEP_04_gapless_FFmpeg_mixed_rates_and_single_end() {
+        FfmpegDecoder().use { player ->
+            player.prepare(wav(files.newFile(), 4800, 8192))
+            player.openDeck(wav(files.newFile(), 2400, 16384, rate = 24000), 0f).use { assertTrue(player.preload(it)) }
+            player.play()
+            val pcm = player.render(9800)
+            assertTrue(pcm.take(9600).all { it == .25f })
+            assertTrue(pcm.slice(9600 until 19200).all { abs(it - .5f) < .001f })
+            assertEquals(NativeTransition.GaplessPromoted, player.consumeTransition())
+            assertNull(player.consumeTransition())
+            assertEquals(100L, player.positionMs())
+            assertTrue(player.takeEnd())
+            assertFalse(player.takeEnd())
+        }
+    }
+
+    @Test
+    fun D_AUD_09_D_AUD_10_D_AUD_12_D_PLAY_17_equal_power_shorter_than_callback() {
+        FfmpegDecoder().use { player ->
+            assertEquals(0, AudioHost.ramp())
+            player.prepare(wav(files.newFile(), 4800, 16384, 0))
+            player.openDeck(wav(files.newFile(), 7200, 0, 16384), 0f).use { assertTrue(player.preload(it)) }
+            player.play()
+            assertFalse(player.beginCrossfade(0))
+            assertTrue(player.beginCrossfade(12000))
+            assertFalse(player.beginCrossfade(1))
+            assertEquals(NativeTransition.CrossfadeStarted, player.consumeTransition())
+            val pcm = player.render(4096)
+            for (i in 0..2400) {
+                assertEquals(.5*cos(i*PI/4800),pcm[i*2].toDouble(),1e-5)
+                assertEquals(.5*sin(i*PI/4800),pcm[i*2+1].toDouble(),1e-5)
+            }
+            assertFalse(player.isCrossfading())
+            assertFalse(player.takeEnd())
+            player.render(4000)
+            assertTrue(player.takeEnd())
+            assertFalse(player.takeEnd())
+        }
+    }
+
+    @Test
+    fun D_AUD_13_D_AUD_17_D_PLAY_31_rate_and_width_endpoints() {
+        FfmpegDecoder().use { player ->
+            assertTrue(player.supportsPlaybackRate(1f))
+            assertFalse(player.supportsPlaybackRate(1.5f))
+            assertFalse(player.supportsPlaybackRate(Float.NaN))
+            player.prepare(wav(files.newFile(), 4800, 8192, -4096))
+            player.play()
+            for (w in listOf(0f,1f,2f)) {
+                player.setGlobalDspConfig(GlobalDspConfig(stereoWidth = w))
+                assertArrayEquals(floatArrayOf(.0625f+.1875f*w,.0625f-.1875f*w),player.render(1),0f)
+            }
+        }
+    }
+
+    @Test
+    fun D_AUD_14_D_AUD_15_D_AUD_16_shared_octave_EQ_and_bypass() {
+        FfmpegDecoder().use { player ->
+            val a = wav(files.newFile(),4800,8192,0)
+            val b = wav(files.newFile(),4800,0,16384)
+            for ((index,hz) in listOf(32,64,125,250,500,1000,2000,4000,8000,16000).withIndex()) {
+                player.prepare(a)
+                player.openDeck(b,0f).use { assertTrue(player.preload(it)) }
+                player.setGlobalDspConfig(GlobalDspConfig(6f,0f,FloatArray(10).apply { this[index] = 6f }))
+                player.play()
+                assertTrue(player.beginCrossfade(10))
+                val w = 2*PI*hz/48000
+                val alpha = sin(w)*sinh(ln(2.0)*.5*w/sin(w))
+                val gain = 10.0.pow(6.0/40)
+                val b0 = (1+alpha*gain)/(1+alpha/gain)
+                val b1 = -2*cos(w)/(1+alpha/gain)
+                val pcm = player.render(2)
+                val scale = 10.0.pow(6.0/20)
+                assertEquals(.125*b0*scale,pcm[0].toDouble(),1e-6)
+                val mix = .125*cos(PI/960)+.25*sin(PI/960)
+                assertEquals((mix*b0+.125*b1*(1-b0))*scale,pcm[2].toDouble(),1e-6)
+                assertEquals(pcm[2],pcm[3],0f)
+                player.setGlobalDspConfig(GlobalDspConfig())
+                player.snapCrossfade()
+                assertArrayEquals(floatArrayOf(0f,.5f),player.render(1),0f)
+            }
+        }
+    }
+
+    @Test
+    fun D_AUD_07_D_AUD_08_D_AUD_11_seek_pause_clear_and_exact_boundary() {
+        FfmpegDecoder().use { player ->
+            val source = wav(files.newFile(),96000,8192)
+            player.prepare(source)
+            player.openDeck(source,0f).use { assertTrue(player.preload(it)) }
+            player.seekTo(1000)
+            assertEquals(1000L,player.positionMs())
+            player.play()
+            assertEquals(.25f,player.render(480)[0],0f)
+            player.pause()
+            assertArrayEquals(FloatArray(64),player.render(32),0f)
+            assertEquals(1010L,player.positionMs())
+            player.clearPreloaded()
+            player.play()
+            player.render(47520)
+            assertNull(player.consumeTransition())
+            assertTrue(player.takeEnd())
+            assertFalse(player.takeEnd())
+            player.stop()
+            assertEquals(0L,player.positionMs())
+            assertFalse(player.startPreloaded())
+            assertThrows(IllegalStateException::class.java) { player.prepare(PlaybackSource.Path(files.newFile())) }
+        }
+    }
+}

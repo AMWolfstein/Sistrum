@@ -49,15 +49,17 @@ internal fun shouldStartCrossfade(
 ): Boolean {
     if (!hasPreloadedNext || crossfadeSeconds <= 0 || durationMs < 2_000L) return false
     val remainingMs = durationMs - positionMs
-    val effectiveFadeMs = minOf(crossfadeSeconds * 1_000L, durationMs / 2)
+    val effectiveFadeMs = fadeWindowMs(crossfadeSeconds, durationMs)
     return remainingMs in 401..effectiveFadeMs
 }
 
-/** Keep the outgoing gain ramp within the audible remainder of its source. */
+internal fun fadeWindowMs(seconds: Int, durationMs: Long) =
+    minOf(clampCrossfadeSeconds(seconds) * 1_000L, durationMs.coerceAtLeast(0) / 2)
+
+/** Audible overlap only. A late start still uses the full ramp on the incoming deck. */
 internal fun crossfadeDurationMs(crossfadeSeconds: Int, positionMs: Long, durationMs: Long): Long =
     minOf(
-        crossfadeSeconds.coerceAtLeast(0) * 1_000L,
-        durationMs.coerceAtLeast(0L) / 2,
+        fadeWindowMs(crossfadeSeconds, durationMs),
         (durationMs - positionMs).coerceAtLeast(0L),
     )
 
@@ -78,9 +80,10 @@ internal data class ArtworkCrossfadeTransition(
     val fromArtworkPath: String?,
     val toArtworkPath: String?,
     val startedAtElapsedMs: Long,
+    val durationMs: Long = 3_000,
 ) {
     fun progressAt(elapsedRealtimeMs: Long): Float =
-        ((elapsedRealtimeMs - startedAtElapsedMs) / 3_000f).coerceIn(0f, 1f)
+        ((elapsedRealtimeMs - startedAtElapsedMs) / durationMs.toFloat()).coerceIn(0f, 1f)
 }
 
 sealed interface PlaybackState {

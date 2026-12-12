@@ -1,4 +1,7 @@
+#include "audio_dsp.h"
+#ifdef __ANDROID__
 #include <aaudio/AAudio.h>
+#endif
 #include <jni.h>
 #include <unistd.h>
 
@@ -22,655 +25,605 @@ extern "C" {
 }
 
 namespace {
-    constexpr int kOutputChannels = 2;
-    constexpr int kEqBands = 10;
-    constexpr size_t kRingFrames = 96'000;
-    constexpr int kNoSlot = -1;
-    constexpr int kTransitionNone = 0;
-    constexpr int kTransitionGaplessPromoted = 1;
-    constexpr int kTransitionCrossfadeStarted = 2;
-    constexpr int kFocusDuckFadeOutMs = 120;
-    constexpr int kFocusDuckFadeInMs = 240;
+constexpr int kOutputChannels = 2;
+constexpr int kFocusDuckFadeOutMs = 120;
+constexpr int kFocusDuckFadeInMs = 240;
 
-    constexpr float next_focus_gain(float current, float target, int output_rate) {
-        const int duration_ms = target < current ? kFocusDuckFadeOutMs : kFocusDuckFadeInMs;
-        const float step = 1.0f / static_cast<float>(std::max(1, output_rate * duration_ms / 1000));
-        return target < current ? std::max(target, current - step) : std::min(target, current + step);
+constexpr float next_focus_gain(float current, float target, int output_rate) {
+    const int duration_ms = target < current ? kFocusDuckFadeOutMs : kFocusDuckFadeInMs;
+    const float step = 1.0f / static_cast<float>(std::max(1, output_rate * duration_ms / 1000));
+    return target < current ? std::max(target, current - step) : std::min(target, current + step);
+}
+
+static_assert(next_focus_gain(1.0f, 0.2f, 48'000) < 1.0f);
+static_assert(next_focus_gain(0.2f, 1.0f, 48'000) > 0.2f);
+
+struct SourceSlot {
+    AVFormatContext *format = nullptr;
+    AVCodecContext *codec = nullptr;
+    AVPacket *packet = nullptr;
+    AVFrame *frame = nullptr;
+    SwrContext *resampler = nullptr;
+    int audio_stream = -1;
+    int output_rate = 48'000;
+
+    audio::Ring ring;
+    audio::Timeline timeline;
+    int64_t duration_ms = 0;
+    std::atomic<bool> stopping{false}, exhausted{false}, failed{false};
+    std::atomic<int64_t> rendered{0};
+    std::atomic<float> gain{1};
+    std::thread worker;
+    void halt() {
+        stopping = true;
+        if (worker.joinable())
+            worker.join();
     }
+    ~SourceSlot();
+};
 
-    static_assert(next_focus_gain(1.0f, 0.2f, 48'000) < 1.0f);
-    static_assert(next_focus_gain(0.2f, 1.0f, 48'000) > 0.2f);
+void free_media(SourceSlot &slot) {
+    swr_free(&slot.resampler);
+    av_frame_free(&slot.frame);
+    av_packet_free(&slot.packet);
+    avcodec_free_context(&slot.codec);
+    avformat_close_input(&slot.format);
+    slot.audio_stream = -1;
+}
 
-    constexpr bool should_promote_gapless(bool active_finished, bool has_preloaded) {
-        return active_finished && has_preloaded;
+SourceSlot::~SourceSlot() {
+    halt();
+    free_media(*this);
+}
+
+float linear(float db) { return std::pow(10.f, db / 20.f); }
+
+bool push(SourceSlot &slot, const float *data, int frames) {
+    while (frames > 0 && !slot.stopping) {
+        const auto written = slot.ring.write(data, std::min<size_t>(frames, audio::chunkFrames));
+        if (!written)
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        data += written * 2;
+        frames -= written;
     }
+    return !slot.stopping;
+}
 
-    static_assert(!should_promote_gapless(false, true));
-    static_assert(should_promote_gapless(true, true));
-
-    struct GlobalDspConfig {
-        float preamp_gain_db = 0.0f;
-        float stereo_width = 1.0f;
-        float eq_band_gains_db[kEqBands]{};
+// Drain both codec delay and resampler delay before publishing the final cursor.
+bool decode(SourceSlot &s, int64_t target_us) {
+    std::vector<float> pcm;
+    auto *stream = s.format->streams[s.audio_stream];
+    const auto base = stream->start_time == AV_NOPTS_VALUE ? 0 : stream->start_time;
+    auto convert = [&](AVFrame *frame) {
+        const int samples = frame ? frame->nb_samples : 0;
+        const int size = swr_get_out_samples(s.resampler, samples);
+        if (size <= 0)
+            return size;
+        pcm.resize(size * 2);
+        uint8_t *buffers[] = {reinterpret_cast<uint8_t *>(pcm.data())};
+        const int count =
+            swr_convert(s.resampler, buffers, size,
+                        frame ? const_cast<const uint8_t **>(frame->extended_data) : nullptr, samples);
+        if (count <= 0)
+            return count;
+        int skip = 0;
+        if (target_us > 0 && frame && frame->best_effort_timestamp != AV_NOPTS_VALUE) {
+            const auto start =
+                av_rescale_q(frame->best_effort_timestamp - base, stream->time_base, AV_TIME_BASE_Q);
+            skip = std::clamp<int64_t>(av_rescale(target_us - start, s.output_rate, AV_TIME_BASE), 0, count);
+            if (skip < count)
+                target_us = 0;
+        }
+        return push(s, pcm.data() + skip * 2, count - skip) ? count : -1;
     };
-
-    struct Biquad {
-        bool active = false;
-        float b0 = 1.0f, b1 = 0.0f, b2 = 0.0f, a1 = 0.0f, a2 = 0.0f;
-        float left_z1 = 0.0f, left_z2 = 0.0f, right_z1 = 0.0f, right_z2 = 0.0f;
-    };
-
-    struct SourceSlot {
-        AVFormatContext *format = nullptr;
-        AVCodecContext *codec = nullptr;
-        AVPacket *packet = nullptr;
-        AVFrame *frame = nullptr;
-        SwrContext *resampler = nullptr;
-        int audio_stream = -1;
-        int output_rate = 48'000;
-        std::vector<float> ring = std::vector<float>(kRingFrames * kOutputChannels);
-        std::atomic<size_t> read_frame{0};
-        std::atomic<size_t> write_frame{0};
-        std::atomic<bool> stopping{false};
-        std::atomic<bool> opened{false};
-        std::atomic<bool> input_exhausted{false};
-        std::atomic<bool> finished{false};
-        std::atomic<bool> seek_pending{false};
-        std::atomic<int64_t> seek_us{0};
-        std::atomic<int64_t> position_base_us{0};
-        std::atomic<int64_t> rendered_frames{0};
-        std::atomic<float> normalization_gain_db{0.0f};
-        std::thread decode_thread;
-    };
-
-    struct PlaybackEngine {
-        SourceSlot slots[2];
-        AAudioStream *stream = nullptr;
-        std::atomic<bool> playing{false};
-        std::atomic<float> focus_gain{1.0f};
-        float applied_focus_gain = 1.0f;
-        std::atomic<bool> output_disconnected{false};
-        std::atomic<int> active_slot{kNoSlot};
-        std::atomic<int> preloaded_slot{kNoSlot};
-        std::atomic<int> outgoing_slot{kNoSlot};
-        std::atomic<bool> crossfading{false};
-        std::atomic<int64_t> fade_frames_total{0};
-        std::atomic<int64_t> fade_frames_rendered{0};
-        std::atomic<int> transition_event{kTransitionNone};
-        std::atomic<int> callback_depth{0};
-        // Config instances live for the lifetime of the engine. The callback only
-        // atomically reads a pointer; no allocation, ref-counting or locking occurs.
-        std::vector<std::unique_ptr<GlobalDspConfig>> dsp_configs;
-        std::atomic<const GlobalDspConfig *> dsp_config{nullptr};
-        const GlobalDspConfig *applied_dsp_config = nullptr;
-        std::array<Biquad, kEqBands> eq_filters{};
-        int output_rate = 48'000;
-    };
-
-    void throw_java(JNIEnv *env, const char *message) {
-        jclass exception = env->FindClass("java/lang/IllegalStateException");
-        if (exception != nullptr) env->ThrowNew(exception, message);
+    while (!s.stopping) {
+        const int read = av_read_frame(s.format, s.packet);
+        if (read < 0 && read != AVERROR_EOF)
+            return false;
+        if (read >= 0 && s.packet->stream_index != s.audio_stream) {
+            av_packet_unref(s.packet);
+            continue;
+        }
+        const int sent = avcodec_send_packet(s.codec, read < 0 ? nullptr : s.packet);
+        av_packet_unref(s.packet);
+        if (sent < 0)
+            return false;
+        for (;;) {
+            const int status = avcodec_receive_frame(s.codec, s.frame);
+            if (status == AVERROR(EAGAIN))
+                break;
+            if (status == AVERROR_EOF) {
+                int count;
+                do {
+                    count = convert(nullptr);
+                } while (count > 0);
+                return count == 0;
+            }
+            if (status < 0 || convert(s.frame) < 0)
+                return false;
+        }
     }
+    return true;
+}
 
-    size_t available(const SourceSlot &slot) {
-        const size_t read = slot.read_frame.load(std::memory_order_acquire);
-        const size_t write = slot.write_frame.load(std::memory_order_acquire);
-        return write >= read ? write - read : kRingFrames - read + write;
-    }
+void start_worker(SourceSlot &s, int64_t ms) {
+    s.ring.discard();
+    s.timeline.begin(1, 0, av_rescale(ms, s.output_rate, 1000), s.output_rate);
+    s.rendered = 0;
+    s.stopping = s.failed = s.exhausted = false;
+    s.worker = std::thread([&s, ms] {
+        s.failed = !decode(s, ms * 1000) && !s.stopping;
+        s.exhausted = true;
+    });
+    while (!s.exhausted && s.ring.freeFrames() > audio::ringFrames - 4 * audio::chunkFrames)
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+}
 
-    void free_media(SourceSlot &slot) {
-        swr_free(&slot.resampler);
-        av_frame_free(&slot.frame);
-        av_packet_free(&slot.packet);
-        avcodec_free_context(&slot.codec);
-        avformat_close_input(&slot.format);
-        slot.audio_stream = -1;
-    }
-
-    void release_slot(SourceSlot &slot) {
-        slot.stopping.store(true, std::memory_order_release);
-        if (slot.decode_thread.joinable()) slot.decode_thread.join();
+bool open_slot(SourceSlot &slot, const std::string &path, int output_rate, float normalization_gain_db,
+               std::string &error) {
+    if (avformat_open_input(&slot.format, path.c_str(), nullptr, nullptr) < 0 ||
+        avformat_find_stream_info(slot.format, nullptr) < 0) {
+        error = "FFmpeg could not open this audio file";
         free_media(slot);
-        slot.read_frame.store(0, std::memory_order_release);
-        slot.write_frame.store(0, std::memory_order_release);
-        slot.opened.store(false, std::memory_order_release);
-        slot.input_exhausted.store(false, std::memory_order_release);
-        slot.finished.store(false, std::memory_order_release);
+        return false;
     }
-
-    void wait_for_callback_quiescence(PlaybackEngine &engine) {
-        while (engine.callback_depth.load(std::memory_order_acquire) != 0) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(1));
-        }
+    slot.audio_stream = av_find_best_stream(slot.format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
+    if (slot.audio_stream < 0) {
+        error = "No audio stream in file";
+        free_media(slot);
+        return false;
     }
-
-    bool push_samples(SourceSlot &slot, const float *samples, size_t frames) {
-        for (size_t i = 0; i < frames; ++i) {
-            while (!slot.stopping.load(std::memory_order_acquire) && available(slot) >= kRingFrames - 1) {
-                // The audio callback never signals this wait: that would be a callback
-                // side effect. A bounded timed wait is sufficient for a decode worker.
-                std::this_thread::sleep_for(std::chrono::milliseconds(2));
-            }
-            if (slot.stopping.load(std::memory_order_acquire)) return false;
-            const size_t write = slot.write_frame.load(std::memory_order_relaxed);
-            slot.ring[write * kOutputChannels] = samples[i * kOutputChannels];
-            slot.ring[write * kOutputChannels + 1] = samples[i * kOutputChannels + 1];
-            slot.write_frame.store((write + 1) % kRingFrames, std::memory_order_release);
-        }
-        return true;
+    const AVCodecParameters *parameters = slot.format->streams[slot.audio_stream]->codecpar;
+    const AVCodec *decoder = avcodec_find_decoder(parameters->codec_id);
+    if (decoder == nullptr) {
+        error = "This FFmpeg build has no decoder for the audio stream";
+        free_media(slot);
+        return false;
     }
+    slot.codec = avcodec_alloc_context3(decoder);
+    if (slot.codec == nullptr || avcodec_parameters_to_context(slot.codec, parameters) < 0 ||
+        avcodec_open2(slot.codec, decoder, nullptr) < 0) {
+        error = "FFmpeg could not initialize the decoder";
+        free_media(slot);
+        return false;
+    }
+    if (slot.codec->ch_layout.nb_channels < 1 || slot.codec->ch_layout.nb_channels > 8 ||
+        slot.codec->sample_rate <= 0) {
+        error = "Unsupported input format";
+        return false;
+    }
+    AVChannelLayout stereo = AV_CHANNEL_LAYOUT_STEREO;
+    if (swr_alloc_set_opts2(&slot.resampler, &stereo, AV_SAMPLE_FMT_FLT, output_rate, &slot.codec->ch_layout,
+                            slot.codec->sample_fmt, slot.codec->sample_rate, 0, nullptr) < 0 ||
+        swr_init(slot.resampler) < 0) {
+        error = "FFmpeg could not configure PCM output";
+        free_media(slot);
+        return false;
+    }
+    slot.packet = av_packet_alloc();
+    slot.frame = av_frame_alloc();
+    if (slot.packet == nullptr || slot.frame == nullptr) {
+        error = "FFmpeg could not allocate decode buffers";
+        free_media(slot);
+        return false;
+    }
+    slot.output_rate = output_rate;
 
-    void decoder_loop(SourceSlot &slot) {
-        std::vector<float> output;
-        int64_t discard_before_us = -1;
-        while (!slot.stopping.load(std::memory_order_acquire)) {
-            if (slot.seek_pending.exchange(false, std::memory_order_acq_rel)) {
-                const int64_t target_us = slot.seek_us.load(std::memory_order_acquire);
-                const int64_t target = av_rescale_q(target_us, AVRational{1, AV_TIME_BASE}, slot.format->streams[slot.audio_stream]->time_base);
-                av_seek_frame(slot.format, slot.audio_stream, target, AVSEEK_FLAG_BACKWARD);
-                avcodec_flush_buffers(slot.codec);
-                swr_close(slot.resampler);
-                swr_init(slot.resampler);
-                slot.read_frame.store(0, std::memory_order_release);
-                slot.write_frame.store(0, std::memory_order_release);
-                slot.input_exhausted.store(false, std::memory_order_release);
-                slot.finished.store(false, std::memory_order_release);
-                // av_seek_frame seeks to a preceding keyframe. Do not expose
-                // decoded PCM before the requested timestamp to the callback.
-                discard_before_us = target_us;
-            }
-            const int read = av_read_frame(slot.format, slot.packet);
-            if (read < 0) {
-                slot.input_exhausted.store(true, std::memory_order_release);
-                // Keep the worker alive: short files commonly reach EOF while
-                // their PCM is still buffered, and a later seek must restart
-                // demuxing instead of letting that stale buffer finish the track.
-                while (!slot.stopping.load(std::memory_order_acquire) &&
-                        !slot.seek_pending.load(std::memory_order_acquire)) {
-                    std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    slot.duration_ms = std::max<int64_t>(0, slot.format->duration / 1000);
+    slot.gain = linear(normalization_gain_db);
+    start_worker(slot, 0);
+    if (slot.failed && !slot.ring.writeIndex()) {
+        error = "FFmpeg could not decode this audio file";
+        return false;
+    }
+    return true;
+}
+
+struct PlaybackEngine {
+#ifdef __ANDROID__
+    AAudioStream *stream = nullptr;
+#else
+    bool reject_start = false;
+#endif
+    int output_rate = 48000;
+    std::atomic<bool> output_disconnected{false}, playing{false};
+    std::atomic_flag busy = ATOMIC_FLAG_INIT;
+    std::unique_ptr<SourceSlot> slots[2];
+    std::atomic<int> active{0}, transition{0};
+    std::atomic<bool> queued{false}, fading{false}, gapless{true};
+    int64_t elapsed = 0;
+    uint16_t generation = 0;
+    audio::Ramp in, out;
+    audio::Dsp dsp;
+    std::atomic<float> focus_gain{1};
+    float applied_focus_gain = 1;
+    SourceSlot *current() { return slots[active].get(); }
+    SourceSlot *idle() { return slots[1 - active].get(); }
+};
+
+// Only the control side waits. Hold across pointer/state changes only,
+// never across opening a file, joining workers or calling AAudio.
+struct Edit {
+    PlaybackEngine &e;
+    explicit Edit(PlaybackEngine &engine) : e(engine) {
+        while (e.busy.test_and_set())
+            std::this_thread::yield();
+    }
+    ~Edit() { e.busy.clear(); }
+};
+
+bool read_frame(SourceSlot &s, float &l, float &r) {
+    float pair[2];
+    if (!s.ring.read(pair, 1))
+        return false;
+    const float gain = s.gain.load(std::memory_order_relaxed);
+    l = pair[0] * gain;
+    r = pair[1] * gain;
+    ++s.rendered;
+    return true;
+}
+
+bool drained(SourceSlot &s) { return s.exhausted && s.ring.readIndex() == s.ring.writeIndex(); }
+
+void render(PlaybackEngine &e, float *output, int frames) {
+    std::fill_n(output, frames * 2, 0.f);
+    if (e.busy.test_and_set())
+        return;
+    for (int i = 0; i < frames && e.playing; ++i) {
+        auto *s = e.current();
+        if (!s)
+            break;
+        float l = 0, r = 0;
+        if (e.fading) {
+            float oldL = 0, oldR = 0;
+            read_frame(*s, l, r);
+            read_frame(*e.idle(), oldL, oldR);
+            const auto a = e.in.gain(e.elapsed), b = e.out.gain(e.elapsed);
+            l = l * a + oldL * b;
+            r = r * a + oldR * b;
+            if (e.in.done(++e.elapsed) || drained(*e.idle()))
+                e.fading = false;
+        } else {
+            if (drained(*s)) {
+                if (!s->failed && e.gapless && e.queued) {
+                    e.active = 1 - e.active;
+                    e.queued = false;
+                    e.transition = 1;
+                    s = e.current();
+                } else {
+                    e.playing = false;
+                    break;
                 }
+            }
+            if (!read_frame(*s, l, r))
                 continue;
-            }
-            if (slot.packet->stream_index == slot.audio_stream && avcodec_send_packet(slot.codec, slot.packet) >= 0) {
-                while (avcodec_receive_frame(slot.codec, slot.frame) >= 0) {
-                    const int out_frames = swr_get_out_samples(slot.resampler, slot.frame->nb_samples);
-                    output.resize(static_cast<size_t>(out_frames) * kOutputChannels);
-                    uint8_t *out_data[] = {reinterpret_cast<uint8_t *>(output.data())};
-                    const int converted = swr_convert(slot.resampler, out_data, out_frames,
-                            const_cast<const uint8_t **>(slot.frame->extended_data), slot.frame->nb_samples);
-                    if (converted > 0) {
-                        int skip_frames = 0;
-                        const int64_t frame_pts = slot.frame->best_effort_timestamp;
-                        if (discard_before_us >= 0 && frame_pts != AV_NOPTS_VALUE) {
-                            const int64_t frame_start_us = av_rescale_q(
-                                    frame_pts,
-                                    slot.format->streams[slot.audio_stream]->time_base,
-                                    AVRational{1, AV_TIME_BASE});
-                            const int64_t frame_duration_us = av_rescale(
-                                    slot.frame->nb_samples, AV_TIME_BASE, slot.codec->sample_rate);
-                            if (frame_start_us + frame_duration_us <= discard_before_us) {
-                                continue;
-                            }
-                            if (frame_start_us < discard_before_us) {
-                                skip_frames = static_cast<int>(std::min<int64_t>(
-                                        converted,
-                                        av_rescale(discard_before_us - frame_start_us, slot.output_rate, AV_TIME_BASE)));
-                            }
-                            discard_before_us = -1;
-                        }
-                        if (skip_frames < converted && !push_samples(
-                                slot,
-                                output.data() + static_cast<size_t>(skip_frames) * kOutputChannels,
-                                converted - skip_frames))
-                            return;
-                    }
-                }
-            }
-            av_packet_unref(slot.packet);
         }
+        e.dsp.process(l, r);
+        e.applied_focus_gain = next_focus_gain(e.applied_focus_gain, e.focus_gain, e.output_rate);
+        output[i * 2] = l * e.applied_focus_gain;
+        output[i * 2 + 1] = r * e.applied_focus_gain;
     }
+    // A final frame can land exactly on the callback boundary.
+    if (e.playing && !e.fading && e.current() && drained(*e.current()) &&
+        !(e.queued && e.gapless && !e.current()->failed))
+        e.playing = false;
+    e.busy.clear();
+}
 
-    bool open_slot(SourceSlot &slot, int fd, int output_rate, float normalization_gain_db, std::string &error) {
-        release_slot(slot);
-        const std::string path = "/proc/self/fd/" + std::to_string(fd);
-        if (avformat_open_input(&slot.format, path.c_str(), nullptr, nullptr) < 0 ||
-                avformat_find_stream_info(slot.format, nullptr) < 0) {
-            error = "FFmpeg could not open this audio file";
-            free_media(slot);
-            return false;
-        }
-        slot.audio_stream = av_find_best_stream(slot.format, AVMEDIA_TYPE_AUDIO, -1, -1, nullptr, 0);
-        if (slot.audio_stream < 0) {
-            error = "No audio stream in file";
-            free_media(slot);
-            return false;
-        }
-        const AVCodecParameters *parameters = slot.format->streams[slot.audio_stream]->codecpar;
-        const AVCodec *decoder = avcodec_find_decoder(parameters->codec_id);
-        if (decoder == nullptr) {
-            error = "This FFmpeg build has no decoder for the audio stream";
-            free_media(slot);
-            return false;
-        }
-        slot.codec = avcodec_alloc_context3(decoder);
-        if (slot.codec == nullptr || avcodec_parameters_to_context(slot.codec, parameters) < 0 || avcodec_open2(slot.codec, decoder, nullptr) < 0) {
-            error = "FFmpeg could not initialize the decoder";
-            free_media(slot);
-            return false;
-        }
-        AVChannelLayout stereo = AV_CHANNEL_LAYOUT_STEREO;
-        if (swr_alloc_set_opts2(&slot.resampler, &stereo, AV_SAMPLE_FMT_FLT, output_rate,
-                &slot.codec->ch_layout, slot.codec->sample_fmt, slot.codec->sample_rate, 0, nullptr) < 0 ||
-                swr_init(slot.resampler) < 0) {
-            error = "FFmpeg could not configure PCM output";
-            free_media(slot);
-            return false;
-        }
-        slot.packet = av_packet_alloc();
-        slot.frame = av_frame_alloc();
-        if (slot.packet == nullptr || slot.frame == nullptr) {
-            error = "FFmpeg could not allocate decode buffers";
-            free_media(slot);
-            return false;
-        }
-        slot.output_rate = output_rate;
-        slot.stopping.store(false, std::memory_order_release);
-        slot.normalization_gain_db.store(normalization_gain_db, std::memory_order_release);
-        slot.position_base_us.store(0, std::memory_order_release);
-        slot.rendered_frames.store(0, std::memory_order_release);
-        slot.opened.store(true, std::memory_order_release);
-        slot.decode_thread = std::thread(decoder_loop, std::ref(slot));
-        return true;
-    }
+#ifdef __ANDROID__
+aaudio_data_callback_result_t audio_callback(AAudioStream *, void *user, void *data, int32_t frames) {
+    render(*static_cast<PlaybackEngine *>(user), static_cast<float *>(data), frames);
+    return AAUDIO_CALLBACK_RESULT_CONTINUE;
+}
 
-    bool read_frame(SourceSlot &slot, float &left, float &right) {
-        const size_t read = slot.read_frame.load(std::memory_order_relaxed);
-        if (read == slot.write_frame.load(std::memory_order_acquire)) {
-            if (slot.input_exhausted.load(std::memory_order_acquire) &&
-                    !slot.seek_pending.load(std::memory_order_acquire))
-                slot.finished.store(true, std::memory_order_release);
-            left = right = 0.0f;
-            return false;
-        }
-        const float gain = std::pow(10.0f, slot.normalization_gain_db.load(std::memory_order_relaxed) / 20.0f);
-        left = slot.ring[read * kOutputChannels] * gain;
-        right = slot.ring[read * kOutputChannels + 1] * gain;
-        slot.read_frame.store((read + 1) % kRingFrames, std::memory_order_release);
-        slot.rendered_frames.fetch_add(1, std::memory_order_relaxed);
-        return true;
-    }
-
-    void promote_gapless(PlaybackEngine &engine) {
-        const int incoming = engine.preloaded_slot.exchange(kNoSlot, std::memory_order_acq_rel);
-        if (incoming == kNoSlot) return;
-        const int outgoing = engine.active_slot.exchange(incoming, std::memory_order_acq_rel);
-        // Unlike a crossfade, the old source has already exhausted its ring.
-        // It can be retired now and reclaimed by the subsequent preload.
-        if (outgoing != kNoSlot) engine.slots[outgoing].stopping.store(true, std::memory_order_release);
-        engine.transition_event.store(kTransitionGaplessPromoted, std::memory_order_release);
-    }
-
-    void finish_fade_in_callback(PlaybackEngine &engine) {
-        const int outgoing = engine.outgoing_slot.exchange(kNoSlot, std::memory_order_acq_rel);
-        if (outgoing != kNoSlot) engine.slots[outgoing].stopping.store(true, std::memory_order_release);
-        engine.crossfading.store(false, std::memory_order_release);
-    }
-
-    constexpr float kEqFrequenciesHz[kEqBands] = {32.0f, 64.0f, 125.0f, 250.0f, 500.0f, 1000.0f, 2000.0f, 4000.0f, 8000.0f, 16000.0f};
-
-    void configure_eq(PlaybackEngine &engine, const GlobalDspConfig *config) {
-        engine.applied_dsp_config = config;
-        constexpr float q = 1.0f;
-        for (int i = 0; i < kEqBands; ++i) {
-            auto &filter = engine.eq_filters[i];
-            filter = Biquad{};
-            const float gain = config == nullptr ? 0.0f : config->eq_band_gains_db[i];
-            if (gain == 0.0f) continue;
-            filter.active = true;
-            const float omega = 2.0f * static_cast<float>(M_PI) * kEqFrequenciesHz[i] / static_cast<float>(engine.output_rate);
-            const float alpha = std::sin(omega) / (2.0f * q);
-            const float a = std::pow(10.0f, gain / 40.0f);
-            const float a0 = 1.0f + alpha / a;
-            filter.b0 = (1.0f + alpha * a) / a0;
-            filter.b1 = (-2.0f * std::cos(omega)) / a0;
-            filter.b2 = (1.0f - alpha * a) / a0;
-            filter.a1 = (-2.0f * std::cos(omega)) / a0;
-            filter.a2 = (1.0f - alpha / a) / a0;
-        }
-    }
-
-    float filter_sample(float input, float &z1, float &z2, const Biquad &filter) {
-        const float output = filter.b0 * input + z1;
-        z1 = filter.b1 * input - filter.a1 * output + z2;
-        z2 = filter.b2 * input - filter.a2 * output;
-        return output;
-    }
-
-    aaudio_data_callback_result_t audio_callback(AAudioStream *, void *user, void *audio_data, int32_t frames) {
-        auto &engine = *static_cast<PlaybackEngine *>(user);
-        engine.callback_depth.fetch_add(1, std::memory_order_acq_rel);
-        auto *output = static_cast<float *>(audio_data);
-        const GlobalDspConfig *dsp = engine.dsp_config.load(std::memory_order_acquire);
-        if (dsp != engine.applied_dsp_config) configure_eq(engine, dsp);
-        for (int32_t i = 0; i < frames; ++i) {
-            float left = 0.0f;
-            float right = 0.0f;
-            if (engine.playing.load(std::memory_order_relaxed)) {
-                const int active = engine.active_slot.load(std::memory_order_acquire);
-                if (active != kNoSlot) {
-                    if (engine.crossfading.load(std::memory_order_acquire)) {
-                        const int outgoing = engine.outgoing_slot.load(std::memory_order_acquire);
-                        float in_left, in_right, out_left, out_right;
-                        read_frame(engine.slots[active], in_left, in_right);
-                        if (outgoing != kNoSlot) read_frame(engine.slots[outgoing], out_left, out_right); else out_left = out_right = 0.0f;
-                        const int64_t total = std::max<int64_t>(1, engine.fade_frames_total.load(std::memory_order_relaxed));
-                        const int64_t at = std::min(engine.fade_frames_rendered.fetch_add(1, std::memory_order_relaxed), total);
-                        const float phase = static_cast<float>(at) / static_cast<float>(total) * static_cast<float>(M_PI_2);
-                        left = out_left * std::cos(phase) + in_left * std::sin(phase);
-                        right = out_right * std::cos(phase) + in_right * std::sin(phase);
-                        if (at + 1 >= total) finish_fade_in_callback(engine);
-                    } else if (!read_frame(engine.slots[active], left, right)) {
-                        if (should_promote_gapless(
-                                engine.slots[active].finished.load(std::memory_order_acquire),
-                                engine.preloaded_slot.load(std::memory_order_acquire) != kNoSlot)) {
-                            promote_gapless(engine);
-                            const int promoted = engine.active_slot.load(std::memory_order_acquire);
-                            if (promoted != kNoSlot) read_frame(engine.slots[promoted], left, right);
-                        } else if (engine.slots[active].finished.load(std::memory_order_acquire)) {
-                            engine.playing.store(false, std::memory_order_release);
-                        }
-                    }
-                }
-            }
-            for (auto &filter : engine.eq_filters) {
-                if (!filter.active) continue;
-                left = filter_sample(left, filter.left_z1, filter.left_z2, filter);
-                right = filter_sample(right, filter.right_z1, filter.right_z2, filter);
-            }
-            const float preamp = dsp == nullptr ? 1.0f : std::pow(10.0f, dsp->preamp_gain_db / 20.0f);
-            const float width = dsp == nullptr ? 1.0f : dsp->stereo_width;
-            const float mid = (left + right) * 0.5f;
-            const float side = (left - right) * 0.5f * width;
-            engine.applied_focus_gain = next_focus_gain(
-                engine.applied_focus_gain,
-                engine.focus_gain.load(std::memory_order_relaxed),
-                engine.output_rate
-            );
-            output[i * kOutputChannels] = (mid + side) * preamp * engine.applied_focus_gain;
-            output[i * kOutputChannels + 1] = (mid - side) * preamp * engine.applied_focus_gain;
-        }
-        engine.callback_depth.fetch_sub(1, std::memory_order_release);
-        return AAUDIO_CALLBACK_RESULT_CONTINUE;
-    }
-
-    void error_callback(AAudioStream *, void *user, aaudio_result_t error) {
-        auto &engine = *static_cast<PlaybackEngine *>(user);
-        if (error == AAUDIO_ERROR_DISCONNECTED) {
-            engine.output_disconnected.store(true, std::memory_order_release);
-            engine.playing.store(false, std::memory_order_release);
-        }
-    }
-
-    bool open_output(PlaybackEngine &engine, std::string &error) {
-        if (engine.stream != nullptr) return true;
-        AAudioStreamBuilder *builder = nullptr;
-        AAudio_createStreamBuilder(&builder);
-        AAudioStreamBuilder_setDirection(builder, AAUDIO_DIRECTION_OUTPUT);
-        AAudioStreamBuilder_setFormat(builder, AAUDIO_FORMAT_PCM_FLOAT);
-        AAudioStreamBuilder_setChannelCount(builder, kOutputChannels);
-        AAudioStreamBuilder_setPerformanceMode(builder, AAUDIO_PERFORMANCE_MODE_POWER_SAVING);
-        AAudioStreamBuilder_setDataCallback(builder, audio_callback, &engine);
-        AAudioStreamBuilder_setErrorCallback(builder, error_callback, &engine);
-        const aaudio_result_t result = AAudioStreamBuilder_openStream(builder, &engine.stream);
-        AAudioStreamBuilder_delete(builder);
-        if (result != AAUDIO_OK) {
-            error = "AAudio output is unavailable";
-            return false;
-        }
-        engine.output_rate = AAudioStream_getSampleRate(engine.stream);
-        return true;
-    }
-
-    void close_output(PlaybackEngine &engine) {
-        if (engine.stream != nullptr) {
-            AAudioStream_requestStop(engine.stream);
-            AAudioStream_close(engine.stream);
-            engine.stream = nullptr;
-        }
-    }
-
-    void snap_fade(PlaybackEngine &engine) {
-        if (!engine.crossfading.exchange(false, std::memory_order_acq_rel)) return;
-        const int outgoing = engine.outgoing_slot.exchange(kNoSlot, std::memory_order_acq_rel);
-        if (outgoing != kNoSlot) engine.slots[outgoing].stopping.store(true, std::memory_order_release);
-    }
-
-    void destroy_engine(PlaybackEngine &engine) {
+void error_callback(AAudioStream *, void *user, aaudio_result_t error) {
+    auto &engine = *static_cast<PlaybackEngine *>(user);
+    if (error == AAUDIO_ERROR_DISCONNECTED) {
+        engine.output_disconnected.store(true, std::memory_order_release);
         engine.playing.store(false, std::memory_order_release);
-        for (auto &slot: engine.slots) slot.stopping.store(true, std::memory_order_release);
-        close_output(engine);
-        for (auto &slot: engine.slots) release_slot(slot);
     }
-
-    int idle_slot_for_preload(PlaybackEngine &engine) {
-        const int active = engine.active_slot.load(std::memory_order_acquire);
-        const int preloaded = engine.preloaded_slot.load(std::memory_order_acquire);
-        const int outgoing = engine.outgoing_slot.load(std::memory_order_acquire);
-        // The outgoing slot remains readable for the entire fade. It must not
-        // be selected for another preload until the callback has retired it.
-        for (int i = 0; i < 2; ++i) if (i != active && i != preloaded && i != outgoing) return i;
-        return kNoSlot;
-    }
-}  // namespace
-
-extern "C" JNIEXPORT jlong JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeCreate(JNIEnv *, jclass) {
-    auto *engine = new PlaybackEngine();
-    auto config = std::make_unique<GlobalDspConfig>();
-    engine->dsp_config.store(config.get(), std::memory_order_release);
-    engine->dsp_configs.push_back(std::move(config));
-    return reinterpret_cast<jlong>(engine);
 }
 
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeDestroy(JNIEnv *, jclass, jlong value) {
-    auto *engine = reinterpret_cast<PlaybackEngine *>(value);
-    if (engine == nullptr) return;
-    destroy_engine(*engine);
-    delete engine;
+bool open_output(PlaybackEngine &engine, std::string &error) {
+    if (engine.stream != nullptr)
+        return true;
+    AAudioStreamBuilder *builder = nullptr;
+    if (AAudio_createStreamBuilder(&builder) != AAUDIO_OK || !builder) {
+        error = "Cannot create AAudio builder";
+        return false;
+    }
+    AAudioStreamBuilder_setDirection(builder, AAUDIO_DIRECTION_OUTPUT);
+    AAudioStreamBuilder_setFormat(builder, AAUDIO_FORMAT_PCM_FLOAT);
+    AAudioStreamBuilder_setChannelCount(builder, kOutputChannels);
+    AAudioStreamBuilder_setPerformanceMode(builder, AAUDIO_PERFORMANCE_MODE_POWER_SAVING);
+    AAudioStreamBuilder_setDataCallback(builder, audio_callback, &engine);
+    AAudioStreamBuilder_setErrorCallback(builder, error_callback, &engine);
+    const aaudio_result_t result = AAudioStreamBuilder_openStream(builder, &engine.stream);
+    AAudioStreamBuilder_delete(builder);
+    if (result != AAUDIO_OK || !engine.stream) {
+        error = "AAudio output is unavailable";
+        return false;
+    }
+    engine.output_rate = AAudioStream_getSampleRate(engine.stream);
+    if (engine.output_rate <= 0 || AAudioStream_getChannelCount(engine.stream) != 2 ||
+        AAudioStream_getFormat(engine.stream) != AAUDIO_FORMAT_PCM_FLOAT) {
+        AAudioStream_close(engine.stream);
+        engine.stream = nullptr;
+        error = "Unsupported AAudio output format";
+        return false;
+    }
+    return true;
 }
 
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativePrepare(JNIEnv *env, jclass, jlong value, jint fd, jfloat gain) {
-    auto *engine = reinterpret_cast<PlaybackEngine *>(value);
+void close_output(PlaybackEngine &engine) {
+    if (engine.stream != nullptr) {
+        AAudioStream_requestStop(engine.stream);
+        AAudioStream_close(engine.stream);
+        engine.stream = nullptr;
+    }
+}
+
+#else
+bool open_output(PlaybackEngine &, std::string &) { return true; }
+void close_output(PlaybackEngine &) {}
+#endif
+void throw_java(JNIEnv *env, const char *message) {
+    env->ThrowNew(env->FindClass("java/lang/IllegalStateException"), message);
+}
+
+bool play(PlaybackEngine &e) {
+    if (!e.current() || e.output_disconnected)
+        return false;
+#ifdef __ANDROID__
+    const auto state = AAudioStream_getState(e.stream);
+    if (state != AAUDIO_STREAM_STATE_STARTED && state != AAUDIO_STREAM_STATE_STARTING &&
+        AAudioStream_requestStart(e.stream) != AAUDIO_OK)
+        return false;
+#else
+    if (e.reject_start) {
+        e.reject_start = false;
+        return false;
+    }
+#endif
+    e.playing = true;
+    return true;
+}
+
+void pause(PlaybackEngine &e) {
+    e.playing = false;
+    {
+        Edit edit(e);
+        e.fading = false;
+    }
+#ifdef __ANDROID__
+    if (e.stream)
+        AAudioStream_requestPause(e.stream);
+#endif
+}
+
+void stop(PlaybackEngine &e) {
+    pause(e);
+    e.transition = 0;
+    e.queued = false;
+    e.slots[0].reset();
+    e.slots[1].reset();
+}
+} // namespace
+
+#define JNI_PLAYER(name) Java_me_misa198_airmedy_player_FfmpegDecoder_native##name
+#define ENTRY(type, name) extern "C" JNIEXPORT type JNICALL JNI_PLAYER(name)
+
+ENTRY(jlong, Create)(JNIEnv *env, jclass) {
+    auto e = std::make_unique<PlaybackEngine>();
     std::string error;
-    if (engine == nullptr || !open_output(*engine, error) || !open_slot(engine->slots[0], fd, engine->output_rate, gain, error)) {
-        close(fd);
-        throw_java(env, error.empty() ? "Player is closed" : error.c_str());
+    if (!open_output(*e, error)) {
+        throw_java(env, error.c_str());
+        return 0;
+    }
+    return reinterpret_cast<jlong>(e.release());
+}
+ENTRY(void, Destroy)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    e->playing = false;
+    close_output(*e);
+    delete e;
+}
+ENTRY(jint, Rate)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    return e->output_rate;
+}
+ENTRY(jboolean, SupportsWidth)(JNIEnv *, jclass) { return kOutputChannels == 2; }
+ENTRY(jboolean, SupportsRate)(JNIEnv *, jclass, jlong, jfloat rate) {
+    // No pitch-preserving stretch stage in the pinned graph.
+    return rate == 1.f;
+}
+ENTRY(jlong, Open)(JNIEnv *env, jclass, jbyteArray bytes, jint rate, jfloat gain) {
+    std::string path(env->GetArrayLength(bytes), '\0'), error;
+    env->GetByteArrayRegion(bytes, 0, path.size(), reinterpret_cast<jbyte *>(path.data()));
+    auto slot = std::make_unique<SourceSlot>();
+    if (!open_slot(*slot, path, rate, gain, error)) {
+        throw_java(env, error.c_str());
+        return 0;
+    }
+    return reinterpret_cast<jlong>(slot.release());
+}
+ENTRY(void, Release)(JNIEnv *, jclass, jlong deck) {
+    auto *s = reinterpret_cast<SourceSlot *>(deck);
+    delete s;
+}
+ENTRY(void, Prepare)(JNIEnv *, jclass, jlong handle, jlong deck) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    auto *s = reinterpret_cast<SourceSlot *>(deck);
+    pause(*e);
+    e->transition = 0;
+    e->queued = false;
+    e->active = 0;
+    e->slots[0].reset(s);
+    e->slots[1].reset();
+    e->applied_focus_gain = e->focus_gain.load();
+    for (auto &band : e->dsp.bands) {
+        std::fill_n(band.z1, 2, 0.);
+        std::fill_n(band.z2, 2, 0.);
+    }
+}
+ENTRY(jboolean, Preload)(JNIEnv *, jclass, jlong handle, jlong deck) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    auto *s = reinterpret_cast<SourceSlot *>(deck);
+    std::unique_ptr<SourceSlot> slot(s);
+    Edit edit(*e);
+    if (!e->current() || e->fading || e->transition || e->output_rate != s->output_rate)
+        return false;
+    e->slots[1 - e->active].swap(slot);
+    e->queued = true;
+    return true;
+}
+ENTRY(void, SetGapless)(JNIEnv *, jclass, jlong handle, jboolean enabled) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    e->gapless = enabled;
+}
+ENTRY(void, ClearPreloaded)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    std::unique_ptr<SourceSlot> old;
+    Edit edit(*e);
+    if (!e->fading) {
+        e->queued = false;
+        old.swap(e->slots[1 - e->active]);
+    }
+}
+ENTRY(jboolean, HasPreloaded)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    return e->queued;
+}
+ENTRY(jboolean, BeginCrossfade)(JNIEnv *, jclass, jlong handle, jlong ms) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    Edit edit(*e);
+    if (!e->playing || !e->queued || e->fading || e->transition || ms <= 0 || e->output_disconnected)
+        return false;
+    const int64_t duration = std::min<int64_t>({ms, 12000, e->current()->duration_ms / 2});
+    if (!duration || e->idle()->failed)
+        return false;
+    e->queued = false;
+    e->active = 1 - e->active;
+    const int64_t frames = duration * e->output_rate / 1000;
+    e->in = {++e->generation, audio::Ramp::In, frames};
+    e->out = {++e->generation, audio::Ramp::Out, frames};
+    e->elapsed = 0;
+    e->fading = true;
+    e->transition = 2;
+    return true;
+}
+ENTRY(jboolean, StartPreloaded)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    {
+        Edit edit(*e);
+        if (!e->queued || e->fading || e->transition || e->idle()->failed)
+            return false;
+        e->active = 1 - e->active;
+        e->queued = false;
+    }
+    return play(*e);
+}
+ENTRY(void, SnapCrossfade)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    Edit edit(*e);
+    e->fading = false;
+}
+ENTRY(jboolean, IsCrossfading)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    return e->fading;
+}
+ENTRY(jint, ConsumeTransition)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    return e->transition.exchange(0);
+}
+ENTRY(void, SetNormalizationGains)(JNIEnv *, jclass, jlong handle, jfloat active, jfloat next) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    Edit edit(*e);
+    if (e->current())
+        e->current()->gain = linear(active);
+    if (e->queued)
+        e->idle()->gain = linear(next);
+}
+ENTRY(void, SetFocusGain)(JNIEnv *, jclass, jlong handle, jfloat gain) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    e->focus_gain = std::clamp(gain, 0.f, 1.f);
+    if (!e->playing) {
+        Edit edit(*e);
+        e->applied_focus_gain = e->focus_gain.load();
+    }
+}
+ENTRY(void, SetGlobalDspConfig)(JNIEnv *env, jclass, jlong handle, jfloat preamp, jfloat width,
+                                jfloatArray eq) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    float gains[10];
+    env->GetFloatArrayRegion(eq, 0, 10, gains);
+    if (env->ExceptionCheck())
+        return;
+    Edit edit(*e);
+    e->dsp.configure(e->output_rate, preamp, width, gains);
+}
+ENTRY(void, Play)(JNIEnv *env, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    if (!play(*e))
+        throw_java(env, "Audio output unavailable");
+}
+ENTRY(void, Pause)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    pause(*e);
+}
+ENTRY(void, Stop)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    stop(*e);
+}
+ENTRY(void, SeekTo)(JNIEnv *env, jclass, jlong handle, jlong ms) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    const bool resume = e->playing.exchange(false);
+    {
+        Edit edit(*e);
+        e->fading = false;
+    }
+    auto *s = e->current();
+    if (!s)
+        return;
+    s->halt();
+    ms = std::max<jlong>(0, ms);
+    if (s->duration_ms > 0)
+        ms = std::min<jlong>(ms, s->duration_ms - 1);
+    auto *stream = s->format->streams[s->audio_stream];
+    const auto base = stream->start_time == AV_NOPTS_VALUE ? 0 : stream->start_time;
+    const auto target = base + av_rescale_q(ms, AVRational{1, 1000}, stream->time_base);
+    swr_close(s->resampler);
+    if (av_seek_frame(s->format, s->audio_stream, target, AVSEEK_FLAG_BACKWARD) < 0 ||
+        swr_init(s->resampler) < 0) {
+        throw_java(env, "FFmpeg seek failed");
         return;
     }
-    close(fd);
-    release_slot(engine->slots[1]);
-    engine->active_slot.store(0, std::memory_order_release);
-    engine->preloaded_slot.store(kNoSlot, std::memory_order_release);
-    engine->outgoing_slot.store(kNoSlot, std::memory_order_release);
-    engine->output_disconnected.store(false, std::memory_order_release);
-    engine->transition_event.store(kTransitionNone, std::memory_order_release);
+    avcodec_flush_buffers(s->codec);
+    start_worker(*s, ms);
+    e->playing = resume;
 }
-
-extern "C" JNIEXPORT jboolean JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativePreload(JNIEnv *env, jclass, jlong value, jint fd, jfloat gain) {
-    auto *engine = reinterpret_cast<PlaybackEngine *>(value);
-    std::string error;
-    if (engine == nullptr || engine->active_slot.load() == kNoSlot) {
-        close(fd);
-        throw_java(env, "Player is not prepared");
-        return JNI_FALSE;
-    }
-    if (engine->preloaded_slot.load() != kNoSlot) {
-        const int previous = engine->preloaded_slot.exchange(kNoSlot);
-        wait_for_callback_quiescence(*engine);
-        release_slot(engine->slots[previous]);
-    }
-    const int target = idle_slot_for_preload(*engine);
-    wait_for_callback_quiescence(*engine);
-    if (target == kNoSlot) {
-        close(fd);
-        throw_java(env, "No idle source slot");
-        return JNI_FALSE;
-    }
-    // A retired source can still own its worker and FFmpeg allocations. Join
-    // and clear it before placing the next preload in that slot; otherwise a
-    // new std::thread assignment would terminate the process.
-    release_slot(engine->slots[target]);
-    if (!open_slot(engine->slots[target], fd, engine->output_rate, gain, error)) {
-        close(fd);
-        throw_java(env, error.empty() ? "Unable to preload source" : error.c_str());
-        return JNI_FALSE;
-    }
-    close(fd);
-    engine->preloaded_slot.store(target, std::memory_order_release);
-    return JNI_TRUE;
+ENTRY(jlong, DurationMs)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    auto *s = e->current();
+    return s ? s->duration_ms : 0;
 }
-
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeSetNormalizationGains(JNIEnv *, jclass, jlong value, jfloat active_gain, jfloat preloaded_gain) {
-    auto *engine = reinterpret_cast<PlaybackEngine *>(value);
-    if (engine == nullptr) return;
-    const int active = engine->active_slot.load(std::memory_order_acquire);
-    if (active != kNoSlot) engine->slots[active].normalization_gain_db.store(active_gain, std::memory_order_release);
-    const int preloaded = engine->preloaded_slot.load(std::memory_order_acquire);
-    if (preloaded != kNoSlot) engine->slots[preloaded].normalization_gain_db.store(preloaded_gain, std::memory_order_release);
+ENTRY(jlong, PositionMs)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    auto *s = e->current();
+    return s ? std::llround(1000 * s->timeline.position(s->rendered)) : 0;
 }
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeSetFocusGain(JNIEnv *, jclass, jlong value, jfloat gain) {
-    auto *engine = reinterpret_cast<PlaybackEngine *>(value);
-    if (engine != nullptr) engine->focus_gain.store(std::clamp(gain, 0.0f, 1.0f), std::memory_order_release);
+ENTRY(jint, TakeEnd)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    auto *s = e->current();
+    if (!s || e->playing || e->transition || e->fading || !drained(*s))
+        return 0;
+    const auto cursor = s->rendered.load();
+    if (s->timeline.drained(cursor))
+        return 0;
+    s->timeline.finish(cursor, s->failed);
+    return s->timeline.takeEnded(cursor).empty() ? -1 : 1;
 }
-
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeClearPreloaded(JNIEnv *, jclass, jlong value) {
-    auto *engine = reinterpret_cast<PlaybackEngine *>(value);
-    if (engine == nullptr) return;
-    const int slot = engine->preloaded_slot.exchange(kNoSlot);
-    if (slot != kNoSlot) {
-        wait_for_callback_quiescence(*engine);
-        release_slot(engine->slots[slot]);
-    }
-}
-
-extern "C" JNIEXPORT jboolean JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeHasPreloaded(JNIEnv *, jclass, jlong value) {
-    auto *engine = reinterpret_cast<PlaybackEngine *>(value);
-    return engine != nullptr && engine->preloaded_slot.load(std::memory_order_acquire) != kNoSlot;
-}
-
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeBeginCrossfade(JNIEnv *, jclass, jlong value, jlong duration_ms) {
-    auto *engine = reinterpret_cast<PlaybackEngine *>(value);
-    if (engine == nullptr || engine->crossfading.load() || engine->preloaded_slot.load() == kNoSlot) return;
-    const int incoming = engine->preloaded_slot.exchange(kNoSlot);
-    const int outgoing = engine->active_slot.exchange(incoming);
-    engine->outgoing_slot.store(outgoing, std::memory_order_release);
-    engine->fade_frames_total.store(std::max<int64_t>(1, duration_ms * engine->output_rate / 1000), std::memory_order_release);
-    engine->fade_frames_rendered.store(0, std::memory_order_release);
-    engine->crossfading.store(true, std::memory_order_release);
-    engine->transition_event.store(kTransitionCrossfadeStarted, std::memory_order_release);
-}
-
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeFinishCrossfade(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    if (e != nullptr) snap_fade(*e);
-}
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeSnapCrossfade(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    if (e != nullptr) snap_fade(*e);
-}
-extern "C" JNIEXPORT jboolean JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeIsCrossfading(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    return e != nullptr && e->crossfading.load();
-}
-extern "C" JNIEXPORT jint JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeConsumeTransition(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    return e == nullptr ? kTransitionNone : e->transition_event.exchange(kTransitionNone);
-}
-
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeSetGlobalDspConfig(JNIEnv *env, jclass, jlong value, jfloat preamp, jfloat width, jfloatArray eq) {
-    auto *engine = reinterpret_cast<PlaybackEngine *>(value);
-    if (engine == nullptr) return;
-    auto config = std::make_unique<GlobalDspConfig>();
-    config->preamp_gain_db = preamp;
-    config->stereo_width = width;
-    if (eq != nullptr) {
-        const jsize count = std::min<jsize>(env->GetArrayLength(eq), kEqBands);
-        env->GetFloatArrayRegion(eq, 0, count, config->eq_band_gains_db);
-    }
-    engine->dsp_config.store(config.get(), std::memory_order_release);
-    engine->dsp_configs.push_back(std::move(config));
-}
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativePlay(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    if (e != nullptr && e->stream != nullptr) {
-        e->playing.store(true);
-        AAudioStream_requestStart(e->stream);
-    }
-}
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativePause(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    if (e != nullptr) {
-        snap_fade(*e);
-        e->playing.store(false);
-        if (e->stream != nullptr) AAudioStream_requestPause(e->stream);
-    }
-}
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeStop(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    if (e != nullptr) {
-        snap_fade(*e);
-        e->playing.store(false);
-        if (e->stream != nullptr) AAudioStream_requestPause(e->stream);
-    }
-}
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeSeekTo(JNIEnv *, jclass, jlong value, jlong ms) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    if (e == nullptr) return;
-    snap_fade(*e);
-    const int active = e->active_slot.load();
-    if (active == kNoSlot) return;
-    auto &s = e->slots[active];
-    s.position_base_us.store(std::max<int64_t>(0, ms) * 1000);
-    s.rendered_frames.store(0);
-    s.seek_us.store(std::max<int64_t>(0, ms) * 1000);
-    // Flush already-decoded PCM before the worker reaches the seek. Otherwise
-    // an EOF buffer can promote the preloaded track during this small window.
-    s.seek_pending.store(true, std::memory_order_release);
-    s.input_exhausted.store(false, std::memory_order_release);
-    s.finished.store(false, std::memory_order_release);
-    s.write_frame.store(s.read_frame.load(std::memory_order_acquire), std::memory_order_release);
-}
-extern "C" JNIEXPORT jlong JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeDurationMs(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    const int i = e == nullptr ? kNoSlot : e->active_slot.load();
-    auto *s = i == kNoSlot ? nullptr : &e->slots[i];
-    return s != nullptr && s->format != nullptr && s->format->duration > 0 ? s->format->duration / 1000 : 0;
-}
-extern "C" JNIEXPORT jlong JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativePositionMs(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    const int i = e == nullptr ? kNoSlot : e->active_slot.load();
-    if (i == kNoSlot) return 0;
-    auto &s = e->slots[i];
-    return (s.position_base_us.load() + av_rescale(s.rendered_frames.load(), AV_TIME_BASE, s.output_rate)) / 1000;
-}
-extern "C" JNIEXPORT jlong JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativePreloadedDurationMs(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    const int i = e == nullptr ? kNoSlot : e->preloaded_slot.load();
-    auto *s = i == kNoSlot ? nullptr : &e->slots[i];
-    return s != nullptr && s->format != nullptr && s->format->duration > 0 ? s->format->duration / 1000 : 0;
-}
-extern "C" JNIEXPORT jlong JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativePreloadedPositionMs(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    const int i = e == nullptr ? kNoSlot : e->preloaded_slot.load();
-    if (i == kNoSlot) return 0;
-    auto &s = e->slots[i];
-    return (s.position_base_us.load() + av_rescale(s.rendered_frames.load(), AV_TIME_BASE, s.output_rate)) / 1000;
-}
-extern "C" JNIEXPORT jboolean JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeIsFinished(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    const int i = e == nullptr ? kNoSlot : e->active_slot.load();
-    return i != kNoSlot && e->slots[i].finished.load();
-}
-extern "C" JNIEXPORT jboolean JNICALL Java_me_misa198_airmedy_player_FfmpegDecoder_nativeIsOutputDisconnected(JNIEnv *, jclass, jlong value) {
-    auto *e = reinterpret_cast<PlaybackEngine *>(value);
-    return e != nullptr && e->output_disconnected.load();
+ENTRY(jboolean, IsOutputDisconnected)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    return e->output_disconnected;
 }

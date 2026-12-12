@@ -81,8 +81,8 @@ D-PLAY-13	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportPari
 D-PLAY-14	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_14_a_rejected_preloaded_handoff_falls_back_to_the_queue_selection
 D-PLAY-15	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_15_gapless_and_repeat_one_only_notify_for_a_different_track
 D-PLAY-16	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_16_a_seek_for_a_replaced_track_is_dropped
-D-PLAY-17	Unverified	
-D-PLAY-18	Unverified	
+D-PLAY-17	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_09_D_AUD_10_D_AUD_12_D_PLAY_17_equal_power_shorter_than_callback;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_17_D_PLAY_18_D_AUD_12_completed_fade_preloads_c_without_self_cancellation
+D-PLAY-18	Verified	unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_17_D_PLAY_18_D_AUD_12_completed_fade_preloads_c_without_self_cancellation;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_18_rejected_preloaded_handoff_hard_loads_b_and_queues_c;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_18_seek_for_replaced_track_is_dropped_and_current_seek_finishes_fade;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_18_stop_during_fade_retires_both_decks;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_18_deletion_during_preload_prunes_b_before_lookup_returns;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_18_new_selection_during_preload_does_not_wait_or_adopt_stale_deck;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_18_timer_detaches_before_following_preload_when_output_stalls;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_18_paused_or_last_400ms_cannot_begin_and_unrelated_edits_keep_fade;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_18_a_selection_after_native_promotion_survives_the_pending_event
 D-PLAY-19	Unverified	
 D-PLAY-20	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackSelectionParityTest#D_PLAY_20_album_playback_uses_disc_order_beyond_the_detail_page
 D-PLAY-21	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackSelectionParityTest#D_PLAY_21_shuffled_album_samples_the_whole_album_before_unshuffle_restores_source_order;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_21_shuffling_a_request_beyond_capacity_samples_all_of_it
@@ -91,37 +91,37 @@ D-PLAY-23	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackSelectionPari
 D-PLAY-24	Unverified	
 D-PLAY-25	Unverified	
 D-PLAY-26	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_26_volume_is_normalized_mute_does_not_overwrite_it_and_duck_scales_output;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_26_volume_change_unmutes_and_mute_toggle_keeps_the_previous_volume;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_26_D_PLAY_32_restore_keeps_saved_controls_when_the_queue_is_empty note: the restore case proves volume and mute survive two service starts
-D-PLAY-27	Unverified	
-D-PLAY-28	Unverified	
+D-PLAY-27	Verified	unit:me.misa198.airmedy.parity.audio.EqualizerTest#D_PLAY_27_all_pinned_curves_and_selection_enables_EQ note: source-derived vectors at e03ae81, see T009 followups
+D-PLAY-28	Verified	unit:me.misa198.airmedy.parity.audio.EqualizerTest#D_PLAY_28_reject_malformed_curves_without_rounding_valid_saved_values;unit:me.misa198.airmedy.parity.audio.EqualizerTest#D_PLAY_28_D_PLAY_31_edit_rename_protect_and_disable;unit:me.misa198.airmedy.parity.audio.EqualizerTest#D_PLAY_28_invalid_saved_override_rejects_the_entire_EQ_snapshot;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_28_corrupt_custom_profile_cannot_start_the_output
 D-PLAY-29	Unverified	
 D-PLAY-30	Unverified	
-D-PLAY-31	Unverified	
+D-PLAY-31	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_13_D_AUD_17_D_PLAY_31_rate_and_width_endpoints;unit:me.misa198.airmedy.parity.audio.EqualizerTest#D_PLAY_28_D_PLAY_31_edit_rename_protect_and_disable;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_31_settings_changed_during_restore_apply_from_first_sample
 D-PLAY-32	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_32_saved_playback_keeps_queue_current_position_volume_and_options;unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_32_play_after_stop_opens_the_selected_item_not_the_stale_decoder;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_play_selects_the_first_remaining_item_when_the_queue_has_no_current;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_play_after_restore_without_a_current_selects_the_first_item;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_play_resolves_requested_ids_before_replacing_the_live_queue;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_stale_play_during_startup_restore_keeps_the_saved_session;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_next_and_remove_after_stop_load_the_successor_without_starting_audio;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_removing_the_paused_current_loads_the_successor_paused;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_removing_the_playing_current_loads_the_successor_playing;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_removing_the_last_paused_item_stops_without_loading;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_26_D_PLAY_32_restore_keeps_saved_controls_when_the_queue_is_empty;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_32_restore_keeps_saved_controls_when_every_track_is_gone;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_stop_during_a_slow_lookup_keeps_the_player_stopped;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_a_slow_first_selection_does_not_override_a_later_one;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_26_D_PLAY_32_a_play_before_restore_keeps_the_saved_controls;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_DB_15_D_PLAY_32_a_superseded_tap_during_restore_keeps_the_saved_queue;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_an_accepted_tap_does_not_wait_for_saved_queue_validation;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_32_a_tap_beyond_queue_capacity_plays_the_tapped_track note: the pinned SavedPlayback has no playback-speed field; EQ and crossfade preferences keep their own stores
 D-PLAY-33	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_33_pruning_keeps_the_cursor_and_drops_the_displayed_deleted_track;unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_33_restore_filters_deleted_tracks_and_keeps_the_saved_position_on_its_track;unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_33_favorite_patch_keeps_queue_and_transport_untouched;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_33_a_sync_mirror_track_keeps_resolving_until_t020;unit:me.misa198.airmedy.player.AndroidPlaybackRuntimeTest#D_PLAY_33_production_sync_lookup_excludes_a_known_missing_asset_and_an_unrequested_id;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_LIB_13_D_PLAY_33_a_deletion_committed_during_restore_is_pruned note: sync-mirror IDs resolve through the T020 transition fallback while the local library is authoritative
 D-PLAY-34	Device-pending	device:me.misa198.airmedy.parity.device.PlaybackDeviceTest#D_PLAY_34_sleep_inhibition_follows_playing_state_and_the_setting;unit:me.misa198.airmedy.parity.playback.PlaybackServiceCommandTest#D_PLAY_34_queue_exhaustion_releases_the_wake_lock_and_saves_position_zero;unit:me.misa198.airmedy.parity.playback.PlaybackTransportParityTest#D_PLAY_34_natural_completion_saves_the_restart_position_not_the_duration note: host tests cover release on exhaustion and the zero position; real sleep inhibition is the connected run in T022
 D-PLAY-35	Device-pending	device:me.misa198.airmedy.parity.device.PlaybackDeviceTest#D_PLAY_35_service_publishes_a_media_session_token note: MediaSession is published by the service; the connected run is T022
-D-AUD-01	Unverified	
-D-AUD-02	Unverified	
-D-AUD-03	Unverified	
-D-AUD-04	Unverified	
-D-AUD-05	Unverified	
-D-AUD-06	Unverified	
-D-AUD-07	Unverified	
-D-AUD-08	Unverified	
-D-AUD-09	Unverified	
-D-AUD-10	Unverified	
-D-AUD-11	Unverified	
-D-AUD-12	Unverified	
-D-AUD-13	Unverified	
-D-AUD-14	Unverified	
-D-AUD-15	Unverified	
-D-AUD-16	Unverified	
-D-AUD-17	Unverified	
+D-AUD-01	Device-pending	device:me.misa198.airmedy.parity.audio.AudioDeviceTest#D_AUD_01_D_AUD_02_D_AUD_06_D_AUD_22_real_stereo_overlap_and_reuse_after_open_failure note: connected checks pending T022, see T009 followups
+D-AUD-02	Device-pending	device:me.misa198.airmedy.parity.audio.AudioDeviceTest#D_AUD_01_D_AUD_02_D_AUD_06_D_AUD_22_real_stereo_overlap_and_reuse_after_open_failure note: connected checks pending T022, see T009 followups
+D-AUD-03	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_03_D_AUD_04_D_AUD_05_D_TST_21_ring_wrap_and_discard
+D-AUD-04	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_03_D_AUD_04_D_AUD_05_D_TST_21_ring_wrap_and_discard
+D-AUD-05	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_03_D_AUD_04_D_AUD_05_D_TST_21_ring_wrap_and_discard
+D-AUD-06	Device-pending	device:me.misa198.airmedy.parity.audio.AudioDeviceTest#D_AUD_01_D_AUD_02_D_AUD_06_D_AUD_22_real_stereo_overlap_and_reuse_after_open_failure note: connected checks pending T022, see T009 followups
+D-AUD-07	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_07_D_AUD_08_D_TST_21_timeline_and_failed_ends;unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_07_D_AUD_08_D_AUD_11_seek_pause_clear_and_exact_boundary
+D-AUD-08	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_07_D_AUD_08_D_TST_21_timeline_and_failed_ends;unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_07_D_AUD_08_D_AUD_11_seek_pause_clear_and_exact_boundary
+D-AUD-09	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_09_D_AUD_10_D_AUD_12_D_PLAY_17_equal_power_shorter_than_callback
+D-AUD-10	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_09_D_AUD_10_D_AUD_12_D_PLAY_17_equal_power_shorter_than_callback
+D-AUD-11	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_11_D_NTV_06_D_NTV_07_D_DEP_04_gapless_FFmpeg_mixed_rates_and_single_end;unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_07_D_AUD_08_D_AUD_11_seek_pause_clear_and_exact_boundary;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_AUD_11_repeat_and_disabled_notifications_still_update_transport
+D-AUD-12	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_09_D_AUD_10_D_AUD_12_D_PLAY_17_equal_power_shorter_than_callback;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_PLAY_17_D_PLAY_18_D_AUD_12_completed_fade_preloads_c_without_self_cancellation
+D-AUD-13	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_13_D_AUD_17_D_PLAY_31_rate_and_width_endpoints note: only 1x supported by the graph
+D-AUD-14	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_14_D_AUD_15_D_AUD_16_shared_octave_EQ_and_bypass
+D-AUD-15	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_14_D_AUD_15_D_AUD_16_shared_octave_EQ_and_bypass
+D-AUD-16	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_14_D_AUD_15_D_AUD_16_shared_octave_EQ_and_bypass
+D-AUD-17	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_13_D_AUD_17_D_PLAY_31_rate_and_width_endpoints
 D-AUD-18	Dropped	
 D-AUD-19	Dropped	
 D-AUD-20	Dropped	
-D-AUD-21	Unverified	
-D-AUD-22	Unverified	
+D-AUD-21	Device-pending	unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_AUD_21_noisy_route_pauses_and_disconnected_output_reopens_at_the_cursor;device:me.misa198.airmedy.parity.audio.AudioDeviceTest#D_AUD_21_transient_focus_pause_preserves_render_cursor_and_resumes note: connected checks pending T022, see T009 followups
+D-AUD-22	Device-pending	device:me.misa198.airmedy.parity.audio.AudioDeviceTest#D_AUD_01_D_AUD_02_D_AUD_06_D_AUD_22_real_stereo_overlap_and_reuse_after_open_failure note: connected checks pending T022, see T009 followups
 D-AUD-23	Reference	
 D-ANL-01	Unverified	
 D-ANL-02	Unverified	
@@ -389,8 +389,8 @@ D-NTV-02	Unverified
 D-NTV-03	Unverified	
 D-NTV-04	Verified	unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_NTV_04_taglib_shim_is_the_pinned_original_plus_only_the_android_bridge;unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_NTV_04_jni_bridge_checks_the_first_picture_before_copying_it
 D-NTV-05	Unverified	
-D-NTV-06	Unverified	
-D-NTV-07	Unverified	
+D-NTV-06	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_11_D_NTV_06_D_NTV_07_D_DEP_04_gapless_FFmpeg_mixed_rates_and_single_end note: Android uses FFmpeg and a shared PCM mixer, host exercises mixed-rate WAV through JNI
+D-NTV-07	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_11_D_NTV_06_D_NTV_07_D_DEP_04_gapless_FFmpeg_mixed_rates_and_single_end note: Android uses FFmpeg and a shared PCM mixer, host exercises mixed-rate WAV through JNI
 D-NTV-08	Unverified	
 D-NTV-09	Unverified	
 D-NTV-10	Unverified	
@@ -419,7 +419,7 @@ D-TST-17	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_TST
 D-TST-18	Unverified	
 D-TST-19	Unverified	
 D-TST-20	Verified	shared:me.misa198.airmedy.parity.artwork.PaletteParityTest#D_TST_20_palette_vectors_are_reproduced_exactly
-D-TST-21	Unverified	
+D-TST-21	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_03_D_AUD_04_D_AUD_05_D_TST_21_ring_wrap_and_discard;unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_07_D_AUD_08_D_TST_21_timeline_and_failed_ends note: source-derived vectors at e03ae81, see T009 followups
 D-TST-22	Unverified	
 D-TST-23	Unverified	
 D-TST-24	Unverified	
@@ -429,7 +429,7 @@ D-TST-27	Unverified
 D-DEP-01	Reference	
 D-DEP-02	Unverified	
 D-DEP-03	Verified	unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_DEP_03_taglib_2_3_2_is_fetched_by_sha_and_built_with_the_cpp_shim;unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_DEP_03_cmake_only_builds_a_taglib_tree_tied_to_the_verified_archive
-D-DEP-04	Unverified	
+D-DEP-04	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_11_D_NTV_06_D_NTV_07_D_DEP_04_gapless_FFmpeg_mixed_rates_and_single_end note: Android uses FFmpeg and a shared PCM mixer, host exercises mixed-rate WAV through JNI
 D-DEP-05	Unverified	
 D-DEP-06	Unverified	
 D-DEP-07	Unverified	
@@ -527,7 +527,7 @@ U-PLAY-07	Unverified
 U-PLAY-08	Unverified	
 U-PLAY-09	Unverified	
 U-PLAY-10	Unverified	
-U-PLAY-11	Unverified	
+U-PLAY-11	Device-pending	device:me.misa198.airmedy.parity.audio.AudioSettingsDeviceTest#U_PLAY_11_D_25_U_DLG_05_open_equalizer_set_width_preamp_and_rename note: connected checks pending T022, see T009 followups
 U-PLAY-12	Unverified	
 U-SET-01	Unverified	
 U-SET-02	Unverified	
@@ -538,7 +538,7 @@ U-SET-06	Unverified
 U-SET-07	Device-pending	device:me.misa198.airmedy.parity.browse.LibrarySettingsDeviceTest#U_SET_07_library_delimiters_interval_and_pending_resync;unit:me.misa198.airmedy.parity.browse.LibrarySettingsStateTest#U_SET_07_delimiter_duplicate_check_uses_canonical_equivalence
 U-SET-08	Unverified	
 U-SET-09	Unverified	
-U-SET-10	Unverified	
+U-SET-10	Device-pending	device:me.misa198.airmedy.parity.audio.AudioSettingsDeviceTest#U_SET_10_disabled_duration_and_last_enabled_value note: connected checks pending T022, see T009 followups
 U-SET-11	Unverified	
 U-SET-12	Unverified	
 U-SET-13	Unverified	
@@ -556,7 +556,7 @@ U-DLG-01	Unverified
 U-DLG-02	Unverified	
 U-DLG-03	Unverified	
 U-DLG-04	Unverified	
-U-DLG-05	Unverified	
+U-DLG-05	Device-pending	device:me.misa198.airmedy.parity.audio.AudioSettingsDeviceTest#U_PLAY_11_D_25_U_DLG_05_open_equalizer_set_width_preamp_and_rename note: connected checks pending T022, see T009 followups
 G-01	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#G_01_multiple_saf_roots_keep_distinct_persisted_grants
 G-02	Verified	unit:me.misa198.airmedy.parity.scan.LibraryScanRulesTest#D_LIB_03_G_02_walk_descends_hidden_dirs_and_skips_hidden_files_and_symlinks;unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#D_LIB_06_G_02_single_run_bounded_workers_and_cancellation_never_purge
 G-03	Verified	unit:me.misa198.airmedy.parity.tags.TagLibParityTest#G_03_full_tag_output_matches_every_golden_fixture
@@ -612,5 +612,5 @@ D-21	Unverified
 D-22	Unverified	
 D-23	Unverified	
 D-24	Unverified	
-D-25	Unverified	
+D-25	Device-pending	device:me.misa198.airmedy.parity.audio.AudioSettingsDeviceTest#U_PLAY_11_D_25_U_DLG_05_open_equalizer_set_width_preamp_and_rename note: connected checks pending T022, see T009 followups
 D-26	Unverified	

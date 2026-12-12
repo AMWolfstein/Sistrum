@@ -77,6 +77,9 @@ class PlaybackService : Service() {
     private lateinit var restoreJob: Job
     private val queue = PlaybackQueue()
     private var decoder: FfmpegDecoder? = null
+    private var preloadJob: Job? = null
+    private var preloadTicket = -1
+    private var preloadTarget: Pair<String, String?>? = null
     private var preloadedItem: PlaybackItem? = null
     private lateinit var sessionStore: PlaybackSessionStore
     private lateinit var playbackPreferences: PlaybackPreferences
@@ -87,6 +90,7 @@ class PlaybackService : Service() {
     private lateinit var listeningInitialization: Job
     private val listeningWrites = Channel<ListeningWrite>(64)
     private lateinit var listeningWriter: Job
+    private var fadeJob: Job? = null
     private var listeningFadeOutgoing: String? = null
     private var listeningFadeStartedAt = 0L
     private var listeningFadeStartedElapsed = 0L
@@ -177,22 +181,20 @@ class PlaybackService : Service() {
             }
         }
         preferencesJob = scope.launch {
-            playbackPreferences.settings.collectLatest { settings ->
+            playbackPreferences.settings.distinctUntilChanged().collect {
                 commandMutex.withLock {
-                    crossfadeSeconds.value = settings.seconds
-                    blendArtworkDuringCrossfade.value = settings.blendArtworkDuringCrossfade
-                    if (!settings.blendArtworkDuringCrossfade) clearArtworkCrossfade()
-                    // A preference update must never change a fade already
-                    // running, but it does refresh the idle source afterward.
-                    if (decoder?.isCrossfading() != true) preloadNext()
+                    applyTransitionSettings(playbackPreferences.settings.first())
+                    preloadNext()
                 }
             }
         }
         scope.launch {
-            equalizerPreferences.settings.collectLatest { settings ->
+            equalizerPreferences.settings.distinctUntilChanged().collect {
                 commandMutex.withLock {
-                    equalizerSettings = settings
-                    decoder?.setGlobalDspConfig(equalizerDspConfig(settings))
+                    equalizerSettings = equalizerPreferences.settings.first()
+                    if (!equalizerSettings.invalidSnapshot) {
+                        decoder?.setGlobalDspConfig(equalizerDspConfig(equalizerSettings))
+                    }
                 }
             }
         }
@@ -232,6 +234,16 @@ class PlaybackService : Service() {
                 }
                 override fun onSeekTo(pos: Long) {
                     dispatch(ActionSeek, positionMs = pos, trackIds = listOfNotNull(state.value.trackIdOrNull()))
+                }
+                override fun onSetPlaybackSpeed(speed: Float) {
+                    scope.launch {
+                        commandMutex.withLock {
+                            if (decoder?.supportsPlaybackRate(speed) != true) {
+                                Log.d(PlaybackLogTag, "Unsupported playback rate: $speed")
+                                updateNowPlayingTransportState()
+                            }
+                        }
+                    }
                 }
                 override fun onStop() { dispatch(ActionStop) }
             })
@@ -325,7 +337,7 @@ class PlaybackService : Service() {
                 for (event in libraryChanges) {
                     commandMutex.withLock {
                         when (event) {
-                            is PlaybackLibraryEvent.TracksDeleted -> reconcileWithLibrary()
+                            is PlaybackLibraryEvent.TracksDeleted -> reconcileWithLibrary(event.trackIds)
                             is PlaybackLibraryEvent.FavoriteChanged ->
                                 syncFavorite(event.trackId, event.isFavorite)
                         }
@@ -341,30 +353,84 @@ class PlaybackService : Service() {
             while (true) {
                 delay(200)
                 commandMutex.withLock {
-                    refreshPlaybackPosition()
-                    val playing = state.value as? PlaybackState.Playing
-                    if (playing != null) enqueueListening(listeningTracker?.tick(
-                        playing.positionMs, playing.durationMs, System.currentTimeMillis(), SystemClock.elapsedRealtime(),
-                    ))
-                    consumeNativeTransition()
-                    if (listeningFadeOutgoing != null && decoder?.isCrossfading() != true) finishListeningCrossfade()
-                    if (artworkCrossfade.value?.progressAt(SystemClock.elapsedRealtime()) == 1f) clearArtworkCrossfade()
-                    if (audioOutputDisconnectRequiresRecovery(decoder?.isOutputDisconnected() == true)) {
-                        recoverAfterOutputDisconnect()
-                    } else if (maybeStartCrossfade()) {
-                        consumeNativeTransition()
-                    } else if (decoder?.isFinished() == true && state.value is PlaybackState.Playing) {
-                        advanceAfterCompletion()
-                        publishQueue()
+                    try {
+                        pollAudio()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        fail(state.value.trackIdOrNull(), error.message ?: "Audio output failed")
                     }
-                    if (refillMoodRadioIfNeeded()) publishQueue()
-                    // A crossfade occupies both native source slots. Once its
-                    // callback retires the outgoing item, populate that slot
-                    // with the queue's new immediate successor.
-                    if (canPreloadNext(decoder?.isCrossfading() == true)) preloadNext()
                 }
             }
         }
+    }
+
+    private suspend fun pollAudio() {
+        consumeNativeTransition()
+        refreshPlaybackPosition()
+        val playing = state.value as? PlaybackState.Playing
+        if (playing != null) enqueueListening(listeningTracker?.tick(
+            playing.positionMs, playing.durationMs, System.currentTimeMillis(), SystemClock.elapsedRealtime(),
+        ))
+        if (artworkCrossfade.value?.progressAt(SystemClock.elapsedRealtime()) == 1f) clearArtworkCrossfade()
+        if (audioOutputDisconnectRequiresRecovery(decoder?.isOutputDisconnected() == true)) {
+            recoverAfterOutputDisconnect()
+        } else if (maybeStartCrossfade()) {
+            consumeNativeTransition()
+        } else if (listeningFadeOutgoing == null && state.value is PlaybackState.Playing && decoder?.takeEnd() == true) {
+            val current = decoder
+            if (current != null && preloadedItem != null && preloadedItem?.trackId == queue.peekNext() &&
+                current.startPreloaded()
+            ) {
+                acceptTransition(NativeTransition.GaplessPromoted)
+            } else {
+                val previous = state.value.trackIdOrNull()
+                advanceAfterCompletion()
+                publishQueue()
+                (state.value as? PlaybackState.Playing)?.let { notifyAdvance(previous, it.item) }
+            }
+        }
+        if (refillMoodRadioIfNeeded()) publishQueue()
+        preloadNext()
+    }
+
+    private fun applyTransitionSettings(settings: CrossfadeSettings) {
+        crossfadeSeconds.value = settings.seconds
+        decoder?.setGapless(settings.seconds == 0)
+        blendArtworkDuringCrossfade.value = settings.blendArtworkDuringCrossfade
+        if (!settings.blendArtworkDuringCrossfade) clearArtworkCrossfade()
+    }
+
+    private suspend fun configureOutput(output: FfmpegDecoder) {
+        // Re-read after the slow open. The collectors can be waiting on commandMutex.
+        equalizerSettings = equalizerPreferences.settings.first()
+        check(!equalizerSettings.invalidSnapshot) { "Invalid saved equalizer profile" }
+        output.setGlobalDspConfig(equalizerDspConfig(equalizerSettings))
+        applyTransitionSettings(playbackPreferences.settings.first())
+        output.setGapless(crossfadeSeconds.value == 0)
+        output.setFocusGain(outputGain(volume, muted, isDucked))
+        check(output.supportsPlaybackRate(1f))
+    }
+
+    private suspend fun notifyAdvance(previous: String?, item: PlaybackItem) {
+        if (previous == null || !shouldNotifyTrackChange(previous, item.trackId)) return
+        if (!playbackPreferences.settings.first().autoAdvanceNotifications) return
+        val manager = getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) return
+        val channel = "track-advance"
+        manager.createNotificationChannel(
+            NotificationChannel(channel, getString(R.string.track_advance), NotificationManager.IMPORTANCE_DEFAULT),
+        )
+        val notice = Notification.Builder(this, channel)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(item.title.ifBlank { File(item.audioPath).nameWithoutExtension })
+            .setContentText(listOf(item.artist, item.album).filter(String::isNotBlank).joinToString(" • "))
+            .setLargeIcon(loadNowPlayingArtwork(item.artworkPath))
+            .setContentIntent(nowPlayingContentIntent())
+            .setAutoCancel(true)
+            .build()
+        runCatching { manager.notify("track-advance-${UUID.randomUUID()}", NotificationId, notice) }
+            .onFailure { Log.w(PlaybackLogTag, "Track notification unavailable", it) }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -432,6 +498,8 @@ class PlaybackService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        requestGeneration.incrementAndGet()
+        preloadJob?.cancel()
         runBlocking {
             finishListeningCrossfade()
             enqueueListening(listeningTracker?.finish(PlaybackEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
@@ -439,9 +507,16 @@ class PlaybackService : Service() {
             // Without storage the writer is still waiting and has nothing to flush.
             if (storageReady()) withTimeoutOrNull(2_000) { listeningWriter.join() }
         }
-        // An unfinished restore has nothing newer than the saved session.
-        if (storageReady() && restored.isCompleted) runBlocking { sessionStore.save(currentSession()) }
-        decoder?.close()
+        runBlocking {
+            commandMutex.withLock {
+                // An unfinished restore has nothing newer than the saved session.
+                val saved = if (storageReady() && restored.isCompleted) currentSession() else null
+                scope.cancel()
+                decoder?.close()
+                decoder = null
+                if (saved != null) sessionStore.save(saved)
+            }
+        }
         preferencesJob?.cancel()
         moodRadioJob?.cancel()
         playbackPalette?.close()
@@ -565,11 +640,10 @@ class PlaybackService : Service() {
                     }
                 }
                 if (action in PreloadResyncActions) {
-                    // The old source must not remain part of a fade whose queued
-                    // successor has just changed.
-                    if (decoder?.isCrossfading() == true) {
-                        clearArtworkCrossfade()
+                    if (action == ActionRemove && listeningFadeOutgoing == trackIds.firstOrNull()) {
                         decoder?.snapCrossfade()
+                        finishListeningCrossfade()
+                        clearArtworkCrossfade()
                     }
                     preloadNext()
                 }
@@ -632,8 +706,14 @@ class PlaybackService : Service() {
      * The caller holds [commandMutex]; this must not take it again because the
      * event collector already owns it.
      */
-    private suspend fun reconcileWithLibrary() {
+    private suspend fun reconcileWithLibrary(deleted: Set<String>) {
         consumeNativeTransition()
+        if (preloadTarget?.first in deleted) cancelPreload()
+        if (listeningFadeOutgoing in deleted) {
+            decoder?.snapCrossfade()
+            finishListeningCrossfade()
+            clearArtworkCrossfade()
+        }
         val before = queue.snapshot()
         if (before.originalTrackIds.isEmpty()) return
         val available = AndroidPlaybackRuntime.availableTrackIds(before.originalTrackIds)
@@ -663,7 +743,8 @@ class PlaybackService : Service() {
             }
             QueueTransition.Unchanged -> {
                 // The preloaded successor or the incoming side of a fade may be a removed track.
-                if (decoder?.isCrossfading() == true) {
+                if (listeningFadeOutgoing != null && listeningFadeOutgoing !in available) {
+                    finishListeningCrossfade()
                     clearArtworkCrossfade()
                     decoder?.snapCrossfade()
                 }
@@ -779,15 +860,16 @@ class PlaybackService : Service() {
         if (audioManager.requestAudioFocus(focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return fail(trackId, "Audio focus was not granted")
         restoreFocusGain()
         try {
-            decoder?.close()
-            // A normalization lookup can suspend. Do not leave a closed decoder
-            // reachable while a queued session write may read playback state.
+            cancelPreload()
+            if (decoder?.isOutputDisconnected() == true) {
+                decoder?.close()
+                decoder = null
+            }
+            val preparedDecoder = decoder ?: FfmpegDecoder(applicationContext.contentResolver)
             decoder = null
-            val preparedDecoder = FfmpegDecoder(applicationContext.contentResolver)
             try {
-                preparedDecoder.setGlobalDspConfig(equalizerDspConfig(equalizerSettings))
-                preparedDecoder.setFocusGain(outputGain(volume, muted, isDucked))
                 preparedDecoder.prepare(playbackSource(item), normalizationGain(item, queue.peekNext()))
+                configureOutput(preparedDecoder)
                 if (startPositionMs > 0L) preparedDecoder.seekTo(clampSeekPosition(startPositionMs, preparedDecoder.durationMs()))
                 if (startPaused) {
                     preparedDecoder.pause()
@@ -832,10 +914,10 @@ class PlaybackService : Service() {
         state.value = PlaybackState.Paused(item, savedPositionMs.coerceAtLeast(0L), durationMs = 0L)
         try {
             decoder?.close()
-            decoder = FfmpegDecoder(applicationContext.contentResolver).also {
-                it.setGlobalDspConfig(equalizerDspConfig(equalizerSettings))
-                it.setFocusGain(outputGain(volume, muted, isDucked))
+            decoder = FfmpegDecoder(applicationContext.contentResolver)
+            decoder?.let {
                 it.prepare(playbackSource(item), normalizationGain(item, queue.peekNext()))
+                configureOutput(it)
                 val positionMs = clampSeekPosition(savedPositionMs, it.durationMs())
                 if (positionMs > 0L) it.seekTo(positionMs)
                 it.pause()
@@ -1125,7 +1207,8 @@ class PlaybackService : Service() {
         enqueueListening(listeningTracker?.finish(PlaybackEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         clearArtworkCrossfade()
         decoder?.snapCrossfade()
-        decoder?.close(); decoder = null; preloadedItem = null
+        cancelPreload()
+        decoder?.close(); decoder = null
         audioManager.abandonAudioFocusRequest(focusRequest)
         state.value = PlaybackState.Idle
         updateWakeLock()
@@ -1150,10 +1233,12 @@ class PlaybackService : Service() {
             }
             else -> return stopPlayback()
         }
+        finishListeningCrossfade()
         enqueueListening(listeningTracker?.finish(reason, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         clearArtworkCrossfade()
         decoder?.snapCrossfade()
-        decoder?.close(); decoder = null; preloadedItem = null
+        cancelPreload()
+        decoder?.close(); decoder = null
         audioManager.abandonAudioFocusRequest(focusRequest)
         // Desktop exhaustion calls `stop()`: both manual and natural end reset
         // the saved position to zero and release sleep inhibition.
@@ -1170,7 +1255,8 @@ class PlaybackService : Service() {
         finishListeningCrossfade()
         enqueueListening(listeningTracker?.finish(PlaybackEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         clearArtworkCrossfade()
-        decoder?.close(); decoder = null; preloadedItem = null
+        cancelPreload()
+        decoder?.close(); decoder = null
         state.value = PlaybackState.Failed(trackId, reason)
         updateWakeLock()
         mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_ERROR, 0L))
@@ -1232,7 +1318,8 @@ class PlaybackService : Service() {
      */
     private suspend fun clearRestoredSession() {
         val settings = queue.snapshot()
-        decoder?.close(); decoder = null; preloadedItem = null
+        cancelPreload()
+        decoder?.close(); decoder = null
         queue.restore(
             PlaybackQueueSnapshot(
                 originalTrackIds = emptyList(),
@@ -1274,28 +1361,68 @@ class PlaybackService : Service() {
         if (shouldHold && !lock.isHeld) lock.acquire() else if (!shouldHold && lock.isHeld) lock.release()
     }
 
-    /** Keep native idle slot aligned with the queue's immediate next item. */
-    private suspend fun preloadNext() {
-        val nextId = queue.peekNext()
-        val currentDecoder = decoder ?: return
-        if (nextId == preloadedItem?.trackId && currentDecoder.hasPreloaded()) return
-        currentDecoder.clearPreloaded()
-        preloadedItem = nextId?.let { id -> AndroidPlaybackRuntime.controller().resolve(id) }
-        preloadedItem?.let { item ->
-            runCatching { currentDecoder.preload(playbackSource(item), normalizationGain(item, queue.peekNext())) }
-                .onSuccess { loaded ->
-                    if (!loaded) preloadedItem = null
-                }
-                .onFailure { error ->
-                    Log.w(PlaybackLogTag, "Unable to preload next id=${item.trackId}", error)
-                    preloadedItem = null
-                }
+    private fun cancelPreload() {
+        preloadJob?.cancel()
+        preloadJob = null
+        preloadTarget = null
+        preloadedItem = null
+        decoder?.clearPreloaded()
+    }
+
+    private fun followingId(): String? {
+        val snapshot = queue.snapshot()
+        return when (snapshot.repeatMode) {
+            RepeatMode.One -> snapshot.currentTrackId
+            RepeatMode.Off -> snapshot.activeTrackIds.getOrNull(snapshot.currentIndex + 2)
+            RepeatMode.All -> snapshot.activeTrackIds.let { ids ->
+                if (ids.isEmpty()) null else ids[(snapshot.currentIndex + 2) % ids.size]
+            }
         }
     }
 
-    /** Native promotes audio first; this service transaction promotes queue/UI metadata. */
+    // Resolve and prefill outside the command lock. The detached deck never
+    // touches the live engine until the queue and command ticket still match.
+    private fun preloadNext() {
+        val output = decoder ?: return
+        if (output.isCrossfading() || listeningFadeOutgoing != null) return
+        val next = queue.peekNext() ?: return cancelPreload()
+        val target = next to followingId()
+        // A rejected preload is retried on a new request, never on every tick.
+        if (preloadTarget == target && (preloadTicket == requestGeneration.get() || preloadedItem != null)) return
+        cancelPreload()
+        val ticket = requestGeneration.get()
+        preloadTarget = target
+        preloadTicket = ticket
+        preloadJob = scope.launch {
+            try {
+                val item = AndroidPlaybackRuntime.controller().resolve(next) ?: return@launch
+                val gain = normalizationGain(item, target.second)
+                ensureActive()
+                if (ticket != requestGeneration.get()) return@launch
+                output.openDeck(playbackSource(item), gain).use { deck ->
+                    commandMutex.withLock {
+                        ensureActive()
+                        if (ticket == requestGeneration.get() && output === decoder &&
+                            preloadTarget == target && queue.peekNext() == next && !output.isCrossfading() &&
+                            output.preload(deck)
+                        ) preloadedItem = item
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(PlaybackLogTag, "Unable to preload next id=$next", error)
+            }
+        }
+    }
+
     private suspend fun consumeNativeTransition() {
         val transition = decoder?.consumeTransition() ?: return
+        acceptTransition(transition)
+    }
+
+    private suspend fun acceptTransition(transition: NativeTransition) {
+        preloadTarget = null
         val incoming = preloadedItem
         val queueTransition = queue.next()
         if (rejectedPreloadHandoff(queueTransition, incoming?.trackId)) {
@@ -1315,6 +1442,19 @@ class PlaybackService : Service() {
             listeningFadeOutgoing = (state.value as? PlaybackState.Playing)?.item?.trackId
             listeningFadeStartedAt = System.currentTimeMillis()
             listeningFadeStartedElapsed = SystemClock.elapsedRealtime()
+            val deadlineMs = listeningFadeMaxMs + 300L
+            fadeJob = scope.launch {
+                delay(deadlineMs)
+                commandMutex.withLock {
+                    ensureActive()
+                    if (decoder !== currentDecoder) return@withLock
+                    fadeJob = null
+                    currentDecoder.snapCrossfade()
+                    finishListeningCrossfade()
+                    clearArtworkCrossfade()
+                    preloadNext()
+                }
+            }
         } else {
             clearArtworkCrossfade()
         }
@@ -1324,10 +1464,9 @@ class PlaybackService : Service() {
         lastFm.startPlayback(incoming.trackId, positionMs)
         // Repeat One promotes the same track again; it is a new attempt but
         // never a false track-change notification.
-        if (shouldNotifyTrackChange(previousTrackId, incoming.trackId)) {
-            publishNowPlaying(incoming, AndroidMediaPlaybackState.STATE_PLAYING, positionMs, durationMs)
-            updateNotification()
-        }
+        publishNowPlaying(incoming, AndroidMediaPlaybackState.STATE_PLAYING, positionMs, durationMs)
+        updateNotification()
+        notifyAdvance(previousTrackId, incoming)
         // During a crossfade both native slots are live (incoming + outgoing).
         // Loading i+2 here would reuse the outgoing slot and cut i off instead
         // of letting it fade out. The ticker reloads after the fade completes.
@@ -1359,14 +1498,16 @@ class PlaybackService : Service() {
             else -> null
         } ?: return
         val nextId = queue.peekNext()
-        decoder?.setNormalizationGains(normalizationGain(current, nextId), preloadedItem?.let { normalizationGain(it, queue.peekNext()) } ?: 0f)
+        decoder?.setNormalizationGains(normalizationGain(current, nextId), preloadedItem?.let { normalizationGain(it, followingId()) } ?: 0f)
     }
 
     private fun maybeStartCrossfade(): Boolean {
         val current = state.value as? PlaybackState.Playing ?: return false
         val currentDecoder = decoder ?: return false
         val incoming = preloadedItem ?: return false
-        if (currentDecoder.isCrossfading()) return false
+        if (currentDecoder.isCrossfading() || listeningFadeOutgoing != null ||
+            queue.snapshot().currentTrackId != current.item.trackId || queue.peekNext() != incoming.trackId
+        ) return false
         if (!shouldStartCrossfade(
                 crossfadeSeconds = crossfadeSeconds.value,
                 positionMs = currentDecoder.positionMs(),
@@ -1374,17 +1515,18 @@ class PlaybackService : Service() {
                 hasPreloadedNext = preloadedItem != null && currentDecoder.hasPreloaded(),
             )
         ) return false
-        val effectiveDurationMs = crossfadeDurationMs(
-            crossfadeSeconds = crossfadeSeconds.value,
-            positionMs = currentDecoder.positionMs(),
-            durationMs = current.durationMs,
-        )
-        currentDecoder.beginCrossfade(effectiveDurationMs)
-        if (currentDecoder.isCrossfading()) {
-            listeningFadeMaxMs = effectiveDurationMs
+        val effectiveDurationMs = fadeWindowMs(crossfadeSeconds.value, current.durationMs)
+        if (!currentDecoder.beginCrossfade(effectiveDurationMs)) {
+            preloadedItem = null
+            currentDecoder.clearPreloaded()
+            return false
+        }
+        listeningFadeMaxMs = effectiveDurationMs
+        if (blendArtworkDuringCrossfade.value) {
             nextArtworkCrossfadeId += 1
             artworkCrossfade.value = ArtworkCrossfadeTransition(
                 id = nextArtworkCrossfadeId,
+                durationMs = effectiveDurationMs,
                 fromArtworkPath = current.item.artworkPath,
                 toArtworkPath = incoming.artworkPath,
                 startedAtElapsedMs = SystemClock.elapsedRealtime(),
@@ -1498,6 +1640,8 @@ class PlaybackService : Service() {
     }
 
     private fun finishListeningCrossfade() {
+        fadeJob?.cancel()
+        fadeJob = null
         val outgoing = listeningFadeOutgoing ?: return
         val elapsed = (SystemClock.elapsedRealtime() - listeningFadeStartedElapsed).coerceAtLeast(0).coerceAtMost(listeningFadeMaxMs)
         enqueueListening(listeningTracker?.splitCrossfadeOverlap(outgoing, listeningFadeStartedAt, elapsed))

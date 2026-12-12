@@ -284,3 +284,27 @@ snapshot changes and pass `PlaybackItem.artworkPath` (or the local content key)
 through the same publisher. T021 is the first task that collects
 `AndroidLibraryRuntime.palettePublisher.snapshot` in main, mini and fullscreen
 surfaces; no Compose consumer exists yet.
+
+## T009 audio evidence and connected checks
+
+The 31 rows of androidApp/src/test/resources/parity/audio/presets.tsv are
+source-derived from the literal keys, display names and gains in
+e03ae81:Airmedy/Domain/Playback/EQPreset.swift, in declaration order. The
+timeline and bounded PCM ring vectors are also source-derived. No Mac output
+recording or perceptual comparison was used.
+
+The Linux tests drive the production player JNI, decode workers, mixer and
+DSP with synthetic WAV files and the existing T001 host FFmpeg build. The
+offline driver replaces AAudio callbacks, injects a start rejection and can
+flag a disconnect. Robolectric tests cover service commands and delayed
+library lookups. Album ordering and library sampling use the T008 library
+tests alongside the service tests with supplied library results.
+
+- T010 supplies analysis for local normalization. Gain is per deck.
+- T019 covers translated controls. T021 covers system notification permission,
+  artwork and tap behavior on the player surfaces.
+- T022 needs the connected audio and settings tests, audible gapless/overlap
+  checks on actual routes, real focus loss, unplug, sleep, route reopen,
+  unsupported output/startup failure, and playback from granted SAF files.
+  The graph is opened on first decoder use and reused for active track
+  replacements. Stop, output loss and service teardown release the stream.

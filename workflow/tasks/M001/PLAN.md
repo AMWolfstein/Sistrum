@@ -100,7 +100,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/playback`: ports of `PlaybackQueueTests`, `PlaybackPersistenceTests`, `PlaybackPolicyTests`.
   - Acceptance: Queue vectors exact; restart restores the exact state. Rows owned by T008 are done in the status file.
 
-- [ ] T009 — Audio engine: gapless, crossfade, EQ and stereo width
+- [x] T009 — Audio engine: gapless, crossfade, EQ and stereo width
   - Depends on: T008
   - Files: `cpp/ffmpeg_player.cpp` and new DSP units, `player/`
   - Reference: `Infrastructure/Audio/*`, `Domain/Playback/EQPreset.swift`

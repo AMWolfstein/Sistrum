@@ -1,0 +1,398 @@
+package me.misa198.airmedy.parity.audio
+
+import android.app.NotificationManager
+import android.content.Intent
+import android.os.Looper
+import java.io.File
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import androidx.datastore.preferences.core.edit
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import me.misa198.airmedy.library.storage.BootstrapStatus
+import me.misa198.airmedy.parity.storage.StartupGateApplication
+import me.misa198.airmedy.player.*
+import org.junit.After
+import org.junit.Assert.*
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.annotation.Config
+
+/** Real service, DataStore, FFmpeg and JNI. Only AAudio's clock is driven by the test. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = StartupGateApplication::class, manifest = Config.NONE)
+class PlaybackCrossfadeTest {
+    private val app get() = RuntimeEnvironment.getApplication() as StartupGateApplication
+    private val preferences get() = PlaybackPreferences(app)
+    private val queue get() = PlaybackService.queueState.value
+    private val state get() = PlaybackService.state.value
+    private var service: ServiceController<PlaybackService>? = null
+    private var startId = 0
+    private val tracks = ConcurrentHashMap<String, PlaybackItem>()
+    private val album = mutableListOf<PlaybackItem>()
+    private val sample = mutableListOf<PlaybackItem>()
+    private val emptyLookup = CountDownLatch(1)
+    private var blocked: String? = null
+    private val entered = CountDownLatch(1)
+    private val release = CountDownLatch(1)
+    private val exited = CountDownLatch(1)
+
+    @Before
+    fun setup() {
+        app.releaseStartup()
+        await { app.bootstrap.status.value is BootstrapStatus.Ready }
+        runBlocking {
+            PlaybackSessionStore(app).clear()
+            app.playbackPreferencesDataStore.edit { it.clear() }
+            preferences.setAutoAdvanceNotifications(true)
+        }
+        for ((i,id) in listOf("a","b","c").withIndex()) {
+            val file = File(app.filesDir,"$id.wav")
+            wav(file,96000,4096*(i+1),0)
+            tracks[id] = PlaybackItem(id,id,id,file.absolutePath)
+        }
+        AndroidPlaybackRuntime.initialize(app, object : PlaybackLibrary by SyncMirrorPlaybackLibrary(app.filesDir,{ emptyList() }) {
+            override suspend fun albumItems(albumId: String): List<PlaybackItem> {
+                if (albumId == "album") return album.toList()
+                emptyLookup.countDown()
+                return emptyList()
+            }
+            override suspend fun sampleItems(limit: Int): List<PlaybackItem> {
+                val result = sample.take(limit)
+                if (result.isEmpty()) emptyLookup.countDown()
+                return result
+            }
+            override suspend fun item(trackId: String): PlaybackItem? {
+                val item = tracks[trackId]
+                if (blocked == trackId) {
+                    entered.countDown()
+                    release.await(10,TimeUnit.SECONDS)
+                    exited.countDown()
+                }
+                return item
+            }
+            override suspend fun items(trackIds: List<String>) = trackIds.mapNotNull(tracks::get)
+            override suspend fun availableTrackIds(trackIds: Collection<String>) = trackIds.filter(tracks::containsKey).toSet()
+        })
+    }
+
+    @After
+    fun teardown() {
+        release.countDown()
+        service?.destroy()
+        app.storage.close()
+        PlaybackService.queueState.value = PlaybackQueueSnapshot()
+    }
+
+    private fun await(condition: () -> Boolean) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        fail("Timed out with $state and $queue")
+    }
+
+    private fun command(action: String, edit: Intent.() -> Unit = {}) {
+        service!!.get().onStartCommand(PlaybackService.intent(app,action).apply(edit),0,++startId)
+    }
+
+    private fun play(seconds: Int = 1) {
+        runBlocking { preferences.setCrossfadeSeconds(seconds) }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra,arrayOf("a","b","c")) }
+        await { playing("a") }
+        if (blocked == null) await { withPlayer { hasPreloaded() } }
+    }
+
+    private fun playing(id: String) = state is PlaybackState.Playing && queue.currentTrackId == id && state.trackIdOrNull() == id
+
+    private fun <T> withPlayer(block: FfmpegDecoder.() -> T): T {
+        val owner = service!!.get()
+        fun field(name: String) = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(owner)
+        return runBlocking {
+            (field("commandMutex") as Mutex).withLock { (field("decoder") as FfmpegDecoder).block() }
+        }
+    }
+
+    private fun notices() = app.getSystemService(NotificationManager::class.java).activeNotifications
+        .filter { it.tag?.startsWith("track-advance-") == true }
+        .map { it.notification.extras.getString("android.title") }
+
+    @Test
+    fun D_PLAY_17_D_PLAY_18_D_AUD_12_completed_fade_preloads_c_without_self_cancellation() {
+        play(99)
+        assertEquals(12,PlaybackService.crossfadeSeconds.value)
+        withPlayer { render(47000) }
+        Thread.sleep(450)
+        assertTrue(playing("a"))
+        withPlayer { render(25000) }
+        await { playing("b") }
+        assertEquals(1000L,PlaybackService.artworkCrossfade.value!!.durationMs)
+        assertEquals(listOf("b"),notices())
+        withPlayer {
+            assertTrue(isCrossfading())
+            assertFalse(hasPreloaded())
+            val halfway = render(12001)
+            assertEquals(.25f * kotlin.math.sin(Math.PI/8).toFloat() + .125f * kotlin.math.cos(Math.PI/8).toFloat(),
+                halfway[24000], 1e-6f)
+            assertTrue(isCrossfading())
+            render(35999)
+            assertFalse(isCrossfading())
+        }
+        await { withPlayer { hasPreloaded() } }
+        assertTrue(playing("b"))
+        assertEquals(listOf("b"),notices())
+    }
+
+    @Test
+    fun D_PLAY_18_rejected_preloaded_handoff_hard_loads_b_and_queues_c() {
+        play()
+        withPlayer {
+            AudioHost.rejectStart(handle())
+            render(96100)
+        }
+        await { playing("b") && withPlayer { hasPreloaded() } }
+        assertEquals(.25f,withPlayer { render(1)[0] },0f)
+        assertEquals(listOf("b"),notices())
+    }
+
+    @Test
+    fun D_AUD_11_repeat_and_disabled_notifications_still_update_transport() {
+        play(0)
+        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra,RepeatMode.One.name) }
+        await { queue.repeatMode == RepeatMode.One && withPlayer { hasPreloaded() } }
+        assertEquals(.125f,withPlayer { render(96100).last { it != 0f } },0f)
+        await { playing("a") && withPlayer { hasPreloaded() } }
+        assertTrue(notices().isEmpty())
+        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra,RepeatMode.Off.name) }
+        await { queue.repeatMode == RepeatMode.Off }
+        command(PlaybackService.ActionNext)
+        await { playing("b") && withPlayer { hasPreloaded() } }
+        runBlocking { preferences.setAutoAdvanceNotifications(false) }
+        withPlayer { render(96100) }
+        await { playing("c") }
+        assertTrue(notices().isEmpty())
+        runBlocking { preferences.setAutoAdvanceNotifications(true) }
+        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra,RepeatMode.All.name) }
+        await { queue.repeatMode == RepeatMode.All && withPlayer { hasPreloaded() } }
+        withPlayer { render(96100) }
+        await { playing("a") }
+        assertEquals(listOf("a"),notices())
+    }
+
+    @Test
+    fun D_PLAY_18_seek_for_replaced_track_is_dropped_and_current_seek_finishes_fade() {
+        play()
+        withPlayer { render(60000) }
+        await { playing("b") }
+        fun seek(id: String) = command(PlaybackService.ActionSeek) {
+            putExtra(PlaybackService.TrackIdExtra,id)
+            putExtra(PlaybackService.PositionMsExtra,500L)
+        }
+        seek("a")
+        Thread.sleep(350)
+        withPlayer {
+            assertTrue(isCrossfading())
+            assertEquals(0L,positionMs())
+        }
+        seek("b")
+        await { withPlayer { positionMs() == 500L && !isCrossfading() && hasPreloaded() } }
+        assertEquals(.25f,withPlayer { render(1)[0] },0f)
+    }
+
+    @Test
+    fun D_PLAY_18_stop_during_fade_retires_both_decks() {
+        play()
+        withPlayer { render(60000) }
+        await { playing("b") && withPlayer { isCrossfading() } }
+        command(PlaybackService.ActionStop)
+        await { state is PlaybackState.Idle && PlaybackService.artworkCrossfade.value == null }
+        command(PlaybackService.ActionResume)
+        await { playing("b") && withPlayer { hasPreloaded() } }
+        assertEquals(.25f,withPlayer { render(1)[0] },0f)
+    }
+
+    @Test
+    fun D_PLAY_18_deletion_during_preload_prunes_b_before_lookup_returns() {
+        blocked = "b"
+        play()
+        assertTrue(entered.await(5,TimeUnit.SECONDS))
+        tracks.remove("b")
+        PlaybackLibraryEvents.tracksDeleted(setOf("b"))
+        await { queue.activeTrackIds == listOf("a","c") && withPlayer { hasPreloaded() } }
+        release.countDown()
+        assertTrue(exited.await(5,TimeUnit.SECONDS))
+        withPlayer { render(60000) }
+        await { playing("c") }
+        assertEquals(.375f,withPlayer { render(48002)[96000] },0f)
+    }
+
+    @Test
+    fun D_PLAY_18_new_selection_during_preload_does_not_wait_or_adopt_stale_deck() {
+        blocked = "b"
+        play()
+        assertTrue(entered.await(5,TimeUnit.SECONDS))
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra,arrayOf("c")) }
+        await { playing("c") }
+        release.countDown()
+        assertTrue(exited.await(5,TimeUnit.SECONDS))
+        Thread.sleep(300)
+        withPlayer {
+            assertFalse(hasPreloaded())
+            assertEquals(.375f,render(1)[0],0f)
+        }
+    }
+
+    @Test
+    fun D_PLAY_31_settings_changed_during_restore_apply_from_first_sample() {
+        blocked = "a"
+        runBlocking {
+            PlaybackSessionStore(app).save(PlaybackSession(
+                queue = PlaybackQueueSnapshot(listOf("a","b"),listOf("a","b"),0),
+                trackId = "a", positionMs = 500, volume = .5f,
+            ))
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        assertTrue(entered.await(5,TimeUnit.SECONDS))
+        runBlocking {
+            EqualizerPreferences(app).apply { setEnabled(true); setWidth(0f) }
+            preferences.setCrossfadeSeconds(9)
+        }
+        release.countDown()
+        await { state is PlaybackState.Paused && queue.currentTrackId == "a" }
+        command(PlaybackService.ActionResume)
+        await { playing("a") }
+        assertEquals(9,PlaybackService.crossfadeSeconds.value)
+        withPlayer {
+            assertEquals(500L, positionMs())
+            assertArrayEquals(floatArrayOf(.03125f,.03125f),render(1),0f)
+        }
+    }
+
+    @Test
+    fun D_PLAY_18_timer_detaches_before_following_preload_when_output_stalls() {
+        play()
+        withPlayer { render(60000) }
+        await { playing("b") && withPlayer { isCrossfading() } }
+        // No more hardware callbacks. Desktop still completes at duration + 300ms.
+        await { withPlayer { !isCrossfading() && hasPreloaded() } }
+        assertNull(PlaybackService.artworkCrossfade.value)
+        assertTrue(playing("b"))
+    }
+
+    @Test
+    fun D_PLAY_18_paused_or_last_400ms_cannot_begin_and_unrelated_edits_keep_fade() {
+        play()
+        command(PlaybackService.ActionPause)
+        await { state is PlaybackState.Paused }
+        withPlayer { seekTo(1500) }
+        Thread.sleep(400)
+        assertTrue(state is PlaybackState.Paused)
+        withPlayer { seekTo(1600) }
+        command(PlaybackService.ActionResume)
+        await { playing("a") }
+        Thread.sleep(400)
+        assertTrue(playing("a"))
+        withPlayer { seekTo(1500) }
+        await { playing("b") }
+        command(PlaybackService.ActionRemove) { putExtra(PlaybackService.TrackIdExtra,"c") }
+        await { queue.activeTrackIds == listOf("a","b") }
+        withPlayer { assertTrue(isCrossfading()) }
+    }
+
+    @Test
+    fun D_PLAY_18_a_selection_after_native_promotion_survives_the_pending_event() {
+        play(0)
+        withPlayer { render(96100) }
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra,arrayOf("c")) }
+        await { playing("c") }
+        assertEquals(listOf("c"),queue.activeTrackIds)
+    }
+
+    @Test
+    fun D_PLAY_28_corrupt_custom_profile_cannot_start_the_output() {
+        runBlocking {
+            app.playbackPreferencesDataStore.edit {
+                it[androidx.datastore.preferences.core.stringPreferencesKey("equalizer_user_profiles")] =
+                    """[{"key":"user_x","name":"X","gains":[0]}]"""
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra,arrayOf("a")) }
+        await { state is PlaybackState.Failed }
+        assertEquals("Invalid saved equalizer profile", (state as PlaybackState.Failed).reason)
+    }
+
+    @Test
+    fun D_AUD_21_noisy_route_pauses_and_disconnected_output_reopens_at_the_cursor() {
+        play()
+        withPlayer { render(12000) }
+        app.sendBroadcast(Intent(android.media.AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        await { state is PlaybackState.Paused }
+        withPlayer {
+            AudioHost.disconnect(handle())
+            assertEquals(250L,positionMs())
+        }
+        command(PlaybackService.ActionResume)
+        await { playing("a") }
+        withPlayer {
+            assertEquals(250L,positionMs())
+            assertEquals(.125f,render(1)[0],0f)
+            AudioHost.disconnect(handle())
+        }
+        await { playing("a") && withPlayer { !isOutputDisconnected() && hasPreloaded() } }
+        assertEquals(250L,withPlayer { positionMs() })
+    }
+
+    // The T008 library tests supply disc ordering and sampling. Exercise both
+    // PlaybackCrossfadeTests selections through the service and decoder here.
+    @Test
+    fun D_PLAY_20_album_keeps_disc_order_empty_lookup_and_filtered_unshuffle() {
+        val ids = (listOf(120) + (1..119)).map { it.toString().padStart(3,'0') }
+        album.addAll(ids.map { tracks.getValue("a").copy(trackId = it).also { row -> tracks[it] = row } })
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlayAlbum) { putExtra(PlaybackService.AlbumIdExtra,"album") }
+        await { playing("120") }
+        assertEquals(ids,queue.activeTrackIds)
+        command(PlaybackService.ActionPlayAlbum) { putExtra(PlaybackService.AlbumIdExtra,"missing") }
+        assertTrue(emptyLookup.await(5,TimeUnit.SECONDS))
+        assertEquals(ids,queue.activeTrackIds)
+        val filtered = listOf("120","003","055")
+        command(PlaybackService.ActionShuffle) { putExtra(PlaybackService.TrackIdsExtra,filtered.toTypedArray()) }
+        await { queue.shuffle && queue.activeTrackIds.toSet() == filtered.toSet() }
+        command(PlaybackService.ActionSetShuffle) { putExtra(PlaybackService.EnabledExtra,false) }
+        await { !queue.shuffle }
+        assertEquals(filtered,queue.activeTrackIds)
+    }
+
+    @Test
+    fun D_PLAY_23_empty_then_whole_library_sample_restores_source_order_and_current() {
+        runBlocking { PlaybackSessionStore(app).save(PlaybackSession(maxQueueSize = 100)) }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionShuffleLibrary)
+        assertTrue(emptyLookup.await(5,TimeUnit.SECONDS))
+        assertTrue(queue.activeTrackIds.isEmpty())
+        assertFalse(queue.shuffle)
+        val ids = (1..200).map { it.toString().padStart(3,'0') }
+        sample.addAll(ids.map { tracks.getValue("b").copy(trackId = it).also { row -> tracks[it] = row } })
+        sample.removeAll { it.trackId.toInt() % 2 == 1 }
+        command(PlaybackService.ActionShuffleLibrary)
+        await { queue.shuffle && queue.activeTrackIds.size == 100 && playing(queue.activeTrackIds.first()) }
+        val selected = queue.currentTrackId
+        assertEquals(.25f,withPlayer { render(1)[0] },0f)
+        command(PlaybackService.ActionSetShuffle) { putExtra(PlaybackService.EnabledExtra,false) }
+        await { !queue.shuffle }
+        assertEquals(sample.map { it.trackId },queue.activeTrackIds)
+        assertEquals(selected,queue.currentTrackId)
+    }
+}

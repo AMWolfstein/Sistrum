@@ -88,6 +88,7 @@ tasks.withType<Test>().configureEach {
         systemProperty("airmedy.lyrics.hostLibrary", rootProject.file(it).absolutePath)
     }
     providers.gradleProperty("hostJniDir").orNull?.let {
+        systemProperty("airmedy.player.hostLibrary", rootProject.file("$it/libairmedy_player.so").absolutePath)
         systemProperty("airmedy.tags.hostLibrary", rootProject.file("$it/libairmedy_tags.so").absolutePath)
     }
 }

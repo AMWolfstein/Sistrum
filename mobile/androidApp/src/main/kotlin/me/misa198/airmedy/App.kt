@@ -82,7 +82,7 @@ import me.misa198.airmedy.update.AppUpdate
 import me.misa198.airmedy.update.AppUpdateDialog
 import me.misa198.airmedy.sync.AndroidSyncState
 
-private enum class EqualizerProfileSheet { Menu, Create, DeleteConfirmation }
+private enum class EqualizerProfileSheet { Menu, Create, Rename, DeleteConfirmation }
 
 internal fun shouldShowHeaderBlur(
     isContentScrolled: Boolean,
@@ -510,7 +510,16 @@ internal fun App(
                         settings.onEqualizerProfileReset(settings.equalizer.presetKey)
                         equalizerProfileSheet = null
                     },
+                    onRename = { equalizerProfileSheet = EqualizerProfileSheet.Rename },
                     onDelete = { equalizerProfileSheet = EqualizerProfileSheet.DeleteConfirmation },
+                )
+                EqualizerProfileSheet.Rename -> CreateEqualizerProfileBottomSheet(
+                    initialName = settings.equalizer.selectedProfile.name,
+                    onDismiss = { equalizerProfileSheet = null },
+                    onCreate = { name ->
+                        settings.onRename(settings.equalizer.presetKey, name)
+                        equalizerProfileSheet = null
+                    },
                 )
                 EqualizerProfileSheet.Create -> CreateEqualizerProfileBottomSheet(
                     onDismiss = { equalizerProfileSheet = null },
@@ -521,7 +530,7 @@ internal fun App(
                 )
                 EqualizerProfileSheet.DeleteConfirmation -> AirmedyDialog(
                     title = stringResource(R.string.equalizer_profile_delete_title),
-                    description = stringResource(R.string.equalizer_profile_delete_description),
+                    description = settings.equalizer.selectedProfile.name,
                     dismissLabel = stringResource(R.string.cancel),
                     onDismiss = { equalizerProfileSheet = null },
                     confirmLabel = stringResource(R.string.equalizer_profile_delete),

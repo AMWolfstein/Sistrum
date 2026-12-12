@@ -2,7 +2,6 @@ package me.misa198.airmedy.player
 
 import android.content.ContentResolver
 import android.net.Uri
-import android.os.ParcelFileDescriptor
 import java.io.Closeable
 import java.io.File
 
@@ -21,34 +20,36 @@ internal class FfmpegDecoder(
 ) : Closeable {
     private var handle: Long = nativeCreate()
 
+    // Immutable so a worker opening a future deck never borrows an engine
+    // handle that Stop, a route change or a newer selection could close.
+    private val rate = nativeRate(handle)
+
+    class Deck(private var pointer: Long) : Closeable {
+        fun transfer(): Long = pointer.also { check(it != 0L); pointer = 0L }
+        override fun close() {
+            if (pointer != 0L) nativeRelease(transfer())
+        }
+    }
+
+    fun openDeck(source: PlaybackSource, gain: Float): Deck {
+        fun open(path: String) = Deck(nativeOpen(path.encodeToByteArray(), rate, gain))
+        return when (source) {
+            is PlaybackSource.Path -> open(source.file.absolutePath)
+            is PlaybackSource.Document -> checkNotNull(resolver)
+                .openFileDescriptor(Uri.parse(source.uri), "r")?.use { open("/proc/self/fd/${it.fd}") }
+                ?: error("Cannot open ${source.uri}")
+        }
+    }
+
     fun prepare(source: PlaybackSource, normalizationGainDb: Float = 0f) {
-        check(handle != 0L) { "Decoder is closed" }
-        withDescriptor(source) { fd -> nativePrepare(handle, fd, normalizationGainDb) }
+        stop()
+        openDeck(source, normalizationGainDb).use { nativePrepare(requireHandle(), it.transfer()) }
     }
 
-    /** Opens and decodes the next item into the engine's idle source slot. */
-    fun preload(source: PlaybackSource, normalizationGainDb: Float = 0f): Boolean {
-        check(handle != 0L) { "Decoder is closed" }
-        return withDescriptor(source) { fd -> nativePreload(handle, fd, normalizationGainDb) }
-    }
-
-    private fun <T> withDescriptor(source: PlaybackSource, block: (Int) -> T): T {
-        val descriptor = when (source) {
-            is PlaybackSource.Path -> ParcelFileDescriptor.open(source.file, ParcelFileDescriptor.MODE_READ_ONLY)
-            is PlaybackSource.Document -> {
-                val content = resolver ?: error("A content resolver is required for a SAF source")
-                content.openFileDescriptor(Uri.parse(source.uri), "r")
-                    ?: error("Cannot open ${source.uri}")
-            }
-        }
-        // The native slot opens `/proc/self/fd/N` and then closes the transferred
-        // descriptor itself, exactly like the previous `detachFd` bridge.
-        return try {
-            block(descriptor.detachFd())
-        } finally {
-            runCatching { descriptor.close() }
-        }
-    }
+    fun preload(deck: Deck) = nativePreload(requireHandle(), deck.transfer())
+    fun setGapless(enabled: Boolean) = nativeSetGapless(requireHandle(), enabled)
+    fun startPreloaded() = nativeStartPreloaded(requireHandle())
+    fun supportsPlaybackRate(speed: Float) = nativeSupportsRate(requireHandle(), speed)
 
     fun setNormalizationGains(activeDb: Float, preloadedDb: Float) {
         nativeSetNormalizationGains(requireHandle(), activeDb, preloadedDb)
@@ -59,7 +60,6 @@ internal class FfmpegDecoder(
     fun clearPreloaded() = nativeClearPreloaded(requireHandle())
     fun hasPreloaded(): Boolean = nativeHasPreloaded(requireHandle())
     fun beginCrossfade(durationMs: Long) = nativeBeginCrossfade(requireHandle(), durationMs)
-    fun finishCrossfade() = nativeFinishCrossfade(requireHandle())
     fun snapCrossfade() = nativeSnapCrossfade(requireHandle())
     fun isCrossfading(): Boolean = nativeIsCrossfading(requireHandle())
     fun consumeTransition(): NativeTransition? = when (nativeConsumeTransition(requireHandle())) {
@@ -77,9 +77,11 @@ internal class FfmpegDecoder(
     fun seekTo(positionMs: Long) = nativeSeekTo(requireHandle(), positionMs)
     fun durationMs(): Long = nativeDurationMs(requireHandle())
     fun positionMs(): Long = nativePositionMs(requireHandle())
-    fun preloadedDurationMs(): Long = nativePreloadedDurationMs(requireHandle())
-    fun preloadedPositionMs(): Long = nativePreloadedPositionMs(requireHandle())
-    fun isFinished(): Boolean = nativeIsFinished(requireHandle())
+    fun takeEnd(): Boolean = when (nativeTakeEnd(requireHandle())) {
+        -1 -> error("FFmpeg decoding failed")
+        1 -> true
+        else -> false
+    }
     fun isOutputDisconnected(): Boolean = nativeIsOutputDisconnected(requireHandle())
 
     override fun close() {
@@ -90,19 +92,44 @@ internal class FfmpegDecoder(
 
     private fun requireHandle(): Long = checkNotNull(handle.takeIf { it != 0L }) { "Decoder is closed" }
 
-    private companion object {
-        init { System.loadLibrary("airmedy_player") }
+    companion object {
+        fun supportsStereoWidth(): Boolean = nativeSupportsWidth()
+        @JvmStatic private external fun nativeSupportsWidth(): Boolean
+
+        init {
+            val host = System.getProperty("airmedy.player.hostLibrary")
+            if (host == null) {
+                System.loadLibrary("airmedy_player")
+            } else {
+                // Each Robolectric sandbox owns a class loader. The JVM binds a
+                // native library path to one loader, even for identical JNI code.
+                val source = File(host)
+                val library = File.createTempFile("player-", ".so", source.parentFile)
+                try {
+                    source.inputStream().use { input -> library.outputStream().use { input.copyTo(it) } }
+                    System.load(library.absolutePath)
+                } finally {
+                    library.delete()
+                }
+            }
+        }
+
+        @JvmStatic private external fun nativeRate(handle: Long): Int
+        @JvmStatic private external fun nativeOpen(path: ByteArray, rate: Int, gain: Float): Long
+        @JvmStatic private external fun nativeRelease(deck: Long)
+        @JvmStatic private external fun nativeSetGapless(handle: Long, enabled: Boolean)
+        @JvmStatic private external fun nativeStartPreloaded(handle: Long): Boolean
+        @JvmStatic private external fun nativeSupportsRate(handle: Long, speed: Float): Boolean
 
         @JvmStatic private external fun nativeCreate(): Long
         @JvmStatic private external fun nativeDestroy(handle: Long)
-        @JvmStatic private external fun nativePrepare(handle: Long, fd: Int, normalizationGainDb: Float)
-        @JvmStatic private external fun nativePreload(handle: Long, fd: Int, normalizationGainDb: Float): Boolean
+        @JvmStatic private external fun nativePrepare(handle: Long, deck: Long)
+        @JvmStatic private external fun nativePreload(handle: Long, deck: Long): Boolean
         @JvmStatic private external fun nativeSetNormalizationGains(handle: Long, activeDb: Float, preloadedDb: Float)
         @JvmStatic private external fun nativeSetFocusGain(handle: Long, gain: Float)
         @JvmStatic private external fun nativeClearPreloaded(handle: Long)
         @JvmStatic private external fun nativeHasPreloaded(handle: Long): Boolean
-        @JvmStatic private external fun nativeBeginCrossfade(handle: Long, durationMs: Long)
-        @JvmStatic private external fun nativeFinishCrossfade(handle: Long)
+        @JvmStatic private external fun nativeBeginCrossfade(handle: Long, durationMs: Long): Boolean
         @JvmStatic private external fun nativeSnapCrossfade(handle: Long)
         @JvmStatic private external fun nativeIsCrossfading(handle: Long): Boolean
         @JvmStatic private external fun nativeConsumeTransition(handle: Long): Int
@@ -113,9 +140,7 @@ internal class FfmpegDecoder(
         @JvmStatic private external fun nativeSeekTo(handle: Long, positionMs: Long)
         @JvmStatic private external fun nativeDurationMs(handle: Long): Long
         @JvmStatic private external fun nativePositionMs(handle: Long): Long
-        @JvmStatic private external fun nativePreloadedDurationMs(handle: Long): Long
-        @JvmStatic private external fun nativePreloadedPositionMs(handle: Long): Long
-        @JvmStatic private external fun nativeIsFinished(handle: Long): Boolean
+        @JvmStatic private external fun nativeTakeEnd(handle: Long): Int
         @JvmStatic private external fun nativeIsOutputDisconnected(handle: Long): Boolean
     }
 }
@@ -125,9 +150,14 @@ internal enum class NativeTransition(internal val code: Int) {
     CrossfadeStarted(2),
 }
 
-/** Reserved global post-mix DSP snapshot. The native stage is neutral today. */
+/** Shared post-mix processing. */
 internal data class GlobalDspConfig(
     val preampGainDb: Float = 0f,
     val stereoWidth: Float = 1f,
     val eqBandGainsDb: FloatArray = FloatArray(10),
-)
+) {
+    init {
+        require(eqBandGainsDb.size == 10 && eqBandGainsDb.all { it in -12f..12f })
+        require(preampGainDb in -12f..12f && stereoWidth in 0f..2f)
+    }
+}

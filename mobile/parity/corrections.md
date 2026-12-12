@@ -97,3 +97,23 @@ persisted tree grant and opens the document descriptor through
 reader. Host tests use filesystem paths. The real provider, grant revocation
 and background audio output remain device cases for T022/T024, not a behavior
 difference from desktop.
+
+## T009 audio contract at e03ae81
+
+- D-PLAY-17/18, D-AUD-12. In Application/Playback/PlaybackService.swift,
+  maybeCrossfade requires a playing track of at least two seconds, an idle
+  transition and the matching next item ready. Remaining time must exceed
+  400 ms and be within min(saved seconds capped at 12, outgoing duration / 2).
+  Late polling still starts the full clamped ramp. Audio can drain earlier.
+  The service detaches its timer at duration + 300 ms before loading again.
+- D-AUD-07/08. The timeline returns segment tokens once, including when a
+  read passes the exact end. Failed segments drain without a completion.
+  Android owns one timeline per deck and promotes the next deck separately.
+- D-AUD-13. The pinned audio graph has no pitch-preserving rate stage.
+  Only normal speed is supported. Reject other speeds without changing pitch.
+- D-PLAY-28/31, D-AUD-17. Saved profiles and built-in overrides are validated
+  together. Gains retain their precision on load. Interactive band edits
+  use half-decibel steps. Stereo width ranges from 0 to 200 percent with
+  100 neutral. Disabling EQ also bypasses width and preamp.
+- D-TST-21 covers the PCM ring and timeline. Spectrum remains classified
+  separately under the existing D-AUD-18 through D-AUD-20 decisions.
