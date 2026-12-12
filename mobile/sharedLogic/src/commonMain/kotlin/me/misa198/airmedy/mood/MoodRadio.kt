@@ -16,7 +16,11 @@ data class MoodRadioTrack(
     val tempo: Double?,
 )
 
-/** Matches desktop's nearest-neighbour, album/artist-diverse radio selection. */
+/**
+ * Legacy seed form used by the baseline iOS bridge. It ranks by the same
+ * feature distance as the desktop SQL and then applies the pinned desktop
+ * [selectMoodRadioCandidates] diversity policy.
+ */
 fun selectMoodRadio(
     seedId: String,
     tracks: Iterable<MoodRadioTrack>,
@@ -25,23 +29,36 @@ fun selectMoodRadio(
     random: () -> Double = { kotlin.random.Random.nextDouble() },
 ): List<MoodRadioTrack> {
     val seed = tracks.firstOrNull { it.id == seedId }?.takeIf(::hasMoodFeatures) ?: return emptyList()
-    val nearest = mutableListOf<Pair<Double, MoodRadioTrack>>()
-    tracks.forEach { track ->
-        if (!hasMoodFeatures(track) || track.id == seedId || track.id in excludedIds) return@forEach
-        val candidate = moodDistance(seed, track) to track
-        val found = nearest.binarySearch { it.first.compareTo(candidate.first) }
-        val index = if (found < 0) -found - 1 else found
-        if (index < MoodRadioCandidateLimit) {
-            nearest.add(index, candidate)
-            if (nearest.size > MoodRadioCandidateLimit) nearest.removeAt(nearest.lastIndex)
-        }
-    }
-    val candidates = nearest.mapTo(mutableListOf()) { it.second }
+    val nearest = tracks
+        .filter { it.id != seedId && it.id !in excludedIds && hasMoodFeatures(it) }
+        .map { moodDistance(seed, it) to it }
+        .sortedWith(compareBy<Pair<Double, MoodRadioTrack>> { it.first }.thenBy { it.second.id })
+        .take(MoodRadioCandidateLimit)
+        .map { it.second }
+    return selectMoodRadioCandidates(nearest, limit, random)
+}
+
+/**
+ * Port of pinned desktop `MoodRadio.select(from:random:)` at e03ae81.
+ *
+ * [ranked] is the already distance-ranked candidate list (desktop
+ * `similarTracks`). The first three draws only see the nearest 20 candidates;
+ * albums and the last three artists are avoided when possible, with a
+ * `1 / sqrt(rank + 1)` weighted random draw. Tracks lacking a feature are
+ * never selected because [ranked] contains only eligible rows.
+ */
+fun selectMoodRadioCandidates(
+    ranked: List<MoodRadioTrack>,
+    limit: Int = MoodRadioBatchSize,
+    random: () -> Double = { kotlin.random.Random.nextDouble() },
+): List<MoodRadioTrack> {
+    if (limit <= 0) return emptyList()
+    val candidates = ranked.toMutableList()
     val selected = mutableListOf<MoodRadioTrack>()
     val albums = mutableSetOf<String>()
     val artists = ArrayDeque<String>()
     while (selected.size < limit && candidates.isNotEmpty()) {
-        val window = candidates.take(if (selected.size < 3) 20 else candidates.size)
+        val window = if (selected.size < 3) candidates.take(20) else candidates
         val index = pickCandidate(window, albums, artists, random)
         val track = candidates.removeAt(index)
         selected += track

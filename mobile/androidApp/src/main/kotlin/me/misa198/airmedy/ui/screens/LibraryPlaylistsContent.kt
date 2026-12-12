@@ -51,6 +51,7 @@ internal fun LibraryPlaylistsContent(
     onPlaylistImportConfirm: (String) -> Unit = {},
     onPlaylistImportCancel: () -> Unit = {},
     onPlaylistExport: (playlistId: String, fileName: String) -> Unit = { _, _ -> },
+    onPlaylistEditSmart: (String) -> Unit = {},
     onPlaylistPin: (String) -> Unit = {},
     onPlaylistMovePinned: (String, String) -> Unit = { _, _ -> },
     onFilterQueryChange: (String) -> Unit = {},
@@ -154,6 +155,11 @@ internal fun LibraryPlaylistsContent(
                                     { onPlaylistExport(playlist.id, exportName(playlist)) }
                                 },
                                 onEdit = { editingPlaylist = playlist },
+                                onEditSmart = if (playlist.isSmart && !playlist.isLegacySync) {
+                                    { onPlaylistEditSmart(playlist.id) }
+                                } else {
+                                    null
+                                },
                                 onDelete = { deletingPlaylist = playlist },
                             ) {
                                 PlaylistRow(
@@ -196,6 +202,11 @@ internal fun LibraryPlaylistsContent(
                             { onPlaylistExport(playlist.id, exportName(playlist)) }
                         },
                         onEdit = { editingPlaylist = playlist },
+                        onEditSmart = if (playlist.isSmart && !playlist.isLegacySync) {
+                            { onPlaylistEditSmart(playlist.id) }
+                        } else {
+                            null
+                        },
                         onDelete = { deletingPlaylist = playlist },
                     ) {
                         PlaylistRow(

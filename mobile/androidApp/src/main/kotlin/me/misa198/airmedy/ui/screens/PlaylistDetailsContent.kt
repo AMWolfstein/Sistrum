@@ -85,6 +85,7 @@ internal fun PlaylistDetailsContent(
     onPlaylistPlayNext: (List<String>) -> Unit = {},
     onPlaylistAddToQueue: (List<String>) -> Unit = {},
     onPlaylistUpdate: (String, String, android.net.Uri?, Boolean) -> Unit = { _, _, _, _ -> },
+    onPlaylistEditSmart: (() -> Unit)? = null,
     onPlaylistDelete: (String) -> Unit = {},
 ) {
     val playlist = uiState.playlist
@@ -102,7 +103,8 @@ internal fun PlaylistDetailsContent(
     var playlistMenuExpanded by remember(playlist.id) { mutableStateOf(false) }
     var showPlaylistEditor by remember(playlist.id) { mutableStateOf(false) }
     var showDeleteConfirmation by remember(playlist.id) { mutableStateOf(false) }
-    var isReordering by remember(playlist.id) { mutableStateOf(false) }
+    val canReorder = playlist.isManual
+    var isReordering by remember(playlist.id, canReorder) { mutableStateOf(false) }
     var orderedTrackIds by remember(playlist.id) { mutableStateOf(uiState.tracks.map { it.id }) }
     var draggedTrackId by remember { mutableStateOf<String?>(null) }
     var draggedTrackInitialIndex by remember { mutableStateOf(-1) }
@@ -208,8 +210,11 @@ internal fun PlaylistDetailsContent(
                             hazeState = hazeState,
                             onPlayNext = onPlaylistPlayNext,
                             onAddToQueue = onPlaylistAddToQueue,
-                            onReorder = { isReordering = true },
+                            onReorder = if (canReorder) { { isReordering = true } } else null,
                             onEdit = { showPlaylistEditor = true },
+                            onEditSmart = onPlaylistEditSmart.takeIf {
+                                playlist.isSmart && playlist.id in uiState.localPlaylistIds
+                            },
                             onDelete = { showDeleteConfirmation = true },
                             anchor = action,
                         )
@@ -252,28 +257,32 @@ internal fun PlaylistDetailsContent(
                                     hazeState, colors, hazeBlurRadius = 30.dp, glassTint = colors.glassElevated,
                                 ).border(1.dp, colors.borderGlass) else Modifier,
                             ),
-                            trailingContent = {
-                                PlaylistDragHandle(
-                                    isDragged = isDragging,
-                                    modifier = playlistDragHandleModifier(
-                                        onStart = {
-                                            settlingTrackId = trackId
-                                            draggedTrackId = trackId
-                                            draggedTrackInitialIndex = orderedTrackIds.indexOf(trackId)
-                                        },
-                                        onStop = {
-                                            draggedTrackId?.let { movedTrackId ->
-                                                if (latestOrderedTrackIds.value.indexOf(movedTrackId) != draggedTrackInitialIndex) {
-                                                    val (previous, next) = playlistMoveAnchors(latestOrderedTrackIds.value, movedTrackId)
-                                                    latestOnTrackMove.value(movedTrackId, previous, next)
+                            trailingContent = if (canReorder) {
+                                {
+                                    PlaylistDragHandle(
+                                        isDragged = isDragging,
+                                        modifier = playlistDragHandleModifier(
+                                            onStart = {
+                                                settlingTrackId = trackId
+                                                draggedTrackId = trackId
+                                                draggedTrackInitialIndex = orderedTrackIds.indexOf(trackId)
+                                            },
+                                            onStop = {
+                                                draggedTrackId?.let { movedTrackId ->
+                                                    if (latestOrderedTrackIds.value.indexOf(movedTrackId) != draggedTrackInitialIndex) {
+                                                        val (previous, next) = playlistMoveAnchors(latestOrderedTrackIds.value, movedTrackId)
+                                                        latestOnTrackMove.value(movedTrackId, previous, next)
+                                                    }
                                                 }
-                                            }
-                                            draggedTrackId = null
-                                            draggedTrackInitialIndex = -1
-                                            draggedRowTop = Float.NaN
-                                        },
-                                    ),
-                                )
+                                                draggedTrackId = null
+                                                draggedTrackInitialIndex = -1
+                                                draggedRowTop = Float.NaN
+                                            },
+                                        ),
+                                    )
+                                }
+                            } else {
+                                {}
                             },
                         )
                         if (isLast) PlaylistTrackDivider(visible = !isDragging)

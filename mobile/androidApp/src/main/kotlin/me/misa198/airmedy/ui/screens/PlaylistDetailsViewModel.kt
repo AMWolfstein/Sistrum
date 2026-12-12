@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -32,6 +34,7 @@ import me.misa198.airmedy.library.scan.LibrarySnapshot
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackRequest
+import me.misa198.airmedy.smart.SmartPlaylistConfig
 import me.misa198.airmedy.sync.LibraryPlaylist
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.sync.metadataObject
@@ -41,11 +44,14 @@ internal data class PlaylistDetailsUiState(
     val tracks: List<LibraryTrack> = emptyList(),
     val artworkPaths: List<String> = emptyList(),
     val customArtworkPath: String? = null,
+    /** Rules of the selected local smart playlist, nil for manual or unreadable rules. */
+    val smartConfig: SmartPlaylistConfig? = null,
     internal val playlists: List<LibraryPlaylist> = emptyList(),
     internal val allTracks: List<LibraryTrack> = emptyList(),
     internal val artworkPathByKey: Map<String, String> = emptyMap(),
     internal val localPlaylistIds: Set<String> = emptySet(),
     internal val localTrackIds: Set<String> = emptySet(),
+    internal val smartConfigs: Map<String, SmartPlaylistConfig> = emptyMap(),
 )
 
 internal class PlaylistDetailsViewModel(
@@ -56,6 +62,8 @@ internal class PlaylistDetailsViewModel(
     favoriteChanges: SharedFlow<FavoriteChange>,
     libraryUpdates: StateFlow<LibrarySnapshot>,
     private val legacyBridge: PlaylistLegacyBridge? = null,
+    /** Test seam: lets a host test order a full reload against a favorite patch. */
+    private val trackIds: suspend (String) -> List<String> = service::trackIDs,
 ) : ViewModel() {
     class Factory(
         private val service: PlaylistService,
@@ -76,6 +84,8 @@ internal class PlaylistDetailsViewModel(
     private val _uiState = MutableStateFlow(PlaylistDetailsUiState())
     val uiState: StateFlow<PlaylistDetailsUiState> = _uiState.asStateFlow()
     private var legacy = LegacyPlaylistSnapshot()
+    /** A full reload and a favorite patch must never publish out of order. */
+    private val reloadMutex = Mutex()
 
     init {
         viewModelScope.launch { service.changes().collect { reload() } }
@@ -92,7 +102,7 @@ internal class PlaylistDetailsViewModel(
         viewModelScope.launch { reload() }
     }
 
-    private suspend fun reload() {
+    private suspend fun reload() = reloadMutex.withLock {
         try {            val localPlaylists = service.playlists()
             val localTracks = library.allTracks()
             val localTrackIds = localTracks.mapTo(mutableSetOf(), Track::id)
@@ -114,7 +124,7 @@ internal class PlaylistDetailsViewModel(
             val legacyFavoritesArtwork = legacy.playlists.firstOrNull { it.isFavorite }
                 ?.let { playlistArtworkKey(it.metadataJson) }
             val localUI = localPlaylists.map { playlist ->
-                val trackIDs = runCatching { service.trackIDs(playlist.id) }.getOrDefault(emptyList())
+                val trackIDs = runCatching { trackIds(playlist.id) }.getOrDefault(emptyList())
                 val localArtwork = playlist.artworkKey
                 val metadata = when {
                     localArtwork != null -> """{"playlist":{"artwork_key":"$localArtwork"}}"""
@@ -156,6 +166,10 @@ internal class PlaylistDetailsViewModel(
                     artworkPathByKey = artworkPaths,
                     localPlaylistIds = localIds,
                     localTrackIds = localTrackIds,
+                    smartConfigs = localPlaylists
+                        .filter(Playlist::isSmart)
+                        .mapNotNull { playlist -> playlist.smartConfig?.let { playlist.id to it } }
+                        .toMap(),
                 )
             }
         } catch (cancelled: CancellationException) {
@@ -165,13 +179,13 @@ internal class PlaylistDetailsViewModel(
         }
     }
 
-    /** Only Favorites membership and the affected track flag change here. */
-    private suspend fun refreshFavorites(change: FavoriteChange) {
+    /** Favorites and live favorite-dependent smart rows change here. */
+    private suspend fun refreshFavorites(change: FavoriteChange) = reloadMutex.withLock {
         val state = _uiState.value
-        if (state.playlists.isEmpty()) return
+        if (state.playlists.isEmpty()) return@withLock
         try {
-            val favorites = service.playlists().firstOrNull { it.isFavorites } ?: return
-            val localFavorites = runCatching { service.trackIDs(FavoritesPlaylistID) }.getOrDefault(emptyList())
+            val favorites = service.playlists().firstOrNull { it.isFavorites } ?: return@withLock
+            val localFavorites = runCatching { trackIds(FavoritesPlaylistID) }.getOrDefault(emptyList())
             val legacyFavorites = legacy.tracks
                 .filter { it.isFavorite() && it.id !in state.localTrackIds }
                 .sortedWith(compareBy({ it.sortTitle.ifBlank { it.title } }, LibraryTrack::id))
@@ -194,9 +208,23 @@ internal class PlaylistDetailsViewModel(
             val patchedTracks = state.allTracks.map { track ->
                 if (track.id == change.trackID) track.withFavorite(change.isFavorite) else track
             }
+            // A live smart playlist whose rules read favorites re-evaluates from
+            // the committed flag. Frozen smart rows keep their saved snapshot.
+            val refreshedSmart = state.playlists
+                .filter { state.smartConfigs[it.id]?.dependsOnFavorites == true }
+                .mapNotNull { playlist ->
+                    runCatching { trackIds(playlist.id) }.getOrNull()?.let { playlist.id to it }
+                }
+                .toMap()
             _uiState.update { current ->
                 current.copy(
-                    playlists = current.playlists.map { if (it.isFavorite) updatedFavorites else it },
+                    playlists = current.playlists.map {
+                        when {
+                            it.isFavorite -> updatedFavorites
+                            it.id in refreshedSmart -> it.copy(trackIds = refreshedSmart.getValue(it.id))
+                            else -> it
+                        }
+                    },
                     allTracks = patchedTracks,
                 )
             }
@@ -316,6 +344,26 @@ internal fun playlistMoveAnchors(trackIds: List<String>, trackId: String): Pair<
     return trackIds.getOrNull(index - 1) to trackIds.getOrNull(index + 1)
 }
 
+/** The exact input App.kt hands to the smart editor for an existing row. */
+internal data class SmartPlaylistEditorInput(
+    val name: String,
+    val config: SmartPlaylistConfig?,
+)
+
+/**
+ * Details state keeps rows and configs in separate maps; the singular fields
+ * exist only after this selection. App.kt must not read the raw state, or an
+ * existing smart row opens without its name and rules.
+ */
+internal fun smartPlaylistEditorInput(
+    state: PlaylistDetailsUiState,
+    playlistId: String,
+): SmartPlaylistEditorInput? {
+    val selected = playlistDetailsUiStateFor(state, playlistId)
+    val playlist = selected.playlist ?: return null
+    return SmartPlaylistEditorInput(playlist.name, selected.smartConfig)
+}
+
 internal fun playlistDetailsUiStateFor(
     state: PlaylistDetailsUiState,
     playlistId: String,
@@ -341,6 +389,7 @@ internal fun playlistDetailsUiStateFor(
         tracks = tracks,
         artworkPaths = playlistArtworkPaths(basePlaylist, state.allTracks, state.artworkPathByKey),
         customArtworkPath = playlistManualArtworkPath(basePlaylist, state.artworkPathByKey),
+        smartConfig = state.smartConfigs[basePlaylist.id],
         localPlaylistIds = state.localPlaylistIds,
     )
 }

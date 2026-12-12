@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -14,13 +15,26 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
+import me.misa198.airmedy.smart.SmartPlaylistConfig
+import me.misa198.airmedy.smart.SmartRule
+import me.misa198.airmedy.smart.SmartRuleField
+import me.misa198.airmedy.smart.SmartRuleOperator
+import me.misa198.airmedy.smart.SmartRuleValue
+import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.ui.components.PlaylistContextMenu
+import me.misa198.airmedy.ui.components.TrackContextMenu
+import me.misa198.airmedy.ui.components.TrackContextMenuActions
 import me.misa198.airmedy.ui.screens.CreatePlaylistBottomSheet
 import me.misa198.airmedy.ui.screens.ImportPlaylistBottomSheet
 import me.misa198.airmedy.ui.screens.LibraryPlaylistsContent
 import me.misa198.airmedy.ui.screens.LibraryPlaylistsUiState
+import me.misa198.airmedy.ui.screens.PlaylistDetailsContent
+import me.misa198.airmedy.ui.screens.PlaylistDetailsUiState
 import me.misa198.airmedy.ui.screens.PlaylistListItem
+import me.misa198.airmedy.ui.screens.SmartPlaylistEditorSheet
 import me.misa198.airmedy.ui.theme.AirmedyTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -50,6 +64,112 @@ class PlaylistEditorDeviceTest {
         compose.onNodeWithText("Écoute").assertExists()
         compose.onNodeWithTag("playlist-create-button").performClick()
         assertEquals("Écoute", imported)
+    }
+
+    @Test
+    fun U_LIB_13_browser_shows_a_smart_playlist_row() {
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                LibraryPlaylistsContent(
+                    uiState = LibraryPlaylistsUiState(
+                        listOf(PlaylistListItem("smart", "Smart Mix", isSmart = true)),
+                    ),
+                    listState = LazyListState(),
+                )
+            }
+        }
+        compose.onNodeWithText("Smart Mix").assertExists()
+    }
+
+    @Test
+    fun U_LIB_14_context_menu_offers_edit_rules_only_for_smart_playlists() {
+        var edited = false
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    PlaylistContextMenu(
+                        playlistId = "smart",
+                        trackIds = emptyList(),
+                        expanded = true,
+                        onDismiss = {},
+                        onEditSmart = { edited = true },
+                        anchor = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier) },
+                    )
+                }
+            }
+        }
+        compose.onNodeWithText("Edit smart rules").performClick()
+        assertTrue(edited)
+    }
+
+    @Test
+    fun U_LIB_15_playlist_detail_renders_live_smart_tracks() {
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                PlaylistDetailsContent(
+                    uiState = PlaylistDetailsUiState(
+                        playlist = me.misa198.airmedy.sync.LibraryPlaylist(
+                            id = "smart",
+                            name = "Smart Mix",
+                            trackIds = listOf("one"),
+                            metadataJson = "{}",
+                            isSmart = true,
+                        ),
+                        tracks = listOf(LibraryTrack(id = "one", title = "One", artists = "Artist")),
+                    ),
+                )
+            }
+        }
+        compose.onNodeWithText("Smart Mix").assertExists()
+        compose.onNodeWithText("One").assertExists()
+    }
+
+    @Test
+    fun U_LIB_16_smart_editor_saves_valid_rules() {
+        var saved: SmartPlaylistConfig? = null
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                SmartPlaylistEditorSheet(
+                    editing = false,
+                    initialName = "Mood Mix",
+                    onDismiss = {},
+                    onSave = { _, config -> saved = config },
+                )
+            }
+        }
+        // A creation sheet starts from an empty draft; enter the rule through
+        // the visible form so Save is exercising the real editor path.
+        compose.onAllNodesWithTag("smart-rule-value")[0].performTextInput("Jazz")
+        compose.onNodeWithTag("smart-playlist-save").performClick()
+        compose.runOnIdle {
+            assertTrue(saved != null)
+            // The editor flattens the visible leaf into a child group, exactly
+            // like the desktop draft does on save.
+            assertEquals(emptyList<SmartRule>(), saved!!.root.rules)
+            val savedRule = saved!!.root.groups.single().rules.single()
+            assertEquals(SmartRuleField.Genre, savedRule.field)
+            assertEquals(SmartRuleValue.Text("Jazz"), savedRule.value)
+            assertEquals(SmartRuleOperator.Is, savedRule.op)
+        }
+    }
+
+    @Test
+    fun U_PLAY_12_mood_radio_action_is_offered_for_analyzed_tracks() {
+        var started: String? = null
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                TrackContextMenu(
+                    track = LibraryTrack(id = "seed", title = "Seed", artists = "Artist"),
+                    expanded = true,
+                    onDismiss = {},
+                    actions = TrackContextMenuActions(moodRadio = true),
+                    onStartMoodRadio = { started = it.id },
+                    anchor = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier) },
+                )
+            }
+        }
+        compose.onNodeWithText("Start Mood Radio").performClick()
+        assertEquals("seed", started)
     }
 
     @Test

@@ -117,6 +117,7 @@ internal interface AnalysisRepository {
      */
     suspend fun finishMood(generation: Int): Boolean
     suspend fun percentiles(): Pair<Map<String, AnalysisPercentile>, java.time.Instant?>
+    suspend fun moodDensityGrid(): me.misa198.airmedy.smart.MoodDensityGrid
 }
 
 /** Port of desktop `AudioAnalyzer`. */

@@ -9,6 +9,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 import me.misa198.airmedy.domain.LibraryError
 import me.misa198.airmedy.domain.LibraryException
 import me.misa198.airmedy.library.analysis.AnalysisComponents
@@ -22,6 +25,7 @@ import me.misa198.airmedy.library.analysis.GainMetrics
 import me.misa198.airmedy.library.analysis.MoodValues
 import me.misa198.airmedy.library.analysis.TrackFeatures
 import me.misa198.airmedy.library.scan.AccessibleFolder
+import me.misa198.airmedy.smart.MoodDensityGrid
 import me.misa198.airmedy.sync.SyncDatabase
 
 /**
@@ -331,6 +335,75 @@ internal class LocalAnalysisRepository(
                 }
             }
             values to date
+        }
+    }
+
+    /** Desktop `SQLiteAnalysis.moodDensityGrid`: 32 x 32 buckets, missing features excluded. */
+    override suspend fun moodDensityGrid(): MoodDensityGrid = database.withTransaction {
+        val counts = MutableList(MoodDensityGrid.Size) { MutableList(MoodDensityGrid.Size) { 0 } }
+        var analyzed = 0
+        var total = 0
+        db.query(
+            """
+            WITH buckets AS (
+                SELECT max(0, min(CAST(danceability * 32 AS INTEGER), 31)) AS x,
+                       max(0, min(CAST(energy * 32 AS INTEGER), 31)) AS y,
+                       COUNT(*) AS count
+                FROM track_features
+                WHERE energy IS NOT NULL AND danceability IS NOT NULL
+                GROUP BY x, y
+            )
+            SELECT total.count AS total, buckets.x, buckets.y, buckets.count
+            FROM (SELECT COUNT(*) AS count FROM tracks) AS total
+            LEFT JOIN buckets ON TRUE
+            """.trimIndent(),
+        ).use { row ->
+            while (row.moveToNext()) {
+                total = row.getInt(row.getColumnIndexOrThrow("total"))
+                if (row.isNull(row.getColumnIndexOrThrow("count"))) continue
+                val x = row.getInt(row.getColumnIndexOrThrow("x"))
+                val y = row.getInt(row.getColumnIndexOrThrow("y"))
+                val count = row.getInt(row.getColumnIndexOrThrow("count"))
+                counts[x][y] = count
+                analyzed += count
+            }
+        }
+        MoodDensityGrid(counts, analyzed, total)
+    }
+
+    /**
+     * Desktop `SQLitePlayback.similarTracks`: only complete feature rows rank,
+     * exclusions apply before the limit, and equal distances fall back to id.
+     */
+    suspend fun similarTrackIDs(seedID: String, excluding: List<String>, limit: Int): List<String> {
+        if (limit <= 0) return emptyList()
+        val excluded = Json.encodeToString(ListSerializer(String.serializer()), excluding)
+        return database.withTransaction {
+            db.query(
+                """
+                WITH differences AS (
+                    SELECT candidate.track_id AS id,
+                           candidate.energy - seed.energy AS energy,
+                           candidate.danceability - seed.danceability AS danceability,
+                           candidate.brightness - seed.brightness AS brightness,
+                           (candidate.tempo - seed.tempo) / 200.0 AS tempo
+                    FROM track_features seed CROSS JOIN track_features candidate
+                    WHERE seed.track_id = ?
+                      AND candidate.track_id != seed.track_id
+                      AND seed.energy IS NOT NULL AND candidate.energy IS NOT NULL
+                      AND seed.danceability IS NOT NULL AND candidate.danceability IS NOT NULL
+                      AND seed.brightness IS NOT NULL AND candidate.brightness IS NOT NULL
+                      AND seed.tempo IS NOT NULL AND candidate.tempo IS NOT NULL
+                      AND candidate.track_id NOT IN (SELECT value FROM json_each(?))
+                )
+                SELECT id FROM differences
+                ORDER BY energy * energy + danceability * danceability + brightness * brightness + tempo * tempo, id
+                LIMIT ?
+                """.trimIndent(),
+                arrayOf<Any>(seedID, excluded, limit.toLong()),
+            ).use { row ->
+                buildList { while (row.moveToNext()) add(row.getString(0)) }
+            }
         }
     }
 

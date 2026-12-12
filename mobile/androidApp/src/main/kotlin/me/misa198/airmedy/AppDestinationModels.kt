@@ -135,6 +135,8 @@ internal data class LibraryPlaylistsModel(
     val onDelete: (String) -> Unit = {},
     val onCreate: (String, Uri?) -> Unit = { _, _ -> },
     val onCreateWithTracks: (String, Uri?, List<String>) -> Unit = { _, _, _ -> },
+    val onCreateSmart: (String, me.misa198.airmedy.smart.SmartPlaylistConfig) -> Unit = { _, _ -> },
+    val onUpdateSmart: (String, String, me.misa198.airmedy.smart.SmartPlaylistConfig) -> Unit = { _, _, _ -> },
     val onMembershipChange: (String, List<String>, Boolean) -> Unit = { _, _, _ -> },
     val onImport: (Uri) -> Unit = {},
     val onImportConfirm: (String) -> Unit = {},

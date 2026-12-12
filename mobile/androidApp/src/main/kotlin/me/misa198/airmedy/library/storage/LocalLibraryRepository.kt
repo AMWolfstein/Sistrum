@@ -445,6 +445,32 @@ internal class LocalLibraryRepository(
     /** Every stored track with relationships, for playlist membership screens. */
     suspend fun allTracks(): List<Track> = hydrateRows(dao.rawTracks())
 
+    /** Local analysis rows for Mood Radio; incomplete feature rows stay blank. */
+    suspend fun moodRadioTracks(): List<me.misa198.airmedy.mood.MoodRadioTrack> =
+        moodRadioModels(dao.moodRadioTracks())
+
+    /** Mood Radio candidates only, so a refill never hydrates the whole library. */
+    suspend fun moodRadioTracks(ids: List<String>): List<me.misa198.airmedy.mood.MoodRadioTrack> {
+        if (ids.isEmpty()) return emptyList()
+        return moodRadioModels(dao.moodRadioTracks(ids))
+    }
+
+    private fun moodRadioModels(rows: List<LocalMoodRadioRow>): List<me.misa198.airmedy.mood.MoodRadioTrack> =
+        rows.map { row ->
+            me.misa198.airmedy.mood.MoodRadioTrack(
+                id = row.id,
+                albumId = row.albumId,
+                primaryArtistId = row.artistId,
+                energy = row.energy,
+                danceability = row.danceability,
+                brightness = row.brightness,
+                tempo = row.tempo,
+            )
+        }
+
+    /** Tracks the Mood Radio action can offer: analysis on and every feature present. */
+    suspend fun moodRadioEligibleTrackIDs(): Set<String> = dao.moodRadioEligibleTrackIDs().toSet()
+
     /** Desktop `SQLiteStore.playbackTracks(ids:)`: requested order, missing IDs omitted. */
     suspend fun playbackTracks(ids: List<String>): List<Track> {
         if (ids.isEmpty()) return emptyList()

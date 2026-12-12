@@ -11,6 +11,7 @@ internal data class LocalPlaylistRow(
     val artworkKey: String?,
     val pinnedAt: String?,
     val isSmart: Boolean,
+    val rules: String?,
     val createdAt: String,
     val updatedAt: String,
 )
@@ -29,7 +30,7 @@ internal interface LocalPlaylistDao {
     @Query(
         """
         SELECT id, name, description, COALESCE(artwork_key, '') AS artworkKey,
-               pinned_at AS pinnedAt, is_smart AS isSmart,
+               pinned_at AS pinnedAt, is_smart AS isSmart, rules,
                created_at AS createdAt, updated_at AS updatedAt
         FROM playlists ORDER BY name, id
         """,
@@ -39,7 +40,7 @@ internal interface LocalPlaylistDao {
     @Query(
         """
         SELECT id, name, description, COALESCE(artwork_key, '') AS artworkKey,
-               pinned_at AS pinnedAt, is_smart AS isSmart,
+               pinned_at AS pinnedAt, is_smart AS isSmart, rules,
                created_at AS createdAt, updated_at AS updatedAt
         FROM playlists WHERE id = :id
         """,
@@ -50,10 +51,26 @@ internal interface LocalPlaylistDao {
         """
         INSERT INTO playlists
             (id, name, description, artwork_key, pinned_at, is_smart, rules, created_at, updated_at)
-        VALUES (:id, :name, :description, :artworkKey, NULL, 0, NULL, :now, :now)
+        VALUES (:id, :name, :description, :artworkKey, NULL, :isSmart, :rules, :now, :now)
         """,
     )
-    suspend fun insertPlaylist(id: String, name: String, description: String, artworkKey: String?, now: String)
+    suspend fun insertPlaylist(
+        id: String,
+        name: String,
+        description: String,
+        artworkKey: String?,
+        isSmart: Boolean,
+        rules: String?,
+        now: String,
+    )
+
+    @Query(
+        """
+        UPDATE playlists SET rules = :rules, name = COALESCE(:name, name), updated_at = :now
+        WHERE id = :id AND is_smart = 1
+        """,
+    )
+    suspend fun updateSmartRules(id: String, rules: String, name: String?, now: String): Int
 
     @Query("UPDATE playlists SET name = :name, description = :description, updated_at = :now WHERE id = :id")
     suspend fun updateDetails(id: String, name: String, description: String, now: String): Int
@@ -95,6 +112,9 @@ internal interface LocalPlaylistDao {
 
     @Query("UPDATE playlist_tracks SET position = :position WHERE playlist_id = :playlistID AND track_id = :trackID")
     suspend fun updatePosition(playlistID: String, trackID: String, position: String)
+
+    @Query("DELETE FROM playlist_tracks WHERE playlist_id = :playlistID")
+    suspend fun clearMemberships(playlistID: String)
 
     @Query("DELETE FROM playlist_tracks WHERE playlist_id = :playlistID AND track_id IN (:trackIDs)")
     suspend fun removeMemberships(playlistID: String, trackIDs: List<String>): Int

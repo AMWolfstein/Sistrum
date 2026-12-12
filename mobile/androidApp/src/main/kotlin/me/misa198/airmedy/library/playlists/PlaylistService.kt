@@ -9,6 +9,9 @@ import kotlinx.coroutines.flow.asSharedFlow
 import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.library.metadata.DiskArtworkCache
 import me.misa198.airmedy.library.storage.LocalLibraryTimestamp
+import me.misa198.airmedy.smart.SmartPlaylistConfig
+import me.misa198.airmedy.smart.SmartPlaylistError
+import me.misa198.airmedy.smart.SmartPlaylistException
 
 /** Desktop `PlaylistCoverFiles` boundary for a user-selected cover. */
 internal fun interface PlaylistArtworkStore {
@@ -62,6 +65,35 @@ internal class PlaylistService(
 
     suspend fun previewImport(location: String): M3U8Playlist = files.read(location)
 
+    /** Desktop `createSmart`: validate before writing, then publish the new row. */
+    suspend fun createSmart(name: String, description: String = "", config: SmartPlaylistConfig): Playlist {
+        if (name.isEmpty()) throw PlaylistException(PlaylistError.EmptyName)
+        validated(config)
+        val stamp = now()
+        val playlist = Playlist(
+            id = makeID(),
+            name = name,
+            description = description,
+            isSmart = true,
+            smartConfig = config,
+            createdAt = stamp,
+            updatedAt = stamp,
+        )
+        repository.create(playlist, emptyList())
+        changes.emit(PlaylistChange.Playlists)
+        return playlist
+    }
+
+    /** Saving again, even unchanged, is the only way to refresh a frozen snapshot. */
+    suspend fun updateSmartRules(id: String, config: SmartPlaylistConfig, name: String? = null) {
+        editable(id)
+        if (name != null && name.isEmpty()) throw PlaylistException(PlaylistError.EmptyName)
+        if (!playlist(id).isSmart) throw PlaylistException(PlaylistError.NotSmart)
+        validated(config)
+        repository.updateSmartRules(id, config, name)
+        changes.emit(PlaylistChange.Rules(id))
+    }
+
     suspend fun exportM3U8(id: String, location: String) {
         editable(id)
         currentCoroutineContext().ensureActive()
@@ -99,7 +131,12 @@ internal class PlaylistService(
 
     suspend fun tracks(id: String): List<Track> = tracksOf(playlist(id), cap = null)
 
-    suspend fun trackIDs(id: String): List<String> = repository.trackIDs(id)
+    /** Ordered IDs in the same evaluation as [tracks]; smart rows evaluate live. */
+    suspend fun trackIDs(id: String): List<String> {
+        val playlist = playlist(id)
+        if (!playlist.isSmart) return repository.trackIDs(id)
+        return tracksOf(playlist, cap = null).map { it.id }
+    }
 
     /** At most [limit] tracks (a 4-track artwork mosaic) without extra evaluation. */
     suspend fun previewTracks(id: String, limit: Int): List<Track> {
@@ -109,13 +146,17 @@ internal class PlaylistService(
 
     suspend fun previewTrackIDs(id: String, limit: Int): List<String> {
         if (limit <= 0) throw PlaylistException(PlaylistError.InvalidLimit)
-        return repository.trackIDs(id, limit)
+        val playlist = playlist(id)
+        if (!playlist.isSmart) return repository.trackIDs(id, limit)
+        return tracksOf(playlist, cap = limit).map { it.id }
     }
 
     private suspend fun tracksOf(playlist: Playlist, cap: Int?): List<Track> {
+        // Favorites is virtual: never read from stored membership.
         if (playlist.isFavorites) return repository.playlistTracks(FavoritesPlaylistID, cap)
-        // T012 adds live rule evaluation; T011 exports the rows the playlist
-        // currently stores, which is the frozen snapshot behavior.
+        if (!playlist.isSmart) return repository.playlistTracks(playlist.id, cap)
+        val config = playlist.smartConfig ?: throw PlaylistException(PlaylistError.InvalidRule)
+        if (config.liveUpdating) return repository.matchingTracks(config, cap)
         return repository.playlistTracks(playlist.id, cap)
     }
 
@@ -167,5 +208,20 @@ internal class PlaylistService(
     private suspend fun manual(id: String) {
         editable(id)
         if (playlist(id).isSmart) throw PlaylistException(PlaylistError.SmartTracksLocked)
+    }
+
+    private fun validated(config: SmartPlaylistConfig) {
+        try {
+            config.validate()
+        } catch (error: SmartPlaylistException) {
+            throw PlaylistException(
+                when (error.error) {
+                    SmartPlaylistError.InvalidRule -> PlaylistError.InvalidRule
+                    SmartPlaylistError.NoRules -> PlaylistError.NoRules
+                    SmartPlaylistError.TooManyRules -> PlaylistError.TooManyRules
+                    SmartPlaylistError.InvalidLimit -> PlaylistError.InvalidLimit
+                },
+            )
+        }
     }
 }

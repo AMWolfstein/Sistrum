@@ -563,6 +563,10 @@ ENTRY(jboolean, IsCrossfading)(JNIEnv *, jclass, jlong handle) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     return e->fading;
 }
+ENTRY(jboolean, HasTransition)(JNIEnv *, jclass, jlong handle) {
+    auto *e = reinterpret_cast<PlaybackEngine *>(handle);
+    return e->transition != 0;
+}
 ENTRY(jint, ConsumeTransition)(JNIEnv *, jclass, jlong handle) {
     auto *e = reinterpret_cast<PlaybackEngine *>(handle);
     return e->transition.exchange(0);

@@ -59,6 +59,14 @@ data class TrackContextMenuActions(
     val moodRadio: Boolean = false,
 )
 
+/**
+ * Desktop offers Mood Radio for every local track while library analysis is
+ * enabled, without waiting for that track's own analysis. The service accepts
+ * only local seeds, so the ids come from the local library, never the mirror.
+ */
+internal fun moodRadioActionTrackIds(localFavorites: Map<String, Boolean>, analysisEnabled: Boolean): Set<String> =
+    if (!analysisEnabled) emptySet() else localFavorites.keys
+
 data class MoodRadioMenuActions(
     val eligibleTrackIds: Set<String> = emptySet(),
     val onStart: (String) -> Unit = {},

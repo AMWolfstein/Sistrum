@@ -10,6 +10,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import me.misa198.airmedy.BuildConfig
@@ -62,6 +63,8 @@ internal open class AndroidLibraryRuntime(
     @Volatile private var analysisInstance: AnalysisService? = null
     private val analysisEnabledState = MutableStateFlow<Boolean?>(null)
 
+    private val analysisOffCountState = MutableStateFlow(0)
+
     open val service: LibraryService? get() = instance
 
     /** The one on-device analysis service (desktop `AppBootstrap.analysis`). */
@@ -72,6 +75,29 @@ internal open class AndroidLibraryRuntime(
      * on it. Null until the analysis service has loaded its settings.
      */
     val analysisEnabled: StateFlow<Boolean?> = analysisEnabledState.asStateFlow()
+
+    /**
+     * Grows every time the switch is published off. Work that started before the
+     * latest "off" stays stale even after analysis is turned on again.
+     */
+    val analysisOffCount: StateFlow<Int> = analysisOffCountState.asStateFlow()
+
+    private fun publishAnalysisEnabled(value: Boolean?) {
+        if (value == false) analysisOffCountState.update { it + 1 }
+        analysisEnabledState.value = value
+    }
+
+    /**
+     * The switch is already committed off in SQLite. Publish that before the
+     * slower linked preference write, so nothing acts on the old value meanwhile.
+     */
+    internal suspend fun analysisCommittedOff(savePreference: suspend () -> Unit) {
+        publishAnalysisEnabled(false)
+        savePreference()
+    }
+
+    /** Lets tests flip the live switch inside a race window. */
+    internal fun publishAnalysisEnabledForTest(value: Boolean?) = publishAnalysisEnabled(value)
 
     fun attach(graph: LibraryGraph) {
         val existing = instance
@@ -84,11 +110,11 @@ internal open class AndroidLibraryRuntime(
             repository = LocalAnalysisRepository(
                 database = graph.database,
                 // Desktop clears playback normalization in the same transaction.
-                onAnalysisDisabled = { NormalizationPreferences(appContext).disable() },
+                onAnalysisDisabled = { analysisCommittedOff { NormalizationPreferences(appContext).disable() } },
             ),
             analyzer = NativeAudioAnalyzer(),
             files = files,
-            onEnabledChanged = { analysisEnabledState.value = it },
+            onEnabledChanged = { publishAnalysisEnabled(it) },
             onAnalysisResultsChanged = { PlaybackAnalysisEvents.resultsChanged() },
             // REFERENCE "Long analysis and scans": no foreground owner, no
             // long analysis. Tracks stay pending when Android refuses it.
@@ -116,7 +142,7 @@ internal open class AndroidLibraryRuntime(
             try {
                 // Desktop order: analysis.start() before library.start().
                 analysis.start()
-                analysisEnabledState.value = analysis.currentSettings().enabled
+                publishAnalysisEnabled(analysis.currentSettings().enabled)
                 scan.start()
                 ready.complete(scan)
             } catch (failure: Throwable) {

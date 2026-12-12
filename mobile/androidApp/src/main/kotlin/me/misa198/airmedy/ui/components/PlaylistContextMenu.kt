@@ -26,6 +26,7 @@ internal fun PlaylistContextMenu(
     onExport: (() -> Unit)? = null,
     onReorder: (() -> Unit)? = null,
     onEdit: () -> Unit = {},
+    onEditSmart: (() -> Unit)? = null,
     onDelete: () -> Unit = {},
     anchor: @Composable () -> Unit,
 ) {
@@ -68,6 +69,9 @@ internal fun PlaylistContextMenu(
                 add(ContextActionMenuEntry.Divider)
             }
             add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_edit), MaterialSymbols.Edit) { closeAfter(onEdit) })
+            if (onEditSmart != null) {
+                add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_edit_rules), MaterialSymbols.Tune) { closeAfter(onEditSmart) })
+            }
             if (canDelete) {
                 add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_delete), MaterialSymbols.Delete, destructive = true) { closeAfter(onDelete) })
             }

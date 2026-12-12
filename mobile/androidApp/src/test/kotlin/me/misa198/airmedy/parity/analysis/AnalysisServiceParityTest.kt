@@ -252,7 +252,12 @@ class AnalysisServiceParityTest {
         }
         val first = h.service(ScriptedAnalyzer(), moodBatch = 1)
         first.start()
-        eventually { h.int("SELECT count(*) FROM track_features WHERE mood_version=2") == 3 }
+        eventually {
+            h.repository.analysisSettings().let {
+                it.percentileGeneration == it.generation &&
+                    h.int("SELECT count(*) FROM track_features WHERE mood_version=2") == 3
+            }
+        }
         first.shutdown()
         val current = h.repository.analysisSettings()
         assertEquals(current.generation, current.percentileGeneration)
@@ -263,7 +268,12 @@ class AnalysisServiceParityTest {
         h.storage.database.openHelper.writableDatabase.execSQL("UPDATE track_features SET mood_version=1")
         val second = h.service(ScriptedAnalyzer(), moodBatch = 1)
         second.start()
-        eventually { h.int("SELECT count(*) FROM track_features WHERE mood_version=2") == 3 }
+        eventually {
+            h.repository.analysisSettings().let {
+                it.percentileGeneration == it.generation &&
+                    h.int("SELECT count(*) FROM track_features WHERE mood_version=2") == 3
+            }
+        }
         assertEquals(
             h.repository.analysisSettings().generation,
             h.repository.analysisSettings().percentileGeneration,
@@ -279,7 +289,13 @@ class AnalysisServiceParityTest {
         }
         val first = h.service(ScriptedAnalyzer(), moodBatch = 1)
         first.start()
-        eventually { h.int("SELECT count(*) FROM track_features WHERE mood_version=2") == 3 }
+        // Wait for the percentile write too, or shutdown can cut it off.
+        eventually {
+            h.repository.analysisSettings().let {
+                it.percentileGeneration == it.generation &&
+                    h.int("SELECT count(*) FROM track_features WHERE mood_version=2") == 3
+            }
+        }
         first.shutdown()
         // Four further recalculation passes leave the calculation counter at 6.
         // The stored formula is still the old one, and the percentile set is
@@ -296,7 +312,12 @@ class AnalysisServiceParityTest {
 
         val second = h.service(ScriptedAnalyzer(), moodBatch = 1)
         second.start()
-        eventually { h.int("SELECT count(*) FROM track_features WHERE mood_version=7") == 3 }
+        eventually {
+            h.repository.analysisSettings().let {
+                it.percentileGeneration == it.generation &&
+                    h.int("SELECT count(*) FROM track_features WHERE mood_version=7") == 3
+            }
+        }
         assertEquals(AnalysisMood.Version, h.repository.analysisSettings().formulaVersion)
         assertEquals(
             h.repository.analysisSettings().generation,
@@ -316,9 +337,10 @@ class AnalysisServiceParityTest {
         val service = h.service(analyzer, foreground = owner)
         service.start()
         service.setEnabled(true)
-        delay(100)
+        // A foreground retry may briefly publish Analyzing; the refused pass
+        // settles on Done without running the analyzer.
+        eventually { service.currentProgress().state == AnalysisProgress.State.Done }
         assertEquals(0, analyzer.calls.size)
-        assertEquals(AnalysisProgress.State.Done, service.currentProgress().state)
         assertEquals(AnalysisComponents.All, h.repository.analysisTrack(id)?.pending)
         admitted = true
         service.retryForeground()
@@ -601,6 +623,34 @@ class AnalysisServiceParityTest {
         eventually { ids.all { h.pending(it) == 0 } }
         assertEquals(listOf("/Music/3.wav", "/Music/4.wav"), second.calls.map { it.first }.sorted())
         eventually { restarted.currentProgress().libraryDone == 4 }
+    }
+
+    @Test
+    fun T010_start_request_during_admission_is_not_ignored() = runBlocking {
+        h.folder("/Music")
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val firstRead = java.util.concurrent.atomic.AtomicBoolean(true)
+        val racing = object : AnalysisRepository by h.repository {
+            override suspend fun analysisProgress(done: Int, active: Boolean): AnalysisProgress {
+                if (active && firstRead.compareAndSet(true, false)) {
+                    entered.complete(Unit)
+                    release.await()
+                    // Stale snapshot: the library was still empty when this read began.
+                    return AnalysisProgress(state = AnalysisProgress.State.Done)
+                }
+                return h.repository.analysisProgress(done, active)
+            }
+        }
+        val service = h.service(ScriptedAnalyzer(), repository = racing)
+        service.start()
+        val enabling = async { service.setEnabled(true) }
+        entered.await()
+        val id = h.track("/Music/new.wav")
+        service.libraryChanged()
+        release.complete(Unit)
+        enabling.await()
+        eventually(timeoutMillis = 5_000) { h.pending(id) == 0 }
     }
 
     @Test

@@ -110,6 +110,8 @@ internal class FfmpegDecoder(
     }
     fun snapCrossfade() = nativeSnapCrossfade(requireHandle())
     fun isCrossfading(): Boolean = nativeIsCrossfading(requireHandle())
+    /** True while a promotion or fade start still waits for [consumeTransition]. */
+    fun hasPendingTransition(): Boolean = nativeHasTransition(requireHandle())
     fun consumeTransition(): NativeTransition? = when (nativeConsumeTransition(requireHandle())) {
         NativeTransition.GaplessPromoted.code -> {
             // The render thread promotes the queued deck without a service
@@ -194,6 +196,7 @@ internal class FfmpegDecoder(
         @JvmStatic private external fun nativeSnapCrossfade(handle: Long)
         @JvmStatic private external fun nativeIsCrossfading(handle: Long): Boolean
         @JvmStatic private external fun nativeConsumeTransition(handle: Long): Int
+        @JvmStatic private external fun nativeHasTransition(handle: Long): Boolean
         @JvmStatic private external fun nativeSetGlobalDspConfig(handle: Long, preampGainDb: Float, stereoWidth: Float, eqBandGainsDb: FloatArray)
         @JvmStatic private external fun nativePlay(handle: Long)
         @JvmStatic private external fun nativePause(handle: Long)

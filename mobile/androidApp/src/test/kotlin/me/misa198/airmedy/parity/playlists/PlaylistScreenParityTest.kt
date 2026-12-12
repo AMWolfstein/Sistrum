@@ -65,11 +65,18 @@ import me.misa198.airmedy.ui.screens.PlaylistListItem
 import me.misa198.airmedy.ui.screens.playlistDetailsUiStateFor
 import me.misa198.airmedy.ui.screens.playlistSections
 import me.misa198.airmedy.ui.screens.isFavorite
+import me.misa198.airmedy.smart.SmartPlaylistConfig
+import me.misa198.airmedy.smart.SmartRule
+import me.misa198.airmedy.smart.SmartRuleField
+import me.misa198.airmedy.smart.SmartRuleGroup
+import me.misa198.airmedy.smart.SmartRuleOperator
+import me.misa198.airmedy.smart.SmartRuleValue
 import me.misa198.airmedy.sync.LibraryPlaylist
 import me.misa198.airmedy.sync.LibraryTrack
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -268,6 +275,108 @@ class PlaylistScreenParityTest {
         assertTrue("details keeps the unrelated playlist without a full reload", details.uiState.value.playlists.any { it.id == other.id })
         val detailsMix = playlistDetailsUiStateFor(details.uiState.value, playlist.id)
         assertEquals(mixCover, detailsMix.artworkPaths.single())
+    }
+
+    @Test
+    fun D_PLN_14_G_11_live_favorite_dependent_playlists_refresh_every_screen_and_frozen_stays() = runBlocking {
+        val red = artworkKey(pngBytes(AndroidColor.RED))
+        val blue = artworkKey(pngBytes(AndroidColor.BLUE))
+        val green = artworkKey(pngBytes(AndroidColor.GREEN))
+        insertTrack("z", title = "A", favorite = true, artworkKey = red)
+        insertTrack("y", title = "B", favorite = true, artworkKey = red)
+        insertTrack("x", title = "C", favorite = true, artworkKey = blue)
+        insertTrack("v", title = "0", favorite = false, artworkKey = green)
+        val favoriteRule = SmartRule(SmartRuleField.IsFavorite, SmartRuleOperator.Is, SmartRuleValue.Bool(true))
+        val live = service.createSmart(
+            "Live favorites",
+            config = SmartPlaylistConfig(root = SmartRuleGroup(rules = listOf(favoriteRule)), liveUpdating = true),
+        )
+        val frozen = service.createSmart(
+            "Frozen favorites",
+            config = SmartPlaylistConfig(root = SmartRuleGroup(rules = listOf(favoriteRule)), liveUpdating = false),
+        )
+        val model = viewModel()
+        val details = detailsViewModel()
+        await { model.uiState.value.allPlaylists.any { it.id == live.id } }
+        await { details.uiState.value.playlists.any { it.id == live.id } }
+        val liveBefore = model.uiState.value.allPlaylists.first { it.id == live.id }
+        val frozenBefore = model.uiState.value.allPlaylists.first { it.id == frozen.id }
+        val liveCoverBefore = liveBefore.artworkPaths.single()
+
+        library.updateFavorite("v", true)
+        favoriteChanges.emit(FavoriteChange("v", true))
+
+        await {
+            model.uiState.value.allPlaylists.first { it.id == live.id }.trackIds == listOf("v", "z", "y", "x")
+        }
+        val liveAfter = model.uiState.value.allPlaylists.first { it.id == live.id }
+        val frozenAfter = model.uiState.value.allPlaylists.first { it.id == frozen.id }
+        assertEquals(listOf("z", "y", "x"), frozenAfter.trackIds)
+        assertNotEquals(liveCoverBefore, liveAfter.artworkPaths.single())
+
+        await {
+            playlistDetailsUiStateFor(details.uiState.value, live.id).tracks.map { it.id } == listOf("v", "z", "y", "x")
+        }
+        val liveDetails = playlistDetailsUiStateFor(details.uiState.value, live.id)
+        val frozenDetails = playlistDetailsUiStateFor(details.uiState.value, frozen.id)
+        assertNotEquals(liveCoverBefore, liveDetails.artworkPaths.first())
+        assertEquals(listOf("z", "y", "x"), frozenDetails.tracks.map { it.id })
+        // Play and Shuffle take exactly this list, so both now play the new favorite.
+        assertEquals(listOf("v", "z", "y", "x"), liveDetails.tracks.map { it.id })
+        assertEquals(
+            frozenBefore.artworkPaths.single(),
+            model.uiState.value.allPlaylists.first { it.id == frozen.id }.artworkPaths.single(),
+        )
+    }
+
+    @Test
+    fun D_PLN_14_details_reload_cannot_overwrite_a_newer_favorite_patch() = runBlocking {
+        insertTrack("v", title = "0", favorite = false)
+        insertTrack("a", title = "A", favorite = true)
+        val favoriteRule = SmartRule(SmartRuleField.IsFavorite, SmartRuleOperator.Is, SmartRuleValue.Bool(true))
+        val live = service.createSmart(
+            "Live favorites",
+            config = SmartPlaylistConfig(root = SmartRuleGroup(rules = listOf(favoriteRule)), liveUpdating = true),
+        )
+        val other = service.create("Other")
+        val entered = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val release = kotlinx.coroutines.CompletableDeferred<Unit>()
+        var blockOnce = false
+        var liveReadBeforePatch = false
+        val details = PlaylistDetailsViewModel(
+            service = service,
+            library = library,
+            artwork = artwork,
+            playbackController = PlaybackController(RuntimeEnvironment.getApplication()) { null },
+            favoriteChanges = favoriteChanges,
+            libraryUpdates = libraryUpdates,
+            trackIds = { id ->
+                if (id == live.id) liveReadBeforePatch = true
+                if (id == other.id && blockOnce) {
+                    blockOnce = false
+                    entered.complete(Unit)
+                    release.await()
+                }
+                service.trackIDs(id)
+            },
+        )
+        await { details.uiState.value.playlists.any { it.id == live.id } }
+        assertEquals(listOf("a"), playlistDetailsUiStateFor(details.uiState.value, live.id).tracks.map { it.id })
+
+        // A full reload reads the live membership, then stalls on a later row.
+        blockOnce = true
+        service.create("Reload trigger")
+        await { entered.isCompleted }
+        assertTrue("the live row was read before the stall", liveReadBeforePatch)
+
+        library.updateFavorite("v", true)
+        favoriteChanges.emit(FavoriteChange("v", true))
+        scheduler.advanceUntilIdle()
+
+        release.complete(Unit)
+        await {
+            playlistDetailsUiStateFor(details.uiState.value, live.id).tracks.map { it.id } == listOf("v", "a")
+        }
     }
 
     @Test
@@ -599,6 +708,26 @@ class PlaylistScreenParityTest {
         assertTrue("local authority wins over the stale mirror", shown[0].isFavorite())
         assertTrue(shown[0].metadataJson.contains("genre"))
         assertTrue("sync-only tracks keep the mirror flag", shown[1].isFavorite())
+        collector.cancel()
+        scan.shutdown()
+    }
+
+    @Test
+    fun U_PLAY_12_a_newly_imported_local_track_offers_mood_radio_and_a_mirror_only_track_does_not() = runBlocking {
+        insertTrack("local")
+        var flags = emptyMap<String, Boolean>()
+        val (scan, entries) = importScan()
+        val collector = launch(Dispatchers.Default) {
+            me.misa198.airmedy.library.playlists.localFavoritesFlow(library, scan).collect { flags = it }
+        }
+        fun offered(enabled: Boolean) = me.misa198.airmedy.ui.components.moodRadioActionTrackIds(flags, enabled)
+        await { offered(true) == setOf("local") }
+
+        // No analysis result exists for the imported track.
+        val added = scan.resolvePlaylistEntries(entries).single()
+        await { added in offered(true) }
+        assertEquals("sync-only mirror ids are never offered", setOf("local", added), offered(true))
+        assertTrue(offered(false).isEmpty())
         collector.cancel()
         scan.shutdown()
     }

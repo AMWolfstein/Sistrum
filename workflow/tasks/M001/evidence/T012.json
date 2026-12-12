@@ -1,0 +1,29 @@
+{
+  "task": "T012",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "93836cd5e7a48ca037b4f6dce864ed12990106bd0cd084de1521fe87a493012d",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T012\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Round 5 (99b3f482): three round-4 blockers closed, no new blocker; 38 staged files, 177 shared and 750 tests per Android flavor in saved reports"
+  },
+  "recovery": [
+    {
+      "task": "T012",
+      "report": {
+        "attempts": "Ptah implemented T012 and made two fix passes. Anubis rejected it three times (8, 8 and 6 blockers); the gate passed each time.",
+        "assumption": "Fixing each cited path with a host test that fakes the data source or the analysis switch is enough.",
+        "probe": "Read round-3 findings against PlaybackService, MainActivity and the desktop PlaybackService.swift: each open point is a value read before an await and trusted after it (analysis switch, deletion revision, station token, editor draft) or a second data source (mirror tracks vs local tracks, fake lists in tests).",
+        "result": "The assumption is false. Tests passed because they flipped state before the read, never between the read and the commit.",
+        "new_strategy": "Horus fixes the six blockers: one data source for radio eligibility, epochs bumped at event receipt and rechecked at commit, library reads moved off the command lock, exact 64-bit parse, single-flight save. Each test changes state inside the race window and is mutation-checked. Anubis reviews independently.",
+        "reason": "Three NEEDS_FIXES in a row; the user rule says the fourth fix is done by Horus."
+      }
+    }
+  ]
+}

@@ -47,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOf
@@ -500,7 +501,21 @@ class MainActivity : ComponentActivity() {
                 localFavoritesFlow(AndroidPlaylistRuntime.library(), checkNotNull(runtime.service))
             }.collectAsStateWithLifecycle(initialValue = emptyMap())
             val allTracks = remember(mirrorTracks, localFavorites) { overlayLocalFavorites(mirrorTracks, localFavorites) }
-            val moodRadioEligibleTrackIds by AndroidSyncRuntime.syncStore().moodRadioEligibleTrackIds.collectAsStateWithLifecycle(initialValue = emptySet())
+            // Null until the analysis service has loaded; only a true switch
+            // offers the action.
+            val libraryAnalysisEnabled by remember {
+                (application as? LibraryRuntimeHost)?.libraryRuntime?.analysisEnabled
+                    ?: kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
+            }.collectAsStateWithLifecycle()
+            // Desktop decides the action from the global analysis switch, not
+            // from each track's analysis result. A track added in this session
+            // therefore exposes Mood Radio immediately.
+            val moodRadioEligibleTrackIds = androidx.compose.runtime.remember(localFavorites, libraryAnalysisEnabled) {
+                me.misa198.airmedy.ui.components.moodRadioActionTrackIds(
+                    localFavorites,
+                    libraryAnalysisEnabled == true,
+                )
+            }
             val homeUiState by if (activeDestination == AppDestination.Home && activePage == AppStackPage.Root) {
                 tracksViewModel.homeUiState.collectAsStateWithLifecycle()
             } else {
@@ -525,7 +540,10 @@ class MainActivity : ComponentActivity() {
             val allPlaylists = playlistsUiState.allPlaylists.map { it.toLibraryPlaylist() }
             val searchUiState by if (activePage == AppStackPage.LibrarySearch) searchViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(searchViewModel.uiState.value) }
             val albumDetailsUiState by if (activePage == AppStackPage.AlbumDetails) albumDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(albumDetailsViewModel.uiState.value) }
-            val playlistDetailsUiState by if (activePage == AppStackPage.PlaylistDetails) playlistDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(playlistDetailsViewModel.uiState.value) }
+            // The smart editor and Play/Shuffle shortcuts read this state from
+            // other pages too, so it stays observed instead of keeping a stale
+            // first snapshot.
+            val playlistDetailsUiState by playlistDetailsViewModel.uiState.collectAsStateWithLifecycle()
             val artistDetailsUiState by if (activePage == AppStackPage.ArtistDetails) artistDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(artistDetailsViewModel.uiState.value) }
             val genreDetailsUiState by if (activePage == AppStackPage.GenreDetails) genreDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(genreDetailsViewModel.uiState.value) }
             val composerDetailsUiState by if (activePage == AppStackPage.ComposerDetails) composerDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(composerDetailsViewModel.uiState.value) }
@@ -569,9 +587,6 @@ class MainActivity : ComponentActivity() {
             // Desktop gates normalization on the local "Analyze library" setting
             // and restores it as `saved && analysisEnabled`. Null means the
             // analysis service has not loaded yet, so nothing is cleared.
-            val libraryAnalysisEnabled by remember {
-                (application as? LibraryRuntimeHost)?.libraryRuntime?.analysisEnabled ?: kotlinx.coroutines.flow.MutableStateFlow<Boolean?>(null)
-            }.collectAsStateWithLifecycle()
             val normalizationAvailable = libraryAnalysisEnabled == true
             LaunchedEffect(libraryAnalysisEnabled) {
                 if (libraryAnalysisEnabled == false) normalizationPreferences.disable()
@@ -743,6 +758,8 @@ class MainActivity : ComponentActivity() {
                         onDelete = playlistsViewModel::deletePlaylist,
                         onCreate = playlistsViewModel::createPlaylist,
                         onCreateWithTracks = { name, artwork, trackIds -> playlistsViewModel.createPlaylist(name, artwork, trackIds) },
+                        onCreateSmart = playlistsViewModel::createSmartPlaylist,
+                        onUpdateSmart = playlistsViewModel::updateSmartRules,
                         onMembershipChange = playlistsViewModel::changePlaylistMembership,
                         onImport = playlistsViewModel::previewImport,
                         onImportConfirm = playlistsViewModel::confirmImport,
@@ -926,6 +943,13 @@ class MainActivity : ComponentActivity() {
                     updateSystemBarAppearance(darkTheme, visible)
                 },
                 onDismissSyncFailure = AndroidSyncRuntime::idle,
+                moodAnalysisEnabled = libraryAnalysisEnabled == true,
+                loadMoodGrid = {
+                    me.misa198.airmedy.library.storage.LocalAnalysisRepository((application as AirmedyApplication).storage.database).moodDensityGrid()
+                },
+                recheckMoodAnalysis = {
+                    me.misa198.airmedy.library.storage.LocalAnalysisRepository((application as AirmedyApplication).storage.database).analysisEnabled()
+                },
             )
         }
     }

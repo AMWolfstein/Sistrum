@@ -1,5 +1,7 @@
 package me.misa198.airmedy.library.playlists
 
+import me.misa198.airmedy.smart.SmartPlaylistConfig
+
 /** Desktop `Playlist.favoritesID`: a system row whose membership is the track flag. */
 internal const val FavoritesPlaylistID = "favorites"
 
@@ -16,6 +18,8 @@ internal data class Playlist(
     val artworkKey: String? = null,
     val pinnedAt: String? = null,
     val isSmart: Boolean = false,
+    /** Nil for manual playlists, or when stored smart rules are unreadable. */
+    val smartConfig: SmartPlaylistConfig? = null,
     val createdAt: String = "",
     val updatedAt: String = "",
 ) {

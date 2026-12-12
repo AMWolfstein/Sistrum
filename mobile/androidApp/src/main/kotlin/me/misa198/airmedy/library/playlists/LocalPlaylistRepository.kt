@@ -1,11 +1,15 @@
 package me.misa198.airmedy.library.playlists
 
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
+import java.time.Instant
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.library.storage.LocalLibraryTimestamp
+import me.misa198.airmedy.smart.SmartPlaylistConfig
+import me.misa198.airmedy.smart.SmartPlaylistJson
 import me.misa198.airmedy.sync.SyncDatabase
 
 /**
@@ -17,6 +21,7 @@ internal class LocalPlaylistRepository(
     private val database: SyncDatabase,
     private val library: LocalLibraryRepository,
     private val clock: () -> String = { LocalLibraryTimestamp.format() },
+    private val now: () -> Instant = Instant::now,
 ) {
     private val dao = database.localPlaylistDao()
 
@@ -25,7 +30,11 @@ internal class LocalPlaylistRepository(
     suspend fun playlist(id: String): Playlist? = dao.playlist(id)?.let(::playlist)
 
     suspend fun create(playlist: Playlist, trackIDs: List<String>) {
-        if (playlist.isSmart) throw PlaylistException(PlaylistError.InvalidRule)
+        val config = playlist.smartConfig
+        val rules = config?.let(SmartPlaylistJson::encode)
+        // Desktop: a smart row must have rules, and smart membership is never hand-edited.
+        if (playlist.isSmart != (rules != null)) throw PlaylistException(PlaylistError.InvalidRule)
+        if (playlist.isSmart && trackIDs.isNotEmpty()) throw PlaylistException(PlaylistError.SmartTracksLocked)
         database.withTransaction {
             currentCoroutineContext().ensureActive()
             dao.insertPlaylist(
@@ -33,8 +42,11 @@ internal class LocalPlaylistRepository(
                 name = playlist.name,
                 description = playlist.description,
                 artworkKey = playlist.artworkKey,
+                isSmart = playlist.isSmart,
+                rules = rules,
                 now = clock(),
             )
+            if (config != null) materialize(playlist.id, config)
             append(playlist.id, trackIDs)
         }
     }
@@ -43,6 +55,18 @@ internal class LocalPlaylistRepository(
         val now = clock()
         if (dao.updateDetails(id, name, description, now) == 0) {
             throw PlaylistException(PlaylistError.NotFound)
+        }
+    }
+
+    /** Replaces rules, optionally renames, and refreshes a frozen snapshot in one transaction. */
+    suspend fun updateSmartRules(id: String, config: SmartPlaylistConfig, name: String?) {
+        val rules = SmartPlaylistJson.encode(config)
+        database.withTransaction {
+            currentCoroutineContext().ensureActive()
+            if (dao.updateSmartRules(id, rules, name, clock()) == 0) {
+                throw PlaylistException(PlaylistError.NotFound)
+            }
+            materialize(id, config)
         }
     }
 
@@ -77,6 +101,15 @@ internal class LocalPlaylistRepository(
     suspend fun playlistTracks(id: String, limit: Int? = null): List<Track> =
         library.playbackTracks(trackIDs(id, limit))
 
+    /** Desktop `matchingTracks`: live rule evaluation, hydrated in query order. */
+    suspend fun matchingTracks(config: SmartPlaylistConfig, cap: Int? = null): List<Track> {
+        val ids = database.withTransaction {
+            currentCoroutineContext().ensureActive()
+            matchIDs(matchDatabase, config, cap)
+        }
+        return library.playbackTracks(ids)
+    }
+
     suspend fun appendTracks(playlistID: String, trackIDs: List<String>) {
         if (trackIDs.isEmpty()) return
         database.withTransaction {
@@ -92,6 +125,31 @@ internal class LocalPlaylistRepository(
         for ((index, trackID) in trackIDs.withIndex()) {
             currentCoroutineContext().ensureActive()
             dao.insertMembership(playlistID, trackID, ranks[index])
+        }
+    }
+
+    /**
+     * Desktop `materialize`: clears any snapshot, and a frozen playlist then
+     * stores the current match in rank order. A live playlist keeps no rows.
+     */
+    private suspend fun materialize(playlistID: String, config: SmartPlaylistConfig) {
+        dao.clearMemberships(playlistID)
+        if (config.liveUpdating) return
+        append(playlistID, matchIDs(matchDatabase, config, cap = null))
+    }
+
+    private val matchDatabase: SupportSQLiteDatabase get() = database.openHelper.writableDatabase
+
+    private fun matchIDs(
+        db: SupportSQLiteDatabase,
+        config: SmartPlaylistConfig,
+        cap: Int?,
+    ): List<String> {
+        val (sql, values) = SmartPlaylistSql.selectIdsSql(config, now(), cap)
+        return db.query(sql, values.toTypedArray()).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) add(cursor.getString(0))
+            }
         }
     }
 
@@ -129,6 +187,11 @@ internal class LocalPlaylistRepository(
         artworkKey = row.artworkKey?.takeIf { it.isNotEmpty() },
         pinnedAt = row.pinnedAt,
         isSmart = row.isSmart,
+        smartConfig = if (row.isSmart) {
+            row.rules?.let { rules -> runCatching { SmartPlaylistJson.decode(rules) }.getOrNull() }
+        } else {
+            null
+        },
         createdAt = row.createdAt,
         updatedAt = row.updatedAt,
     )

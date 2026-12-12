@@ -158,6 +158,7 @@ internal fun AppDestinationContent(
     onTrackFavoriteToggle: (String, Boolean) -> Unit,
     onTrackContextBottomSheet: (me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest) -> Unit = {},
     onAlbumHeroColorChanged: (Color) -> Unit = {},
+    onPlaylistEditSmart: (String) -> Unit = {},
     onSettingsContentScrolled: (Boolean) -> Unit = {},
     onContentScroll: (ContentScrollDelta) -> Unit = {},
 ) {
@@ -683,6 +684,7 @@ internal fun AppDestinationContent(
                                 onPlaylistImportConfirm = library.playlists.onImportConfirm,
                                 onPlaylistImportCancel = library.playlists.onImportCancel,
                                 onPlaylistExport = library.playlists.onExport,
+                                onPlaylistEditSmart = onPlaylistEditSmart,
                                 onPlaylistPin = library.playlists.onPin,
                                 onPlaylistMovePinned = library.playlists.onMovePinned,
                                 onFilterQueryChange = library.playlists.onFilterQueryChange,
@@ -708,6 +710,9 @@ internal fun AppDestinationContent(
                                 onPlaylistPlayNext = onPlaylistPlayNext,
                                 onPlaylistAddToQueue = onPlaylistAddToQueue,
                                 onPlaylistUpdate = onPlaylistUpdate,
+                                onPlaylistEditSmart = selectedPlaylistId
+                                    ?.takeIf { it in selectedPlaylistDetails.localPlaylistIds }
+                                    ?.let { id -> { onPlaylistEditSmart(id) } },
                                 onPlaylistDelete = { playlistId ->
                                     onPlaylistDelete(playlistId)
                                     onIntent(AppIntent.NavigateBack)

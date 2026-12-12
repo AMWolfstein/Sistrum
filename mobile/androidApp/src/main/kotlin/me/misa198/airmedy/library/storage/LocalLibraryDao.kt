@@ -144,6 +144,16 @@ internal data class LocalTrackStampRow(
 
 internal data class LocalTrackPathRow(val id: String, val path: String)
 
+internal data class LocalMoodRadioRow(
+    val id: String,
+    val albumId: String,
+    val artistId: String,
+    val energy: Double?,
+    val danceability: Double?,
+    val brightness: Double?,
+    val tempo: Double?,
+)
+
 internal data class LocalArtistIDRow(val id: String)
 
 internal data class LocalArtistArtworkRow(
@@ -215,6 +225,42 @@ internal interface LocalLibraryDao {
 
     @Query("SELECT count(*) FROM tracks")
     suspend fun trackCount(): Int
+
+    @Query(
+        """
+        SELECT t.id AS id, COALESCE(t.album_id, '') AS albumId,
+               COALESCE((SELECT ta.artist_id FROM track_artists ta
+                         WHERE ta.track_id = t.id ORDER BY ta.position LIMIT 1), '') AS artistId,
+               tf.energy AS energy, tf.danceability AS danceability,
+               tf.brightness AS brightness, tf.tempo AS tempo
+        FROM tracks t LEFT JOIN track_features tf ON tf.track_id = t.id
+        ORDER BY t.sort_title, t.id
+        """,
+    )
+    suspend fun moodRadioTracks(): List<LocalMoodRadioRow>
+
+    @Query(
+        """
+        SELECT t.id AS id, COALESCE(t.album_id, '') AS albumId,
+               COALESCE((SELECT ta.artist_id FROM track_artists ta
+                         WHERE ta.track_id = t.id ORDER BY ta.position LIMIT 1), '') AS artistId,
+               tf.energy AS energy, tf.danceability AS danceability,
+               tf.brightness AS brightness, tf.tempo AS tempo
+        FROM tracks t LEFT JOIN track_features tf ON tf.track_id = t.id
+        WHERE t.id IN (:ids)
+        ORDER BY t.sort_title, t.id
+        """,
+    )
+    suspend fun moodRadioTracks(ids: List<String>): List<LocalMoodRadioRow>
+
+    @Query(
+        """
+        SELECT t.id FROM tracks t
+        WHERE (SELECT library_analysis_enabled FROM app_settings WHERE id = 1) = 1
+        ORDER BY t.sort_title, t.id
+        """,
+    )
+    suspend fun moodRadioEligibleTrackIDs(): List<String>
 
     @Query("SELECT count(*) FROM watched_folders")
     suspend fun folderCount(): Int

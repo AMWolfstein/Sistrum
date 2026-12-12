@@ -3,6 +3,7 @@ package me.misa198.airmedy.parity.audio
 import android.app.NotificationManager
 import android.content.Intent
 import android.os.Looper
+import me.misa198.airmedy.mood.MoodRadioTrack
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
@@ -41,6 +42,7 @@ class PlaybackCrossfadeTest {
     private val sample = mutableListOf<PlaybackItem>()
     private val emptyLookup = CountDownLatch(1)
     private var blocked: String? = null
+    @Volatile private var blockQueueMetadata = false
     private val entered = CountDownLatch(1)
     private val release = CountDownLatch(1)
     private val exited = CountDownLatch(1)
@@ -54,7 +56,7 @@ class PlaybackCrossfadeTest {
             app.playbackPreferencesDataStore.edit { it.clear() }
             preferences.setAutoAdvanceNotifications(true)
         }
-        for ((i,id) in listOf("a","b","c").withIndex()) {
+        for ((i,id) in listOf("a","b","c","d","e","f").withIndex()) {
             val file = File(app.filesDir,"$id.wav")
             wav(file,96000,4096*(i+1),0)
             tracks[id] = PlaybackItem(id,id,id,file.absolutePath)
@@ -79,7 +81,10 @@ class PlaybackCrossfadeTest {
                 }
                 return item
             }
-            override suspend fun items(trackIds: List<String>) = trackIds.mapNotNull(tracks::get)
+            override suspend fun items(trackIds: List<String>): List<PlaybackItem> {
+                if (blockQueueMetadata) release.await(30,TimeUnit.SECONDS)
+                return trackIds.mapNotNull(tracks::get)
+            }
             override suspend fun availableTrackIds(trackIds: Collection<String>) = trackIds.filter(tracks::containsKey).toSet()
         })
     }
@@ -88,6 +93,7 @@ class PlaybackCrossfadeTest {
     fun teardown() {
         release.countDown()
         service?.destroy()
+        PlaybackService.moodRadioBackendOverride = null
         app.storage.close()
         PlaybackService.queueState.value = PlaybackQueueSnapshot()
     }
@@ -189,6 +195,566 @@ class PlaybackCrossfadeTest {
         await { playing("a") }
         assertEquals(listOf("a"),notices())
     }
+
+
+    @Test
+    fun G_17_D_TST_07_mood_radio_starts_with_the_seed_and_survives_queue_edits() {
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>) = emptyList<MoodRadioTrack>()
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a") }
+
+        command(PlaybackService.ActionAppend) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("c", "d")) }
+        await { queue.activeTrackIds == listOf("a", "c", "d") }
+        command(PlaybackService.ActionPlayNext) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("e")) }
+        await { "e" in queue.activeTrackIds }
+        command(PlaybackService.ActionReorder) {
+            putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "c", "d", "e"))
+        }
+        await { queue.activeTrackIds == listOf("a", "c", "d", "e") }
+        command(PlaybackService.ActionRemove) { putExtra(PlaybackService.TrackIdExtra, "c") }
+        await { queue.activeTrackIds == listOf("a", "d", "e") }
+        assertTrue("queue edits keep the station", PlaybackService.moodRadioActive.value)
+    }
+
+    @Test
+    fun G_17_D_TST_07_mood_radio_refill_runs_outside_the_command_lock_and_rechecks() {
+        val entered = CountDownLatch(1)
+        val releaseRank = CountDownLatch(1)
+        val rankCalls = java.util.concurrent.atomic.AtomicInteger()
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isEmpty()) return listOf(track("b"))
+                rankCalls.incrementAndGet()
+                entered.countDown()
+                releaseRank.await(10, TimeUnit.SECONDS)
+                return listOf(track("d"))
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a", "b") }
+        command(PlaybackService.ActionNext)
+        assertTrue("refill query entered", entered.await(5, TimeUnit.SECONDS))
+
+        // The audio command lock must still serve transport while ranking.
+        command(PlaybackService.ActionPause)
+        await { state is PlaybackState.Paused }
+        assertEquals(1, rankCalls.get())
+
+        releaseRank.countDown()
+        await { queue.activeTrackIds == listOf("a", "b", "d") }
+        assertTrue(PlaybackService.moodRadioActive.value)
+        assertFalse(state is PlaybackState.Failed)
+    }
+
+    @Test
+    fun G_17_D_TST_07_mood_radio_refill_error_does_not_fail_playback() {
+        val attempted = CountDownLatch(1)
+        val rankCalls = java.util.concurrent.atomic.AtomicInteger()
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isEmpty()) return listOf(track("b"))
+                rankCalls.incrementAndGet()
+                attempted.countDown()
+                error("rank query failed")
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a", "b") }
+        command(PlaybackService.ActionNext)
+        assertTrue(attempted.await(5, TimeUnit.SECONDS))
+        // One attempt per queue state (start, then Next). Several ticker periods
+        // must not retry the same state.
+        await { rankCalls.get() == 2 }
+        Thread.sleep(1500)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(2, rankCalls.get())
+        assertEquals(listOf("a", "b"), queue.activeTrackIds)
+        assertFalse(state is PlaybackState.Failed)
+        assertTrue(PlaybackService.moodRadioActive.value)
+    }
+
+    @Test
+    fun G_17_D_TST_07_mood_radio_cancel_drops_a_late_refill() {
+        val entered = CountDownLatch(1)
+        val releaseRank = CountDownLatch(1)
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isEmpty()) return listOf(track("b"))
+                entered.countDown()
+                releaseRank.await(10, TimeUnit.SECONDS)
+                return listOf(track("d"), track("e"), track("f"))
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a", "b") }
+        command(PlaybackService.ActionNext)
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a")) }
+        await { !PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a") }
+        releaseRank.countDown()
+        Thread.sleep(100)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("a"), queue.activeTrackIds)
+        assertFalse(PlaybackService.moodRadioActive.value)
+    }
+
+
+    @Test
+    fun G_17_D_TST_07_mood_radio_refill_rechecks_analysis_before_appending() {
+        val entered = CountDownLatch(1)
+        val releaseRank = CountDownLatch(1)
+        var analysisOff = false
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = !analysisOff
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isEmpty()) return emptyList()
+                entered.countDown()
+                releaseRank.await(10, TimeUnit.SECONDS)
+                return listOf(track("d"))
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a") }
+        assertTrue("refill query entered", entered.await(5, TimeUnit.SECONDS))
+        analysisOff = true
+        releaseRank.countDown()
+        await { !PlaybackService.moodRadioActive.value }
+        assertEquals(listOf("a"), queue.activeTrackIds)
+        assertFalse(state is PlaybackState.Failed)
+    }
+
+    @Test
+    fun G_17_D_TST_07_mood_radio_refill_drops_when_the_library_revision_changes() {
+        val entered = CountDownLatch(1)
+        val releaseRank = CountDownLatch(1)
+        val rankCalls = java.util.concurrent.atomic.AtomicInteger()
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isEmpty()) return listOf(track("b"))
+                if (rankCalls.incrementAndGet() > 1) return emptyList()
+                entered.countDown()
+                releaseRank.await(10, TimeUnit.SECONDS)
+                return listOf(track("d"))
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a", "b") }
+        command(PlaybackService.ActionNext)
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        PlaybackLibraryEvents.tracksDeleted(setOf("z"))
+        await { service!!.get().libraryRevisionForTest() > 0 }
+        releaseRank.countDown()
+        Thread.sleep(150)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("a", "b"), queue.activeTrackIds)
+        assertTrue(PlaybackService.moodRadioActive.value)
+    }
+
+    @Test
+    fun G_17_mood_radio_start_searches_outside_the_command_lock_and_a_newer_play_wins() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isNotEmpty()) return emptyList()
+                entered.countDown()
+                release.await(10, TimeUnit.SECONDS)
+                return listOf(track("b"))
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        assertTrue("start search entered", entered.await(5, TimeUnit.SECONDS))
+
+        // The service must still admit a transport command while ranking runs.
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("c")) }
+        await { playing("c") && queue.activeTrackIds == listOf("c") }
+
+        release.countDown()
+        Thread.sleep(150)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("c"), queue.activeTrackIds)
+        assertFalse(PlaybackService.moodRadioActive.value)
+    }
+
+    @Test
+    fun G_17_mood_radio_start_failure_leaves_the_queue_and_station_alone() {
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> =
+                if (excluding.isEmpty()) error("rank query failed") else emptyList()
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")) }
+        await { playing("a") && queue.activeTrackIds == listOf("a", "b") }
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        Thread.sleep(200)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("a", "b"), queue.activeTrackIds)
+        assertFalse(PlaybackService.moodRadioActive.value)
+        assertFalse(state is PlaybackState.Failed)
+    }
+
+    @Test
+    fun G_17_mood_radio_start_is_dropped_when_analysis_turns_off_during_the_search() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        var analysisOff = false
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = !analysisOff
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isNotEmpty()) return emptyList()
+                entered.countDown()
+                release.await(10, TimeUnit.SECONDS)
+                return listOf(track("b"))
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")) }
+        await { playing("a") && queue.activeTrackIds == listOf("a", "b") }
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        analysisOff = true
+        release.countDown()
+        Thread.sleep(200)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("a", "b"), queue.activeTrackIds)
+        assertFalse(PlaybackService.moodRadioActive.value)
+        assertFalse(state is PlaybackState.Failed)
+    }
+
+    @Test
+    fun G_17_mood_radio_start_is_dropped_when_the_library_changes_during_the_search() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isNotEmpty()) return emptyList()
+                entered.countDown()
+                release.await(10, TimeUnit.SECONDS)
+                return listOf(track("b"))
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")) }
+        await { playing("a") && queue.activeTrackIds == listOf("a", "b") }
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        PlaybackLibraryEvents.tracksDeleted(setOf("z"))
+        await { service!!.get().libraryRevisionForTest() > 0 }
+        release.countDown()
+        Thread.sleep(200)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("a", "b"), queue.activeTrackIds)
+        assertFalse(PlaybackService.moodRadioActive.value)
+    }
+
+    @Test
+    fun G_17_mood_radio_refill_analysis_check_does_not_hold_the_command_lock() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val calls = java.util.concurrent.atomic.AtomicInteger()
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled(): Boolean {
+                // Start reads the switch before and after its search; the refill
+                // check is the third call and blocks here.
+                if (calls.incrementAndGet() > 2) {
+                    entered.countDown()
+                    release.await(10, TimeUnit.SECONDS)
+                }
+                return true
+            }
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> =
+                if (excluding.isEmpty()) listOf(track("b")) else listOf(track("d"))
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        await { PlaybackService.moodRadioActive.value && queue.activeTrackIds == listOf("a", "b") }
+        command(PlaybackService.ActionNext)
+        assertTrue("refill analysis check entered", entered.await(5, TimeUnit.SECONDS))
+        command(PlaybackService.ActionPause)
+        await { state is PlaybackState.Paused }
+        release.countDown()
+        await { queue.activeTrackIds == listOf("a", "b", "d") }
+        assertTrue(PlaybackService.moodRadioActive.value)
+    }
+
+    @Test
+    fun G_17_mood_radio_does_not_keep_current_while_a_crossfade_is_running() {
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> =
+                if (excluding.isEmpty()) listOf(track("c")) else emptyList()
+        }
+        play(99)
+        withPlayer { render(47000) }
+        Thread.sleep(450)
+        withPlayer { render(25000) }
+        await { playing("b") && withPlayer { isCrossfading() } }
+
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "b") }
+        await { queue.activeTrackIds == listOf("b", "c") && playing("b") }
+        // Keeping the current track would leave the old fade running; the
+        // station must reload the seed instead.
+        assertFalse(withPlayer { isCrossfading() })
+        assertTrue(PlaybackService.moodRadioActive.value)
+    }
+
+    private val libraryRuntime get() = app.libraryRuntime
+
+    /** This host app never attaches the analysis service, so the test owns the switch. */
+    private fun analysisSwitchOn() {
+        libraryRuntime.publishAnalysisEnabledForTest(true)
+    }
+
+    /** Station a then b, with the first refill (d) committed through [atCommit]. */
+    private fun startStationWithRefillHook(atCommit: suspend () -> Unit) {
+        val committed = CountDownLatch(1)
+        val hookRan = java.util.concurrent.atomic.AtomicBoolean()
+        val rankCalls = java.util.concurrent.atomic.AtomicInteger()
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isEmpty()) return listOf(track("b"))
+                return if (rankCalls.incrementAndGet() == 1) listOf(track("d")) else emptyList()
+            }
+            override suspend fun beforeRefillCommit() {
+                if (hookRan.compareAndSet(false, true)) {
+                    atCommit()
+                    committed.countDown()
+                }
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        assertTrue("refill reached its commit", committed.await(10, TimeUnit.SECONDS))
+        Thread.sleep(150)
+        shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun G_17_mood_radio_refill_is_dropped_when_analysis_turns_off_at_commit_time() {
+        analysisSwitchOn()
+        startStationWithRefillHook { libraryRuntime.publishAnalysisEnabledForTest(false) }
+        await { !PlaybackService.moodRadioActive.value }
+        assertEquals(listOf("a", "b"), queue.activeTrackIds)
+    }
+
+    @Test
+    fun G_17_mood_radio_refill_is_dropped_when_a_track_is_deleted_at_commit_time() {
+        startStationWithRefillHook {
+            PlaybackLibraryEvents.tracksDeleted(setOf("z"))
+            kotlinx.coroutines.delay(300)
+        }
+        assertEquals(listOf("a", "b"), queue.activeTrackIds)
+        assertTrue(PlaybackService.moodRadioActive.value)
+    }
+
+    @Test
+    fun G_17_mood_radio_start_stays_dropped_after_analysis_turns_off_and_on_again() {
+        analysisSwitchOn()
+        val entered = CountDownLatch(1)
+        val releaseRank = CountDownLatch(1)
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isNotEmpty()) return emptyList()
+                entered.countDown()
+                releaseRank.await(10, TimeUnit.SECONDS)
+                return listOf(track("b"))
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "c")) }
+        await { playing("a") }
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        libraryRuntime.publishAnalysisEnabledForTest(false)
+        Thread.sleep(200)
+        libraryRuntime.publishAnalysisEnabledForTest(true)
+        releaseRank.countDown()
+        Thread.sleep(300)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("a", "c"), queue.activeTrackIds)
+        assertFalse(PlaybackService.moodRadioActive.value)
+    }
+
+    @Test
+    fun G_17_mood_radio_seed_that_fails_to_load_never_becomes_a_station() {
+        tracks["g"] = PlaybackItem("g", "g", "g", File(app.filesDir, "missing.wav").absolutePath)
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>) =
+                if (excluding.isEmpty()) listOf(track("b")) else emptyList()
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "g") }
+        await { state is PlaybackState.Failed }
+        Thread.sleep(200)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(PlaybackService.moodRadioActive.value)
+    }
+
+    @Test
+    fun G_17_mood_radio_queue_titles_are_read_outside_the_command_lock() {
+        val entered = CountDownLatch(1)
+        val releaseRank = CountDownLatch(1)
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isEmpty()) return listOf(track("b"))
+                entered.countDown()
+                releaseRank.await(10, TimeUnit.SECONDS)
+                return listOf(track("d"))
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        await { playing("a") }
+        blockQueueMetadata = true
+        releaseRank.countDown()
+        await { queue.activeTrackIds == listOf("a", "b", "d") }
+        command(PlaybackService.ActionPause)
+        await { state is PlaybackState.Paused }
+        blockQueueMetadata = false
+    }
+
+    @Test
+    fun G_17_mood_radio_refill_consumes_a_pending_native_transition_first() {
+        runBlocking { preferences.setCrossfadeSeconds(0) }
+        val entered = CountDownLatch(1)
+        val releaseRank = CountDownLatch(1)
+        val laterSeeds = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val rankCalls = java.util.concurrent.atomic.AtomicInteger()
+        val hookRan = java.util.concurrent.atomic.AtomicBoolean()
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                if (excluding.isEmpty()) return listOf(track("b"))
+                if (rankCalls.incrementAndGet() == 1) {
+                    entered.countDown()
+                    releaseRank.await(10, TimeUnit.SECONDS)
+                    return listOf(track("d"))
+                }
+                laterSeeds += seedId
+                return listOf(track("e"))
+            }
+            override suspend fun beforeRefillCommit() {
+                // The command lock is held here, so the ticker cannot consume
+                // the promotion first: the refill itself has to.
+                if (hookRan.compareAndSet(false, true)) {
+                    val owner = service!!.get()
+                    val decoder = owner.javaClass.getDeclaredField("decoder").apply { isAccessible = true }.get(owner)
+                    (decoder as FfmpegDecoder).render(96100)
+                }
+            }
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        await { playing("a") && withPlayer { hasPreloaded() } }
+        releaseRank.countDown()
+        await { queue.activeTrackIds == listOf("a", "b", "e") && playing("b") }
+        assertTrue("later refills seed from the promoted track", laterSeeds.all { it == "b" })
+    }
+
+    @Test
+    fun G_17_mood_radio_start_is_dropped_when_analysis_flips_during_the_seed_check() {
+        analysisSwitchOn()
+        val entered = CountDownLatch(1)
+        val releaseSeed = CountDownLatch(1)
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String): Boolean {
+                entered.countDown()
+                releaseSeed.await(10, TimeUnit.SECONDS)
+                return true
+            }
+            override suspend fun similarTracks(seedId: String, excluding: List<String>) =
+                if (excluding.isEmpty()) listOf(track("b")) else emptyList()
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "c")) }
+        await { playing("a") }
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        assertTrue(entered.await(5, TimeUnit.SECONDS))
+        libraryRuntime.publishAnalysisEnabledForTest(false)
+        libraryRuntime.publishAnalysisEnabledForTest(true)
+        releaseSeed.countDown()
+        Thread.sleep(300)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf("a", "c"), queue.activeTrackIds)
+        assertFalse(PlaybackService.moodRadioActive.value)
+    }
+
+    @Test
+    fun G_17_analysis_off_is_published_before_the_linked_preference_is_saved() = runBlocking {
+        analysisSwitchOn()
+        val offs = libraryRuntime.analysisOffCount.value
+        var seen: Pair<Boolean?, Int>? = null
+        libraryRuntime.analysisCommittedOff {
+            seen = libraryRuntime.analysisEnabled.value to libraryRuntime.analysisOffCount.value
+        }
+        assertEquals(false to offs + 1, seen)
+    }
+
+    @Test
+    fun G_17_mood_radio_from_a_finished_queue_reopens_the_seed_file() {
+        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+            override suspend fun analysisEnabled() = true
+            override suspend fun seedExists(trackId: String) = true
+            override suspend fun similarTracks(seedId: String, excluding: List<String>) = emptyList<MoodRadioTrack>()
+        }
+        runBlocking { preferences.setCrossfadeSeconds(0) }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a")) }
+        await { playing("a") }
+        withPlayer { render(96100) }
+        await { state is PlaybackState.Paused }
+        assertTrue(File(app.filesDir, "a.wav").delete())
+
+        command(PlaybackService.ActionStartMoodRadio) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        await { state is PlaybackState.Failed }
+        Thread.sleep(200)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(PlaybackService.moodRadioActive.value)
+    }
+
+    private fun track(id: String) = MoodRadioTrack(id, energy = 0.5, danceability = 0.5, brightness = 0.5, tempo = 100.0)
 
     @Test
     fun D_PLAY_18_seek_for_replaced_track_is_dropped_and_current_seek_finishes_fade() {

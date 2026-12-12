@@ -94,6 +94,7 @@ internal class AnalysisService(
     private var foregroundRetry: Job? = null
     private var foregroundHeld = false
     private var starting = false
+    private var rerunRequested = false
     private var passWatch: Job? = null
 
     val maxWorkers: Int get() = maxOf(1, processorCount() / 2)
@@ -102,6 +103,9 @@ internal class AnalysisService(
     suspend fun currentProgress(): AnalysisProgress = withContext(actor) { progress }
     suspend fun isPaused(): Boolean = withContext(actor) { paused }
     suspend fun isThrottled(): Boolean = withContext(actor) { throttled }
+    suspend fun moodAnalysisEnabled(): Boolean = withContext(actor) { settings.enabled }
+    suspend fun moodDensityGrid(): me.misa198.airmedy.smart.MoodDensityGrid =
+        withContext(actor) { repository.moodDensityGrid() }
 
     /** Desktop `updates()`: the current value first, then the newest value only. */
     fun updates(): Flow<AnalysisProgress> = flow {
@@ -253,11 +257,19 @@ internal class AnalysisService(
 
     private suspend fun startWorkers() {
         // The actor is re-entered while a start waits for the store or for
-        // admission; a second start would end the first one's service.
-        if (starting) return
+        // admission; a second start would end the first one's service. Record
+        // the request instead so work that arrived during the wait is not
+        // ignored until the next scan or retry.
+        if (starting) {
+            rerunRequested = true
+            return
+        }
         starting = true
         try {
-            admitAndLaunch()
+            do {
+                rerunRequested = false
+                admitAndLaunch()
+            } while (rerunRequested && !stopped && settings.enabled && !paused && !throttled)
         } finally {
             starting = false
         }
@@ -354,6 +366,7 @@ internal class AnalysisService(
 
     private suspend fun stopWorkers() {
         runId = Any()
+        rerunRequested = false
         foregroundRetry?.cancel()
         foregroundRetry = null
         passWatch?.cancel()

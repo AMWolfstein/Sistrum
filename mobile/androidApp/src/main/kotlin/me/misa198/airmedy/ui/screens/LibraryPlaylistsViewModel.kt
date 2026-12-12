@@ -47,6 +47,7 @@ import me.misa198.airmedy.library.scan.FavoriteChange
 import me.misa198.airmedy.library.scan.LibraryService
 import me.misa198.airmedy.library.scan.LibrarySnapshot
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
+import me.misa198.airmedy.smart.SmartPlaylistConfig
 import me.misa198.airmedy.sync.LibraryPlaylist
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.sync.metadataObject
@@ -61,6 +62,8 @@ internal data class PlaylistListItem(
     val isPinned: Boolean = false,
     val isSmart: Boolean = false,
     val description: String = "",
+    /** A live local smart row whose result follows favorite changes. */
+    val dependsOnFavorites: Boolean = false,
     /** A pre-T011 playlist that still lives only in the sync mirror. */
     val isLegacySync: Boolean = false,
 ) {
@@ -237,10 +240,17 @@ internal class LibraryPlaylistsViewModel(
         val state = _uiState.value
         if (state.allPlaylists.isEmpty()) return@withLock
         try {
-            val favorites = service.playlists().firstOrNull { it.isFavorites }
+            val local = service.playlists()
+            val favorites = local.firstOrNull { it.isFavorites }
                 ?: return@withLock
             val item = favoritesItem(favorites, favorites)
-            val full = state.allPlaylists.map { if (it.isFavorite) item else it }
+            var full = state.allPlaylists.map { if (it.isFavorite) item else it }
+            // Desktop refreshes only covers/details whose rules depend on favorite
+            // status. A frozen smart row keeps its saved membership untouched.
+            for (dependent in full.filter { it.isSmart && !it.isLegacySync && it.dependsOnFavorites }) {
+                val playlist = local.firstOrNull { it.id == dependent.id } ?: continue
+                full = full.map { if (it.id == dependent.id) localItem(playlist) else it }
+            }
             _uiState.update {
                 it.copy(playlists = visibleItems(full, it.filterQuery), allPlaylists = full)
             }
@@ -331,6 +341,7 @@ internal class LibraryPlaylistsViewModel(
             description = playlist.description,
             isPinned = playlist.pinnedAt != null,
             isSmart = playlist.isSmart,
+            dependsOnFavorites = playlist.smartConfig?.dependsOnFavorites == true,
         )
     }
 
@@ -402,8 +413,44 @@ internal class LibraryPlaylistsViewModel(
         }
     }
 
-    fun createPlaylist(rawName: String, artworkUri: Uri? = null, initialTrackIds: List<String> = emptyList()) {
+    /** Creates a smart row locally; smart playlists never enter the legacy bridge. */
+    fun createSmartPlaylist(rawName: String, config: SmartPlaylistConfig) {
         val name = rawName.trim()
+        if (name.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                val playlist = service.createSmart(name, config = config)
+                _createdPlaylistIds.emit(playlist.id)
+                reload()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                _actionErrors.emit(error.message ?: "Could not create smart playlist")
+            }
+        }
+    }
+
+    fun updateSmartRules(playlistId: String, name: String, config: SmartPlaylistConfig) {
+        val trimmed = name.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            try {
+                val current = service.playlist(playlistId)
+                service.updateSmartRules(
+                    playlistId,
+                    config,
+                    name = trimmed.takeIf { it != current.name },
+                )
+                reload()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                _actionErrors.emit(error.message ?: "Could not update smart playlist")
+            }
+        }
+    }
+
+    fun createPlaylist(rawName: String, artworkUri: Uri? = null, initialTrackIds: List<String> = emptyList()) {        val name = rawName.trim()
         if (name.isEmpty()) return
         val trackIDs = initialTrackIds.distinct().filter(String::isNotBlank)
         viewModelScope.launch {

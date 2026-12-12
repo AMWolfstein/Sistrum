@@ -128,7 +128,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/playlists`: port of the manual-playlist and M3U8 cases in `PlaylistTests`.
   - Acceptance: Exported bytes match the desktop format. Rows owned by T011 are done in the status file.
 
-- [ ] T012 — Smart playlists and Mood Radio
+- [x] T012 — Smart playlists and Mood Radio
   - Depends on: T010, T011
   - Files: `mobile/sharedLogic/src/commonMain` rules, playlist and radio screens
   - Reference: `Domain/Playlists/SmartPlaylist*.swift`, `Domain/Playback/MoodRadio.swift`

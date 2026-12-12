@@ -72,6 +72,9 @@ import me.misa198.airmedy.ui.screens.GenreSortOption
 import me.misa198.airmedy.ui.screens.ComposerSortOption
 import me.misa198.airmedy.ui.screens.TrackSortOption
 import me.misa198.airmedy.ui.screens.CreatePlaylistBottomSheet
+import me.misa198.airmedy.ui.screens.SmartPlaylistEditorSheet
+import me.misa198.airmedy.ui.screens.smartPlaylistEditorInput
+import me.misa198.airmedy.smart.MoodDensityGrid
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import me.misa198.airmedy.ui.screens.CreateEqualizerProfileBottomSheet
@@ -141,6 +144,9 @@ internal fun App(
     playerFoldingFeatures: List<PlayerFoldingFeature> = emptyList(),
     appUpdate: AppUpdate? = null,
     onDismissAppUpdate: () -> Unit = {},
+    moodAnalysisEnabled: Boolean = false,
+    loadMoodGrid: suspend () -> MoodDensityGrid? = { null },
+    recheckMoodAnalysis: suspend () -> Boolean = { moodAnalysisEnabled },
 ) {
     val library = destinations.library
     val settings = destinations.settings
@@ -294,6 +300,8 @@ internal fun App(
             currentPage == AppStackPage.LibraryGenres || currentPage == AppStackPage.LibraryComposers
         val showPlaylistAddAction = currentPage == AppStackPage.LibraryPlaylists
         var showCreatePlaylistSheet by rememberSaveable { mutableStateOf(false) }
+        var showSmartPlaylistSheet by rememberSaveable { mutableStateOf(false) }
+        var smartEditorPlaylistId by rememberSaveable { mutableStateOf<String?>(null) }
         val importPlaylistLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.OpenDocument(),
         ) { uri ->
@@ -384,6 +392,10 @@ internal fun App(
                     albumHeroColor = color
                     library.details.onHeroColorChanged(color)
                 },
+                onPlaylistEditSmart = { id ->
+                    smartEditorPlaylistId = id
+                    showSmartPlaylistSheet = true
+                },
                 onSettingsContentScrolled = { settingsContentScrolled = it },
                 onContentScroll = { delta ->
                     if (!showsMiniPlayer) return@AppDestinationContent
@@ -443,6 +455,12 @@ internal fun App(
                             symbol = MaterialSymbols.Add,
                             label = stringResource(R.string.playlist_create),
                             onClick = { showCreatePlaylistSheet = true },
+                        )
+                        AirmedyGlassIconButton(
+                            hazeState = hazeState,
+                            symbol = MaterialSymbols.Tune,
+                            label = stringResource(R.string.playlist_new_smart),
+                            onClick = { smartEditorPlaylistId = null; showSmartPlaylistSheet = true },
                         )
                     }
                 } else if (currentPage == AppStackPage.SettingsEqualizer) {
@@ -525,6 +543,33 @@ internal fun App(
                         createPlaylistForTracks?.let { library.playlists.onCreateWithTracks(name, artworkUri, it) }
                             ?: library.playlists.onCreate(name, artworkUri)
                         createPlaylistForTracks = null
+                    },
+                )
+            }
+            if (showSmartPlaylistSheet) {
+                val editingId = smartEditorPlaylistId
+                // The details flow stores rows and their configs separately; the
+                // singular fields are derived only by this selector. Reading the
+                // raw state here opened an existing smart playlist without its
+                // rules, which disabled the editor and blocked saving.
+                val editingInput = editingId
+                    ?.let { smartPlaylistEditorInput(library.details.playlists, it) }
+                SmartPlaylistEditorSheet(
+                    editing = editingId != null,
+                    initialName = editingInput?.name.orEmpty(),
+                    initialConfig = editingInput?.config,
+                    moodAnalysisEnabled = moodAnalysisEnabled,
+                    loadMoodGrid = loadMoodGrid,
+                    recheckMoodAnalysis = recheckMoodAnalysis,
+                    onDismiss = { showSmartPlaylistSheet = false; smartEditorPlaylistId = null },
+                    onSave = { name, config ->
+                        if (editingId != null) {
+                            library.playlists.onUpdateSmart(editingId, name, config)
+                        } else {
+                            library.playlists.onCreateSmart(name, config)
+                        }
+                        showSmartPlaylistSheet = false
+                        smartEditorPlaylistId = null
                     },
                 )
             }

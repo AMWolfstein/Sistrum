@@ -41,6 +41,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -55,6 +56,7 @@ import me.misa198.airmedy.MainActivity
 import me.misa198.airmedy.AirmedyApplication
 import me.misa198.airmedy.R
 import me.misa198.airmedy.library.storage.LocalAnalysisRepository
+import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.library.storage.StorageStatus
 import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 import me.misa198.airmedy.sync.AndroidSyncRuntime
@@ -63,12 +65,20 @@ import me.misa198.airmedy.lastfm.LastFmService
 import me.misa198.airmedy.lastfm.LastFmTrack
 import me.misa198.airmedy.pairing.PairingPreferences
 import me.misa198.airmedy.mood.MoodRadioBatchSize
+import me.misa198.airmedy.mood.MoodRadioCandidateLimit
 import me.misa198.airmedy.mood.MoodRadioRefillThreshold
-import me.misa198.airmedy.mood.selectMoodRadio
+import me.misa198.airmedy.mood.MoodRadioTrack
+import me.misa198.airmedy.mood.selectMoodRadioCandidates
 
 /** Owns Android transport; queue semantics are delegated to sharedLogic. */
 class PlaybackService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val localLibrary by lazy {
+        LocalLibraryRepository((application as AirmedyApplication).storage.database)
+    }
+    private val localAnalysis by lazy {
+        LocalAnalysisRepository((application as AirmedyApplication).storage.database)
+    }
     private val commandMutex = Mutex()
     private val restored = CompletableDeferred<Unit>()
     /** Saved controls are applied; queue validation may still be running. */
@@ -103,8 +113,61 @@ class PlaybackService : Service() {
     private var preferencesJob: Job? = null
     private var moodRadioJob: Job? = null
     private var playbackPalette: PlaybackArtworkPalette? = null
-    private var moodRadioSeedId: String? = null
-    private var moodRadioLastRefillAttempt: Pair<String?, Int>? = null
+    private var moodRadioRefillJob: Job? = null
+    private var moodRadioRevision = 0
+    @Volatile private var libraryRevision = 0
+    private var lastMoodRadioRefill: MoodRadioRefill? = null
+    private var queueMetadataJob: Job? = null
+    private var queueMetadataTicket = 0
+    private val queueMetadataLock = Any()
+
+    private data class MoodRadioStart(
+        val seedId: String,
+        val tracks: List<MoodRadioTrack>,
+        val request: Int,
+        val libraryRevision: Int,
+        val analysisEpoch: Int,
+    )
+
+    private data class MoodRadioRefill(
+        val seed: String,
+        val order: List<String>,
+        val libraryRevision: Int,
+        val station: Int,
+        val analysisEpoch: Int,
+    )
+
+    /** Test seam so host playback tests can delay, cancel or fail the rank query. */
+    internal interface MoodRadioBackend {
+        suspend fun analysisEnabled(): Boolean
+        suspend fun seedExists(trackId: String): Boolean
+        suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack>
+
+        /** Runs under the command lock, just before a refill is committed. */
+        suspend fun beforeRefillCommit() {}
+    }
+
+    private val realMoodRadioBackend: MoodRadioBackend by lazy {
+        object : MoodRadioBackend {
+            override suspend fun analysisEnabled(): Boolean = localAnalysis.analysisEnabled()
+
+            override suspend fun seedExists(trackId: String): Boolean =
+                localLibrary.playbackTracks(listOf(trackId)).isNotEmpty()
+
+            override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
+                val ids = localAnalysis.similarTrackIDs(seedId, excluding, MoodRadioCandidateLimit)
+                if (ids.isEmpty()) return emptyList()
+                // Hydrate only the ranked IDs. Loading the whole library here
+                // made every refill scale with library size.
+                val tracks = localLibrary.moodRadioTracks(ids).associateBy { it.id }
+                return ids.mapNotNull(tracks::get)
+            }
+        }
+    }
+
+    private fun moodRadioBackend(): MoodRadioBackend = moodRadioBackendOverride ?: realMoodRadioBackend
+
+    internal fun libraryRevisionForTest(): Int = libraryRevision
     private var resumeOnFocusGain = false
     private var isDucked = false
     private var volume = 1f
@@ -207,11 +270,17 @@ class PlaybackService : Service() {
         playbackPalette = (application as? LibraryRuntimeHost)?.libraryRuntime?.let { runtime ->
             PlaybackArtworkPalette(state, runtime.palettePublisher, scope)
         }
+        var seenAnalysisOff = analysisOffEpoch()
         moodRadioJob = scope.launch {
             try {
                 awaitStorageReady()
-                AndroidSyncRuntime.syncStore().libraryAnalysisEnabled.collectLatest { enabled ->
-                    if (!enabled) commandMutex.withLock { stopMoodRadio() }
+                val runtime = (application as? LibraryRuntimeHost)?.libraryRuntime
+                // A count, not the switch: a quick off-and-on is never conflated away.
+                runtime?.analysisOffCount?.collect { count ->
+                    if (count != seenAnalysisOff) {
+                        seenAnalysisOff = count
+                        commandMutex.withLock { endMoodRadio() }
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -300,8 +369,12 @@ class PlaybackService : Service() {
         val libraryChanges = Channel<PlaybackLibraryEvent>(Channel.UNLIMITED)
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             PlaybackLibraryEvents.events.collect { event ->
-                // A selection resolved before this deletion is stale.
-                if (event is PlaybackLibraryEvent.TracksDeleted) requestGeneration.incrementAndGet()
+                // A selection or radio search resolved before this deletion is
+                // stale, even while the worker below still waits for the lock.
+                if (event is PlaybackLibraryEvent.TracksDeleted) {
+                    requestGeneration.incrementAndGet()
+                    libraryRevision += 1
+                }
                 libraryChanges.trySend(event)
             }
         }
@@ -430,7 +503,7 @@ class PlaybackService : Service() {
                 (state.value as? PlaybackState.Playing)?.let { notifyAdvance(previous, it.item) }
             }
         }
-        if (refillMoodRadioIfNeeded()) publishQueue()
+        requestMoodRadioRefill()
         preloadNext()
     }
 
@@ -602,6 +675,7 @@ class PlaybackService : Service() {
             // Radio or the pending restore, so a stale tap changes nothing and a
             // later command wins over a slow lookup.
             var selection: (() -> QueueTransition)? = null
+            var moodRadioStart: MoodRadioStart? = null
             if (playbackActionReplacesRestoredQueue(action)) {
                 settingsRestored.await()
                 selection = resolveSelection(action, trackIds, startIndex, enabled, collectionKind, selectedTrackId)
@@ -609,6 +683,12 @@ class PlaybackService : Service() {
                 if (request != requestGeneration.get()) return@launch
             } else {
                 restored.await()
+                if (action == ActionStartMoodRadio) {
+                    val seedId = trackIds.firstOrNull() ?: return@launch
+                    // Ranking runs before the command lock; Pause and Next keep
+                    // responding while the first search is in flight.
+                    moodRadioStart = resolveMoodRadioStart(seedId, request) ?: return@launch
+                }
             }
             // Listening history must not hold up transport if identity storage stalls.
             withTimeoutOrNull(ListeningInitializationWaitMs) { listeningInitialization.join() }
@@ -622,7 +702,7 @@ class PlaybackService : Service() {
                     abandonRestore()
                 }
                 Log.d(PlaybackLogTag, "Handling action=$action queueSize=${queue.snapshot().activeTrackIds.size}")
-                if (action in MoodRadioStoppingActions) stopMoodRadio()
+                if (action in MoodRadioStoppingActions) endMoodRadio()
                 when (action) {
                     ActionPlay, ActionShuffle, ActionPlayAlbum, ActionPlayCollection, ActionShuffleLibrary ->
                         selection?.let { handleTransition(it(), PlaybackEndReason.SKIPPED) }
@@ -661,7 +741,7 @@ class PlaybackService : Service() {
                     ActionSetRepeat -> repeat?.let(queue::setRepeatMode)
                     ActionPlayNext -> queue.playNext(trackIds)
                     ActionAppend -> queue.append(trackIds)
-                    ActionStartMoodRadio -> trackIds.firstOrNull()?.let { startMoodRadio(it) }
+                    ActionStartMoodRadio -> moodRadioStart?.let { startMoodRadio(it) }
                     ActionSelect -> trackIds.firstOrNull()?.let { handleTransition(queue.select(it), PlaybackEndReason.SKIPPED) }
                     ActionRemove -> trackIds.firstOrNull()?.let { trackId ->
                         // Removing the displayed paused item loads its successor
@@ -703,7 +783,7 @@ class PlaybackService : Service() {
     private fun supersedesPendingSelection(action: String, trackId: String?): Boolean = when {
         playbackActionReplacesRestoredQueue(action) -> true
         action == ActionStop || action == ActionClearQueue || action == ActionNext ||
-            action == ActionPrevious || action == ActionSelect -> true
+            action == ActionPrevious || action == ActionSelect || action == ActionStartMoodRadio -> true
         action == ActionSeek -> trackId == null || trackId == state.value.trackIdOrNull()
         action == ActionRemove -> trackId == queueState.value.currentTrackId
         // Play on an empty queue selects the library, which is a selection too.
@@ -778,7 +858,7 @@ class PlaybackService : Service() {
                 }
             }
             QueueTransition.StopAtCurrent, QueueTransition.Stop -> {
-                stopMoodRadio()
+                endMoodRadio()
                 stopPlayback()
             }
             QueueTransition.Unchanged -> {
@@ -816,43 +896,185 @@ class PlaybackService : Service() {
         }
     }
 
-    private suspend fun startMoodRadio(seedId: String) {
-        val store = AndroidSyncRuntime.syncStore()
-        if (!store.libraryAnalysisEnabled.first()) {
+    /** Runs before the command lock; a newer Play or Start invalidates the request. */
+    private suspend fun resolveMoodRadioStart(seedId: String, request: Int): MoodRadioStart? {
+        val backend = moodRadioBackend()
+        // Taken before any wait, so a change during a slow read is noticed.
+        val library = libraryRevision
+        val analysisEpoch = analysisOffEpoch()
+        if (!analysisEnabledOrFalse(backend)) {
             Log.d(PlaybackLogTag, "Mood Radio ignored: library analysis is disabled")
+            return null
+        }
+        if (!runCatching { backend.seedExists(seedId) }.getOrDefault(false)) {
+            Log.d(PlaybackLogTag, "Mood Radio ignored: seed is not in the local library id=$seedId")
+            return null
+        }
+        // A search failure is not "no candidates": the queue must stay intact.
+        val ranked = runCatching { backend.similarTracks(seedId, emptyList()) }.getOrElse { error ->
+            if (error is CancellationException) throw error
+            Log.w(PlaybackLogTag, "Mood Radio search failed seed=$seedId", error)
+            return null
+        }
+        if (request != requestGeneration.get()) return null
+        if (!analysisEnabledOrFalse(backend)) {
+            Log.d(PlaybackLogTag, "Mood Radio dropped: analysis was disabled during the search")
+            return null
+        }
+        if (library != libraryRevision) {
+            Log.d(PlaybackLogTag, "Mood Radio dropped: the library changed during the search")
+            return null
+        }
+        return MoodRadioStart(seedId, ranked, request, library, analysisEpoch)
+    }
+
+    private suspend fun analysisEnabledOrFalse(backend: MoodRadioBackend): Boolean =
+        analysisEnabledOrNull(backend) ?: false
+
+    private suspend fun analysisEnabledOrNull(backend: MoodRadioBackend): Boolean? =
+        runCatching { backend.analysisEnabled() }.getOrElse { error ->
+            if (error is CancellationException) throw error
+            Log.w(PlaybackLogTag, "Mood Radio could not read the analysis switch", error)
+            null
+        }
+
+    private fun analysisOffEpoch(): Int =
+        (application as? LibraryRuntimeHost)?.libraryRuntime?.analysisOffCount?.value ?: 0
+
+    private fun liveAnalysisDisabled(): Boolean =
+        (application as? LibraryRuntimeHost)?.libraryRuntime?.analysisEnabled?.value == false
+
+    private suspend fun startMoodRadio(start: MoodRadioStart) {
+        // A newer Play, Start or queue edit owns the service by the time the
+        // search returns.
+        if (start.request != requestGeneration.get()) return
+        // Desktop cancels a pending start when analysis is turned off.
+        if (start.analysisEpoch != analysisOffEpoch()) return
+        if (liveAnalysisDisabled()) {
+            endMoodRadio()
             return
         }
-        val tracks = store.moodRadioTracks()
-        val selected = selectMoodRadio(seedId, tracks, emptySet(), MoodRadioBatchSize)
-        if (selected.isEmpty()) {
-            Log.d(PlaybackLogTag, "Mood Radio has no candidates seed=$seedId analyzed=${tracks.count { it.energy != null && it.danceability != null && it.brightness != null && it.tempo != null }}")
+        if (start.libraryRevision != libraryRevision) {
+            endMoodRadio()
             return
         }
-        moodRadioSeedId = seedId
-        moodRadioLastRefillAttempt = null
+        endMoodRadio()
+        val station = moodRadioRevision
+        // Desktop starts the station with the seed alone when no candidates exist.
+        val selected = selectMoodRadioCandidates(start.tracks, MoodRadioBatchSize).map(MoodRadioTrack::id)
+        val batch = listOf(start.seedId) + selected
+        lastMoodRadioRefill = null
+        val loaded = state.value.trackIdOrNull()
+        // A finished queue keeps the track's state but has released its file.
+        val output = decoder
+        val keepsCurrent = queue.snapshot().currentTrackId == start.seedId &&
+            loaded == start.seedId &&
+            output != null && !output.isCrossfading() &&
+            listeningFadeOutgoing == null
+        if (keepsCurrent) {
+            queue.replaceKeepingCurrent(batch)
+        } else {
+            handleTransition(queue.play(PlaybackRequest(batch)), PlaybackEndReason.SKIPPED)
+        }
+        // Desktop's load throws on failure, so a seed that did not load never
+        // becomes a station.
+        if (station != moodRadioRevision || state.value is PlaybackState.Failed) return
+        if (start.analysisEpoch != analysisOffEpoch()) return
         moodRadioActive.value = true
-        if (queue.snapshot().currentTrackId == seedId) queue.replaceKeepingCurrent(listOf(seedId) + selected.map { it.id })
-        else handleTransition(queue.play(PlaybackRequest(listOf(seedId) + selected.map { it.id })), PlaybackEndReason.SKIPPED)
-        Log.d(PlaybackLogTag, "Mood Radio started seed=$seedId added=${selected.size} queueSize=${queue.snapshot().activeTrackIds.size}")
+        publishQueue()
+        Log.d(PlaybackLogTag, "Mood Radio started seed=${start.seedId} added=${selected.size} queueSize=${queue.snapshot().activeTrackIds.size}")
     }
 
-    private suspend fun refillMoodRadioIfNeeded(): Boolean {
-        val seedId = moodRadioSeedId ?: return false
+    private fun currentMoodRadioRefill(): MoodRadioRefill? {
+        if (!moodRadioActive.value) return null
         val snapshot = queue.snapshot()
-        if (snapshot.activeTrackIds.size - snapshot.currentIndex - 1 >= MoodRadioRefillThreshold) return false
-        val attempt = snapshot.currentTrackId to snapshot.activeTrackIds.size
-        if (attempt == moodRadioLastRefillAttempt) return false
-        moodRadioLastRefillAttempt = attempt
-        val store = AndroidSyncRuntime.syncStore()
-        if (!store.libraryAnalysisEnabled.first()) return false
-        val selected = selectMoodRadio(seedId, store.moodRadioTracks(), snapshot.activeTrackIds.toSet(), MoodRadioBatchSize)
-        if (selected.isEmpty()) return false
-        queue.append(selected.map { it.id })
-        Log.d(PlaybackLogTag, "Mood Radio refilled seed=$seedId added=${selected.size} queueSize=${queue.snapshot().activeTrackIds.size}")
-        return true
+        val seed = snapshot.currentTrackId ?: return null
+        if (snapshot.activeTrackIds.size - snapshot.currentIndex - 1 >= MoodRadioRefillThreshold) return null
+        return MoodRadioRefill(seed, snapshot.activeTrackIds, libraryRevision, moodRadioRevision, analysisOffEpoch())
     }
 
-    private fun stopMoodRadio() { moodRadioSeedId = null; moodRadioLastRefillAttempt = null; moodRadioActive.value = false }
+    /**
+     * Desktop schedules refill from a published state, not from inside the
+     * transport command. The query runs without [commandMutex]; only the final
+     * guarded append takes it again.
+     */
+    private fun requestMoodRadioRefill() {
+        val refill = currentMoodRadioRefill()
+        if (refill == null) {
+            lastMoodRadioRefill = null
+            return
+        }
+        if (moodRadioRefillJob != null || refill == lastMoodRadioRefill) return
+        lastMoodRadioRefill = refill
+        val backend = moodRadioBackend()
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            val candidates = runCatching { backend.similarTracks(refill.seed, refill.order) }.getOrNull()
+            if (!kotlinx.coroutines.currentCoroutineContext().isActive) return@launch
+            // The analysis switch is another database read. Do it here, never
+            // inside the command lock that transport shares.
+            val enabled = analysisEnabledOrNull(backend)
+            if (!kotlinx.coroutines.currentCoroutineContext().isActive) return@launch
+            commandMutex.withLock {
+                moodRadioRefillJob = null
+                if (!moodRadioActive.value || refill.station != moodRadioRevision) return@withLock
+                try {
+                    commitMoodRadioRefill(backend, refill, candidates, enabled)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    // Same handling as the audio ticker: never an uncaught crash.
+                    fail(state.value.trackIdOrNull(), error.message ?: "Audio output failed")
+                }
+            }
+        }
+        moodRadioRefillJob = job
+        job.start()
+    }
+
+    /** The caller holds [commandMutex]. Every gate is read here, at commit time. */
+    private suspend fun commitMoodRadioRefill(
+        backend: MoodRadioBackend,
+        refill: MoodRadioRefill,
+        candidates: List<MoodRadioTrack>?,
+        enabled: Boolean?,
+    ) {
+        backend.beforeRefillCommit()
+        if (enabled == false || liveAnalysisDisabled() || refill.analysisEpoch != analysisOffEpoch()) {
+            endMoodRadio()
+            return
+        }
+        // A native promotion may have moved the queue while the query ran. The
+        // ticker consumes it (library and database reads), not this append; the
+        // state it publishes asks for a refill again.
+        if (decoder?.hasPendingTransition() == true) {
+            lastMoodRadioRefill = null
+            return
+        }
+        val current = currentMoodRadioRefill()
+        if (current != refill) {
+            lastMoodRadioRefill = null
+            if (current != null) requestMoodRadioRefill()
+            return
+        }
+        // Desktop keeps the attempt after a failed query: the same queue state
+        // is not retried on every tick.
+        if (enabled == null || candidates == null) return
+        val selected = selectMoodRadioCandidates(candidates, MoodRadioBatchSize).map(MoodRadioTrack::id)
+        if (selected.isEmpty()) return
+        queue.append(selected)
+        publishQueue()
+        // Desktop schedules preload as soon as `next` changes.
+        preloadNext()
+        Log.d(PlaybackLogTag, "Mood Radio refilled seed=${refill.seed} added=${selected.size} queueSize=${queue.snapshot().activeTrackIds.size}")
+    }
+
+    private fun endMoodRadio() {
+        moodRadioRevision += 1
+        moodRadioRefillJob?.cancel()
+        moodRadioRefillJob = null
+        lastMoodRadioRefill = null
+        moodRadioActive.value = false
+    }
 
     private suspend fun handleTransition(
         transition: QueueTransition,
@@ -1308,25 +1530,10 @@ class PlaybackService : Service() {
         foreground.remove()
     }
 
-    private suspend fun publishQueue() {
+    private fun publishQueue() {
         val snapshot = queue.snapshot()
         queueState.value = snapshot
-        val tracks = runCatching { AndroidPlaybackRuntime.requireLibrary().items(snapshot.activeTrackIds) }
-            .getOrDefault(emptyList())
-            .associateBy(PlaybackItem::trackId)
-        mediaSession.setQueue(snapshot.activeTrackIds.mapIndexedNotNull { index, trackId ->
-            tracks[trackId]?.let { track ->
-                MediaSession.QueueItem(
-                    MediaDescription.Builder()
-                        .setMediaId(track.trackId)
-                        .setTitle(track.title)
-                        .setSubtitle(track.artist)
-                        .setDescription(track.album)
-                        .build(),
-                    index.toLong(),
-                )
-            }
-        })
+        publishSessionQueue(snapshot)
         updateNowPlayingTransportState()
         // Capture before the asynchronous DataStore write. A later command can
         // close the decoder, but cannot change this immutable session snapshot.
@@ -1335,6 +1542,38 @@ class PlaybackService : Service() {
         if (storageReady()) {
             val session = currentSession(snapshot)
             scope.launch { sessionStore.save(session) }
+        }
+        requestMoodRadioRefill()
+    }
+
+    /**
+     * Titles for the system media queue are a library read, so it runs outside
+     * the command lock. Only the newest snapshot is published.
+     */
+    private fun publishSessionQueue(snapshot: PlaybackQueueSnapshot) {
+        val ticket = synchronized(queueMetadataLock) { ++queueMetadataTicket }
+        queueMetadataJob?.cancel()
+        queueMetadataJob = scope.launch {
+            val tracks = runCatching { AndroidPlaybackRuntime.requireLibrary().items(snapshot.activeTrackIds) }
+                .getOrDefault(emptyList())
+                .associateBy(PlaybackItem::trackId)
+            ensureActive()
+            val items = snapshot.activeTrackIds.mapIndexedNotNull { index, trackId ->
+                tracks[trackId]?.let { track ->
+                    MediaSession.QueueItem(
+                        MediaDescription.Builder()
+                            .setMediaId(track.trackId)
+                            .setTitle(track.title)
+                            .setSubtitle(track.artist)
+                            .setDescription(track.album)
+                            .build(),
+                        index.toLong(),
+                    )
+                }
+            }
+            synchronized(queueMetadataLock) {
+                if (ticket == queueMetadataTicket) mediaSession.setQueue(items)
+            }
         }
     }
 
@@ -1760,6 +1999,8 @@ class PlaybackService : Service() {
     }
 
     companion object {
+        /** Host tests replace the local analysis query without touching the app database. */
+        internal var moodRadioBackendOverride: MoodRadioBackend? = null
         internal const val ActionPlay = "me.misa198.airmedy.player.PLAY"
         internal const val ActionShuffle = "me.misa198.airmedy.player.SHUFFLE"
         internal const val ActionPause = "me.misa198.airmedy.player.PAUSE"
@@ -1807,7 +2048,7 @@ class PlaybackService : Service() {
             ActionSetShuffle, ActionSetRepeat, ActionPlayNext, ActionAppend, ActionRemove, ActionReorder, ActionStartMoodRadio,
         )
         private val MoodRadioStoppingActions = setOf(
-            ActionPlay, ActionShuffle, ActionStop, ActionClearQueue, ActionPlayNext, ActionAppend, ActionRemove, ActionReorder,
+            ActionPlay, ActionShuffle, ActionStop, ActionClearQueue,
             ActionPlayAlbum, ActionPlayCollection, ActionShuffleLibrary,
         )
         /** Every action [PlaybackController] sends through `startForegroundService`. */
