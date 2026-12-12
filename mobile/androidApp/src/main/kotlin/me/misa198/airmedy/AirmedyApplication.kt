@@ -3,6 +3,7 @@ package me.misa198.airmedy
 import android.app.Application
 import me.misa198.airmedy.library.scan.AndroidLibraryRuntime
 import me.misa198.airmedy.library.scan.LibraryRuntimeHost
+import me.misa198.airmedy.library.playlists.AndroidPlaylistRuntime
 import me.misa198.airmedy.library.storage.AirmedyStorage
 import me.misa198.airmedy.library.storage.LibraryBootstrap
 import me.misa198.airmedy.lyrics.createLyricsPluginService
@@ -41,6 +42,7 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
         // are available before the first query opens the file on a worker.
         AndroidSyncRuntime.initialize(this)
         AndroidPlaybackRuntime.initialize(this, this)
+        AndroidPlaylistRuntime.initialize(this, this)
         bootstrap.start()
     }
 }

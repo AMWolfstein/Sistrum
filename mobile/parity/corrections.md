@@ -183,3 +183,50 @@ difference from desktop.
   and Cancel. The pass stops while battery saver is on or the thermal status is
   severe or worse, then continues. The foreground time-limit callback stops it
   the same way Cancel does.
+
+- D-PLN-07. The Android playlist browser uses the Compose reorderable list,
+  not the desktop `VerticalReorderDrag` helper. T011 verifies the index mapping
+  from that list to `PinnedPlaylistOrder` (Favorites and the section header are
+  outside the movable range, a target outside the section clamps) and the saved
+  order permutation. Real touch behavior remains the D-23 connected test.
+- D-PLN-09. The track context menu plan now lives in
+  `trackContextMenuEntries`; the host test asserts the actual destructive
+  "Remove from playlist" entry and its last position for a manual playlist and
+  its absence for smart and Favorites playlists, instead of only checking the
+  `isManual` flag.
+- D-PLN-27. Favorites membership keeps the service order (`sort_title, id`) on
+  both the browser and the details screen. A fallback cover takes the artwork
+  keys of the first four membership rows before dropping duplicates, so a
+  fifth track can no longer contribute artwork.
+
+- G-13. The full-screen heart reads the local `PlaybackItem` flag when the
+  track is local and the sync mirror's `is_favorite` metadata when it is a
+  sync-only fallback. A legacy favorite write also publishes the playback
+  library event, so the live state patches immediately instead of waiting for
+  the next load. The bridge test checks the mirror flag and event; the local
+  branch still uses the scanner event.
+- G-12. Legacy playlist membership is retained against the combined local plus
+  mirror track set, not the mirror-only remainder. Legacy Favorites artwork is
+  used only while the local Favorites row has no cover; clearing the local cover
+  clears the mirror reference too.
+- G-12. The track picker receives only targets that can write every selected
+  ID. Create rejects a mixed local/mirror batch before any write. These are
+  transitional rules to delete with the bridge at T020/T023.
+- D-PLN-08/D-PLN-07. Filtering now changes only the visible list. The picker
+  list and saved pin order continue to use the full ordered playlist set, so a
+  hidden pinned row keeps its position during a visible drag.
+- D-ART-06/D-PLN-27. Favorite events update only the Favorites row and the
+  changed track flag; unrelated covers are not recalculated. The regression
+  test uses IDs in the opposite order from titles and flips a track into the
+  first four so the fallback cover must change.
+- D-PLN-25. A playlist import runs as its library admission's job. Cancel stops
+  that job, the admission stays owned until the job exits, and a Cancel during
+  the final refresh creates no playlist.
+- G-12. A custom Favorites cover is what the browser row draws; an open track
+  picker follows every committed membership write; synced desktop smart
+  playlists are read-only; the pending export survives activity recreation
+  and process death: the activity owns the destination picker, so the file is
+  written once the library opens, on whichever screen the app restarts. An export failure
+  is shown at app level and kept until dismissed.
+- G-13. Player and queue menus overlay local favorite flags on mirror tracks,
+  so the flag shown comes from the store a toggle writes.

@@ -175,6 +175,7 @@
     <string name="library_favorites">Favorites</string>
     <string name="playlists_empty_title">No playlists in library</string>
     <string name="playlists_empty_description">Sync playlists from your connected desktop to see them here.</string>
+    <string name="playlists_no_match_title">No matching playlists</string>
     <string name="playlist_row_open">Open playlist</string>
     <string name="playlist_create">Create playlist</string>
     <string name="playlist_create_title">Create playlist</string>
@@ -191,6 +192,13 @@
     <string name="create">Create</string>
     <string name="save">Save</string>
     <string name="playlist_sync_failed">Could not sync this playlist to desktop</string>
+    <string name="playlist_import">Import playlist</string>
+    <string name="playlist_import_confirm">Import</string>
+    <string name="playlist_export">Export playlist</string>
+    <string name="playlist_pin">Pin playlist</string>
+    <string name="playlist_unpin">Unpin playlist</string>
+    <string name="playlist_pinned_section">Pinned</string>
+    <string name="playlist_error">Playlist error</string>
     <string name="playlist_details_title">Playlist</string>
     <string name="playlist_details_empty_title">Playlist unavailable</string>
     <string name="playlist_details_empty_description">This playlist is no longer in the synced library.</string>

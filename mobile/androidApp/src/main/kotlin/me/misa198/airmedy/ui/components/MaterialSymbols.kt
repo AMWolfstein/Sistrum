@@ -115,6 +115,9 @@ object MaterialSymbols {
     const val StylusFountainPen = "stylus_fountain_pen"
     const val Edit = "edit"
     const val Delete = "delete"
+    const val PushPin = "push_pin"
+    const val Download = "download"
+    const val Upload = "upload"
 }
 
 @Composable

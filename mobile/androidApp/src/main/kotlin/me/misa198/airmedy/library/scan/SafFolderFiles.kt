@@ -110,15 +110,7 @@ internal class SafFolderFiles(
         path: String,
         operation: suspend (String) -> T,
     ): T {
-        val uri = treeUri(folder)
-        requireGrant(uri)
-        if (!LibraryPolicy.contains(folder.path, path) || path == folder.path) {
-            throw IOException("$path is outside the selected root")
-        }
-        val relative = path.removePrefix(folder.path).trimStart('/')
-        val treeDocumentId = DocumentsContract.getTreeDocumentId(uri)
-        val separator = if (treeDocumentId.endsWith(':')) "" else "/"
-        val documentUri = DocumentsContract.buildDocumentUriUsingTree(uri, "$treeDocumentId$separator$relative")
+        val documentUri = documentUri(folder, path)
         val descriptor = withContext(ioDispatcher) {
             try {
                 resolver.openFileDescriptor(documentUri, "r")
@@ -129,6 +121,47 @@ internal class SafFolderFiles(
             } ?: throw IOException("Cannot open $path")
         }
         return descriptor.use { operation("/proc/self/fd/${it.fd}") }
+    }
+
+    override suspend fun audioFile(folder: AccessibleFolder, path: String): ScanFile? =
+        withContext(ioDispatcher) {
+            if (!path.startsWith("/") || path.contains('\u0000')) return@withContext null
+            if (!LibraryPolicy.contains(folder.path, path) || path == folder.path) return@withContext null
+            if (!LibraryWalk.isAudio(path)) return@withContext null
+            val uri = try {
+                documentUri(folder, path)
+            } catch (_: IOException) {
+                return@withContext null
+            }
+            val columns = arrayOf(
+                DocumentsContract.Document.COLUMN_SIZE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED,
+            )
+            val values = try {
+                resolver.query(uri, columns, null, null, null)?.use { cursor ->
+                    if (!cursor.moveToFirst()) return@withContext null
+                    val size = if (cursor.isNull(0)) null else cursor.getLong(0)
+                    val modified = if (cursor.isNull(1)) null else cursor.getLong(1) / 1_000
+                    if (size == null || modified == null) null else ScanFile(path, size, modified, locator = uri.toString())
+                }
+            } catch (_: SecurityException) {
+                null
+            } catch (_: FileNotFoundException) {
+                null
+            }
+            values
+        }
+
+    private suspend fun documentUri(folder: AccessibleFolder, path: String): android.net.Uri {
+        val uri = treeUri(folder)
+        requireGrant(uri)
+        if (!LibraryPolicy.contains(folder.path, path) || path == folder.path) {
+            throw IOException("$path is outside the selected root")
+        }
+        val relative = path.removePrefix(folder.path).trimStart('/')
+        val treeDocumentId = DocumentsContract.getTreeDocumentId(uri)
+        val separator = if (treeDocumentId.endsWith(':')) "" else "/"
+        return DocumentsContract.buildDocumentUriUsingTree(uri, "$treeDocumentId$separator$relative")
     }
 
     override suspend fun artistImage(folder: AccessibleFolder, directory: String): ByteArray? =

@@ -7,8 +7,10 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -31,34 +33,82 @@ internal class DiskArtworkCache(
     private var pendingRegistrations = 0
     private var registrationRevision = 0
 
-    override suspend fun save(data: ByteArray): String = withContext(ioDispatcher) {
-        val suffix = inspect(data)
-        // The desktop refuses a source whose small variant cannot be created,
-        // so a header-only or truncated image never gets a cache key.
-        val small = resizedJpeg(data, ArtworkSize.Small)
-            ?: throw IllegalArgumentException("Artwork cannot be decoded")
-        val hash = sha256(data)
-        mutex.withLock {
-            pendingRegistrations++
-            registrationRevision++
-            try {
-                val original = File(directory, hash + suffix)
-                if (!original.isFile) writeAtomically(original, data)
-                val smallVariant = variantFile(hash, ArtworkSize.Small)
-                if (!smallVariant.isFile) {
-                    // Best effort, exactly like the desktop: a failed variant is
-                    // regenerated when it is next requested.
-                    runCatching { writeAtomically(smallVariant, small) }
-                }
-                val mediumVariant = variantFile(hash, ArtworkSize.Medium)
-                if (!mediumVariant.isFile) {
-                    resizedJpeg(data, ArtworkSize.Medium)?.let { jpeg ->
-                        runCatching { writeAtomically(mediumVariant, jpeg) }
+    override suspend fun save(data: ByteArray): String {
+        val publication = publish(data)
+        try {
+            return publication.key
+        } finally {
+            publication.release()
+        }
+    }
+
+    /**
+     * Saves [data] and keeps the cache registration open until the caller
+     * commits the returned key to the database. Artwork cleanup returns early
+     * while any registration is open, so a key that is about to become active
+     * cannot be deleted from a snapshot taken just before that commit.
+     *
+     * Callers must invoke [ArtworkPublication.release] in a finally block.
+     */
+    suspend fun publish(data: ByteArray): ArtworkPublication {
+        var publication: ArtworkPublication? = null
+        try {
+            return withContext(ioDispatcher) {
+                val suffix = inspect(data)
+                // The desktop refuses a source whose small variant cannot be created,
+                // so a header-only or truncated image never gets a cache key.
+                val small = resizedJpeg(data, ArtworkSize.Small)
+                    ?: throw IllegalArgumentException("Artwork cannot be decoded")
+                val hash = sha256(data)
+                mutex.withLock {
+                    pendingRegistrations++
+                    registrationRevision++
+                    try {
+                        val original = File(directory, hash + suffix)
+                        if (!original.isFile) writeAtomically(original, data)
+                        val smallVariant = variantFile(hash, ArtworkSize.Small)
+                        if (!smallVariant.isFile) {
+                            // Best effort, exactly like the desktop: a failed variant is
+                            // regenerated when it is next requested.
+                            runCatching { writeAtomically(smallVariant, small) }
+                        }
+                        val mediumVariant = variantFile(hash, ArtworkSize.Medium)
+                        if (!mediumVariant.isFile) {
+                            resizedJpeg(data, ArtworkSize.Medium)?.let { jpeg ->
+                                runCatching { writeAtomically(mediumVariant, jpeg) }
+                            }
+                        }
+                        ArtworkPublication(hash + suffix, this@DiskArtworkCache).also { publication = it }
+                    } catch (failure: Throwable) {
+                        pendingRegistrations--
+                        throw failure
                     }
                 }
-                hash + suffix
-            } finally {
-                pendingRegistrations--
+            }
+        } catch (cancelled: CancellationException) {
+            // A cancellation observed while returning from withContext discards
+            // the value, so release the lease here or cleanup would stay blocked.
+            publication?.let { withContext(NonCancellable) { it.release() } }
+            throw cancelled
+        }
+    }
+
+    private suspend fun releaseRegistration() {
+        mutex.withLock { pendingRegistrations-- }
+    }
+
+    /** A saved cache key whose registration stays open until [release]. */
+    internal inner class ArtworkPublication(
+        val key: String,
+        private val cache: DiskArtworkCache,
+    ) {
+        private val released = java.util.concurrent.atomic.AtomicBoolean()
+
+        suspend fun release() {
+            // The mutex may be held by a slow save. A cancellation while
+            // waiting for it must not leave the registration counter raised.
+            withContext(NonCancellable) {
+                if (released.compareAndSet(false, true)) cache.releaseRegistration()
             }
         }
     }
@@ -86,6 +136,21 @@ internal class DiskArtworkCache(
      * most 32 MiB, then the generic `validatedSource` side limit of 32768 px.
      */
     suspend fun importCover(data: ByteArray): String {
+        validateCover(data)
+        return save(data)
+    }
+
+    /**
+     * Playlist cover publication keeps the registration open through the
+     * database commit. The pinned desktop `readCover` accepts JPEG or PNG only;
+     * the generic WebP-capable cache validation must not be used here.
+     */
+    suspend fun publishCover(data: ByteArray): ArtworkPublication {
+        validateCover(data)
+        return publish(data)
+    }
+
+    private fun validateCover(data: ByteArray) {
         if (data.isEmpty() || data.size > MaxCacheBytes) {
             throw IllegalArgumentException("Cover exceeds 32 MiB or is empty")
         }
@@ -93,7 +158,6 @@ internal class DiskArtworkCache(
         if (format != ArtworkFormat.Jpeg && format != ArtworkFormat.Png) {
             throw IllegalArgumentException("Cover is not JPEG or PNG")
         }
-        return save(data)
     }
 
     /**

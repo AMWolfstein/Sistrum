@@ -3,23 +3,38 @@ package me.misa198.airmedy.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.SharingStarted
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.serialization.json.longOrNull
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import me.misa198.airmedy.domain.ArtworkSize
+import me.misa198.airmedy.domain.Track
+import me.misa198.airmedy.library.metadata.DiskArtworkCache
+import me.misa198.airmedy.library.playlists.FavoritesPlaylistID
+import me.misa198.airmedy.library.playlists.LegacyPlaylistSnapshot
+import me.misa198.airmedy.library.playlists.Playlist
+import me.misa198.airmedy.library.playlists.PlaylistLegacyBridge
+import me.misa198.airmedy.library.playlists.PlaylistService
+import me.misa198.airmedy.library.scan.FavoriteChange
+import me.misa198.airmedy.library.scan.LibrarySnapshot
+import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackRequest
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
 import me.misa198.airmedy.sync.LibraryPlaylist
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.sync.metadataObject
-import me.misa198.airmedy.sync.PlaylistMutation
-import me.misa198.airmedy.sync.PlaylistMutationOperation
-import me.misa198.airmedy.sync.PlaylistMutationPayload
-import java.util.UUID
-import kotlinx.coroutines.launch
 
 internal data class PlaylistDetailsUiState(
     val playlist: LibraryPlaylist? = null,
@@ -29,32 +44,168 @@ internal data class PlaylistDetailsUiState(
     internal val playlists: List<LibraryPlaylist> = emptyList(),
     internal val allTracks: List<LibraryTrack> = emptyList(),
     internal val artworkPathByKey: Map<String, String> = emptyMap(),
+    internal val localPlaylistIds: Set<String> = emptySet(),
+    internal val localTrackIds: Set<String> = emptySet(),
 )
 
 internal class PlaylistDetailsViewModel(
-    private val syncStore: AndroidLibrarySyncStore,
+    private val service: PlaylistService,
+    private val library: LocalLibraryRepository,
+    private val artwork: DiskArtworkCache,
     private val playbackController: PlaybackController,
+    favoriteChanges: SharedFlow<FavoriteChange>,
+    libraryUpdates: StateFlow<LibrarySnapshot>,
+    private val legacyBridge: PlaylistLegacyBridge? = null,
 ) : ViewModel() {
     class Factory(
-        private val store: AndroidLibrarySyncStore,
+        private val service: PlaylistService,
+        private val library: LocalLibraryRepository,
+        private val artwork: DiskArtworkCache,
         private val playback: PlaybackController,
+        private val favoriteChanges: SharedFlow<FavoriteChange>,
+        private val libraryUpdates: StateFlow<LibrarySnapshot>,
+        private val legacyBridge: PlaylistLegacyBridge? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            PlaylistDetailsViewModel(store, playback) as T
+            PlaylistDetailsViewModel(
+                service, library, artwork, playback, favoriteChanges, libraryUpdates, legacyBridge,
+            ) as T
     }
 
-    val uiState: StateFlow<PlaylistDetailsUiState> = combine(
-        syncStore.playlists,
-        syncStore.tracks,
-        syncStore.artworkPaths,
-    ) { playlists, tracks, artworkPaths ->
-        PlaylistDetailsUiState(
-            playlists = playlists,
-            allTracks = tracks,
-            artworkPathByKey = artworkPaths,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlaylistDetailsUiState())
+    private val _uiState = MutableStateFlow(PlaylistDetailsUiState())
+    val uiState: StateFlow<PlaylistDetailsUiState> = _uiState.asStateFlow()
+    private var legacy = LegacyPlaylistSnapshot()
+
+    init {
+        viewModelScope.launch { service.changes().collect { reload() } }
+        viewModelScope.launch { favoriteChanges.collect { refreshFavorites(it) } }
+        viewModelScope.launch { libraryUpdates.collect { if (!it.busy) reload() } }
+        legacyBridge?.let { bridge ->
+            viewModelScope.launch {
+                bridge.snapshot.collect { snapshot ->
+                    legacy = snapshot
+                    reload()
+                }
+            }
+        }
+        viewModelScope.launch { reload() }
+    }
+
+    private suspend fun reload() {
+        try {            val localPlaylists = service.playlists()
+            val localTracks = library.allTracks()
+            val localTrackIds = localTracks.mapTo(mutableSetOf(), Track::id)
+            val legacyTrackIds = legacy.tracks.mapTo(mutableSetOf(), LibraryTrack::id)
+            val legacyTracks = legacy.tracks.filter { it.id !in localTrackIds }
+            val allTracks = localTracks.map { it.toLibraryTrack(artworkPath(it.artworkKey)) } + legacyTracks
+            val artworkPaths = buildMap {
+                for (track in localTracks) {
+                    if (track.artworkKey.isNotEmpty()) {
+                        pathFor(track.artworkKey)?.let { put(track.artworkKey, it) }
+                    }
+                }
+                for (playlist in localPlaylists) {
+                    playlist.artworkKey?.let { key -> pathFor(key)?.let { put(key, it) } }
+                }
+                putAll(legacy.artworkPaths)
+            }
+            val localIds = localPlaylists.mapTo(mutableSetOf(), Playlist::id)
+            val legacyFavoritesArtwork = legacy.playlists.firstOrNull { it.isFavorite }
+                ?.let { playlistArtworkKey(it.metadataJson) }
+            val localUI = localPlaylists.map { playlist ->
+                val trackIDs = runCatching { service.trackIDs(playlist.id) }.getOrDefault(emptyList())
+                val localArtwork = playlist.artworkKey
+                val metadata = when {
+                    localArtwork != null -> """{"playlist":{"artwork_key":"$localArtwork"}}"""
+                    playlist.isFavorites && legacyFavoritesArtwork != null ->
+                        """{"playlist":{"artwork_key":"$legacyFavoritesArtwork"}}"""
+                    else -> "{}"
+                }
+                LibraryPlaylist(
+                    id = playlist.id,
+                    name = playlist.name,
+                    trackIds = trackIDs,
+                    metadataJson = metadata,
+                    isSmart = playlist.isSmart,
+                    pinned = playlist.isFavorites || playlist.pinnedAt != null,
+                )
+            }
+            val favorites = localUI.firstOrNull { it.id == FavoritesPlaylistID }
+            val legacyFavoriteIDs = legacy.tracks
+                .filter { it.isFavorite() }
+                .map(LibraryTrack::id)
+                .filterNot { it in localTrackIds }
+            val favoritesWithLegacy = favorites?.let { item ->
+                item.copy(trackIds = item.trackIds + legacyFavoriteIDs.filterNot { it in item.trackIds })
+            }
+            val withLegacyFavorites = localUI.map { item ->
+                if (item.id == FavoritesPlaylistID) favoritesWithLegacy ?: item else item
+            }
+            val legacyUI = legacy.playlists
+                .filter { it.id !in localIds && !it.isFavorite }
+                .map { playlist ->
+                    playlist.copy(
+                        trackIds = playlist.trackIds.filter { id -> id in localTrackIds || id in legacyTrackIds },
+                    )
+                }
+            _uiState.update {
+                PlaylistDetailsUiState(
+                    playlists = withLegacyFavorites + legacyUI,
+                    allTracks = allTracks,
+                    artworkPathByKey = artworkPaths,
+                    localPlaylistIds = localIds,
+                    localTrackIds = localTrackIds,
+                )
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            // Keep the last rendered state on a transient read failure.
+        }
+    }
+
+    /** Only Favorites membership and the affected track flag change here. */
+    private suspend fun refreshFavorites(change: FavoriteChange) {
+        val state = _uiState.value
+        if (state.playlists.isEmpty()) return
+        try {
+            val favorites = service.playlists().firstOrNull { it.isFavorites } ?: return
+            val localFavorites = runCatching { service.trackIDs(FavoritesPlaylistID) }.getOrDefault(emptyList())
+            val legacyFavorites = legacy.tracks
+                .filter { it.isFavorite() && it.id !in state.localTrackIds }
+                .sortedWith(compareBy({ it.sortTitle.ifBlank { it.title } }, LibraryTrack::id))
+                .map(LibraryTrack::id)
+            val legacyFavoritesArtwork = legacy.playlists.firstOrNull { it.isFavorite }
+                ?.let { playlistArtworkKey(it.metadataJson) }
+            val localArtwork = favorites.artworkKey
+            val metadata = when {
+                localArtwork != null -> """{"playlist":{"artwork_key":"$localArtwork"}}"""
+                legacyFavoritesArtwork != null -> """{"playlist":{"artwork_key":"$legacyFavoritesArtwork"}}"""
+                else -> "{}"
+            }
+            val updatedFavorites = LibraryPlaylist(
+                id = FavoritesPlaylistID,
+                name = favorites.name,
+                trackIds = localFavorites + legacyFavorites.filterNot { it in localFavorites },
+                metadataJson = metadata,
+                pinned = true,
+            )
+            val patchedTracks = state.allTracks.map { track ->
+                if (track.id == change.trackID) track.withFavorite(change.isFavorite) else track
+            }
+            _uiState.update { current ->
+                current.copy(
+                    playlists = current.playlists.map { if (it.isFavorite) updatedFavorites else it },
+                    allTracks = patchedTracks,
+                )
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            // Keep the previous Favorites row; the next full refresh recovers.
+        }
+    }
 
     fun play(playlistId: String, shuffle: Boolean) {
         val tracks = playlistDetailsUiStateFor(uiState.value, playlistId).tracks
@@ -70,34 +221,94 @@ internal class PlaylistDetailsViewModel(
     }
 
     fun removeTrack(playlistId: String, trackId: String) {
-        if (playlistId == FavoritesPlaylistId || trackId.isBlank()) return
+        val state = uiState.value
+        val playlist = playlistDetailsUiStateFor(state, playlistId).playlist ?: return
+        if (!playlist.isManual || trackId.isBlank()) return
         viewModelScope.launch {
-            syncStore.queuePlaylistMutation(
-                PlaylistMutation(
-                    mutationId = UUID.randomUUID().toString(),
-                    playlistId = playlistId,
-                    operation = PlaylistMutationOperation.REMOVE_TRACK,
-                    updatedAt = System.currentTimeMillis(),
-                    payload = PlaylistMutationPayload(trackId = trackId),
-                ),
-            )
+            try {
+                if (playlistId in state.localPlaylistIds) {
+                    service.removeTracks(playlistId, listOf(trackId))
+                } else {
+                    legacyBridge?.removeTrack(playlistId, trackId)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+            }
         }
     }
 
     fun moveTrack(playlistId: String, trackId: String, previousTrackId: String?, nextTrackId: String?) {
-        if (playlistId == FavoritesPlaylistId || trackId.isBlank()) return
+        val state = uiState.value
+        val playlist = playlistDetailsUiStateFor(state, playlistId).playlist ?: return
+        if (!playlist.isManual || trackId.isBlank()) return
         viewModelScope.launch {
-            syncStore.queuePlaylistMutation(
-                PlaylistMutation(
-                    mutationId = UUID.randomUUID().toString(),
-                    playlistId = playlistId,
-                    operation = PlaylistMutationOperation.MOVE_TRACK,
-                    updatedAt = System.currentTimeMillis(),
-                    payload = PlaylistMutationPayload(trackId = trackId, previousTrackId = previousTrackId, nextTrackId = nextTrackId),
-                ),
-            )
+            try {
+                if (playlistId in state.localPlaylistIds) {
+                    service.moveTrack(playlistId, trackId, previousTrackId, nextTrackId)
+                } else {
+                    legacyBridge?.moveTrack(playlistId, trackId, previousTrackId, nextTrackId)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+            }
         }
     }
+
+    private fun pathFor(key: String): String? =
+        artwork.artworkFile(key, ArtworkSize.Medium)?.absolutePath ?: artwork.artworkFile(key)?.absolutePath
+
+    private fun artworkPath(key: String): String? =
+        artwork.artworkFile(key, ArtworkSize.Medium)?.absolutePath ?: artwork.artworkFile(key)?.absolutePath
+}
+
+private fun Track.toLibraryTrack(artworkPath: String?): LibraryTrack {
+    val metadata = buildJsonObject {
+        put("duration", duration)
+        put("is_favorite", isFavorite)
+        put("album", albumTitle)
+        put("artwork_key", artworkKey)
+        putJsonArray("artists") {
+            for (artist in artists) {
+                add(buildJsonObject {
+                    put("id", artist.id)
+                    put("name", artist.name)
+                })
+            }
+        }
+    }
+    return LibraryTrack(
+        id = id,
+        title = title,
+        artists = artists.joinToString(", ") { it.name },
+        album = albumTitle,
+        albumId = albumID.orEmpty(),
+        artworkKey = artworkKey.takeIf { it.isNotEmpty() },
+        playCount = playCount,
+        createdAt = "",
+        metadataJson = metadata.toString(),
+        artworkPath = artworkPath,
+        sortTitle = sortTitle,
+        duration = duration,
+        sortArtists = artists.joinToString(", ") { it.sortNameOrName() },
+        albumSortTitle = albumSortTitle,
+        releaseDate = releaseDate,
+        originalDate = originalDate,
+        rawAlbumArtistNames = rawAlbumArtistNames,
+        rawComposerNames = rawComposerNames,
+        albumReleaseDate = albumReleaseDate,
+        albumOriginalDate = albumOriginalDate,
+    )
+}
+
+private fun me.misa198.airmedy.domain.ArtistReference.sortNameOrName(): String = name
+
+private fun LibraryTrack.withFavorite(favorite: Boolean): LibraryTrack {
+    val root = runCatching {
+        me.misa198.airmedy.sync.LibrarySyncProtocol.json.parseToJsonElement(metadataJson) as? JsonObject
+    }.getOrNull() ?: JsonObject(emptyMap())
+    return copy(metadataJson = JsonObject(root + ("is_favorite" to JsonPrimitive(favorite))).toString())
 }
 
 internal fun playlistMoveAnchors(trackIds: List<String>, trackId: String): Pair<String?, String?> {
@@ -109,20 +320,28 @@ internal fun playlistDetailsUiStateFor(
     state: PlaylistDetailsUiState,
     playlistId: String,
 ): PlaylistDetailsUiState {
-    val basePlaylist = playlistsWithFavorites(state.playlists).firstOrNull { it.id == playlistId }
+    val basePlaylist = state.playlists.firstOrNull { it.id == playlistId }
+        ?: if (playlistId == FavoritesPlaylistID) {
+            // Host callers that build a state without the seeded Favorites row
+            // still derive the virtual list from track metadata.
+            LibraryPlaylist(
+                id = FavoritesPlaylistID,
+                name = "Favorites",
+                trackIds = state.allTracks.filter(LibraryTrack::isFavorite).map { it.id },
+                metadataJson = "{}",
+            )
+        } else {
+            null
+        }
         ?: return PlaylistDetailsUiState()
     val tracksById = state.allTracks.associateBy { it.id }
-    val playlist = if (basePlaylist.id == FavoritesPlaylistId) {
-        basePlaylist.copy(trackIds = state.allTracks.filter(LibraryTrack::isFavorite).map(LibraryTrack::id))
-    } else {
-        basePlaylist
-    }
-    val tracks = playlist.trackIds.mapNotNull(tracksById::get)
+    val tracks = basePlaylist.trackIds.mapNotNull(tracksById::get)
     return PlaylistDetailsUiState(
-        playlist = playlist,
+        playlist = basePlaylist,
         tracks = tracks,
-        artworkPaths = playlistArtworkPaths(playlist, state.allTracks, state.artworkPathByKey),
-        customArtworkPath = playlistManualArtworkPath(playlist, state.artworkPathByKey),
+        artworkPaths = playlistArtworkPaths(basePlaylist, state.allTracks, state.artworkPathByKey),
+        customArtworkPath = playlistManualArtworkPath(basePlaylist, state.artworkPathByKey),
+        localPlaylistIds = state.localPlaylistIds,
     )
 }
 

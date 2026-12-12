@@ -1,6 +1,8 @@
 package me.misa198.airmedy
 
 
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.Flow
 import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import me.misa198.airmedy.lastfm.LastFmStatus
@@ -19,6 +21,9 @@ import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.player.RepeatMode
 import me.misa198.airmedy.sync.LibraryPlaylist
 import me.misa198.airmedy.sync.LibraryTrack
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import me.misa198.airmedy.ui.screens.AlbumDetailsUiState
 import me.misa198.airmedy.ui.screens.AlbumLayoutMode
 import me.misa198.airmedy.ui.screens.AlbumSortOption
@@ -131,6 +136,18 @@ internal data class LibraryPlaylistsModel(
     val onCreate: (String, Uri?) -> Unit = { _, _ -> },
     val onCreateWithTracks: (String, Uri?, List<String>) -> Unit = { _, _, _ -> },
     val onMembershipChange: (String, List<String>, Boolean) -> Unit = { _, _, _ -> },
+    val onImport: (Uri) -> Unit = {},
+    val onImportConfirm: (String) -> Unit = {},
+    val onImportCancel: () -> Unit = {},
+    val onExport: (playlistId: String, fileName: String) -> Unit = { _, _ -> },
+    val onPin: (String) -> Unit = {},
+    val onMovePinned: (String, String) -> Unit = { _, _ -> },
+    val onFilterQueryChange: (String) -> Unit = {},
+    val compatibleTargets: (List<String>) -> Flow<List<LibraryPlaylist>> = { flowOf(emptyList()) },
+    val actionErrors: SharedFlow<String>? = null,
+    val exportError: StateFlow<String?> = MutableStateFlow(null),
+    val onDismissExportError: () -> Unit = {},
+    val onClearError: () -> Unit = {},
 )
 
 internal data class LibrarySearchModel(

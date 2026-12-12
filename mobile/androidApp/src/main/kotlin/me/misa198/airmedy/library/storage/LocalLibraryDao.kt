@@ -130,6 +130,11 @@ internal data class LocalTrackFacetRow(
     val position: Int,
 )
 
+internal data class LocalFavoriteRow(
+    val id: String,
+    val isFavorite: Boolean,
+)
+
 internal data class LocalTrackStampRow(
     val id: String,
     val path: String,
@@ -674,6 +679,9 @@ internal interface LocalLibraryDao {
     )
     suspend fun setFavorite(id: String, setTo: Boolean?): Int
 
+    @Query("SELECT id, is_favorite AS isFavorite FROM tracks")
+    suspend fun favorites(): List<LocalFavoriteRow>
+
     @Query("SELECT is_favorite FROM tracks WHERE id = :id LIMIT 1")
     suspend fun isFavorite(id: String): Boolean?
 
@@ -728,6 +736,7 @@ internal interface LocalLibraryDao {
         UNION SELECT artwork_key_manual FROM artists
         UNION SELECT artwork_key_local FROM artists
         UNION SELECT artwork_key_online FROM artists
+        UNION SELECT artwork_key FROM playlists
         """,
     )
     suspend fun artworkKeys(): List<String?>

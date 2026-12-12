@@ -55,6 +55,7 @@ import me.misa198.airmedy.ui.components.AirmedyPillButtonVariant
 import me.misa198.airmedy.ui.components.trackInfoArtworkSize
 import me.misa198.airmedy.ui.components.liquidGlassBackground
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
+import me.misa198.airmedy.sync.LibraryPlaylist
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableCollectionItemScope
@@ -285,10 +286,7 @@ internal fun PlaylistDetailsContent(
                         track = track,
                         expanded = contextTrack == track.id,
                         onDismiss = { if (contextTrack == track.id) contextTrack = null },
-                        actions = TrackContextMenuActions(
-                            addToPlaylist = false,
-                            removeFromPlaylist = playlist.id != FavoritesPlaylistId,
-                        ),
+                        actions = playlistTrackMenuActions(playlist),
                         hazeState = hazeState,
                         playbackQueue = playbackQueue,
                         onPlayNext = { onTrackPlayNext(it.id) },
@@ -413,3 +411,7 @@ internal fun movePlaylistTrack(trackIds: List<String>, fromIndex: Int, toIndex: 
 
 // The playlist hero occupies LazyColumn index 0; track rows begin immediately after it.
 internal fun playlistTrackIndex(lazyListIndex: Int): Int = lazyListIndex - 1
+
+/** Only a manual playlist offers the destructive "Remove from playlist" entry. */
+internal fun playlistTrackMenuActions(playlist: LibraryPlaylist): TrackContextMenuActions =
+    TrackContextMenuActions(addToPlaylist = false, removeFromPlaylist = playlist.isManual)

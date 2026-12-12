@@ -203,8 +203,8 @@ internal class LibraryService(
         var release = false
         val job = synchronized(admissionLock) {
             val active = admission
-            if (active == null || !active.scan) return
-            if (workerOnly && active.owner != ScanOwner.Worker) return
+            if (active == null) return
+            if (workerOnly && (active.owner != ScanOwner.Worker || !active.scan)) return
             if (onlyId != null && active.id != onlyId) return
             active.cancelled = true
             if (active.job == null && !active.workStarted) {
@@ -566,6 +566,114 @@ internal class LibraryService(
         _favoriteChanges.emit(change)
         onFavoriteChanged(change)
         return favorite
+    }
+
+    /**
+     * Desktop `resolvePlaylistEntries`: keep file order, import a file under a
+     * watched folder that the scanner has not seen yet, and skip every entry
+     * that does not resolve. Callers create the playlist only after this
+     * returns, so a cancelled import leaves no playlist and no membership.
+     */
+    suspend fun resolvePlaylistEntries(entries: List<me.misa198.airmedy.library.playlists.M3U8Entry>): List<String> {
+        if (entries.isEmpty()) return emptyList()
+        val id = begin(false, LibraryPhase.Importing, ScanOwner.User, scan = false)
+            ?: throw LibraryException(LibraryError.Busy)
+        var inserted = false
+        var released = false
+        try {
+            // The work runs as the admission's job, so a Cancel stops this job
+            // and the admission stays owned until it has really exited.
+            val resolved = coroutineScope {
+                claimAdmission(id, currentCoroutineContext()[Job]!!)
+                val state = repository.state()
+                val folders = repository.folderGrants().map { AccessibleFolder(it.id, it.path, it.bookmark) }
+                val settings = state.settings
+                val importer = MetadataImporter(
+                    artwork = artwork,
+                    extractor = extractor,
+                    reportArtworkError = { file, error -> report(error, file.path) },
+                )
+                val ids = mutableListOf<String>()
+                for (entry in entries) {
+                    if (admissionCancelled(id)) throw CancellationException("Playlist import cancelled")
+                    currentCoroutineContext().ensureActive()
+                    val folder = folders.firstOrNull { LibraryPolicy.contains(it.path, entry.path) } ?: continue
+                    val file = try {
+                        files.audioFile(folder, entry.path)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Throwable) {
+                        report(error, entry.path)
+                        null
+                    } ?: continue
+                    val existing = repository.trackID(file.path)
+                    if (existing != null) {
+                        ids += existing
+                        continue
+                    }
+                    try {
+                        files.withAccess(folder) {
+                            val metadata = files.open(file) { importer.read(it) }
+                            var track = metadata.track
+                            val album = metadata.album
+                            if (track.title.isEmpty() && entry.title.isNotEmpty()) {
+                                track = track.copy(
+                                    title = entry.title,
+                                    sortTitle = track.sortTitle.ifEmpty { LibraryPolicy.sort(entry.title) },
+                                )
+                            }
+                            if (track.rawArtistNames.isEmpty() && entry.artist.isNotEmpty()) {
+                                track = track.copy(rawArtistNames = entry.artist)
+                            }
+                            currentCoroutineContext().ensureActive()
+                            val value = LibraryPolicy.build(
+                                metadata.copy(track = track, album = album),
+                                settings,
+                                identity,
+                            )
+                            currentCoroutineContext().ensureActive()
+                            repository.persist(value)
+                            ids += value.track.id
+                            inserted = true
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Throwable) {
+                        report(error, entry.path)
+                    }
+                }
+                currentCoroutineContext().ensureActive()
+                if (inserted) {
+                    refresh()
+                    onChanged()
+                }
+                ids
+            }
+            // A Cancel that lands after the last suspension must still stop the
+            // caller before it creates the playlist, so check and release at once.
+            synchronized(admissionLock) {
+                if (admissionCancelled(id)) throw CancellationException("Playlist import cancelled")
+                setPhase(LibraryPhase.Complete)
+                finishBusy(id)
+                released = true
+            }
+            return resolved
+        } catch (cancelled: CancellationException) {
+            if (ownsAdmission(id)) setPhase(LibraryPhase.Cancelled)
+            if (inserted) {
+                withContext(NonCancellable) {
+                    runCatching { refresh() }
+                    runCatching { onChanged() }
+                }
+            }
+            throw cancelled
+        } catch (error: Throwable) {
+            report(error, "")
+            setPhase(LibraryPhase.Failed)
+            throw error
+        } finally {
+            if (!released) finishBusy(id)
+        }
     }
 
     /** Favorites already persisted elsewhere (mobile reconciliation) reach the same observers. */
@@ -935,6 +1043,20 @@ internal class LibraryService(
     private fun failIfCurrent(id: Long, phase: LibraryPhase) {
         val current = synchronized(admissionLock) { admission?.id == id }
         if (current) failBusy(phase)
+    }
+
+    private fun claimAdmission(id: Long, job: Job) = synchronized(admissionLock) {
+        val active = admission?.takeIf { it.id == id && !it.cancelled }
+            ?: throw CancellationException("Playlist import cancelled")
+        active.job = job
+        active.workStarted = true
+    }
+
+    private fun ownsAdmission(id: Long): Boolean = synchronized(admissionLock) { admission?.id == id }
+
+    /** Releases only the caller's own run, never a later one. */
+    private fun finishBusy(id: Long) = synchronized(admissionLock) {
+        if (admission?.id == id) finishBusy()
     }
 
     private fun finishBusy() {

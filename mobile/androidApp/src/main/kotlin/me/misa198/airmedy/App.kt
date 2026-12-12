@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +20,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -69,8 +71,9 @@ import me.misa198.airmedy.ui.screens.AlbumSortOption
 import me.misa198.airmedy.ui.screens.GenreSortOption
 import me.misa198.airmedy.ui.screens.ComposerSortOption
 import me.misa198.airmedy.ui.screens.TrackSortOption
-import me.misa198.airmedy.ui.screens.isFavorite
 import me.misa198.airmedy.ui.screens.CreatePlaylistBottomSheet
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import me.misa198.airmedy.ui.screens.CreateEqualizerProfileBottomSheet
 import me.misa198.airmedy.ui.screens.EqualizerProfileMenuBottomSheet
 import me.misa198.airmedy.ui.components.TrackContextBottomSheet
@@ -81,6 +84,7 @@ import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.update.AppUpdate
 import me.misa198.airmedy.update.AppUpdateDialog
 import me.misa198.airmedy.sync.AndroidSyncState
+import me.misa198.airmedy.sync.LibraryPlaylist
 
 private enum class EqualizerProfileSheet { Menu, Create, Rename, DeleteConfirmation }
 
@@ -217,6 +221,18 @@ internal fun App(
         var isFullScreenPlayerDragging by remember { mutableStateOf(false) }
         var pendingFullScreenPlayerAction by remember { mutableStateOf<(() -> Unit)?>(null) }
         var trackContextSheet by remember { mutableStateOf<TrackContextBottomSheetRequest?>(null) }
+        var playlistTargets by remember { mutableStateOf<List<LibraryPlaylist>>(emptyList()) }
+        var playlistActionError by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(trackContextSheet) {
+            val request = trackContextSheet
+            playlistTargets = emptyList()
+            if (request is TrackContextBottomSheetRequest.Playlist) {
+                library.playlists.compatibleTargets(request.trackIds).collect { playlistTargets = it }
+            }
+        }
+        LaunchedEffect(library.playlists.actionErrors) {
+            library.playlists.actionErrors?.collect { message -> playlistActionError = message }
+        }
         var equalizerProfileSheet by remember { mutableStateOf<EqualizerProfileSheet?>(null) }
         var isNavigationCompact by remember { mutableStateOf(false) }
         var albumHeroColor by remember { mutableStateOf<Color?>(null) }
@@ -278,6 +294,11 @@ internal fun App(
             currentPage == AppStackPage.LibraryGenres || currentPage == AppStackPage.LibraryComposers
         val showPlaylistAddAction = currentPage == AppStackPage.LibraryPlaylists
         var showCreatePlaylistSheet by rememberSaveable { mutableStateOf(false) }
+        val importPlaylistLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument(),
+        ) { uri ->
+            if (uri != null) library.playlists.onImport(uri)
+        }
         var showLyricsInfoSheet by rememberSaveable { mutableStateOf(false) }
         var createPlaylistForTracks by remember { mutableStateOf<List<String>?>(null) }
         BackHandler(enabled = showBack) { onIntent(AppIntent.NavigateBack) }
@@ -400,12 +421,30 @@ internal fun App(
                         onClick = { onIntent(AppIntent.OpenPage(AppStackPage.SettingsSyncScanner)) },
                     )
                 } else if (showPlaylistAddAction) {
-                    AirmedyGlassIconButton(
-                        hazeState = hazeState,
-                        symbol = MaterialSymbols.Add,
-                        label = stringResource(R.string.playlist_create),
-                        onClick = { showCreatePlaylistSheet = true },
-                    )
+                    Row {
+                        AirmedyGlassIconButton(
+                            hazeState = hazeState,
+                            symbol = MaterialSymbols.Upload,
+                            label = stringResource(R.string.playlist_import),
+                            onClick = {
+                                importPlaylistLauncher.launch(
+                                    arrayOf(
+                                        "audio/x-mpegurl",
+                                        "application/vnd.apple.mpegurl",
+                                        "audio/mpegurl",
+                                        "text/plain",
+                                        "application/octet-stream",
+                                    ),
+                                )
+                            },
+                        )
+                        AirmedyGlassIconButton(
+                            hazeState = hazeState,
+                            symbol = MaterialSymbols.Add,
+                            label = stringResource(R.string.playlist_create),
+                            onClick = { showCreatePlaylistSheet = true },
+                        )
+                    }
                 } else if (currentPage == AppStackPage.SettingsEqualizer) {
                     AirmedyGlassIconButton(
                         hazeState = hazeState,
@@ -556,12 +595,13 @@ internal fun App(
                     onDismiss = onDismissSyncFailure,
                 )
             }
-            val currentPlaybackTrackId = when (val state = playbackState) {
-                is PlaybackState.Preparing -> state.item.trackId
-                is PlaybackState.Playing -> state.item.trackId
-                is PlaybackState.Paused -> state.item.trackId
-                else -> ""
+            val currentPlaybackItem = when (val state = playbackState) {
+                is PlaybackState.Preparing -> state.item
+                is PlaybackState.Playing -> state.item
+                is PlaybackState.Paused -> state.item
+                else -> null
             }
+            val currentPlaybackTrackId = currentPlaybackItem?.trackId ?: ""
             val currentPlaybackTrack = playback.queueTracks.firstOrNull { it.id == currentPlaybackTrackId }
             NavigationChrome(
                 selectedDestination = uiState.selectedDestination,
@@ -662,7 +702,7 @@ internal fun App(
                 moodRadioEligibleTrackIds = playback.moodRadioEligibleTrackIds,
                 onStartMoodRadio = playback.onStartMoodRadio,
                 moodRadioActive = playback.moodRadioActive,
-                isFavorite = currentPlaybackTrack?.isFavorite() == true,
+                isFavorite = currentPlaybackItem?.isFavorite == true,
                 onFavoriteToggle = playback.onFavoriteToggle,
                 onTrackPlayNext = playback.onTrackPlayNext,
                 onTrackAddToQueue = playback.onTrackAddToQueue,
@@ -693,13 +733,29 @@ internal fun App(
                     },
                     onSearchLyrics = playback.onSearchLyrics,
                     onLyricsSelected = playback.onLyricsSelected,
-                    playlists = library.playlists.availablePlaylists,
+                    playlists = playlistTargets,
                     onPlaylistMembershipChange = library.playlists.onMembershipChange,
                     onCreatePlaylistRequested = { trackIds ->
                         trackContextSheet = null
                         createPlaylistForTracks = trackIds
                         showCreatePlaylistSheet = true
                     },
+                )
+            }
+            // At app level: a restored export can fail while any screen is up.
+            val playlistExportError by library.playlists.exportError.collectAsState()
+            (playlistActionError ?: playlistExportError)?.let { message ->
+                val dismiss = {
+                    if (playlistActionError != null) playlistActionError = null
+                    else library.playlists.onDismissExportError()
+                }
+                AirmedyDialog(
+                    title = stringResource(R.string.playlist_error),
+                    description = message,
+                    dismissLabel = stringResource(R.string.ok),
+                    onDismiss = dismiss,
+                    confirmLabel = stringResource(R.string.ok),
+                    onConfirm = dismiss,
                 )
             }
             }

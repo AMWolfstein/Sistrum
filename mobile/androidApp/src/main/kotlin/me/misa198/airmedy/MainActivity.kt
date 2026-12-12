@@ -84,6 +84,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.misa198.airmedy.player.AndroidPlaybackRuntime
 import me.misa198.airmedy.player.AndroidPlaybackSession
+import me.misa198.airmedy.player.PlaybackLibraryEvents
 import me.misa198.airmedy.player.PlaybackService
 import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.lastfm.AndroidLastFmRuntime
@@ -103,12 +104,20 @@ import me.misa198.airmedy.ui.screens.LibraryDisplayPreferences
 import me.misa198.airmedy.ui.screens.LibraryGenresViewModel
 import me.misa198.airmedy.ui.screens.LibraryComposersViewModel
 import me.misa198.airmedy.ui.screens.LibraryPlaylistsViewModel
+import me.misa198.airmedy.ui.screens.toLibraryPlaylist
 import me.misa198.airmedy.ui.screens.LibrarySearchViewModel
 import me.misa198.airmedy.ui.screens.playbackRequestFor
 import me.misa198.airmedy.ui.screens.PlaylistDetailsViewModel
 import me.misa198.airmedy.ui.screens.StorageStartupScreen
 import me.misa198.airmedy.library.storage.BootstrapStatus
 import me.misa198.airmedy.library.storage.LibraryBootstrap
+import me.misa198.airmedy.library.playlists.AndroidPlaylistRuntime
+import kotlinx.coroutines.flow.first
+import me.misa198.airmedy.library.playlists.FavoriteUpdates
+import me.misa198.airmedy.library.playlists.PlaylistExportPicker
+import me.misa198.airmedy.library.playlists.localFavoritesFlow
+import me.misa198.airmedy.library.playlists.overlayLocalFavorites
+import me.misa198.airmedy.library.playlists.SyncPlaylistBridge
 import me.misa198.airmedy.ui.screens.AlbumDetailsViewModel
 import me.misa198.airmedy.ui.screens.ArtistDetailsViewModel
 import me.misa198.airmedy.ui.screens.GenreDetailsViewModel
@@ -118,6 +127,26 @@ import me.misa198.airmedy.ui.screens.InsightViewModel
 private data class ManualLyricsOverride(val trackId: String, val lyric: me.misa198.airmedy.lyrics.Lyric)
 
 class MainActivity : ComponentActivity() {
+    private val playlistBridge by lazy {
+        SyncPlaylistBridge(applicationContext, AndroidSyncRuntime.syncStore())
+    }
+    private val favoriteUpdates by lazy {
+        FavoriteUpdates(
+            localTrackIds = { ids -> AndroidPlaylistRuntime.library().availablePlaybackTrackIDs(ids) },
+            updateLocal = { trackId, favorite ->
+                val service = (application as LibraryRuntimeHost).libraryRuntime.service
+                    ?: error("The local library is still starting")
+                service.updateFavorite(trackId, favorite)
+            },
+            updateLegacy = { trackId, favorite -> AndroidSyncRuntime.syncStore().setFavorite(trackId, favorite) },
+            onLegacyUpdated = { trackId, favorite -> PlaybackLibraryEvents.favoriteChanged(trackId, favorite) },
+        )
+    }
+    private val playlistExportPicker = PlaylistExportPicker(
+        this,
+        awaitReady = { bootstrap().status.first { it is BootstrapStatus.Ready } },
+        export = { playlistId, uri -> playlistsViewModel.exportPlaylist(playlistId, uri) },
+    )
     private val lyricsPluginPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             val context = applicationContext
@@ -272,7 +301,18 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val playlistsViewModel: LibraryPlaylistsViewModel by viewModels {
-        LibraryPlaylistsViewModel.Factory(applicationContext, AndroidSyncRuntime.syncStore())
+        val application = application as AirmedyApplication
+        val runtime = application.libraryRuntime
+        LibraryPlaylistsViewModel.Factory(
+            applicationContext,
+            AndroidPlaylistRuntime.service(),
+            AndroidPlaylistRuntime.library(),
+            AndroidPlaylistRuntime.artwork(),
+            { runtime.service },
+            checkNotNull(runtime.service).favoriteChanges(),
+            checkNotNull(runtime.service).snapshot,
+            playlistBridge,
+        )
     }
     private val searchViewModel: LibrarySearchViewModel by viewModels {
         LibrarySearchViewModel.Factory(AndroidSyncRuntime.syncStore())
@@ -281,7 +321,17 @@ class MainActivity : ComponentActivity() {
         AlbumDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller())
     }
     private val playlistDetailsViewModel: PlaylistDetailsViewModel by viewModels {
-        PlaylistDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller())
+        val application = application as AirmedyApplication
+        val runtime = application.libraryRuntime
+        PlaylistDetailsViewModel.Factory(
+            AndroidPlaylistRuntime.service(),
+            AndroidPlaylistRuntime.library(),
+            AndroidPlaylistRuntime.artwork(),
+            AndroidPlaybackRuntime.controller(),
+            checkNotNull(runtime.service).favoriteChanges(),
+            checkNotNull(runtime.service).snapshot,
+            playlistBridge,
+        )
     }
     private val artistDetailsViewModel: ArtistDetailsViewModel by viewModels {
         ArtistDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller())
@@ -444,9 +494,13 @@ class MainActivity : ComponentActivity() {
                     lyricsPluginSettingsViewModel.dispatch(LyricsPluginSettingsAction.Reload)
                 }
             }
-            val allTracks by AndroidSyncRuntime.syncStore().tracks.collectAsStateWithLifecycle(initialValue = emptyList())
+            val mirrorTracks by AndroidSyncRuntime.syncStore().tracks.collectAsStateWithLifecycle(initialValue = emptyList())
+            val localFavorites by remember {
+                val runtime = (application as AirmedyApplication).libraryRuntime
+                localFavoritesFlow(AndroidPlaylistRuntime.library(), checkNotNull(runtime.service))
+            }.collectAsStateWithLifecycle(initialValue = emptyMap())
+            val allTracks = remember(mirrorTracks, localFavorites) { overlayLocalFavorites(mirrorTracks, localFavorites) }
             val moodRadioEligibleTrackIds by AndroidSyncRuntime.syncStore().moodRadioEligibleTrackIds.collectAsStateWithLifecycle(initialValue = emptySet())
-            val allPlaylists by AndroidSyncRuntime.syncStore().playlists.collectAsStateWithLifecycle(initialValue = emptyList())
             val homeUiState by if (activeDestination == AppDestination.Home && activePage == AppStackPage.Root) {
                 tracksViewModel.homeUiState.collectAsStateWithLifecycle()
             } else {
@@ -467,7 +521,8 @@ class MainActivity : ComponentActivity() {
             val albumsUiState by if (activePage == AppStackPage.LibraryAlbums) albumsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(albumsViewModel.uiState.value) }
             val genresUiState by if (activePage == AppStackPage.LibraryGenres) genresViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(genresViewModel.uiState.value) }
             val composersUiState by if (activePage == AppStackPage.LibraryComposers) composersViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(composersViewModel.uiState.value) }
-            val playlistsUiState by if (activePage == AppStackPage.LibraryPlaylists) playlistsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(playlistsViewModel.uiState.value) }
+            val playlistsUiState by playlistsViewModel.uiState.collectAsStateWithLifecycle()
+            val allPlaylists = playlistsUiState.allPlaylists.map { it.toLibraryPlaylist() }
             val searchUiState by if (activePage == AppStackPage.LibrarySearch) searchViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(searchViewModel.uiState.value) }
             val albumDetailsUiState by if (activePage == AppStackPage.AlbumDetails) albumDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(albumDetailsViewModel.uiState.value) }
             val playlistDetailsUiState by if (activePage == AppStackPage.PlaylistDetails) playlistDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(playlistDetailsViewModel.uiState.value) }
@@ -651,7 +706,7 @@ class MainActivity : ComponentActivity() {
                         onAddToQueue = playbackController::append,
                         onAddToFavorites = { trackIds ->
                             preferenceScope.launch {
-                                trackIds.forEach { trackId -> AndroidSyncRuntime.syncStore().setFavorite(trackId, true) }
+                                favoriteUpdates.setAll(trackIds, true)
                             }
                         },
                     ),
@@ -689,6 +744,18 @@ class MainActivity : ComponentActivity() {
                         onCreate = playlistsViewModel::createPlaylist,
                         onCreateWithTracks = { name, artwork, trackIds -> playlistsViewModel.createPlaylist(name, artwork, trackIds) },
                         onMembershipChange = playlistsViewModel::changePlaylistMembership,
+                        onImport = playlistsViewModel::previewImport,
+                        onImportConfirm = playlistsViewModel::confirmImport,
+                        onImportCancel = playlistsViewModel::cancelImport,
+                        onExport = playlistExportPicker::pick,
+                        onPin = playlistsViewModel::togglePinned,
+                        onMovePinned = playlistsViewModel::movePinned,
+                        onFilterQueryChange = playlistsViewModel::setFilterQuery,
+                        compatibleTargets = playlistsViewModel::compatiblePlaylistUpdates,
+                        actionErrors = playlistsViewModel.actionErrors,
+                        exportError = playlistsViewModel.exportError,
+                        onDismissExportError = playlistsViewModel::clearExportError,
+                        onClearError = playlistsViewModel::clearError,
                     ),
                     search = LibrarySearchModel(
                         state = searchUiState,
@@ -830,7 +897,7 @@ class MainActivity : ComponentActivity() {
                 onRepeatModeChange = playbackController::setRepeatMode,
                 onFavoriteToggle = { trackId, favorite ->
                     preferenceScope.launch {
-                        AndroidSyncRuntime.syncStore().setFavorite(trackId, favorite)
+                        favoriteUpdates.set(trackId, favorite)
                         lastFm.setLoved(trackId, favorite)
                     }
                 },

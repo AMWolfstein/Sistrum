@@ -15,6 +15,7 @@ import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import me.misa198.airmedy.library.storage.AirmedyDatabaseIdentity
 import me.misa198.airmedy.library.storage.LocalLibraryDao
+import me.misa198.airmedy.library.playlists.LocalPlaylistDao
 import me.misa198.airmedy.library.storage.AirmedyLocalSchema
 import me.misa198.airmedy.library.storage.LocalSchemaMigrator
 import java.io.File
@@ -419,6 +420,7 @@ internal interface SyncDao {
 internal abstract class SyncDatabase : RoomDatabase() {
     abstract fun syncDao(): SyncDao
     abstract fun localLibraryDao(): LocalLibraryDao
+    abstract fun localPlaylistDao(): LocalPlaylistDao
 
     companion object {
         /**
@@ -585,7 +587,25 @@ data class LibraryTrack(
 }
 
 internal data class LibraryPlaylistRow(val id: String, val name: String, val trackIdsJson: String, val rawJson: String)
-data class LibraryPlaylist(val id: String, val name: String, val trackIds: List<String>, val metadataJson: String, val syncFailed: Boolean = false)
+data class LibraryPlaylist(
+    val id: String,
+    val name: String,
+    val trackIds: List<String>,
+    val metadataJson: String,
+    val syncFailed: Boolean = false,
+    val isSmart: Boolean = false,
+    val pinned: Boolean = false,
+) {
+    val isFavorite: Boolean get() = id == "favorites"
+    val isManual: Boolean get() = !isFavorite && !isSmart
+}
+
+/** True for a desktop smart playlist document, whose membership is read-only. */
+internal fun isSmartDocument(rawJson: String): Boolean {
+    val root = runCatching { LibrarySyncProtocol.json.parseToJsonElement(rawJson) as? JsonObject }.getOrNull()
+    val value = (root?.get("playlist") as? JsonObject ?: root)?.get("is_smart") as? JsonPrimitive
+    return value?.contentOrNull == "true"
+}
 
 /** Reads non-indexed desktop metadata without requiring a Room schema change. */
 fun LibraryTrack.metadataObject(): JsonObject? = runCatching {
@@ -778,6 +798,7 @@ internal class AndroidLibrarySyncStore(
                         .orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
                 }.getOrDefault(emptyList()),
                 row.rawJson,
+                isSmart = isSmartDocument(row.rawJson),
             )
         }
         val syncedIds = synced.mapTo(mutableSetOf(), LibraryPlaylist::id)

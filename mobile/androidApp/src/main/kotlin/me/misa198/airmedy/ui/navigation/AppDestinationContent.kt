@@ -680,6 +680,13 @@ internal fun AppDestinationContent(
                                 onPlaylistAddToQueue = onPlaylistAddToQueue,
                                 onPlaylistUpdate = onPlaylistUpdate,
                                 onPlaylistDelete = onPlaylistDelete,
+                                onPlaylistImportConfirm = library.playlists.onImportConfirm,
+                                onPlaylistImportCancel = library.playlists.onImportCancel,
+                                onPlaylistExport = library.playlists.onExport,
+                                onPlaylistPin = library.playlists.onPin,
+                                onPlaylistMovePinned = library.playlists.onMovePinned,
+                                onFilterQueryChange = library.playlists.onFilterQueryChange,
+                                onErrorDismiss = library.playlists.onClearError,
                             )
                             AppStackPage.PlaylistDetails -> PlaylistDetailsContent(
                                 uiState = selectedPlaylistDetails,

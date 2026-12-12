@@ -19,8 +19,11 @@ internal fun PlaylistContextMenu(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
+    pinned: Boolean? = null,
     onPlayNext: (List<String>) -> Unit = {},
     onAddToQueue: (List<String>) -> Unit = {},
+    onTogglePin: () -> Unit = {},
+    onExport: (() -> Unit)? = null,
     onReorder: (() -> Unit)? = null,
     onEdit: () -> Unit = {},
     onDelete: () -> Unit = {},
@@ -49,6 +52,17 @@ internal fun PlaylistContextMenu(
                 closeAfter { onAddToQueue(playableIds) }
             })
             add(ContextActionMenuEntry.Divider)
+            if (pinned != null) {
+                add(ContextActionMenuEntry.Action(
+                    stringResource(if (pinned) R.string.playlist_unpin else R.string.playlist_pin),
+                    MaterialSymbols.PushPin,
+                ) { closeAfter(onTogglePin) })
+            }
+            if (canDelete && onExport != null) {
+                add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_export), MaterialSymbols.Download) {
+                    closeAfter(onExport)
+                })
+            }
             if (canDelete && onReorder != null) {
                 add(ContextActionMenuEntry.Action(stringResource(R.string.playlist_reorder), MaterialSymbols.Menu) { closeAfter(onReorder) })
                 add(ContextActionMenuEntry.Divider)

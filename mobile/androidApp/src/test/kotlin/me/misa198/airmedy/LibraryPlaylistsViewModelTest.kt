@@ -45,7 +45,9 @@ class LibraryPlaylistsViewModelTest {
     fun retainsOrderAndUsesFirstFourUniqueTrackArtworks() {
         val playlist = LibraryPlaylist("p", "Playlist", listOf("a", "b", "c", "d", "e", "f"), "{}")
 
-        assertEquals(listOf("a.jpg", "c.jpg", "d.jpg", "e.jpg"), playlistArtworkPaths(playlist, tracks, emptyMap()))
+        // Only the first four membership rows are cover inputs: a, b, c, d
+        // yield three unique artworks; the fifth track must not contribute.
+        assertEquals(listOf("a.jpg", "c.jpg", "d.jpg"), playlistArtworkPaths(playlist, tracks, emptyMap()))
     }
 
     @Test

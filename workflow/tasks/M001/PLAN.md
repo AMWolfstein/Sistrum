@@ -120,7 +120,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/analysis`: host outputs against T001 within tolerances; `AnalysisTests` and gain cases.
   - Acceptance: All features within tolerance; mood and gain within 1e-9. Rows owned by T010 are done in the status file.
 
-- [ ] T011 — Favorites, playlists and M3U8
+- [x] T011 — Favorites, playlists and M3U8
   - Depends on: T005
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/library/playlists`, playlist screens
   - Reference: `Application/Playlists`, `Domain/Playlists/{Playlist,M3U8Playlist,LexoRank}.swift`, `Presentation/Playlists`

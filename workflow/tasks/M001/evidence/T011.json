@@ -1,0 +1,29 @@
+{
+  "task": "T011",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "1faf27d62333a46c8ff3edb63abd7cb33bc5c9a8c89e5c57f0267cd79ffe8756",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T011\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Round 6: G-12 export error closed; no remaining blockers; 704 per Android flavor, 177 shared, 0 failures."
+  },
+  "recovery": [
+    {
+      "task": "T011",
+      "report": {
+        "attempts": "Ptah implemented T011 and made two fix passes. Anubis rejected it three times (9, 8 and 6 blockers); the gate passed each time.",
+        "assumption": "Fixing each cited path and adding a host test on a helper or view model is enough to close a blocker.",
+        "probe": "Read round-3 findings: each one is where two sources of truth or two owners remain (admission vs running job, custom cover path vs rendered paths, cached picker list vs projection, mirror flag vs local flag, transient pending id vs launcher result), and the tests exercise a proxy, not the value the screen uses.",
+        "result": "The assumption is false. Tests passed while the rendered or owned value was still wrong.",
+        "new_strategy": "Horus fixes the six round-3 blockers personally: one owner or one source per value, and every test asserts what the screen renders or the lock actually owns, mutation-checked. Anubis reviews independently.",
+        "reason": "Three NEEDS_FIXES in a row; the user rule says the fourth fix is done by Horus."
+      }
+    }
+  ]
+}

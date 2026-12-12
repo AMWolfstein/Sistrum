@@ -9,8 +9,9 @@ import androidx.sqlite.execSQL
 /**
  * The authoritative native schema, ported statement for statement from the
  * pinned desktop migrations `SQLiteMigration+V001NativeStorage.swift`,
- * `SQLiteMigration+V002LibraryImport.swift` and
- * `SQLiteMigration+V003LibraryAnalysis.swift`. The one Android-only addition
+ * `SQLiteMigration+V002LibraryImport.swift`,
+ * `SQLiteMigration+V003LibraryAnalysis.swift` and
+ * `SQLiteMigration+V006Playlists.swift`. The one Android-only addition
  * is the V003 column `app_settings.mood_formula_version` (D-ANL-17, see
  * `parity/corrections.md`).
  *
@@ -25,7 +26,7 @@ internal data class LocalMigration(
 
 internal object AirmedyLocalSchema {
     val migrations: List<LocalMigration>
-        get() = listOf(V001_NATIVE_STORAGE, V002_LIBRARY_IMPORT, V003_LIBRARY_ANALYSIS)
+        get() = listOf(V001_NATIVE_STORAGE, V002_LIBRARY_IMPORT, V003_LIBRARY_ANALYSIS, V004_PLAYLISTS)
 
     private val V001_NATIVE_STORAGE = LocalMigration(
         version = 1,
@@ -217,6 +218,56 @@ internal object AirmedyLocalSchema {
                 p1 REAL NOT NULL, p5 REAL NOT NULL, p50 REAL NOT NULL, p95 REAL NOT NULL, p99 REAL NOT NULL,
                 computed_at TEXT NOT NULL
             )
+            """.trimIndent(),
+        ),
+    )
+
+    /**
+     * Desktop V006 at its final shape: playlist rows (including the seeded
+     * Favorites system row), ranked membership with cascades, pinned order and
+     * the numeric smart-rule indexes. Timestamps are ISO-8601 UTC text.
+     */
+    private val V004_PLAYLISTS = LocalMigration(
+        version = 4,
+        name = "playlists",
+        statements = listOf(
+            """
+            CREATE TABLE playlists (
+                id TEXT PRIMARY KEY NOT NULL,
+                name TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                artwork_key TEXT,
+                pinned_at TEXT,
+                is_smart INTEGER NOT NULL DEFAULT 0 CHECK (is_smart IN (0,1)),
+                rules TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                CHECK ((is_smart = 1) = (rules IS NOT NULL))
+            )
+            """.trimIndent(),
+            "CREATE INDEX idx_playlists_pinned_at ON playlists(pinned_at)",
+            """
+            CREATE TABLE playlist_tracks (
+                playlist_id TEXT NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+                track_id TEXT NOT NULL REFERENCES tracks(id) ON DELETE CASCADE,
+                position TEXT NOT NULL,
+                PRIMARY KEY (playlist_id, track_id)
+            )
+            """.trimIndent(),
+            "CREATE INDEX idx_playlist_tracks_order ON playlist_tracks(playlist_id, position, track_id)",
+            "CREATE INDEX idx_playlist_tracks_track_id ON playlist_tracks(track_id)",
+            "CREATE INDEX idx_tracks_release_year ON tracks(CAST(substr(release_date,1,4) AS INTEGER))",
+            "CREATE INDEX idx_tracks_bpm ON tracks(bpm)",
+            "CREATE INDEX idx_tracks_duration ON tracks(duration)",
+            "CREATE INDEX idx_tracks_bitrate ON tracks(bitrate)",
+            "CREATE INDEX idx_tracks_play_count ON tracks(play_count)",
+            "CREATE INDEX idx_tracks_created_at ON tracks(created_at)",
+            "CREATE INDEX idx_track_features_energy ON track_features(energy)",
+            "CREATE INDEX idx_track_features_danceability ON track_features(danceability)",
+            "CREATE INDEX idx_track_features_brightness ON track_features(brightness)",
+            """
+            INSERT INTO playlists (id, name, created_at, updated_at)
+            VALUES ('favorites', 'Favorites', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
             """.trimIndent(),
         ),
     )

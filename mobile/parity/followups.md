@@ -339,3 +339,43 @@ tests alongside the service tests with supplied library results.
   `MainActivity`. The classes behind them are tested directly.
 - **Older T010 dev builds:** V003 gained `mood_formula_version` during T010. A
   dev build installed from an earlier T010 state needs its app data cleared.
+- **Analysis start race:** `AnalysisService.kt:257-263`, a start request arriving
+  while `starting` is true is ignored, so analysis can idle until the next
+  trigger.
+
+## T011 follow-ups
+
+- **Transition bridge (remove with T020/T023):** `LibraryPlaylistsViewModel` and
+  `PlaylistDetailsViewModel` merge playlists and Favorites that still live only
+  in the pre-T011 sync mirror through `PlaylistLegacyBridge`. Membership,
+  rename, delete and create with sync-only track IDs use the old desktop
+  mutation path there. Local playlists reject sync-only IDs until the browse
+  screens switch to local library data at T020 and the mirror data is converted
+  at T023; delete the bridge and the legacy merge at that point.
+- **Smart export is frozen in T011:** `D-PLN-20` exports the stored membership a
+  smart playlist has now. T012 owns live rule evaluation and must refresh the
+  export path when it adds `live_updating` rules.
+- **Provider document export:** file destinations use the desktop atomic
+  replace. A `content://` destination is never truncated: the complete byte
+  buffer is built first, and a document that already contains bytes **or cannot
+  be read for verification** is refused because a generic provider cannot
+  replace atomically. New or empty documents that the provider can read are
+  written normally. Recording a partially failed write to a new document would
+  need a provider-specific transaction API.
+- **Transition target compatibility:** the global picker asks
+  `compatiblePlaylists` for only the targets whose store contains every selected
+  track. Create rejects a mixed local/sync batch before writing and reports it
+  through the shared action-error dialog. Once T020 reads local tracks and T023
+  converts the mirror, delete this projection check with the bridge.
+- **Legacy Favorites cover:** the sync mirror's Favorites artwork is shown
+  until a local cover overrides it. Clearing the local cover also queues a
+  mirror `REMOVE_ARTWORK` so the old cover cannot reappear as a fallback.
+- **Cover publication:** `publishCover` restores the pinned JPEG/PNG-only
+  playlist validation while `publish` keeps the broader artist-image rules. The
+  cache lease is released non-cancellably before change observers run, so a
+  cancelled update cannot leave cleanup permanently disabled.
+- **Playlist device checks:** `PlaylistEditorDeviceTest` compiles but
+  `U-DLG-04` and `D-23` were not run; the pinned drag, editor sheet and import
+  picker are part of the T022 connected run. The host tests cover the reorder
+  index mapping and the first-four artwork inputs, not real touch behavior or
+  provider streams.

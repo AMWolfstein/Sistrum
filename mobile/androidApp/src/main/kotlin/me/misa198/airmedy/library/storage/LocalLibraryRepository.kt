@@ -59,6 +59,9 @@ internal class LocalLibraryRepository(
     private val dao = database.localLibraryDao()
     private val json = Json
 
+    /** Favorite flag of every local track. */
+    suspend fun favorites(): Map<String, Boolean> = dao.favorites().associate { it.id to it.isFavorite }
+
     suspend fun settings(): LibrarySettings {
         val row = dao.settings() ?: throw LibraryException(LibraryError.InvalidSettings)
         val settings = LibrarySettings(
@@ -438,6 +441,9 @@ internal class LocalLibraryRepository(
         if (offset < 0 || limit !in 1..500) throw LibraryException(LibraryError.InvalidSettings)
         return hydrateRows(dao.browseTrackPage(offset, limit))
     }
+
+    /** Every stored track with relationships, for playlist membership screens. */
+    suspend fun allTracks(): List<Track> = hydrateRows(dao.rawTracks())
 
     /** Desktop `SQLiteStore.playbackTracks(ids:)`: requested order, missing IDs omitted. */
     suspend fun playbackTracks(ids: List<String>): List<Track> {

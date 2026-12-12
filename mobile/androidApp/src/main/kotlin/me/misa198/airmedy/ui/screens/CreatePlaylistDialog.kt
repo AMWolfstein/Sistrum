@@ -57,6 +57,23 @@ internal fun CreatePlaylistBottomSheet(onDismiss: () -> Unit, onCreate: (String,
 }
 
 @Composable
+internal fun ImportPlaylistBottomSheet(
+    initialName: String,
+    onDismiss: () -> Unit,
+    onImport: (String) -> Unit,
+    busy: Boolean = false,
+) {
+    PlaylistEditorBottomSheet(
+        title = stringResource(R.string.playlist_import),
+        actionLabel = stringResource(R.string.playlist_import_confirm),
+        initialName = initialName,
+        busy = busy,
+        onDismiss = onDismiss,
+        onSave = { name, _, _ -> onImport(name) },
+    )
+}
+
+@Composable
 internal fun EditPlaylistBottomSheet(
     initialName: String,
     artworkPath: String?,
@@ -86,6 +103,7 @@ private fun PlaylistEditorBottomSheet(
     artworkPath: String? = null,
     canClearArtwork: Boolean = false,
     showNameInput: Boolean = true,
+    busy: Boolean = false,
 ) {
     val colors = LocalAirmedyColors.current
     val context = LocalContext.current
@@ -99,7 +117,7 @@ private fun PlaylistEditorBottomSheet(
         artworkUri?.let { uri -> context.contentResolver.openInputStream(uri)?.use(BitmapFactory::decodeStream)?.asImageBitmap() }
     }
     val existingArtwork = rememberArtworkThumbnail(artworkPath, targetPx = 336)
-    val valid = !showNameInput || name.trim().isNotEmpty()
+    val valid = !busy && (!showNameInput || name.trim().isNotEmpty())
     AirmedyBottomSheet(
         title = { Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textMain) },
         onDismiss = onDismiss,

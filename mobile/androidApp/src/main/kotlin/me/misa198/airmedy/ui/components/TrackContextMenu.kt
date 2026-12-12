@@ -38,6 +38,7 @@ import me.misa198.airmedy.R
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.sync.LibraryPlaylist
+import me.misa198.airmedy.sync.isSmartDocument
 import me.misa198.airmedy.sync.LibrarySyncProtocol
 import me.misa198.airmedy.sync.metadataObject
 import me.misa198.airmedy.ui.screens.isFavorite
@@ -148,6 +149,8 @@ fun TrackContextMenu(
     val queueAvailability = remember(track.id, playbackQueue) {
         trackContextQueueAvailability(track.id, playbackQueue)
     }
+    val showPlayNext = actions.playNext && queueAvailability.showPlayNext
+    val showAddToQueue = actions.addToQueue && queueAvailability.showAddToQueue && queueAvailability.addToQueueEnabled
     val favorite = track.isFavorite()
     val moodRadio = LocalMoodRadioMenuActions.current
     val showMoodRadio = actions.moodRadio || track.id in moodRadio.eligibleTrackIds
@@ -180,35 +183,57 @@ fun TrackContextMenu(
         hazeState = hazeState,
         anchor = anchor,
     ) {
-        val entries = buildList {
-            if (actions.removeFromQueue) {
-                add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_remove_from_queue), MaterialSymbols.RemoveFromQueue, destructive = true) { closeAfter { onRemoveFromQueue(track) } })
-                add(ContextActionMenuEntry.Divider)
-            }
-            val showPlayNext = actions.playNext && queueAvailability.showPlayNext
-            val showAddToQueue = actions.addToQueue && queueAvailability.showAddToQueue && queueAvailability.addToQueueEnabled
-            if (showPlayNext) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_play_next), MaterialSymbols.QueuePlayNext) { closeAfter { onPlayNext(track) } })
-            if (showAddToQueue) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_queue), MaterialSymbols.AddToQueue) { closeAfter { onAddToQueue(track) } })
-            if (actions.trackInfo) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_track_info), MaterialSymbols.Info) { requestBottomSheet(TrackContextBottomSheetRequest.Info(track)) })
-            if (actions.findLyrics) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_find_lyrics), MaterialSymbols.Search) { requestBottomSheet(TrackContextBottomSheetRequest.FindLyrics(track)) })
-            if (showMoodRadio && (showPlayNext || showAddToQueue || actions.trackInfo || actions.findLyrics)) add(ContextActionMenuEntry.Divider)
-            if (showMoodRadio) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_start_mood_radio), MaterialSymbols.Sensors) { closeAfter { if (actions.moodRadio) onStartMoodRadio(track) else moodRadio.onStart(track.id) } })
-            if (showMoodRadio && (actions.favorite || actions.addToPlaylist || hasNavigationActions || actions.removeFromPlaylist)) add(ContextActionMenuEntry.Divider)
-            if (!showMoodRadio && (showPlayNext || showAddToQueue || actions.trackInfo || actions.findLyrics)) add(ContextActionMenuEntry.Divider)
-            if (actions.favorite) add(ContextActionMenuEntry.Action(stringResource(if (favorite) R.string.track_context_remove_from_favorites else R.string.track_context_add_to_favorites), trackContextFavoriteSymbol(favorite)) { closeAfter { if (!favorite) hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm); onFavoriteChange(track, !favorite) } })
-            if (actions.addToPlaylist) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_add_to_playlist), MaterialSymbols.PlaylistAdd) { requestBottomSheet(TrackContextBottomSheetRequest.Playlist(listOf(track.id))) })
-            if ((actions.favorite || actions.addToPlaylist) && (hasNavigationActions || actions.removeFromPlaylist)) {
-                add(ContextActionMenuEntry.Divider)
-            }
-            if (actions.goToAlbum && hasAlbum) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_go_to_album), MaterialSymbols.Album) { presentAfterFullscreenCloses { onGoToAlbum(track) } })
-            if (actions.goToArtists && hasArtists && artists.size == 1) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_go_to_artist), MaterialSymbols.Person) { presentAfterFullscreenCloses { onGoToArtist(artists.single()) } })
-            if (actions.goToArtists && hasArtists && artists.size > 1) add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_go_to_artists), MaterialSymbols.People) { requestBottomSheet(TrackContextBottomSheetRequest.Artists(artists)) })
-            if (actions.removeFromPlaylist) {
-                if (hasNavigationActions) add(ContextActionMenuEntry.Divider)
-                add(ContextActionMenuEntry.Action(stringResource(R.string.track_context_remove_from_playlist), MaterialSymbols.PlaylistRemove, destructive = true) { closeAfter { onRemoveFromPlaylist(track) } })
-            }
-        }
-        ContextActionMenu(entries)
+        val labels = TrackContextMenuLabels(
+            removeFromQueue = stringResource(R.string.track_context_remove_from_queue),
+            playNext = stringResource(R.string.track_context_play_next),
+            addToQueue = stringResource(R.string.track_context_add_to_queue),
+            trackInfo = stringResource(R.string.track_context_track_info),
+            findLyrics = stringResource(R.string.track_context_find_lyrics),
+            startMoodRadio = stringResource(R.string.track_context_start_mood_radio),
+            removeFromFavorites = stringResource(R.string.track_context_remove_from_favorites),
+            addToFavorites = stringResource(R.string.track_context_add_to_favorites),
+            addToPlaylist = stringResource(R.string.track_context_add_to_playlist),
+            goToAlbum = stringResource(R.string.track_context_go_to_album),
+            goToArtist = stringResource(R.string.track_context_go_to_artist),
+            goToArtists = stringResource(R.string.track_context_go_to_artists),
+            removeFromPlaylist = stringResource(R.string.track_context_remove_from_playlist),
+        )
+        val callbacks = TrackContextMenuCallbacks(
+            removeFromQueue = { closeAfter { onRemoveFromQueue(track) } },
+            playNext = { closeAfter { onPlayNext(track) } },
+            addToQueue = { closeAfter { onAddToQueue(track) } },
+            trackInfo = { requestBottomSheet(TrackContextBottomSheetRequest.Info(track)) },
+            findLyrics = { requestBottomSheet(TrackContextBottomSheetRequest.FindLyrics(track)) },
+            startMoodRadio = {
+                closeAfter { if (actions.moodRadio) onStartMoodRadio(track) else moodRadio.onStart(track.id) }
+            },
+            toggleFavorite = {
+                closeAfter {
+                    if (!favorite) hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onFavoriteChange(track, !favorite)
+                }
+            },
+            addToPlaylist = { requestBottomSheet(TrackContextBottomSheetRequest.Playlist(listOf(track.id))) },
+            goToAlbum = { presentAfterFullscreenCloses { onGoToAlbum(track) } },
+            goToArtist = { presentAfterFullscreenCloses { onGoToArtist(artists.single()) } },
+            goToArtists = { requestBottomSheet(TrackContextBottomSheetRequest.Artists(artists)) },
+            removeFromPlaylist = { closeAfter { onRemoveFromPlaylist(track) } },
+        )
+        ContextActionMenu(
+            trackContextMenuEntries(
+                actions = actions,
+                favorite = favorite,
+                showPlayNext = showPlayNext,
+                showAddToQueue = showAddToQueue,
+                showMoodRadio = showMoodRadio,
+                hasNavigationActions = hasNavigationActions,
+                hasAlbum = hasAlbum,
+                hasArtists = hasArtists,
+                artistCount = artists.size,
+                labels = labels,
+                callbacks = callbacks,
+            ),
+        )
     }
     detailSheet?.let { request ->
         // The anchor can carry parent-data modifiers (for example RowScope.weight
@@ -372,9 +397,5 @@ private fun PlaylistPickerCheckbox(checked: Boolean, modifier: Modifier = Modifi
     }
 }
 
-internal fun playlistIsEditable(playlist: LibraryPlaylist): Boolean {
-    if (playlist.id == "favorites") return false
-    val root = runCatching { LibrarySyncProtocol.json.parseToJsonElement(playlist.metadataJson) as? JsonObject }.getOrNull()
-    val value = (root?.get("playlist") as? JsonObject ?: root)?.get("is_smart") as? JsonPrimitive
-    return value?.contentOrNull != "true"
-}
+internal fun playlistIsEditable(playlist: LibraryPlaylist): Boolean =
+    playlist.id != "favorites" && !playlist.isSmart && !isSmartDocument(playlist.metadataJson)

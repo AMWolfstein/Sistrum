@@ -41,6 +41,7 @@ internal fun PlaylistRow(
     syncFailed: Boolean = false,
     onClick: () -> Unit = {},
     onLongClick: () -> Unit = {},
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalAirmedyColors.current
     Row(
@@ -66,12 +67,16 @@ internal fun PlaylistRow(
             }
         }
         IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
-            MaterialSymbol(
-                symbol = MaterialSymbols.ChevronRight,
-                contentDescription = stringResource(R.string.playlist_row_open),
-                size = 20.dp,
-                tint = colors.textMuted,
-            )
+            if (trailingContent != null) {
+                trailingContent()
+            } else {
+                MaterialSymbol(
+                    symbol = MaterialSymbols.ChevronRight,
+                    contentDescription = stringResource(R.string.playlist_row_open),
+                    size = 20.dp,
+                    tint = colors.textMuted,
+                )
+            }
         }
     }
 }

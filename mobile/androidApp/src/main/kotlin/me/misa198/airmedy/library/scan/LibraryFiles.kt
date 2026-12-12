@@ -40,6 +40,27 @@ internal interface LibraryFiles {
     suspend fun refreshedBookmark(folder: AccessibleFolder): ByteArray? = null
 
     suspend fun artistImage(folder: AccessibleFolder, directory: String): ByteArray? = null
+
+    /**
+     * Desktop `NativeLibraryFiles.audioFile`: an existing readable regular
+     * audio file at [path] inside [folder], with its size and second-precision
+     * modification time. Null when the entry does not resolve.
+     */
+    suspend fun audioFile(folder: AccessibleFolder, path: String): ScanFile? {
+        if (!path.startsWith("/") || path.contains('\u0000')) return null
+        if (!me.misa198.airmedy.domain.LibraryPolicy.contains(folder.path, path) || path == folder.path) return null
+        if (!LibraryWalk.isAudio(path)) return null
+        return try {
+            val file = java.io.File(path)
+            if (!file.isFile || !file.canRead()) return null
+            if (file.canonicalPath != path) return null
+            ScanFile(path = path, size = file.length(), mtime = file.lastModified() / 1_000)
+        } catch (_: java.io.IOException) {
+            null
+        } catch (_: SecurityException) {
+            null
+        }
+    }
 }
 
 internal fun unavailableFolder(): Nothing =
