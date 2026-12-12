@@ -1,0 +1,29 @@
+{
+  "task": "T007",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "ce7cc6f94fe88c303f4c1a578204c5b96557c790cdf33769797b2ca24d2e9692",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T007\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Round 5 PASS: provider-failure grant rollback closed (SafFolderFiles.kt:32-54, LibraryRelinkOutcomeTest.kt:174-205); gate shared 174, dev/prod 535, 0 failures"
+  },
+  "recovery": [
+    {
+      "task": "T007",
+      "report": {
+        "attempts": "1) Ptah round 1: NEEDS_FIXES (mixed-format timestamps, Swift tie-breaker, relink lost on recreation, dismissable progress, no-op Optimize Search). 2) Ptah round 2: NEEDS_FIXES (relink result dropped while service starting/busy, UTF-16 vs scalar ordering). 3) Ptah round 3: NEEDS_FIXES (relink pending result cleared when the foreground-service request is dispatched instead of when the bookmark write succeeds or fails; a rejected relink keeps a persisted SAF grant).",
+        "assumption": "A restoreAccess call that returns means the relink happened, and a selected tree URI can be granted before the service validates it.",
+        "probe": "Traced LibraryService.restoreAccess with ServiceForegroundScanOwner: request() only starts the service and returns; validation and updateBookmark run later in restoreAccessAdmitted. SafFolderFiles.select takes the persistable grant before LibraryService compares the path and folder id, and the failure branch never releases it. Tests used ForegroundScanOwner.Direct and fake files, so neither gap was exercised.",
+        "result": "Assumption false. Both findings share one root: the relink outcome (validated + bookmark written, or rejected) is not part of the restoreAccess contract, so the ViewModel and the grant lifecycle act on dispatch instead of on outcome.",
+        "new_strategy": "Make restoreAccess await the real outcome like the pinned Swift (complete after updateBookmark, fail with the validation error, fail when the admission is released unconsumed), so the ViewModel clears its saved pick only on success or a surfaced failure; release a newly taken SAF grant when select/validation rejects the pick unless another watched folder owns the same URI. Test through the real service-owned path with a deferred foreground owner and a grant-recording files fake.",
+        "reason": "It puts the outcome into the contract once for relink (and add) instead of patching each symptom, and it matches LibraryService.swift:440-462."
+      }
+    }
+  ]
+}

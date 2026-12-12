@@ -2,6 +2,9 @@ package me.misa198.airmedy.library.storage
 
 import androidx.room.withTransaction
 import java.time.Instant
+import java.time.LocalDate
+import java.time.OffsetDateTime
+import java.time.ZoneOffset
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.builtins.ListSerializer
@@ -9,6 +12,8 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import me.misa198.airmedy.domain.Album
 import me.misa198.airmedy.domain.Artist
+import me.misa198.airmedy.domain.Composer
+import me.misa198.airmedy.domain.Genre
 import me.misa198.airmedy.domain.LibraryError
 import me.misa198.airmedy.domain.LibraryException
 import me.misa198.airmedy.domain.LibraryPolicy
@@ -18,6 +23,9 @@ import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.domain.TrackImport
 import me.misa198.airmedy.domain.WatchedFolder
 import me.misa198.airmedy.library.Md5LibraryIdentity
+import me.misa198.airmedy.library.browse.GroupedAlbumTracks
+import me.misa198.airmedy.library.browse.HomeOverview
+import me.misa198.airmedy.library.browse.LibraryEntityDetails
 import me.misa198.airmedy.library.artwork.AlbumArtworkRevisions
 import me.misa198.airmedy.library.artwork.ArtistArtworkRecord
 import me.misa198.airmedy.sync.SyncDatabase
@@ -44,7 +52,7 @@ internal data class FolderGrant(
 internal class LocalLibraryRepository(
     private val database: SyncDatabase,
     private val identity: (String) -> String = Md5LibraryIdentity::id,
-    private val timestamp: () -> String = { Instant.now().toString() },
+    private val timestamp: () -> String = { LocalLibraryTimestamp.format() },
 ) {
     /** Per-album artwork revisions; only albums whose cover changed are invalidated. */
     val artworkRevisions = AlbumArtworkRevisions()
@@ -387,6 +395,230 @@ internal class LocalLibraryRepository(
     suspend fun artworkKeys(): Set<String> =
         dao.artworkKeys().filterNotNull().filter { it.isNotEmpty() }.toSet()
 
+    suspend fun allArtists(): List<Artist> = dao.artists().map {
+        Artist(it.id, it.name, it.normalizationKey, it.sortName)
+    }
+
+    suspend fun allGenres(): List<Genre> = dao.genres().map {
+        Genre(it.id, it.name, it.normalizationKey)
+    }
+
+    suspend fun allComposers(): List<Composer> = dao.composers().map {
+        Composer(it.id, it.name, it.normalizationKey)
+    }
+
+    /** Desktop `SQLiteStore.allAlbums`: ordered album credits win, otherwise track credits. */
+    suspend fun allAlbums(): List<Album> = albumModels(dao.albums(), dao.albumCredits())
+
+    /**
+     * Desktop `SQLiteStore.homeOverview`: three fixed rankings, each capped at
+     * 28, then hydrated in that exact order.
+     */
+    suspend fun homeOverview(): HomeOverview = HomeOverview(
+        recentlyPlayed = hydrateTracks(dao.recentlyPlayedTrackIDs(HomeOverviewLimit)),
+        mostListened = hydrateTracks(dao.mostListenedTrackIDs(HomeOverviewLimit)),
+        leastListened = hydrateTracks(dao.leastListenedTrackIDs(HomeOverviewLimit)),
+    )
+
+    /** Desktop `SQLiteStore.recentlyAddedTracks`: creation order, limit and album-artwork fallback. */
+    suspend fun recentlyAdded(limit: Int): List<Track> {
+        if (limit !in 1..500) throw LibraryException(LibraryError.InvalidSettings)
+        return hydrateTracks(dao.recentlyAddedTrackIDs(limit))
+    }
+
+    /** Desktop `SQLiteStore.playbackTracks(offset:limit:)`: sort-title pages, hydrated. */
+    suspend fun libraryTracks(offset: Int, limit: Int): List<Track> {
+        if (offset < 0 || limit !in 1..500) throw LibraryException(LibraryError.InvalidSettings)
+        return hydrateRows(dao.browseTrackPage(offset, limit))
+    }
+
+    /** Desktop `SQLiteStore.artistDetails`: every credit path, de-duplicated, playback order. */
+    suspend fun artistDetails(id: String): LibraryEntityDetails? {
+        currentCoroutineContext().ensureActive()
+        val header = dao.artistDetailHeader(id) ?: return null
+        val tracks = hydrateTracks(dao.artistMatchingTrackIDs(id))
+        val albums = albumsForTracksAndIDs(
+            tracks = tracks,
+            extraAlbumIDs = dao.artistMatchingAlbumIDs(id),
+        )
+        return entityDetails(
+            name = header.name,
+            albums = albums,
+            tracks = tracks,
+            artworkKey = header.artworkKey.ifBlank { null },
+        )
+    }
+
+    /** Desktop `SQLiteStore.albumDetails`: the album and every track, never a page. */
+    suspend fun albumDetails(id: String): LibraryEntityDetails? {
+        currentCoroutineContext().ensureActive()
+        val album = albumsForTracksAndIDs(emptyList(), listOf(id)).firstOrNull() ?: return null
+        val tracks = hydrateRows(dao.browseTracksForAlbum(id))
+        return LibraryEntityDetails(
+            name = album.title,
+            albums = listOf(album),
+            tracks = tracks,
+            artworkKey = album.artworkKey.ifBlank { null },
+        )
+    }
+
+    suspend fun genreDetails(id: String): LibraryEntityDetails? {
+        currentCoroutineContext().ensureActive()
+        val name = dao.genreName(id)?.name ?: return null
+        val tracks = hydrateTracks(dao.genreMatchingTrackIDs(id))
+        return entityDetails(name, albumsForTracksAndIDs(tracks, emptyList()), tracks, artworkKey = null)
+    }
+
+    suspend fun composerDetails(id: String): LibraryEntityDetails? {
+        currentCoroutineContext().ensureActive()
+        val name = dao.composerName(id)?.name ?: return null
+        val tracks = hydrateTracks(dao.composerMatchingTrackIDs(id))
+        return entityDetails(name, albumsForTracksAndIDs(tracks, emptyList()), tracks, artworkKey = null)
+    }
+
+    private fun entityDetails(
+        name: String,
+        albums: List<Album>,
+        tracks: List<Track>,
+        artworkKey: String?,
+    ): LibraryEntityDetails {
+        val grouped = GroupedAlbumTracks.prepare(tracks, albums)
+        val groupedAlbums = grouped.groups.mapNotNull { it.album }
+        val groupedIDs = groupedAlbums.map(Album::id).toSet()
+        val orderedAlbums = groupedAlbums + albums.filter { it.id !in groupedIDs }
+        val orderedTracks = grouped.groups.flatMap(GroupedAlbumTracks.Group::tracks)
+        return LibraryEntityDetails(name, orderedAlbums, orderedTracks, artworkKey)
+    }
+
+    private suspend fun albumsForTracksAndIDs(
+        tracks: List<Track>,
+        extraAlbumIDs: List<String>,
+    ): List<Album> {
+        val ids = (tracks.mapNotNull(Track::albumID) + extraAlbumIDs).distinct()
+        if (ids.isEmpty()) return emptyList()
+        return albumsByIds(ids)
+    }
+
+    private suspend fun albumsByIds(ids: List<String>): List<Album> {
+        val unique = ids.distinct()
+        if (unique.isEmpty()) return emptyList()
+        val rows = mutableListOf<LocalAlbumRow>()
+        for (batch in unique.chunked(500)) rows += dao.albumsByIds(batch)
+        val credits = dao.albumCredits().filter { it.albumId in unique.toSet() }
+        return albumModels(rows, credits)
+    }
+
+    private fun albumModels(rows: List<LocalAlbumRow>, credits: List<LocalAlbumCreditRow>): List<Album> {
+        val artists = credits.groupBy(LocalAlbumCreditRow::albumId)
+        return rows.map { row ->
+            Album(
+                id = row.id,
+                title = row.title,
+                sortTitle = row.sortTitle,
+                normalizationKey = row.normalizationKey,
+                releaseDate = row.releaseDate,
+                originalDate = row.originalDate,
+                copyright = row.copyright,
+                artworkKey = row.artworkKey,
+                artists = artists[row.id].orEmpty().map {
+                    Artist(it.id, it.name, it.normalizationKey, it.sortName)
+                },
+                dateAdded = parseDateAdded(row.createdAt),
+            )
+        }
+    }
+
+    private suspend fun hydrateTracks(ids: List<String>): List<Track> {
+        if (ids.isEmpty()) return emptyList()
+        val rows = mutableMapOf<String, RawTrackRow>()
+        for (batch in ids.distinct().chunked(500)) {
+            dao.browseTracksByIds(batch).forEach { rows[it.id] = it }
+        }
+        return hydrateRows(ids.mapNotNull(rows::get))
+    }
+
+    private suspend fun hydrateRows(rows: List<RawTrackRow>): List<Track> {
+        if (rows.isEmpty()) return emptyList()
+        currentCoroutineContext().ensureActive()
+        val tracks = rows.map(::browseTrack).toMutableList()
+        val ids = tracks.map(Track::id)
+        val artists = mutableMapOf<String, MutableList<me.misa198.airmedy.domain.ArtistReference>>()
+        val albumArtists = mutableMapOf<String, MutableList<me.misa198.airmedy.domain.ArtistReference>>()
+        val genres = mutableMapOf<String, MutableList<Genre>>()
+        val composers = mutableMapOf<String, MutableList<Composer>>()
+        for (batch in ids.chunked(500)) {
+            dao.trackArtists(batch).forEach {
+                artists.getOrPut(it.trackId, ::mutableListOf) += me.misa198.airmedy.domain.ArtistReference(it.id, it.name)
+            }
+            dao.trackAlbumArtists(batch).forEach {
+                albumArtists.getOrPut(it.trackId, ::mutableListOf) += me.misa198.airmedy.domain.ArtistReference(it.id, it.name)
+            }
+            dao.trackGenres(batch).forEach {
+                genres.getOrPut(it.trackId, ::mutableListOf) += Genre(it.id, it.name, it.normalizationKey)
+            }
+            dao.trackComposers(batch).forEach {
+                composers.getOrPut(it.trackId, ::mutableListOf) += Composer(it.id, it.name, it.normalizationKey)
+            }
+        }
+        tracks.forEach { track ->
+            track.artists = artists[track.id].orEmpty()
+            track.albumArtists = albumArtists[track.id].orEmpty()
+            track.genres = genres[track.id].orEmpty()
+            track.composers = composers[track.id].orEmpty()
+        }
+        return tracks
+    }
+
+    private fun browseTrack(row: RawTrackRow): Track = Track(
+        id = row.id,
+        path = row.path,
+        title = row.title,
+        sortTitle = row.sortTitle,
+        albumID = row.albumId,
+        albumTitle = row.albumTitle,
+        albumSortTitle = row.albumSortTitle,
+        albumReleaseDate = row.albumReleaseDate,
+        albumOriginalDate = row.albumOriginalDate,
+        releaseDate = row.releaseDate,
+        originalDate = row.originalDate,
+        dateAdded = parseDateAdded(row.createdAt),
+        playCount = row.playCount,
+        isFavorite = row.isFavorite,
+        trackNumber = row.trackNumber,
+        totalTracks = row.totalTracks,
+        discNumber = row.discNumber,
+        totalDiscs = row.totalDiscs,
+        duration = row.duration,
+        bitrate = row.bitrate,
+        sampleRate = row.sampleRate,
+        bitDepth = row.bitDepth,
+        format = row.format,
+        codec = row.codec,
+        artworkKey = row.artworkKey.ifBlank { row.albumArtworkKey },
+        rawArtistNames = row.rawArtists,
+        rawAlbumArtistNames = row.rawAlbumArtists,
+        rawGenreNames = row.rawGenres,
+        rawComposerNames = row.rawComposers,
+        copyright = row.copyright,
+        bpm = row.bpm,
+        label = row.label,
+        isrc = row.isrc,
+        otherMetadata = row.otherMetadata,
+        fileSize = row.fileSize,
+        mtime = row.mtime,
+    )
+
+    private fun parseDateAdded(value: String): Long? {
+        if (value.isBlank()) return null
+        return runCatching { Instant.parse(value).toEpochMilli() }.getOrElse {
+            runCatching { OffsetDateTime.parse(value).toInstant().toEpochMilli() }.getOrElse {
+                runCatching {
+                    LocalDate.parse(value).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
+                }.getOrNull()
+            }
+        }
+    }
+
     /** Desktop `updateFavorite`: atomically flips or sets the persisted flag. */
     suspend fun updateFavorite(id: String, setTo: Boolean?): Boolean = database.withTransaction {
         val updated = dao.setFavorite(id, setTo)
@@ -432,7 +664,7 @@ internal class LocalLibraryRepository(
             bitDepth = row.bitDepth,
             format = row.format,
             codec = row.codec,
-            artworkKey = row.artworkKey.ifBlank { row.albumArtworkKey },
+            artworkKey = row.artworkKey,
             rawArtistNames = row.rawArtists,
             rawAlbumArtistNames = row.rawAlbumArtists,
             rawGenreNames = row.rawGenres,
@@ -444,6 +676,9 @@ internal class LocalLibraryRepository(
             otherMetadata = row.otherMetadata,
             fileSize = row.fileSize,
             mtime = row.mtime,
+            playCount = row.playCount,
+            isFavorite = row.isFavorite,
+            dateAdded = parseDateAdded(row.createdAt),
         )
         val album = Album(
             id = row.albumId.orEmpty(),
@@ -573,4 +808,8 @@ internal class LocalLibraryRepository(
 
     private fun encodeDelimiters(values: List<String>): String =
         json.encodeToString(ListSerializer(String.serializer()), values)
+
+    private companion object {
+        const val HomeOverviewLimit = 28
+    }
 }

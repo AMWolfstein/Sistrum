@@ -230,6 +230,17 @@ tasks:
   update a search index; the scheduler's `rebuildSearchIndexIfEmpty` point is
   intentionally absent. T013 must add both to the same transaction boundary as
   the import.
+- **T007 library settings UI:** folders use `ACTION_OPEN_DOCUMENT_TREE` and
+  `LibraryService.addFolder`; Relink calls `restoreAccess` for a revoked grant,
+  and the confirmed folder result is queued in `SavedStateHandle` until the
+  service exists and is idle, so a scan that is opening or busy cannot lose it.
+  Scan now, cancel, progress and failures use the service snapshot. The
+  Optimize Search entry is shown disabled with "Available with search
+  indexing" until T013 adds the local index: a test asserts
+  `LibrarySearchIndexingAvailable` is false and the button never dispatches.
+  T013 must flip that constant, rebuild the index, and move the action into
+  `optimizeSearch`. T019 owns the settings shell and localization; T020 owns
+  switching the library browsers to these local queries.
 - **T022 device run:** real SAF grant persistence, revocation, `/proc/self/fd`
   TagLib reads, WorkManager background execution and the `dataSync` foreground
   service are device-only. Host tests use a fake folder provider plus the

@@ -16,6 +16,7 @@ internal val SettingsSectionSpacing = 20.dp
 @Composable
 internal fun SettingsContent(
     onAppearanceSelected: () -> Unit,
+    onLibrarySelected: () -> Unit,
     onPlaybackSelected: () -> Unit,
     onSyncSelected: () -> Unit,
     onIntegrationSelected: () -> Unit,
@@ -30,6 +31,12 @@ internal fun SettingsContent(
                     leadingSymbol = MaterialSymbols.Palette,
                     leadingIconBackground = SettingsIconTint.Appearance,
                     onClick = onAppearanceSelected,
+                ),
+                ActionListItem(
+                    R.string.settings_library,
+                    leadingSymbol = MaterialSymbols.Library,
+                    leadingIconBackground = SettingsIconTint.Library,
+                    onClick = onLibrarySelected,
                 ),
                 ActionListItem(
                     R.string.settings_sync,

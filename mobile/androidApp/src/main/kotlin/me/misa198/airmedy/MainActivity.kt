@@ -77,6 +77,7 @@ import me.misa198.airmedy.sync.PlaylistReconciliationPublisher
 import me.misa198.airmedy.sync.PlaylistSyncProtocol
 import me.misa198.airmedy.sync.PlaylistReconciliationOutcome
 import me.misa198.airmedy.sync.PlaylistMutationStatus
+import me.misa198.airmedy.domain.WatchedFolder
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.misa198.airmedy.player.AndroidPlaybackRuntime
@@ -92,6 +93,7 @@ import me.misa198.airmedy.lyrics.LyricsPluginSettingsViewModel
 import me.misa198.airmedy.lyrics.readLyricsPluginArchive
 import me.misa198.airmedy.lyrics.LyricsPreferences
 import kotlin.math.roundToInt
+import me.misa198.airmedy.ui.screens.LibrarySettingsViewModel
 import me.misa198.airmedy.ui.screens.LibraryTracksViewModel
 import me.misa198.airmedy.ui.screens.LibraryArtistsViewModel
 import me.misa198.airmedy.ui.screens.LibraryAlbumsViewModel
@@ -124,6 +126,10 @@ class MainActivity : ComponentActivity() {
     private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
         if (bootstrapReady()) syncViewModel.setLocalNetworkAccess(currentLocalNetworkAccess())
     }
+    private var libraryRelinkFolder: WatchedFolder? = null
+    private val libraryFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) handleLibraryFolderPicked(uri)
+    }
     private val appUpdateViewModel: AppUpdateViewModel by viewModels {
         AppUpdateViewModel.Factory(
             CheckForAppUpdate(
@@ -151,6 +157,7 @@ class MainActivity : ComponentActivity() {
     private val viewModel: MainViewModel by viewModels {
         MainViewModel.Factory(ThemePreferences(applicationContext))
     }
+    private val librarySettingsViewModel: LibrarySettingsViewModel by viewModels()
     private val syncViewModel: SyncViewModel by viewModels {
         val preferences = PairingPreferences(applicationContext)
         val syncSession = HiveMqSyncSession()
@@ -360,6 +367,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        libraryRelinkFolder = savedInstanceState.restoredLibraryRelinkTarget()
         lastFm = AndroidLastFmRuntime.initialize(applicationContext, AndroidSyncRuntime.syncStore())
         pendingLinks = if (savedInstanceState == null) {
             // A fresh create is a new open. A recreated Activity receives the
@@ -457,6 +465,11 @@ class MainActivity : ComponentActivity() {
             val artistDetailsUiState by if (activePage == AppStackPage.ArtistDetails) artistDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(artistDetailsViewModel.uiState.value) }
             val genreDetailsUiState by if (activePage == AppStackPage.GenreDetails) genreDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(genreDetailsViewModel.uiState.value) }
             val composerDetailsUiState by if (activePage == AppStackPage.ComposerDetails) composerDetailsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(composerDetailsViewModel.uiState.value) }
+            val librarySettingsUiState by if (activePage == AppStackPage.SettingsLibrary) {
+                librarySettingsViewModel.uiState.collectAsStateWithLifecycle()
+            } else {
+                remember { mutableStateOf(librarySettingsViewModel.uiState.value) }
+            }
             val playbackController = AndroidPlaybackRuntime.controller()
             val playbackPreferences = remember { me.misa198.airmedy.player.PlaybackPreferences(applicationContext) }
             val normalizationPreferences = remember { me.misa198.airmedy.player.NormalizationPreferences(applicationContext) }
@@ -674,6 +687,20 @@ class MainActivity : ComponentActivity() {
                     ),
                 ),
                 settings = SettingsDestinationModel(
+                    librarySettings = librarySettingsUiState,
+                    onAddLibraryFolder = {
+                        clearLibraryRelinkTarget()
+                        libraryFolderPicker.launch(null)
+                    },
+                    onRemoveLibraryFolder = librarySettingsViewModel::removeFolder,
+                    onRelinkLibraryFolder = { folder ->
+                        rememberLibraryRelinkTarget(folder)
+                        libraryFolderPicker.launch(null)
+                    },
+                    onSyncLibrary = librarySettingsViewModel::sync,
+                    onOptimizeLibrarySearch = librarySettingsViewModel::optimizeSearch,
+                    onCancelLibraryWork = librarySettingsViewModel::cancel,
+                    onLibrarySettingsChanged = librarySettingsViewModel::saveSettings,
                     syncState = syncUiState,
                     onRequestLocalNetworkAccess = ::requestLocalNetworkAccess,
                     onPairingQrScanned = { raw ->
@@ -811,7 +838,50 @@ class MainActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putParcelableArrayList(PendingLinksKey, ArrayList(pendingLinks))
+        outState.putString(RelinkFolderIDKey, libraryRelinkFolder?.id)
+        outState.putString(RelinkFolderPathKey, libraryRelinkFolder?.path)
         super.onSaveInstanceState(outState)
+    }
+
+    internal fun rememberLibraryRelinkTarget(folder: WatchedFolder) {
+        libraryRelinkFolder = folder
+    }
+
+    internal fun pendingLibraryRelinkTarget(): WatchedFolder? = libraryRelinkFolder
+
+    /** The folder picker consumes the target once, whether it was relink or add. */
+    internal fun takeLibraryRelinkTarget(): WatchedFolder? {
+        val target = libraryRelinkFolder
+        libraryRelinkFolder = null
+        return target
+    }
+
+    internal fun clearLibraryRelinkTarget() {
+        libraryRelinkFolder = null
+    }
+
+    /**
+     * The one picker-result path. The ViewModel persists the target and URI
+     * before trying, so it is safe to consume the Activity-only target here.
+     */
+    internal fun handleLibraryFolderPicked(uri: Uri) {
+        val relink = libraryRelinkFolder
+        if (relink != null) {
+            // restoreAccess persists the pick before it returns, so the
+            // Activity-only target is consumed only after that copy exists.
+            librarySettingsViewModel.restoreAccess(relink, uri.toString())
+            libraryRelinkFolder = null
+        } else {
+            librarySettingsViewModel.addFolder(uri.toString())
+        }
+    }
+
+    internal fun librarySettingsViewModelForTest(): LibrarySettingsViewModel = librarySettingsViewModel
+
+    private fun Bundle?.restoredLibraryRelinkTarget(): WatchedFolder? {
+        val id = this?.getString(RelinkFolderIDKey) ?: return null
+        val path = getString(RelinkFolderPathKey) ?: return null
+        return WatchedFolder(id, path)
     }
 
     private fun addPendingLink(target: MutableList<Intent>, intent: Intent?) {
@@ -878,6 +948,8 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val NotificationPermissionRequest = 51
         const val PendingLinksKey = "pending_links"
+        const val RelinkFolderIDKey = "relink_folder_id"
+        const val RelinkFolderPathKey = "relink_folder_path"
     }
 
     private fun currentSystemMusicVolume(): Float {

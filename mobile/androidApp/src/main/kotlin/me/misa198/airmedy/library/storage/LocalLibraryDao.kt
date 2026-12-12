@@ -62,6 +62,67 @@ internal data class RawTrackRow(
     val bpm: Int,
     val fileSize: Long,
     val mtime: Long,
+    val playCount: Int,
+    val isFavorite: Boolean,
+    val createdAt: String,
+)
+
+internal data class LocalAlbumRow(
+    val id: String,
+    val title: String,
+    val sortTitle: String,
+    val normalizationKey: String,
+    val releaseDate: String,
+    val originalDate: String,
+    val copyright: String,
+    val artworkKey: String,
+    val createdAt: String,
+)
+
+internal data class LocalAlbumCreditRow(
+    val albumId: String,
+    val id: String,
+    val name: String,
+    val sortName: String,
+    val normalizationKey: String,
+    val position: Int,
+)
+
+internal data class LocalArtistRow(
+    val id: String,
+    val name: String,
+    val sortName: String,
+    val normalizationKey: String,
+)
+
+internal data class LocalNamedRow(
+    val id: String,
+    val name: String,
+    val normalizationKey: String,
+)
+
+internal data class LocalArtistDetailRow(
+    val name: String,
+    val artworkKey: String,
+)
+
+internal data class LocalNamedEntityRow(
+    val name: String,
+)
+
+internal data class LocalTrackArtistRow(
+    val trackId: String,
+    val id: String,
+    val name: String,
+    val position: Int,
+)
+
+internal data class LocalTrackFacetRow(
+    val trackId: String,
+    val id: String,
+    val name: String,
+    val normalizationKey: String,
+    val position: Int,
 )
 
 internal data class LocalTrackStampRow(
@@ -151,7 +212,8 @@ internal interface LocalLibraryDao {
     @Query(
         """
         SELECT id, path, bookmark_data AS bookmark, created_at AS createdAt
-        FROM watched_folders ORDER BY created_at, id
+        FROM watched_folders
+        ORDER BY (julianday(created_at) IS NULL), julianday(created_at), id
         """,
     )
     suspend fun folders(): List<LocalFolderRow>
@@ -190,7 +252,9 @@ internal interface LocalLibraryDao {
                t.disc_number AS discNumber, t.total_discs AS totalDiscs,
                t.duration AS duration, t.bitrate AS bitrate,
                t.sample_rate AS sampleRate, t.bit_depth AS bitDepth,
-               t.bpm AS bpm, t.file_size AS fileSize, t.mtime AS mtime
+               t.bpm AS bpm, t.file_size AS fileSize, t.mtime AS mtime,
+               t.play_count AS playCount, t.is_favorite AS isFavorite,
+               t.created_at AS createdAt
         FROM tracks t LEFT JOIN albums a ON t.album_id = a.id ORDER BY t.id
         """,
     )
@@ -219,13 +283,268 @@ internal interface LocalLibraryDao {
                t.disc_number AS discNumber, t.total_discs AS totalDiscs,
                t.duration AS duration, t.bitrate AS bitrate,
                t.sample_rate AS sampleRate, t.bit_depth AS bitDepth,
-               t.bpm AS bpm, t.file_size AS fileSize, t.mtime AS mtime
+               t.bpm AS bpm, t.file_size AS fileSize, t.mtime AS mtime,
+               t.play_count AS playCount, t.is_favorite AS isFavorite,
+               t.created_at AS createdAt
         FROM tracks t LEFT JOIN albums a ON t.album_id = a.id
         WHERE t.path = :root OR substr(t.path, 1, length(:prefix)) = :prefix
         ORDER BY t.id
         """,
     )
     suspend fun rawTracksUnder(root: String, prefix: String): List<RawTrackRow>
+
+    @Query(
+        """
+        SELECT t.id AS id, t.path AS path, t.title AS title, t.sort_title AS sortTitle,
+               t.album_id AS albumId,
+               COALESCE(a.title, '') AS albumTitle,
+               COALESCE(a.sort_title, '') AS albumSortTitle,
+               COALESCE(a.normalization_key, '') AS albumNormalizationKey,
+               COALESCE(a.release_date, '') AS albumReleaseDate,
+               COALESCE(a.original_date, '') AS albumOriginalDate,
+               COALESCE(a.copyright, '') AS albumCopyright,
+               COALESCE(a.artwork_key, '') AS albumArtworkKey,
+               t.format AS format, t.codec AS codec, t.artwork_key AS artworkKey,
+               t.raw_artist_names AS rawArtists,
+               t.raw_album_artist_names AS rawAlbumArtists,
+               t.raw_genre_names AS rawGenres,
+               t.raw_composer_names AS rawComposers,
+               t.copyright AS copyright, t.label AS label, t.isrc AS isrc,
+               t.other_metadata AS otherMetadata,
+               t.release_date AS releaseDate, t.original_date AS originalDate,
+               t.track_number AS trackNumber, t.total_tracks AS totalTracks,
+               t.disc_number AS discNumber, t.total_discs AS totalDiscs,
+               t.duration AS duration, t.bitrate AS bitrate,
+               t.sample_rate AS sampleRate, t.bit_depth AS bitDepth,
+               t.bpm AS bpm, t.file_size AS fileSize, t.mtime AS mtime,
+               t.play_count AS playCount, t.is_favorite AS isFavorite,
+               t.created_at AS createdAt
+        FROM tracks t LEFT JOIN albums a ON t.album_id = a.id
+        WHERE t.id IN (:ids)
+        """,
+    )
+    suspend fun browseTracksByIds(ids: List<String>): List<RawTrackRow>
+
+    @Query(
+        """
+        SELECT t.id AS id, t.path AS path, t.title AS title, t.sort_title AS sortTitle,
+               t.album_id AS albumId,
+               COALESCE(a.title, '') AS albumTitle,
+               COALESCE(a.sort_title, '') AS albumSortTitle,
+               COALESCE(a.normalization_key, '') AS albumNormalizationKey,
+               COALESCE(a.release_date, '') AS albumReleaseDate,
+               COALESCE(a.original_date, '') AS albumOriginalDate,
+               COALESCE(a.copyright, '') AS albumCopyright,
+               COALESCE(a.artwork_key, '') AS albumArtworkKey,
+               t.format AS format, t.codec AS codec, t.artwork_key AS artworkKey,
+               t.raw_artist_names AS rawArtists,
+               t.raw_album_artist_names AS rawAlbumArtists,
+               t.raw_genre_names AS rawGenres,
+               t.raw_composer_names AS rawComposers,
+               t.copyright AS copyright, t.label AS label, t.isrc AS isrc,
+               t.other_metadata AS otherMetadata,
+               t.release_date AS releaseDate, t.original_date AS originalDate,
+               t.track_number AS trackNumber, t.total_tracks AS totalTracks,
+               t.disc_number AS discNumber, t.total_discs AS totalDiscs,
+               t.duration AS duration, t.bitrate AS bitrate,
+               t.sample_rate AS sampleRate, t.bit_depth AS bitDepth,
+               t.bpm AS bpm, t.file_size AS fileSize, t.mtime AS mtime,
+               t.play_count AS playCount, t.is_favorite AS isFavorite,
+               t.created_at AS createdAt
+        FROM tracks t JOIN albums a ON a.id = t.album_id
+        WHERE t.album_id = :albumId
+        ORDER BY t.disc_number, t.track_number, t.sort_title, t.id
+        """,
+    )
+    suspend fun browseTracksForAlbum(albumId: String): List<RawTrackRow>
+
+    @Query(
+        """
+        SELECT t.id AS id, t.path AS path, t.title AS title, t.sort_title AS sortTitle,
+               t.album_id AS albumId,
+               COALESCE(a.title, '') AS albumTitle,
+               COALESCE(a.sort_title, '') AS albumSortTitle,
+               COALESCE(a.normalization_key, '') AS albumNormalizationKey,
+               COALESCE(a.release_date, '') AS albumReleaseDate,
+               COALESCE(a.original_date, '') AS albumOriginalDate,
+               COALESCE(a.copyright, '') AS albumCopyright,
+               COALESCE(a.artwork_key, '') AS albumArtworkKey,
+               t.format AS format, t.codec AS codec, t.artwork_key AS artworkKey,
+               t.raw_artist_names AS rawArtists,
+               t.raw_album_artist_names AS rawAlbumArtists,
+               t.raw_genre_names AS rawGenres,
+               t.raw_composer_names AS rawComposers,
+               t.copyright AS copyright, t.label AS label, t.isrc AS isrc,
+               t.other_metadata AS otherMetadata,
+               t.release_date AS releaseDate, t.original_date AS originalDate,
+               t.track_number AS trackNumber, t.total_tracks AS totalTracks,
+               t.disc_number AS discNumber, t.total_discs AS totalDiscs,
+               t.duration AS duration, t.bitrate AS bitrate,
+               t.sample_rate AS sampleRate, t.bit_depth AS bitDepth,
+               t.bpm AS bpm, t.file_size AS fileSize, t.mtime AS mtime,
+               t.play_count AS playCount, t.is_favorite AS isFavorite,
+               t.created_at AS createdAt
+        FROM tracks t LEFT JOIN albums a ON t.album_id = a.id
+        ORDER BY t.sort_title, t.id LIMIT :limit OFFSET :offset
+        """,
+    )
+    suspend fun browseTrackPage(offset: Int, limit: Int): List<RawTrackRow>
+
+    // Text ordering is not safe for timestamps written before the fixed-width
+    // format: "12:00:00Z" sorts after "12:00:00.001Z". Compare parsed instants
+    // so both old mixed rows and new fractional rows stay chronological.
+    @Query(
+        "SELECT id FROM tracks WHERE play_count > 0 " +
+            "ORDER BY (julianday(updated_at) IS NULL), julianday(updated_at) DESC, id LIMIT :limit",
+    )
+    suspend fun recentlyPlayedTrackIDs(limit: Int): List<String>
+
+    @Query("SELECT id FROM tracks WHERE play_count > 0 ORDER BY play_count DESC, id LIMIT :limit")
+    suspend fun mostListenedTrackIDs(limit: Int): List<String>
+
+    @Query(
+        "SELECT id FROM tracks " +
+            "ORDER BY play_count, (julianday(updated_at) IS NULL), julianday(updated_at), id LIMIT :limit",
+    )
+    suspend fun leastListenedTrackIDs(limit: Int): List<String>
+
+    @Query(
+        "SELECT id FROM tracks " +
+            "ORDER BY (julianday(created_at) IS NULL), julianday(created_at) DESC, id LIMIT :limit",
+    )
+    suspend fun recentlyAddedTrackIDs(limit: Int): List<String>
+
+    @Query(
+        """
+        SELECT id, title, sort_title AS sortTitle, normalization_key AS normalizationKey,
+               release_date AS releaseDate, original_date AS originalDate, copyright,
+               artwork_key AS artworkKey, created_at AS createdAt
+        FROM albums ORDER BY sort_title COLLATE NOCASE, id
+        """,
+    )
+    suspend fun albums(): List<LocalAlbumRow>
+
+    @Query(
+        """
+        SELECT id, title, sort_title AS sortTitle, normalization_key AS normalizationKey,
+               release_date AS releaseDate, original_date AS originalDate, copyright,
+               artwork_key AS artworkKey, created_at AS createdAt
+        FROM albums WHERE id IN (:ids) ORDER BY sort_title COLLATE NOCASE, id
+        """,
+    )
+    suspend fun albumsByIds(ids: List<String>): List<LocalAlbumRow>
+
+    @Query(
+        """
+        WITH credits AS (
+            SELECT album_id, artist_id, position FROM album_artists
+            UNION ALL
+            SELECT t.album_id, ta.artist_id, MIN(ta.position) AS position
+            FROM tracks t JOIN track_artists ta ON ta.track_id = t.id
+            WHERE t.album_id IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM album_artists aa WHERE aa.album_id = t.album_id)
+            GROUP BY t.album_id, ta.artist_id
+        )
+        SELECT c.album_id AS albumId, a.id AS id, a.name AS name, a.sort_name AS sortName,
+               a.normalization_key AS normalizationKey, c.position AS position
+        FROM credits c JOIN artists a ON a.id = c.artist_id
+        ORDER BY c.album_id, c.position, a.sort_name, a.id
+        """,
+    )
+    suspend fun albumCredits(): List<LocalAlbumCreditRow>
+
+    @Query("SELECT id, name, sort_name AS sortName, normalization_key AS normalizationKey FROM artists ORDER BY sort_name COLLATE NOCASE, id")
+    suspend fun artists(): List<LocalArtistRow>
+
+    @Query("SELECT id, name, normalization_key AS normalizationKey FROM genres ORDER BY name COLLATE NOCASE, id")
+    suspend fun genres(): List<LocalNamedRow>
+
+    @Query("SELECT id, name, normalization_key AS normalizationKey FROM composers ORDER BY name COLLATE NOCASE, id")
+    suspend fun composers(): List<LocalNamedRow>
+
+    @Query(
+        """
+        SELECT name, COALESCE(NULLIF(artwork_key_manual,''), NULLIF(artwork_key_local,''),
+               NULLIF(artwork_key_online,''), '') AS artworkKey
+        FROM artists WHERE id = :id
+        """,
+    )
+    suspend fun artistDetailHeader(id: String): LocalArtistDetailRow?
+
+    @Query("SELECT name FROM genres WHERE id = :id")
+    suspend fun genreName(id: String): LocalNamedEntityRow?
+
+    @Query("SELECT name FROM composers WHERE id = :id")
+    suspend fun composerName(id: String): LocalNamedEntityRow?
+
+    @Query(
+        """
+        SELECT track_id AS id FROM track_artists WHERE artist_id = :id
+        UNION SELECT track_id FROM track_album_artists WHERE artist_id = :id
+        UNION SELECT t.id FROM tracks t WHERE t.album_id IN (
+            SELECT album_id FROM album_artists WHERE artist_id = :id
+        )
+        """,
+    )
+    suspend fun artistMatchingTrackIDs(id: String): List<String>
+
+    @Query(
+        """
+        SELECT album_id AS id FROM album_artists WHERE artist_id = :id
+        UNION SELECT t.album_id FROM tracks t WHERE t.album_id IN (
+            SELECT album_id FROM album_artists WHERE artist_id = :id
+        )
+        """,
+    )
+    suspend fun artistMatchingAlbumIDs(id: String): List<String>
+
+    @Query("SELECT track_id AS id FROM track_genres WHERE genre_id = :id")
+    suspend fun genreMatchingTrackIDs(id: String): List<String>
+
+    @Query("SELECT track_id AS id FROM track_composers WHERE composer_id = :id")
+    suspend fun composerMatchingTrackIDs(id: String): List<String>
+
+    @Query(
+        """
+        SELECT r.track_id AS trackId, a.id AS id, a.name AS name, r.position AS position
+        FROM track_artists r JOIN artists a ON a.id = r.artist_id
+        WHERE r.track_id IN (:ids)
+        ORDER BY r.track_id, r.position, a.id
+        """,
+    )
+    suspend fun trackArtists(ids: List<String>): List<LocalTrackArtistRow>
+
+    @Query(
+        """
+        SELECT r.track_id AS trackId, a.id AS id, a.name AS name, r.position AS position
+        FROM track_album_artists r JOIN artists a ON a.id = r.artist_id
+        WHERE r.track_id IN (:ids)
+        ORDER BY r.track_id, r.position, a.id
+        """,
+    )
+    suspend fun trackAlbumArtists(ids: List<String>): List<LocalTrackArtistRow>
+
+    @Query(
+        """
+        SELECT r.track_id AS trackId, g.id AS id, g.name AS name,
+               g.normalization_key AS normalizationKey, r.position AS position
+        FROM track_genres r JOIN genres g ON g.id = r.genre_id
+        WHERE r.track_id IN (:ids)
+        ORDER BY r.track_id, r.position, g.id
+        """,
+    )
+    suspend fun trackGenres(ids: List<String>): List<LocalTrackFacetRow>
+
+    @Query(
+        """
+        SELECT r.track_id AS trackId, c.id AS id, c.name AS name,
+               c.normalization_key AS normalizationKey, r.position AS position
+        FROM track_composers r JOIN composers c ON c.id = r.composer_id
+        WHERE r.track_id IN (:ids)
+        ORDER BY r.track_id, r.position, c.id
+        """,
+    )
+    suspend fun trackComposers(ids: List<String>): List<LocalTrackFacetRow>
 
     @Query(
         """

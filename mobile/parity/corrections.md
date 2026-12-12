@@ -66,3 +66,12 @@ writes the track and album key together, and a track without artwork inherits
 an existing stored album key. Track playback may still fall back from an empty
 track key to the stored album key (`SQLitePlayback.swift:23`); that is a
 different read path and does not affect the album cover.
+
+## D-LIB-32 undated album grouping (T007)
+
+`PARITY.md` row D-LIB-32 says album grouping falls back to creation date for
+undated albums. The pinned `GroupedAlbumTracks.swift` orders groups by release
+year descending, then title, and keeps the albumless group last. Creation date
+is a separate album browser sort column (`AlbumsView.swift`), not the grouping
+fallback. T007 matches the source: undated albums sort by title, not date
+added. No Android behavior difference remains; the test names the source order.

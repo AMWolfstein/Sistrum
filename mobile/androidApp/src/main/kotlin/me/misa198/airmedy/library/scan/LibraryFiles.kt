@@ -13,6 +13,12 @@ internal interface LibraryFiles {
 
     suspend fun scan(folder: AccessibleFolder): FolderScan
 
+    /**
+     * Releases what [select] acquired for a pick that was then rejected.
+     * [keeping] are the folders still watched; anything one of them owns stays.
+     */
+    suspend fun discard(selected: AccessibleFolder, keeping: List<AccessibleFolder>) {}
+
     suspend fun <T> withAccess(folder: AccessibleFolder, operation: suspend () -> T): T = operation()
 
     /**

@@ -37,9 +37,12 @@ import me.misa198.airmedy.ui.screens.LibraryComposersUiState
 import me.misa198.airmedy.ui.screens.LibraryGenresUiState
 import me.misa198.airmedy.ui.screens.LibraryPlaylistsUiState
 import me.misa198.airmedy.ui.screens.LibrarySearchUiState
+import me.misa198.airmedy.ui.screens.LibrarySettingsUiState
 import me.misa198.airmedy.ui.screens.LibraryTracksUiState
 import me.misa198.airmedy.ui.screens.PlaylistDetailsUiState
 import me.misa198.airmedy.ui.screens.TrackSortOption
+import me.misa198.airmedy.domain.LibrarySettings
+import me.misa198.airmedy.domain.WatchedFolder
 
 internal data class HomeDestinationModel(
     val state: HomeUiState = HomeUiState(),
@@ -154,6 +157,14 @@ internal data class LibraryDestinationModel(
 )
 
 internal data class SettingsDestinationModel(
+    val librarySettings: LibrarySettingsUiState = LibrarySettingsUiState(),
+    val onAddLibraryFolder: () -> Unit = {},
+    val onRemoveLibraryFolder: (WatchedFolder) -> Unit = {},
+    val onRelinkLibraryFolder: (WatchedFolder) -> Unit = {},
+    val onSyncLibrary: () -> Unit = {},
+    val onOptimizeLibrarySearch: () -> Unit = {},
+    val onCancelLibraryWork: () -> Unit = {},
+    val onLibrarySettingsChanged: (LibrarySettings) -> Unit = {},
     val syncState: SyncUiState = SyncUiState(),
     val onRequestLocalNetworkAccess: () -> Unit = {},
     val onPairingQrScanned: (String) -> Boolean = { false },

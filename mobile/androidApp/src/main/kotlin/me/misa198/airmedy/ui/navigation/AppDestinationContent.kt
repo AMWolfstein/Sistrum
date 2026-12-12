@@ -58,6 +58,7 @@ import me.misa198.airmedy.ui.screens.InsightContent
 import me.misa198.airmedy.ui.screens.InsightPeriod
 import me.misa198.airmedy.ui.screens.InsightSourceFilter
 import me.misa198.airmedy.ui.screens.InsightUiState
+import me.misa198.airmedy.ui.screens.LibrarySettingsContent
 import me.misa198.airmedy.ui.screens.SettingsContent
 import me.misa198.airmedy.ui.screens.IntegrationContent
 import me.misa198.airmedy.ui.screens.LastFmContent
@@ -408,6 +409,17 @@ internal fun AppDestinationContent(
                                 onScreenVisible = onSyncScreenVisible,
                                 modifier = settingsPageModifier,
                             )
+                            AppStackPage.SettingsLibrary -> LibrarySettingsContent(
+                                state = settings.librarySettings,
+                                onAddFolder = settings.onAddLibraryFolder,
+                                onRemoveFolder = settings.onRemoveLibraryFolder,
+                                onRelinkFolder = settings.onRelinkLibraryFolder,
+                                onSync = settings.onSyncLibrary,
+                                onOptimizeSearch = settings.onOptimizeLibrarySearch,
+                                onCancel = settings.onCancelLibraryWork,
+                                onSettingsChanged = settings.onLibrarySettingsChanged,
+                                modifier = settingsPageModifier,
+                            )
                             AppStackPage.SettingsPlayback -> PlaybackSettingsContent(
                                 livingArtworkBackground = settings.livingArtworkBackground,
                                 onLivingArtworkBackgroundChanged = settings.onLivingArtworkBackgroundChanged,
@@ -490,6 +502,9 @@ internal fun AppDestinationContent(
                                 modifier = settingsPageModifier,
                                 onAppearanceSelected = {
                                     onIntent(AppIntent.OpenPage(AppStackPage.SettingsAppearance))
+                                },
+                                onLibrarySelected = {
+                                    onIntent(AppIntent.OpenPage(AppStackPage.SettingsLibrary))
                                 },
                                 onPlaybackSelected = {
                                     onIntent(AppIntent.OpenPage(AppStackPage.SettingsPlayback))

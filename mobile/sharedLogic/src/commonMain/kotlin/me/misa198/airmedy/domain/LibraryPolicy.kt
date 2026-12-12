@@ -109,6 +109,9 @@ private fun unicodeScalarCount(value: String): Int {
 object LibraryPolicy {
     fun fold(value: String): String = foldUnicode(value)
 
+    /** Delimiter equality exactly as [LibrarySettings.validate] compares tokens. */
+    fun delimiterEquals(left: String, right: String): Boolean = canonicalEquals(left, right)
+
     fun normalizationKey(value: String): String =
         fold(value.lowercase().collapseUnicodeWhitespace())
 

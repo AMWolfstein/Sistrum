@@ -60,11 +60,11 @@ D-LIB-26	Unverified
 D-LIB-27	Unverified	
 D-LIB-28	Unverified	
 D-LIB-29	Unverified	
-D-LIB-30	Unverified	
-D-LIB-31	Unverified	
-D-LIB-32	Unverified	
-D-LIB-33	Unverified	
-D-LIB-34	Unverified	
+D-LIB-30	Verified	unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_30_home_overview_ranks_stored_play_signals_and_hydrates_relations;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_30_home_overview_hydrates_scanned_tracks_after_a_real_sync;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_30_home_overview_orders_mixed_precision_timestamps
+D-LIB-31	Verified	unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_31_artist_details_deduplicate_all_credit_paths_in_playback_order;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_31_genre_composer_and_album_details_match_only_their_tracks;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_31_grouped_order_matches_playback_without_truncating_large_albums;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_31_grouped_track_titles_use_swift_order_and_album_titles_use_locale;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_31_grouped_track_titles_compare_unicode_scalars;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_31_grouped_order_matches_playback_without_truncating_a_room_album
+D-LIB-32	Verified	unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_32_album_credits_prefer_ordered_album_credits_then_deduplicated_track_credits;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_32_entity_lists_use_stored_identity_and_sort_order
+D-LIB-33	Verified	unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_33_partial_album_and_track_dates_are_preserved
+D-LIB-34	Verified	unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_34_recently_added_uses_creation_order_limit_and_album_artwork;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#D_LIB_34_recently_added_orders_mixed_precision_timestamps
 D-PLAY-01	Unverified	
 D-PLAY-02	Unverified	
 D-PLAY-03	Unverified	
@@ -515,7 +515,7 @@ U-LIB-13	Unverified
 U-LIB-14	Unverified	
 U-LIB-15	Unverified	
 U-LIB-16	Unverified	
-U-LIB-17	Unverified	
+U-LIB-17	Unverified	note: pending T013 search indexing; T007 ships Optimize Search visibly disabled.
 U-LIB-18	Unverified	
 U-PLAY-01	Unverified	
 U-PLAY-02	Unverified	
@@ -533,9 +533,9 @@ U-SET-01	Unverified
 U-SET-02	Unverified	
 U-SET-03	Unverified	
 U-SET-04	Unverified	
-U-SET-05	Unverified	
+U-SET-05	Device-pending	device:me.misa198.airmedy.parity.browse.LibrarySettingsDeviceTest#U_SET_05_library_folders_actions_progress_and_failures;unit:me.misa198.airmedy.parity.browse.LibrarySettingsStateTest#U_SET_05_library_controls_lock_busy_and_optimize_search_stays_disabled;unit:me.misa198.airmedy.parity.browse.LibrarySettingsStateTest#U_SET_05_scan_progress_dialog_disables_back_and_outside_dismissal;unit:me.misa198.airmedy.parity.browse.LibraryRelinkLifecycleTest#U_SET_05_relink_target_survives_activity_recreation;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_relink_result_waits_for_the_service_to_open;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_relink_result_waits_for_a_busy_scan;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_relink_result_survives_process_recreation;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_activity_picker_result_waits_for_the_service_to_open;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_activity_picker_result_waits_for_a_busy_scan;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_activity_picker_result_survives_recreation note: Optimize Search stays visibly disabled until T013 adds search indexing; the T013 rows (D-SRC-*, D-DB-18, U-LIB-17, G-09) remain Unverified.
 U-SET-06	Unverified	
-U-SET-07	Unverified	
+U-SET-07	Device-pending	device:me.misa198.airmedy.parity.browse.LibrarySettingsDeviceTest#U_SET_07_library_delimiters_interval_and_pending_resync;unit:me.misa198.airmedy.parity.browse.LibrarySettingsStateTest#U_SET_07_delimiter_duplicate_check_uses_canonical_equivalence
 U-SET-08	Unverified	
 U-SET-09	Unverified	
 U-SET-10	Unverified	
@@ -566,7 +566,7 @@ G-06	Verified	unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#G
 G-07	Unverified	
 G-08	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#G_08_delimiter_split_and_all_relationship_tables_rebuild
 G-09	Unverified	
-G-10	Unverified	
+G-10	Verified	unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#G_10_recently_added_uses_local_first_seen_timestamps_from_the_real_scan;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#G_10_millisecond_timestamp_format_is_fixed_width_at_exact_seconds;unit:me.misa198.airmedy.parity.browse.LibraryBrowseParityTest#G_10_real_scan_stores_the_fixed_width_timestamp
 G-11	Unverified	
 G-12	Unverified	
 G-13	Unverified	

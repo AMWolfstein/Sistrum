@@ -114,6 +114,7 @@ internal class LibraryService(
     private var mutation: Job? = null
     @Volatile private var stopped = false
     private val admissionLock = Any()
+    private val relinkOutcomes = java.util.concurrent.ConcurrentHashMap<Long, CompletableDeferred<Unit>>()
     private var admissionCounter = 0L
     private val completedAdmission = MutableStateFlow(0L)
     private var admission: Admission? = null
@@ -280,13 +281,18 @@ internal class LibraryService(
         try {
             mutate {
                 val folder = files.select(locator)
-                currentCoroutineContext().ensureActive()
-                if (stopped) throw CancellationException("The library service is shutting down")
-                val current = repository.state()
-                val children = current.folders
-                    .filter { LibraryPolicy.contains(root = folder.path, path = it.path) }
-                    .map { it.id }
-                repository.addFolder(WatchedFolder(folder.id, folder.path), folder.bookmark, children)
+                try {
+                    currentCoroutineContext().ensureActive()
+                    if (stopped) throw CancellationException("The library service is shutting down")
+                    val current = repository.state()
+                    val children = current.folders
+                        .filter { LibraryPolicy.contains(root = folder.path, path = it.path) }
+                        .map { it.id }
+                    repository.addFolder(WatchedFolder(folder.id, folder.path), folder.bookmark, children)
+                } catch (error: Throwable) {
+                    discardRejected(folder)
+                    throw error
+                }
                 refresh()
                 currentCoroutineContext().ensureActive()
                 if (stopped) throw CancellationException("The library service is shutting down")
@@ -311,11 +317,21 @@ internal class LibraryService(
         val id = begin(false, LibraryPhase.Scanning, ScanOwner.User)
             ?: throw LibraryException(LibraryError.Busy)
         if (foregroundOwner.ownsScans) {
+            // Like the pinned Swift relink, the call completes only once the
+            // selection is validated and the bookmark is written, or rethrows
+            // the rejection. The foreground service runs the work later.
+            val outcome = CompletableDeferred<Unit>()
+            relinkOutcomes[id] = outcome
             try {
-                foregroundOwner.request(ForegroundScanRequest.RestoreAccess(folder, locator, id))
-            } catch (error: Throwable) {
-                failIfCurrent(id, LibraryPhase.Failed)
-                throw error
+                try {
+                    foregroundOwner.request(ForegroundScanRequest.RestoreAccess(folder, locator, id))
+                } catch (error: Throwable) {
+                    failIfCurrent(id, LibraryPhase.Failed)
+                    throw error
+                }
+                outcome.await()
+            } finally {
+                relinkOutcomes.remove(id)
             }
             return
         }
@@ -338,16 +354,22 @@ internal class LibraryService(
         try {
             mutate {
                 val selected = files.select(locator)
-                currentCoroutineContext().ensureActive()
-                if (stopped || selected.path != folder.path) {
-                    throw LibraryException(LibraryError.UnavailableFolder)
+                try {
+                    currentCoroutineContext().ensureActive()
+                    if (stopped || selected.path != folder.path) {
+                        throw LibraryException(LibraryError.UnavailableFolder)
+                    }
+                    val current = repository.state()
+                    if (current.folders.none { it.id == folder.id }) {
+                        throw LibraryException(LibraryError.UnavailableFolder)
+                    }
+                    repository.updateBookmark(folder.id, selected.bookmark)
+                } catch (error: Throwable) {
+                    discardRejected(selected)
+                    throw error
                 }
-                val current = repository.state()
-                if (current.folders.none { it.id == folder.id }) {
-                    throw LibraryException(LibraryError.UnavailableFolder)
-                }
-                repository.updateBookmark(folder.id, selected.bookmark)
                 refresh()
+                relinkOutcomes[id]?.complete(Unit)
                 currentCoroutineContext().ensureActive()
                 if (stopped) throw CancellationException("The library service is shutting down")
                 if (!admissionCancelled(id)) {
@@ -358,9 +380,11 @@ internal class LibraryService(
             }
             if (!started) failIfCurrent(id, LibraryPhase.Cancelled)
         } catch (cancelled: CancellationException) {
+            relinkOutcomes[id]?.completeExceptionally(LibraryException(LibraryError.UnavailableFolder))
             if (!started) failIfCurrent(id, LibraryPhase.Cancelled)
             throw cancelled
         } catch (error: Throwable) {
+            relinkOutcomes[id]?.completeExceptionally(error)
             if (!started) failIfCurrent(id, LibraryPhase.Failed)
             throw error
         }
@@ -810,6 +834,19 @@ internal class LibraryService(
         }
     }
 
+    /**
+     * A rejected pick must not keep a long-term platform grant. A grant that
+     * another watched folder already owns is left alone.
+     */
+    private suspend fun discardRejected(selected: AccessibleFolder) {
+        withContext(NonCancellable) {
+            runCatching {
+                val owned = repository.folderGrants().map { AccessibleFolder(it.id, it.path, it.bookmark) }
+                files.discard(selected, owned)
+            }
+        }
+    }
+
     private fun admissionCancelled(id: Long): Boolean = synchronized(admissionLock) {
         admission?.let { it.id == id && it.cancelled } ?: true
     }
@@ -907,7 +944,11 @@ internal class LibraryService(
     }
 
     private fun markCompleted() {
-        admission?.let { completedAdmission.value = maxOf(completedAdmission.value, it.id) }
+        admission?.let {
+            completedAdmission.value = maxOf(completedAdmission.value, it.id)
+            // A relink released before it wrote the bookmark never hangs its caller.
+            relinkOutcomes[it.id]?.completeExceptionally(LibraryException(LibraryError.UnavailableFolder))
+        }
     }
 
     private fun failBusy(phase: LibraryPhase) {

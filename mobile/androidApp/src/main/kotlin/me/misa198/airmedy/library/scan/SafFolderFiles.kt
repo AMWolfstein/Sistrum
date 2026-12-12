@@ -32,17 +32,44 @@ internal class SafFolderFiles(
     override suspend fun select(locator: String): AccessibleFolder = withContext(ioDispatcher) {
         val uri = runCatching { Uri.parse(locator) }.getOrNull() ?: unavailableFolder()
         val path = SafPaths.canonicalPath(uri, primaryRoot)
+        val alreadyPersisted = hasGrant(uri)
         takeGrant(uri)
-        val documentUri = DocumentsContract.buildDocumentUriUsingTree(
-            uri,
-            DocumentsContract.getTreeDocumentId(uri),
-        )
-        if (!isDirectory(documentUri)) unavailableFolder()
+        try {
+            val documentUri = DocumentsContract.buildDocumentUriUsingTree(
+                uri,
+                DocumentsContract.getTreeDocumentId(uri),
+            )
+            if (!isDirectory(documentUri)) unavailableFolder()
+        } catch (error: Throwable) {
+            // Only a grant this call took is rolled back; one that was already persisted stays.
+            if (!alreadyPersisted) {
+                runCatching {
+                    resolver.releasePersistableUriPermission(
+                        uri,
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                    )
+                }
+            }
+            throw error
+        }
         AccessibleFolder(
             id = UUID.randomUUID().toString().lowercase(Locale.ROOT),
             path = path,
             bookmark = uri.toString().toByteArray(Charsets.UTF_8),
         )
+    }
+
+    override suspend fun discard(selected: AccessibleFolder, keeping: List<AccessibleFolder>) {
+        withContext(ioDispatcher) {
+            val uri = treeUri(selected)
+            if (keeping.any { it.bookmark.contentEquals(selected.bookmark) }) return@withContext
+            runCatching {
+                resolver.releasePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+        }
     }
 
     override suspend fun scan(folder: AccessibleFolder): FolderScan = withContext(ioDispatcher) {

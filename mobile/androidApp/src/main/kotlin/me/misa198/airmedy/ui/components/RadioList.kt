@@ -27,6 +27,7 @@ fun <T> RadioList(
     selectedValue: T,
     onValueSelected: (T) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = LocalAirmedyColors.current
     Column(modifier = modifier.selectableGroup()) {
@@ -35,7 +36,7 @@ fun <T> RadioList(
             Row(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
                     .selectable(
-                        selected = selected, role = Role.RadioButton,
+                        selected = selected, enabled = enabled, role = Role.RadioButton,
                         onClick = { onValueSelected(option.value) },
                     )
                     .padding(horizontal = 16.dp),
@@ -45,7 +46,8 @@ fun <T> RadioList(
                 Text(
                     text = option.label.orEmpty().ifBlank { option.labelRes?.let { stringResource(it) }.orEmpty() },
                     modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyLarge, color = colors.textMain,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = if (enabled) colors.textMain else colors.textMuted,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
                 if (selected) MaterialSymbol(

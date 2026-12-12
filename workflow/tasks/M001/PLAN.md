@@ -82,7 +82,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/artwork`: palette and color vectors, cache atomicity, stale-blend rejection.
   - Acceptance: Palette vectors exact. Rows owned by T006 are done in the status file.
 
-- [ ] T007 — Library queries and library settings
+- [x] T007 — Library queries and library settings
   - Depends on: T006
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/library`, view models, DAOs, library settings screen
   - Reference: `Presentation/Settings` library sections, `SQLiteEntityDetails.swift`, `SQLiteHomeOverview.swift`

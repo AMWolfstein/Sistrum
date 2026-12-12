@@ -4,6 +4,8 @@ import android.app.Application
 import java.io.File
 import java.util.Collections
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -273,9 +275,12 @@ class LibraryServiceScanTest {
         assertEquals(1, state().trackCount)
 
         val folder = state().folders.single()
-        f.service.restoreAccess(folder, "/Music")
+        val call = async(Dispatchers.Default) { f.service.restoreAccess(folder, "/Music") }
+        withTimeout(10_000) { while (owner.requests.size < 2) delay(5) }
         val relink = owner.requests.last() as me.misa198.airmedy.library.scan.ForegroundScanRequest.RestoreAccess
+        assertFalse(call.isCompleted)
         f.service.restoreAccessAdmitted(relink.folder, relink.locator, relink.admission)
+        withTimeout(10_000) { call.await() }
         f.service.waitForSync()
         assertEquals(2, f.files.scansPerformed.get())
 
@@ -326,13 +331,15 @@ class LibraryServiceScanTest {
         f.service.waitForSync()
 
         val folder = state().folders.single()
-        f.service.restoreAccess(folder, "/Music")
+        val call = async(Dispatchers.Default) { runCatching { f.service.restoreAccess(folder, "/Music") } }
+        withTimeout(10_000) { while (owner.requests.size < 2) delay(5) }
         val relink =
             owner.requests.last() as me.misa198.airmedy.library.scan.ForegroundScanRequest.RestoreAccess
         val scans = f.files.scansPerformed.get()
         f.service.cancel()
         assertFalse(f.service.currentSnapshot().busy)
         f.service.restoreAccessAdmitted(relink.folder, relink.locator, relink.admission)
+        assertTrue("a cancelled relink must not report success", withTimeout(10_000) { call.await() }.isFailure)
         f.service.waitForSync()
         assertEquals(scans, f.files.scansPerformed.get())
         assertFalse(f.service.currentSnapshot().busy)

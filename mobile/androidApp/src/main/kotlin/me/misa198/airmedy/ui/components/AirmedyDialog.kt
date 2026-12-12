@@ -28,6 +28,20 @@ enum class AirmedyDialogActionLayout {
     Vertical,
 }
 
+/** Which system gestures close a dialog. Content that must finish on its own uses neither. */
+data class AirmedyDialogDismissPolicy(
+    val dismissOnBackPress: Boolean,
+    val dismissOnClickOutside: Boolean,
+) {
+    companion object {
+        val Default = AirmedyDialogDismissPolicy(dismissOnBackPress = true, dismissOnClickOutside = true)
+        val NonDismissable = AirmedyDialogDismissPolicy(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false,
+        )
+    }
+}
+
 /** A compact alert or confirmation dialog with the app's rounded treatment. */
 @Composable
 fun AirmedyDialog(
@@ -39,12 +53,17 @@ fun AirmedyDialog(
     onConfirm: () -> Unit = {},
     confirmVariant: AirmedyPillButtonVariant = AirmedyPillButtonVariant.Primary,
     actionLayout: AirmedyDialogActionLayout = AirmedyDialogActionLayout.Horizontal,
+    showDismissButton: Boolean = true,
+    dismissPolicy: AirmedyDialogDismissPolicy = AirmedyDialogDismissPolicy.Default,
     content: (@Composable () -> Unit)? = null,
 ) {
     val colors = LocalAirmedyColors.current
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
+        properties = DialogProperties(
+            dismissOnBackPress = dismissPolicy.dismissOnBackPress,
+            dismissOnClickOutside = dismissPolicy.dismissOnClickOutside,
+        ),
     ) {
         Column(
             modifier = Modifier
@@ -79,19 +98,23 @@ fun AirmedyDialog(
                     modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    AirmedyPillButton(
-                        label = dismissLabel,
-                        onClick = onDismiss,
-                        variant = AirmedyPillButtonVariant.Secondary,
-                        modifier = Modifier.weight(1f),
-                    )
+                    if (showDismissButton) {
+                        AirmedyPillButton(
+                            label = dismissLabel,
+                            onClick = onDismiss,
+                            variant = AirmedyPillButtonVariant.Secondary,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
                     confirmLabel?.let { AirmedyPillButton(label = it, onClick = onConfirm, variant = confirmVariant, modifier = Modifier.weight(1f)) }
                 }
                 AirmedyDialogActionLayout.Vertical -> Column(
                     modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    AirmedyPillButton(label = dismissLabel, onClick = onDismiss, variant = AirmedyPillButtonVariant.Secondary)
+                    if (showDismissButton) {
+                        AirmedyPillButton(label = dismissLabel, onClick = onDismiss, variant = AirmedyPillButtonVariant.Secondary)
+                    }
                     confirmLabel?.let { AirmedyPillButton(label = it, onClick = onConfirm, variant = confirmVariant) }
                 }
             }
