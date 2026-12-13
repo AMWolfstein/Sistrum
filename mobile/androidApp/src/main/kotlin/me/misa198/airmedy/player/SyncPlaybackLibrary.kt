@@ -100,6 +100,7 @@ internal class SyncMirrorPlaybackLibrary(
             albumArtist = firstName("album_artists"),
             trackNumber = trackNumber,
             isFavorite = (metadata?.get("is_favorite") as? JsonPrimitive)?.booleanOrNull == true,
+            durationMs = duration * 1_000L,
         )
     }
 }

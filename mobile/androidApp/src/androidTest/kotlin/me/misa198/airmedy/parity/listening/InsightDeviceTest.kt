@@ -1,0 +1,89 @@
+package me.misa198.airmedy.parity.listening
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import me.misa198.airmedy.settings.ThemeMode
+import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.ui.screens.InsightContent
+import me.misa198.airmedy.ui.screens.InsightPeriod
+import me.misa198.airmedy.ui.screens.InsightPoint
+import me.misa198.airmedy.ui.screens.InsightSourceFilter
+import me.misa198.airmedy.ui.screens.InsightTopArtist
+import me.misa198.airmedy.ui.screens.InsightTopTrack
+import me.misa198.airmedy.ui.screens.InsightUiState
+import me.misa198.airmedy.ui.screens.LibraryInsightState
+import me.misa198.airmedy.ui.screens.ListeningInsightState
+import me.misa198.airmedy.ui.theme.AirmedyTheme
+import org.junit.Rule
+import org.junit.Test
+
+class InsightDeviceTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun U_HOME_03_insight_library_metrics() {
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Light) {
+                InsightContent(
+                    state = InsightUiState(
+                        library = LibraryInsightState(
+                            tracks = 6,
+                            albums = 3,
+                            artists = 2,
+                            playlists = 1,
+                            bytes = 6_000,
+                            growth = listOf(InsightPoint("2026-01-01", 6)),
+                        ),
+                    ),
+                    listState = rememberLazyListState(),
+                    contentPadding = PaddingValues(),
+                    onLibraryPeriodSelected = {},
+                    onListeningPeriodSelected = {},
+                    onSourceSelected = {},
+                    onArtistClick = {},
+                    onTrackClick = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("insight-library-size").assertIsDisplayed()
+        compose.onNodeWithTag("insight-playlists").assertIsDisplayed()
+        compose.onNodeWithText("6", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun U_HOME_04_insight_listening_metrics() {
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Light) {
+                InsightContent(
+                    state = InsightUiState(
+                        listening = ListeningInsightState(
+                            listenedSeconds = 3_600,
+                            plays = 6,
+                            streakDays = 3,
+                            averageSessionSeconds = 80,
+                            activity = listOf(InsightPoint("2026-01-01", 3_600)),
+                            topArtists = listOf(InsightTopArtist("artist", "Artist", null, 3_600)),
+                            topTracks = listOf(InsightTopTrack(LibraryTrack("track", "Track", "Artist"), 6, 3_600)),
+                        ),
+                    ),
+                    listState = rememberLazyListState(),
+                    contentPadding = PaddingValues(),
+                    onLibraryPeriodSelected = {},
+                    onListeningPeriodSelected = {},
+                    onSourceSelected = {},
+                    onArtistClick = {},
+                    onTrackClick = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("insight-source-filter").assertIsDisplayed()
+        compose.onNodeWithTag("insight-listening-period").assertIsDisplayed()
+        compose.onNodeWithText("Track").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("6 plays").assertIsDisplayed()
+    }
+}

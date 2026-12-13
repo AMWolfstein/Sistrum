@@ -1,0 +1,68 @@
+package me.misa198.airmedy.library.listening
+
+import android.content.Context
+import android.util.Log
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import me.misa198.airmedy.library.storage.LocalLibraryRepository
+import me.misa198.airmedy.pairing.PairingPreferences
+import me.misa198.airmedy.sync.SyncDatabase
+
+/**
+ * App-scoped listening authority: one tracker, one ordered writer and one
+ * analytics service over the same local database. Recovery starts with the
+ * process, so a crash during playback is repaired before the next command.
+ */
+internal class ListeningRuntime(
+    private val context: Context,
+    database: SyncDatabase,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+) {
+    private val appContext = context.applicationContext
+    private val sourceReady = CompletableDeferred<String>()
+    private val _sourceDeviceId = MutableStateFlow<String?>(null)
+    private var startJob: Job? = null
+
+    val tracker = PlaybackListeningTracker()
+    val repository = LocalListeningRepository(database, sourceDeviceId = { sourceReady.await() })
+    val recorder = ListeningRecorder(
+        repository = repository,
+        report = { Log.w(LogTag, it) },
+        scope = scope,
+    )
+    val analytics = AnalyticsService(
+        LocalAnalyticsRepository(database, LocalLibraryRepository(database)),
+    )
+    val sourceDeviceId: StateFlow<String?> = _sourceDeviceId.asStateFlow()
+
+    fun start() {
+        if (startJob != null) return
+        startJob = scope.launch {
+            val id = try {
+                withTimeoutOrNull(IdentityTimeoutMs) { PairingPreferences(appContext).identity().id } ?: FallbackSource
+            } catch (error: Exception) {
+                Log.w(LogTag, "Unable to read the local listening identity", error)
+                FallbackSource
+            }.ifBlank { FallbackSource }
+            _sourceDeviceId.value = id
+            sourceReady.complete(id)
+            recorder.start()
+        }
+    }
+
+    suspend fun awaitSourceDeviceId(): String = sourceReady.await()
+
+    private companion object {
+        const val LogTag = "AirmedyListening"
+        const val FallbackSource = "mobile"
+        const val IdentityTimeoutMs = 2_000L
+    }
+}

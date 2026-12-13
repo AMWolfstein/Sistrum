@@ -199,6 +199,7 @@ internal fun AppDestinationContent(
     val onInsightListeningPeriodSelected = destinations.insight.onListeningPeriodSelected
     val onInsightSourceSelected = destinations.insight.onSourceSelected
     val onInsightTrackClick = destinations.insight.onTrackClick
+    val onInsightRetry = destinations.insight.onRetry
     val onSortOptionSelected = library.tracks.onSortOptionSelected
     val onToggleSortOrder = library.tracks.onToggleSortOrder
     val onTrackClick = library.tracks.onTrackClick
@@ -368,6 +369,7 @@ internal fun AppDestinationContent(
                                 onSourceSelected = onInsightSourceSelected,
                                 onArtistClick = { onIntent(AppIntent.OpenArtistDetails(it)) },
                                 onTrackClick = onInsightTrackClick,
+                                onRetry = onInsightRetry,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }

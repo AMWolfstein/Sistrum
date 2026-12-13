@@ -46,22 +46,37 @@ internal fun InsightContent(
     onSourceSelected: (InsightSourceFilter) -> Unit,
     onArtistClick: (String) -> Unit,
     onTrackClick: (String) -> Unit,
+    onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var expandedTracks by rememberSaveable { mutableStateOf(false) }
     val visibleTracks = if (expandedTracks) state.listening.topTracks else state.listening.topTracks.take(5)
+    val hideLibraryData = (state.libraryFailed || state.sourceFailed) && state.library.tracks == 0
+    val hideListeningData = (state.listeningFailed || state.sourceFailed) && state.listening.listenedSeconds == 0
     LazyColumn(
         modifier = modifier.testTag("insight-page"),
         state = listState,
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        if (state.failed) item { InsightErrorRow(onRetry) }
         item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                SectionHeader(R.string.insight_library_section, Modifier.weight(1f))
-                InsightPeriodSelector(state.libraryPeriod, onLibraryPeriodSelected, Modifier.testTag("insight-library-period"))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    SectionHeader(R.string.insight_library_section, Modifier.weight(1f))
+                    InsightPeriodSelector(state.libraryPeriod, onLibraryPeriodSelected, Modifier.testTag("insight-library-period"))
+                }
+                state.libraryResultPeriod?.takeIf { it != state.libraryPeriod }?.let { loaded ->
+                    Text(
+                        stringResource(R.string.insight_showing_range, insightPeriodLabel(loaded)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LocalAirmedyColors.current.textMuted,
+                        modifier = Modifier.testTag("insight-library-result-range"),
+                    )
+                }
             }
         }
+        if (!hideLibraryData) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 MetricCard(
@@ -92,15 +107,32 @@ internal fun InsightContent(
                 second = { QualityCard(state.library.quality) },
             )
         }
+        }
         item {
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                SectionHeader(R.string.insight_listening_section, Modifier.weight(1f))
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SourceControl(state, onSourceSelected, Modifier.testTag("insight-source-filter"))
-                    InsightPeriodSelector(state.listeningPeriod, onListeningPeriodSelected, Modifier.testTag("insight-listening-period"))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    SectionHeader(R.string.insight_listening_section, Modifier.weight(1f))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SourceControl(state, onSourceSelected, Modifier.testTag("insight-source-filter"))
+                        InsightPeriodSelector(state.listeningPeriod, onListeningPeriodSelected, Modifier.testTag("insight-listening-period"))
+                    }
+                }
+                state.listeningResultPeriod?.takeIf {
+                    it != state.listeningPeriod ||
+                        state.listeningResultSource.let { source -> source != null && source != state.sourceFilter }
+                }?.let { loaded ->
+                    val otherSource = state.listeningResultSource?.takeIf { it != state.sourceFilter }
+                    val shown = listOfNotNull(otherSource?.let { insightSourceLabel(state, it) }, insightPeriodLabel(loaded))
+                    Text(
+                        stringResource(R.string.insight_showing_range, shown.joinToString(" · ")),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LocalAirmedyColors.current.textMuted,
+                        modifier = Modifier.testTag("insight-listening-result-range"),
+                    )
                 }
             }
         }
+        if (!hideListeningData) {
         item { ListeningHero(state.listening) }
         item {
             MetricPair(
@@ -182,6 +214,49 @@ internal fun InsightContent(
                 }
             }
         }
+        }
+    }
+}
+
+@Composable
+private fun insightSourceLabel(state: InsightUiState, source: InsightSourceFilter): String = when (source) {
+    InsightSourceFilter.All -> stringResource(R.string.insight_all_devices)
+    InsightSourceFilter.ThisPhone -> stringResource(R.string.insight_this_phone)
+    InsightSourceFilter.Desktop -> state.desktopName ?: stringResource(R.string.insight_desktop)
+    is InsightSourceFilter.Device -> source.id
+}
+
+@Composable
+private fun insightPeriodLabel(period: InsightPeriod): String = stringResource(
+    when (period) {
+        InsightPeriod.SevenDays -> R.string.insight_range_7d
+        InsightPeriod.ThirtyDays -> R.string.insight_range_30d
+        InsightPeriod.All -> R.string.insight_range_all
+    },
+)
+
+@Composable
+private fun InsightErrorRow(onRetry: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().testTag("insight-error"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(
+            stringResource(R.string.insight_error),
+            style = MaterialTheme.typography.bodyMedium,
+            color = LocalAirmedyColors.current.textMuted,
+        )
+        Text(
+            stringResource(R.string.insight_retry),
+            style = MaterialTheme.typography.labelLarge,
+            color = LocalAirmedyColors.current.primary,
+            modifier = Modifier
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button, onClick = onRetry)
+                .padding(horizontal = 12.dp, vertical = 14.dp)
+                .testTag("insight-retry"),
+        )
     }
 }
 

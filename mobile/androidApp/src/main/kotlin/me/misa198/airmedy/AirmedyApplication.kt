@@ -1,6 +1,7 @@
 package me.misa198.airmedy
 
 import android.app.Application
+import me.misa198.airmedy.library.listening.ListeningRuntime
 import me.misa198.airmedy.library.scan.AndroidLibraryRuntime
 import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 import me.misa198.airmedy.library.playlists.AndroidPlaylistRuntime
@@ -33,7 +34,15 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
     }
 
     internal open val bootstrap: LibraryBootstrap by lazy {
-        LibraryBootstrap(storage, onReady = { graph -> libraryRuntime.attach(graph) })
+        LibraryBootstrap(storage, onReady = { graph ->
+            libraryRuntime.attach(graph)
+            listening.start()
+        })
+    }
+
+    /** Listening history, playback tracker and analytics share one writer. */
+    internal val listening by lazy {
+        ListeningRuntime(this, storage.database)
     }
 
     override fun onCreate() {

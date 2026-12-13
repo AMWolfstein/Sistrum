@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import me.misa198.airmedy.library.listening.ListeningTrackSnapshots
 import me.misa198.airmedy.sync.SyncDatabase
 
 internal sealed interface StorageStatus {
@@ -128,6 +129,9 @@ internal class AirmedyStorage(
     private fun admit(db: SupportSQLiteDatabase) {
         LocalSchemaMigrator.upgrade(db, AirmedyLocalSchema.migrations, openAttempt::check)
         LocalSchemaMigrator.validate(db, AirmedyLocalSchema.migrations)
+        // Sync tracks can arrive after V006 ran; keep their display metadata
+        // available to history even if the local file is never imported.
+        ListeningTrackSnapshots.refreshForHistory(db)
         validatePragmas(db)
         _status.value = StorageStatus.Ready
     }

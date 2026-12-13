@@ -16,6 +16,7 @@
     <string name="insight_range_7d">7D</string>
     <string name="insight_range_30d">30D</string>
     <string name="insight_range_all">All</string>
+    <string name="insight_showing_range">Showing %1$s</string>
     <string name="insight_all_devices">All devices</string>
     <string name="insight_this_phone">This phone</string>
     <string name="insight_desktop">Desktop</string>
@@ -42,6 +43,8 @@
     <string name="insight_no_library_data">No tracks in your library yet.</string>
     <string name="insight_no_audio_quality">No audio quality data yet.</string>
     <string name="insight_no_listening_data">No listening data for this period yet.</string>
+    <string name="insight_error">Insights could not load.</string>
+    <string name="insight_retry">Retry</string>
     <string name="insight_no_genres">No genre listening data yet.</string>
     <string name="insight_no_outcomes">No completed playback attempts yet.</string>
     <string name="insight_no_top_artists">No artist listens yet.</string>

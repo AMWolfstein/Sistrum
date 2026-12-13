@@ -27,7 +27,14 @@ internal data class LocalMigration(
 
 internal object AirmedyLocalSchema {
     val migrations: List<LocalMigration>
-        get() = listOf(V001_NATIVE_STORAGE, V002_LIBRARY_IMPORT, V003_LIBRARY_ANALYSIS, V004_PLAYLISTS, V005_SEARCH_INDEX)
+        get() = listOf(
+            V001_NATIVE_STORAGE,
+            V002_LIBRARY_IMPORT,
+            V003_LIBRARY_ANALYSIS,
+            V004_PLAYLISTS,
+            V005_SEARCH_INDEX,
+            V006_LISTENING_HISTORY,
+        )
 
     private val V001_NATIVE_STORAGE = LocalMigration(
         version = 1,
@@ -367,6 +374,111 @@ internal object AirmedyLocalSchema {
             """
             CREATE TRIGGER playlists_search_after_delete AFTER DELETE ON playlists BEGIN
                 DELETE FROM search_documents WHERE doc_type = 'playlist' AND entity_id = old.id;
+            END
+            """.trimIndent(),
+        ),
+    )
+
+    /**
+     * Listening history keeps the migrated sync-store table shape so records
+     * written before T014 survive. The desktop FK cascade is provided by the
+     * trigger: removing a track removes its raw history and per-day listening
+     * rows, while source/day attempt totals stay as playback history.
+     */
+    private val V006_LISTENING_HISTORY = LocalMigration(
+        version = 6,
+        name = "listening_history_cleanup",
+        statements = listOf(
+            // The sync schema created these tables before the native ledger;
+            // IF NOT EXISTS also makes this migration self-contained for a
+            // native-only V001/V002 database used by recovery tests.
+            """
+            CREATE TABLE IF NOT EXISTS listening_sessions (
+                id TEXT PRIMARY KEY NOT NULL, sourceDeviceId TEXT NOT NULL, trackId TEXT NOT NULL,
+                startedAt INTEGER NOT NULL, endedAt INTEGER NOT NULL,
+                listenedSeconds INTEGER NOT NULL, qualifiedPlay INTEGER NOT NULL
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE IF NOT EXISTS playback_attempts (
+                id TEXT PRIMARY KEY NOT NULL, sourceDeviceId TEXT NOT NULL, trackId TEXT NOT NULL,
+                startedAt INTEGER NOT NULL, endedAt INTEGER NOT NULL, startPositionMs INTEGER NOT NULL,
+                listenedSeconds INTEGER NOT NULL, endReason TEXT
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE IF NOT EXISTS daily_track_listening_stats (
+                sourceDeviceId TEXT NOT NULL, localDate TEXT NOT NULL, trackId TEXT NOT NULL,
+                listenedSeconds INTEGER NOT NULL, playCount INTEGER NOT NULL,
+                PRIMARY KEY(sourceDeviceId, localDate, trackId)
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE IF NOT EXISTS daily_playback_attempt_stats (
+                sourceDeviceId TEXT NOT NULL, localDate TEXT NOT NULL,
+                attempts INTEGER NOT NULL, completed INTEGER NOT NULL, skipped INTEGER NOT NULL,
+                stopped INTEGER NOT NULL, listenedSeconds INTEGER NOT NULL,
+                PRIMARY KEY(sourceDeviceId, localDate)
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE IF NOT EXISTS listening_track_snapshots (
+                track_id TEXT PRIMARY KEY NOT NULL,
+                title TEXT NOT NULL,
+                album_title TEXT NOT NULL DEFAULT '',
+                artwork_key TEXT NOT NULL DEFAULT ''
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE IF NOT EXISTS listening_track_snapshot_artists (
+                track_id TEXT NOT NULL,
+                artist_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                PRIMARY KEY(track_id, artist_id)
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE IF NOT EXISTS listening_track_snapshot_genres (
+                track_id TEXT NOT NULL,
+                genre_id TEXT NOT NULL,
+                name TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                PRIMARY KEY(track_id, genre_id)
+            )
+            """.trimIndent(),
+            """
+            INSERT OR REPLACE INTO listening_track_snapshots
+                (track_id, title, album_title, artwork_key)
+            SELECT t.id, t.title, COALESCE(al.title, ''), COALESCE(t.artwork_key, '')
+            FROM tracks t LEFT JOIN albums al ON al.id = t.album_id
+            """.trimIndent(),
+            """
+            INSERT OR REPLACE INTO listening_track_snapshot_artists
+                (track_id, artist_id, name, position)
+            SELECT ta.track_id, a.id, a.name, ta.position
+            FROM track_artists ta JOIN artists a ON a.id = ta.artist_id
+            """.trimIndent(),
+            """
+            INSERT OR REPLACE INTO listening_track_snapshot_genres
+                (track_id, genre_id, name, position)
+            SELECT tg.track_id, g.id, g.name, tg.position
+            FROM track_genres tg JOIN genres g ON g.id = tg.genre_id
+            """.trimIndent(),
+            """
+            CREATE TABLE IF NOT EXISTS listening_deleted_tracks (track_id TEXT PRIMARY KEY NOT NULL)
+            """.trimIndent(),
+            """
+            CREATE TRIGGER IF NOT EXISTS tracks_listening_after_insert AFTER INSERT ON tracks BEGIN
+                DELETE FROM listening_deleted_tracks WHERE track_id = new.id;
+            END
+            """.trimIndent(),
+            """
+            CREATE TRIGGER IF NOT EXISTS tracks_listening_after_delete AFTER DELETE ON tracks BEGIN
+                INSERT OR IGNORE INTO listening_deleted_tracks (track_id) VALUES (old.id);
+                DELETE FROM listening_sessions WHERE trackId = old.id;
+                DELETE FROM playback_attempts WHERE trackId = old.id;
+                DELETE FROM daily_track_listening_stats WHERE trackId = old.id;
             END
             """.trimIndent(),
         ),

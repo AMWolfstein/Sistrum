@@ -526,7 +526,7 @@ class SearchParityTest {
             "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('search_documents','search_tokens')",
         ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.getString(0)) } }
         assertEquals(setOf("search_documents", "search_tokens"), tables.toSet())
-        assertEquals(5, db().query("SELECT max(version) FROM schema_migrations").use { it.moveToFirst(); it.getInt(0) })
+        assertEquals(6, db().query("SELECT max(version) FROM schema_migrations").use { it.moveToFirst(); it.getInt(0) })
         val columns = db().query("PRAGMA table_info(search_documents)").use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.getString(1)) }
         }

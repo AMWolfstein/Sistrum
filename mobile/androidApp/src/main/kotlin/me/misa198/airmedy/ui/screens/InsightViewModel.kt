@@ -3,39 +3,45 @@ package me.misa198.airmedy.ui.screens
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.Dispatchers
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import me.misa198.airmedy.pairing.MobileIdentity
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
+import me.misa198.airmedy.domain.ArtworkSize
+import me.misa198.airmedy.domain.Track
+import me.misa198.airmedy.library.listening.AnalyticsPoint
+import me.misa198.airmedy.library.listening.AnalyticsQuality
+import me.misa198.airmedy.library.listening.AnalyticsService
+import me.misa198.airmedy.library.listening.LibraryInsights
+import me.misa198.airmedy.library.listening.ListeningInsights
+import me.misa198.airmedy.library.listening.ListeningRange
+import me.misa198.airmedy.library.listening.ListeningSource
+import me.misa198.airmedy.library.listening.LocalListeningRepository
+import me.misa198.airmedy.library.metadata.DiskArtworkCache
 import me.misa198.airmedy.pairing.PairedDesktop
-import me.misa198.airmedy.pairing.PairingPreferences
-import me.misa198.airmedy.player.DailyPlaybackAttemptStat
-import me.misa198.airmedy.player.DailyTrackListeningStat
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackRequest
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryArtist
-import me.misa198.airmedy.sync.LibraryPlaylist
 import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
 import me.misa198.airmedy.ui.components.TrackAudioQuality
-import me.misa198.airmedy.ui.components.trackAudioQuality
 
 internal enum class InsightPeriod(val days: Long?) { SevenDays(7), ThirtyDays(30), All(null) }
-internal enum class InsightSourceFilter { All, ThisPhone, Desktop, Other }
+
+internal sealed interface InsightSourceFilter {
+    data object All : InsightSourceFilter
+    data object ThisPhone : InsightSourceFilter
+    data object Desktop : InsightSourceFilter
+    data class Device(val id: String) : InsightSourceFilter
+}
+
+internal data class InsightSourceOption(val filter: InsightSourceFilter, val label: String? = null)
 
 internal data class InsightPoint(val date: String, val value: Int)
 internal data class InsightQuality(val quality: TrackAudioQuality, val count: Int)
@@ -72,212 +78,347 @@ internal data class ListeningInsightState(
 internal data class InsightUiState(
     val libraryPeriod: InsightPeriod = InsightPeriod.SevenDays,
     val listeningPeriod: InsightPeriod = InsightPeriod.SevenDays,
+    val libraryResultPeriod: InsightPeriod? = null,
+    val listeningResultPeriod: InsightPeriod? = null,
+    /** The source the shown listening figures were read for. */
+    val listeningResultSource: InsightSourceFilter? = null,
     val sourceFilter: InsightSourceFilter = InsightSourceFilter.All,
+    val sourceOptions: List<InsightSourceOption> = listOf(InsightSourceOption(InsightSourceFilter.All)),
     val desktopName: String? = null,
     val hasDesktopSource: Boolean = false,
     val hasOtherSources: Boolean = false,
+    val loading: Boolean = false,
+    val libraryFailed: Boolean = false,
+    val listeningFailed: Boolean = false,
+    val sourceFailed: Boolean = false,
     val library: LibraryInsightState = LibraryInsightState(),
     val listening: ListeningInsightState = ListeningInsightState(),
+) {
+    val failed: Boolean get() = libraryFailed || listeningFailed || sourceFailed
+}
+
+/** Desktop `HomeInsightsLoad`: latest request wins, failures keep the last value. */
+internal class HomeInsightsLoad<Filter : Any, Value : Any> {
+    @Volatile private var latest = 0L
+    @Volatile private var filter: Filter? = null
+    @Volatile var snapshot: Pair<Filter, Value>? = null
+        private set
+    @Volatile private var failed = false
+    @Volatile var loading = false
+        private set
+
+    fun hasFailed(forFilter: Filter): Boolean = filter == forFilter && failed
+
+    suspend fun load(sequence: Long, forFilter: Filter, fetch: suspend () -> Value) {
+        if (!currentCoroutineContext().isActive || sequence < latest) return
+        latest = sequence
+        filter = forFilter
+        failed = false
+        loading = true
+        try {
+            val value = fetch()
+            if (sequence == latest && currentCoroutineContext().isActive) snapshot = forFilter to value
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            if (sequence == latest) failed = true
+        } finally {
+            if (sequence == latest) loading = false
+        }
+    }
+}
+
+private data class InsightRequest(
+    val sequence: Long,
+    val libraryPeriod: InsightPeriod,
+    val listeningPeriod: InsightPeriod,
+    val source: InsightSourceFilter,
+    val revision: Long,
 )
 
-internal data class LibraryBundle(
-    val tracks: List<LibraryTrack>,
-    val artists: List<LibraryArtist>,
-    val albums: List<LibraryAlbum>,
-    val playlists: List<LibraryPlaylist>,
-)
-
-internal data class InsightRawData(
-    val library: LibraryBundle,
-    val dailyTracks: List<DailyTrackListeningStat>,
-    val dailyAttempts: List<DailyPlaybackAttemptStat>,
-    val identity: MobileIdentity,
-    val desktop: PairedDesktop?,
+private data class ListeningFilter(
+    val range: ListeningRange,
+    val source: ListeningSource,
+    val choice: InsightSourceFilter,
 )
 
 internal class InsightViewModel(
-    store: AndroidLibrarySyncStore,
-    identity: Flow<MobileIdentity>,
-    desktop: Flow<PairedDesktop?>,
+    private val analytics: AnalyticsService,
+    private val listening: LocalListeningRepository,
     private val playbackController: PlaybackController,
-    private val today: () -> LocalDate = LocalDate::now,
+    private val artwork: DiskArtworkCache,
+    libraryUpdates: Flow<Unit>,
+    playlistChanges: Flow<Unit>,
+    desktopUpdates: Flow<PairedDesktop?>,
 ) : ViewModel() {
     class Factory(
-        private val store: AndroidLibrarySyncStore,
-        private val preferences: PairingPreferences,
+        private val analytics: AnalyticsService,
+        private val listening: LocalListeningRepository,
         private val playbackController: PlaybackController,
+        private val artwork: DiskArtworkCache,
+        private val libraryUpdates: Flow<Unit>,
+        private val playlistChanges: Flow<Unit>,
+        private val desktopUpdates: Flow<PairedDesktop?>,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = InsightViewModel(
-            store,
-            flow { emit(preferences.identity()) },
-            preferences.pairedDesktop,
+            analytics,
+            listening,
             playbackController,
+            artwork,
+            libraryUpdates,
+            playlistChanges,
+            desktopUpdates,
         ) as T
     }
 
     private val libraryPeriod = MutableStateFlow(InsightPeriod.SevenDays)
     private val listeningPeriod = MutableStateFlow(InsightPeriod.SevenDays)
-    private val sourceFilter = MutableStateFlow(InsightSourceFilter.All)
+    private val sourceFilter = MutableStateFlow<InsightSourceFilter>(InsightSourceFilter.All)
+    private val revision = MutableStateFlow(0L)
+    private val _uiState = MutableStateFlow(InsightUiState())
+    val uiState: StateFlow<InsightUiState> = _uiState.asStateFlow()
 
-    private val library = combine(store.tracks, store.artists, store.albums, store.playlists) { tracks, artists, albums, playlists ->
-        LibraryBundle(tracks, artists, albums, playlists)
-    }
-    private val raw = combine(library, store.dailyTrackListeningStats, store.dailyPlaybackAttemptStats, identity, desktop) { library, tracks, attempts, mobile, paired ->
-        InsightRawData(library, tracks, attempts, mobile, paired)
-    }
+    private val libraryLoad = HomeInsightsLoad<InsightPeriod, LibraryInsights>()
+    private val listeningLoad = HomeInsightsLoad<ListeningFilter, ListeningInsights>()
+    private val requestSequence = AtomicLong(0)
+    private var desktop: PairedDesktop? = null
 
-    val uiState = combine(raw, libraryPeriod, listeningPeriod, sourceFilter) { data, libraryRange, listeningRange, source ->
-        buildInsightUiState(data, libraryRange, listeningRange, source, today())
-    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), InsightUiState())
+    init {
+        viewModelScope.launch {
+            libraryUpdates.collect { revision.value += 1 }
+        }
+        viewModelScope.launch {
+            playlistChanges.collect { revision.value += 1 }
+        }
+        viewModelScope.launch {
+            listening.dailyTrackStats.collect { revision.value += 1 }
+        }
+        viewModelScope.launch {
+            listening.dailyAttemptStats.collect { revision.value += 1 }
+        }
+        viewModelScope.launch {
+            desktopUpdates.collect {
+                desktop = it
+                revision.value += 1
+            }
+        }
+        viewModelScope.launch {
+            combine(libraryPeriod, listeningPeriod, sourceFilter, revision) { library, history, source, tick ->
+                InsightRequest(requestSequence.incrementAndGet(), library, history, source, tick)
+            }.collect { request -> launch { refresh(request) } }
+        }
+    }
 
     fun setLibraryPeriod(value: InsightPeriod) { libraryPeriod.value = value }
     fun setListeningPeriod(value: InsightPeriod) { listeningPeriod.value = value }
     fun setSourceFilter(value: InsightSourceFilter) { sourceFilter.value = value }
+    fun retry() { revision.value += 1 }
 
     fun playTopTrack(trackId: String) {
         val tracks = uiState.value.listening.topTracks.map { it.track }
         val index = tracks.indexOfFirst { it.id == trackId }
         if (index >= 0) playbackController.play(PlaybackRequest(tracks.map { it.id }, index))
     }
+
+    /**
+     * Runs on the main dispatcher, where requests are numbered and the load
+     * state lives, so the latest-request check and the publish cannot be split.
+     * Only the reads move to IO.
+     */
+    private suspend fun refresh(request: InsightRequest) {
+        val sequence = request.sequence
+        val identity: String
+        val sources: List<String>
+        try {
+            identity = withContext(Dispatchers.IO) { listening.thisDeviceId() }
+            sources = withContext(Dispatchers.IO) { listening.sources() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            publishSourceFailure(request)
+            return
+        }
+        // A read overtaken by a newer request may hold an outdated source list,
+        // which must not reset the choice.
+        if (sequence != requestSequence.get()) return
+        val paired = desktop
+        val desktopId = paired?.desktopId
+        val otherSources = sources.filter { it != identity && it != desktopId }
+        val options = buildList<InsightSourceOption> {
+            add(InsightSourceOption(InsightSourceFilter.All))
+            add(InsightSourceOption(InsightSourceFilter.ThisPhone))
+            if (desktopId != null) add(InsightSourceOption(InsightSourceFilter.Desktop))
+            otherSources.forEach { add(InsightSourceOption(InsightSourceFilter.Device(it), it)) }
+        }
+        val source = request.source.takeIf { selected -> options.any { it.filter == selected } }
+            ?: InsightSourceFilter.All
+        if (sourceFilter.value == request.source && source != request.source) sourceFilter.value = source
+        val listeningRange = request.listeningPeriod.toRange()
+        val listeningSource = when (source) {
+            InsightSourceFilter.All -> ListeningSource.All
+            InsightSourceFilter.ThisPhone -> ListeningSource.ThisDevice
+            InsightSourceFilter.Desktop -> ListeningSource.Device(checkNotNull(desktopId))
+            is InsightSourceFilter.Device -> ListeningSource.Device(source.id)
+        }
+        val listeningFilter = ListeningFilter(listeningRange, listeningSource, source)
+        libraryLoad.load(sequence, request.libraryPeriod) {
+            withContext(Dispatchers.IO) { analytics.libraryInsights(request.libraryPeriod.toRange()) }
+        }
+        listeningLoad.load(sequence, listeningFilter) {
+            withContext(Dispatchers.IO) { analytics.listeningInsights(listeningRange, listeningSource, identity) }
+        }
+        val librarySnapshot = libraryLoad.snapshot
+        val listeningSnapshot = listeningLoad.snapshot
+        val loading = libraryLoad.loading || listeningLoad.loading
+        val libraryFailed = libraryLoad.hasFailed(request.libraryPeriod)
+        val listeningFailed = listeningLoad.hasFailed(listeningFilter)
+        // Building the state checks artwork files.
+        val next = withContext(Dispatchers.IO) {
+            buildInsightUiState(
+                library = librarySnapshot?.second,
+                listening = listeningSnapshot?.second,
+                libraryPeriod = request.libraryPeriod,
+                listeningPeriod = request.listeningPeriod,
+                libraryResultPeriod = librarySnapshot?.first,
+                listeningResultPeriod = listeningSnapshot?.first?.range?.toPeriod(),
+                listeningResultSource = listeningSnapshot?.first?.choice,
+                source = source,
+                sourceOptions = options,
+                desktopName = paired?.displayName,
+                hasDesktopSource = desktopId != null,
+                hasOtherSources = otherSources.isNotEmpty(),
+                loading = loading,
+                libraryFailed = libraryFailed,
+                listeningFailed = listeningFailed,
+                artworkPath = { key -> artwork.artworkFile(key, ArtworkSize.Small)?.absolutePath },
+            )
+        }
+        // A slow read must not publish a choice the user already replaced.
+        if (sequence != requestSequence.get() ||
+            source != sourceFilter.value ||
+            request.libraryPeriod != libraryPeriod.value ||
+            request.listeningPeriod != listeningPeriod.value
+        ) return
+        _uiState.value = next
+    }
+
+    private fun publishSourceFailure(request: InsightRequest) {
+        if (request.sequence != requestSequence.get()) return
+        _uiState.value = _uiState.value.copy(
+            libraryPeriod = request.libraryPeriod,
+            listeningPeriod = request.listeningPeriod,
+            sourceFilter = sourceFilter.value,
+            sourceFailed = true,
+            loading = false,
+        )
+    }
+}
+
+private fun InsightPeriod.toRange(): ListeningRange = when (this) {
+    InsightPeriod.SevenDays -> ListeningRange.SEVEN_DAYS
+    InsightPeriod.ThirtyDays -> ListeningRange.THIRTY_DAYS
+    InsightPeriod.All -> ListeningRange.ALL
+}
+
+private fun ListeningRange.toPeriod(): InsightPeriod = when (this) {
+    ListeningRange.SEVEN_DAYS -> InsightPeriod.SevenDays
+    ListeningRange.THIRTY_DAYS -> InsightPeriod.ThirtyDays
+    ListeningRange.ALL -> InsightPeriod.All
 }
 
 internal fun buildInsightUiState(
-    data: InsightRawData,
+    library: LibraryInsights?,
+    listening: ListeningInsights?,
     libraryPeriod: InsightPeriod,
     listeningPeriod: InsightPeriod,
     source: InsightSourceFilter,
-    today: LocalDate,
-): InsightUiState {
-    val desktopId = data.desktop?.desktopId
-    val sourceIds = (data.dailyTracks.map { it.sourceDeviceId } + data.dailyAttempts.map { it.sourceDeviceId }).toSet()
-    val effectiveSource = source.takeIf {
-        it != InsightSourceFilter.Desktop || desktopId != null
-    }?.takeIf {
-        it != InsightSourceFilter.Other || sourceIds.any { id -> id != data.identity.id && id != desktopId }
-    } ?: InsightSourceFilter.All
-    return InsightUiState(
-        libraryPeriod = libraryPeriod,
-        listeningPeriod = listeningPeriod,
-        sourceFilter = effectiveSource,
-        desktopName = data.desktop?.displayName,
-        hasDesktopSource = desktopId != null,
-        hasOtherSources = sourceIds.any { it != data.identity.id && it != desktopId },
-        library = libraryInsights(data.library, libraryPeriod, today),
-        listening = listeningInsights(data, listeningPeriod, effectiveSource, today),
-    )
+    libraryResultPeriod: InsightPeriod? = null,
+    listeningResultPeriod: InsightPeriod? = null,
+    listeningResultSource: InsightSourceFilter? = null,
+    sourceOptions: List<InsightSourceOption> = listOf(InsightSourceOption(InsightSourceFilter.All)),
+    desktopName: String? = null,
+    hasDesktopSource: Boolean = false,
+    hasOtherSources: Boolean = false,
+    loading: Boolean = false,
+    libraryFailed: Boolean = false,
+    listeningFailed: Boolean = false,
+    sourceFailed: Boolean = false,
+    artworkPath: (String) -> String? = { null },
+): InsightUiState = InsightUiState(
+    libraryPeriod = libraryPeriod,
+    listeningPeriod = listeningPeriod,
+    libraryResultPeriod = libraryResultPeriod,
+    listeningResultPeriod = listeningResultPeriod,
+    listeningResultSource = listeningResultSource,
+    sourceFilter = source,
+    sourceOptions = sourceOptions,
+    desktopName = desktopName,
+    hasDesktopSource = hasDesktopSource,
+    hasOtherSources = hasOtherSources,
+    loading = loading,
+    libraryFailed = libraryFailed,
+    listeningFailed = listeningFailed,
+    sourceFailed = sourceFailed,
+    library = library?.toState() ?: LibraryInsightState(),
+    listening = listening?.toState(artworkPath) ?: ListeningInsightState(),
+)
+
+private fun LibraryInsights.toState(): LibraryInsightState = LibraryInsightState(
+    tracks = tracks,
+    albums = albums,
+    artists = artists,
+    playlists = playlists,
+    bytes = bytes,
+    growth = growth.map(AnalyticsPoint::toPoint),
+    quality = quality.entries
+        .sortedWith(compareByDescending<Map.Entry<AnalyticsQuality, Int>> { it.value }.thenBy { it.key.name })
+        .map { InsightQuality(it.key.toUiQuality(), it.value) },
+)
+
+private fun AnalyticsPoint.toPoint(): InsightPoint = InsightPoint(date, value)
+
+private fun AnalyticsQuality.toUiQuality(): TrackAudioQuality = when (this) {
+    AnalyticsQuality.Lossy -> TrackAudioQuality.Lossy
+    AnalyticsQuality.Lossless -> TrackAudioQuality.Lossless
+    AnalyticsQuality.HiRes -> TrackAudioQuality.HiRes
+    AnalyticsQuality.Dsd -> TrackAudioQuality.Dsd
+    AnalyticsQuality.Unknown -> TrackAudioQuality.Unknown
 }
 
-private fun libraryInsights(bundle: LibraryBundle, period: InsightPeriod, today: LocalDate): LibraryInsightState {
-    val datedTracks = bundle.tracks.mapNotNull { track -> track.createdAt.toLocalDateOrNull()?.let { it to track } }
-    val growth = if (period == InsightPeriod.All) {
-        var total = 0
-        datedTracks.groupingBy { it.first.year }.eachCount().toSortedMap().map { (year, count) ->
-            total += count
-            InsightPoint(year.toString(), total)
-        }
-    } else {
-        val start = today.minusDays(period.days!! - 1)
-        var total = datedTracks.count { it.first < start }
-        (0 until period.days).map { offset ->
-            val date = start.plusDays(offset)
-            total += datedTracks.count { it.first == date }
-            InsightPoint(date.toString(), total)
-        }
-    }
-    val quality = bundle.tracks.groupingBy(::trackAudioQuality).eachCount().entries
-        .sortedByDescending { it.value }
-        .map { InsightQuality(it.key, it.value) }
-    return LibraryInsightState(
-        tracks = bundle.tracks.size,
-        albums = bundle.albums.size,
-        artists = bundle.artists.size,
-        playlists = bundle.playlists.count { it.id != "favorites" },
-        bytes = bundle.tracks.sumOf { it.metadataObject().long("file_size") ?: 0L },
-        growth = growth,
-        quality = quality,
-    )
-}
-
-private fun listeningInsights(data: InsightRawData, period: InsightPeriod, source: InsightSourceFilter, today: LocalDate): ListeningInsightState {
-    val start = period.days?.let { today.minusDays(it - 1) }
-    val matchesSource: (String) -> Boolean = { id -> when (source) {
-        InsightSourceFilter.All -> true
-        InsightSourceFilter.ThisPhone -> id == data.identity.id
-        InsightSourceFilter.Desktop -> id == data.desktop?.desktopId
-        InsightSourceFilter.Other -> id != data.identity.id && id != data.desktop?.desktopId
-    } }
-    val tracks = data.dailyTracks.filter { matchesSource(it.sourceDeviceId) && (start == null || it.localDate >= start.toString()) }
-    val attempts = data.dailyAttempts.filter { matchesSource(it.sourceDeviceId) && (start == null || it.localDate >= start.toString()) }
-    val listenedSeconds = tracks.sumOf { it.listenedSeconds }
-    val plays = tracks.sumOf { it.playCount }
-    val endedAttempts = attempts.sumOf { it.completed + it.skipped + it.stopped }
-    val previous = start?.let { currentStart ->
-        val previousStart = currentStart.minusDays(period.days)
-        data.dailyTracks.filter {
-            matchesSource(it.sourceDeviceId) && it.localDate >= previousStart.toString() && it.localDate < currentStart.toString()
-        }.sumOf { it.listenedSeconds }
-    }
-    val byDate = tracks.groupBy { it.localDate }.mapValues { (_, rows) -> rows.sumOf { it.listenedSeconds } }
-    val activity = if (start == null) {
-        byDate.entries.groupBy { it.key.take(7) }.mapValues { (_, rows) -> rows.sumOf { it.value } }
-            .toSortedMap().map { InsightPoint(it.key, it.value) }
-    } else {
-        (0 until period.days).map { offset -> start.plusDays(offset).toString() }.map { InsightPoint(it, byDate[it] ?: 0) }
-    }
-    val trackStats = tracks.groupBy { it.trackId }.mapValues { (_, rows) ->
-        rows.sumOf { it.playCount } to rows.sumOf { it.listenedSeconds }
-    }
-    val tracksById = data.library.tracks.associateBy { it.id }
-    val topTracks = trackStats.mapNotNull { (id, values) -> tracksById[id]?.let { InsightTopTrack(it, values.first, values.second) } }
-        .filter { it.playCount > 0 || it.listenedSeconds > 0 }
-        .sortedWith(compareByDescending<InsightTopTrack> { it.playCount }.thenByDescending { it.listenedSeconds }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.track.title })
-        .take(50)
-    val artistArtwork = data.library.artists.associateBy { it.id }
-    val artistSeconds = mutableMapOf<Pair<String, String>, Int>()
-    val genreSeconds = mutableMapOf<String, Int>()
-    trackStats.forEach { (trackId, values) ->
-        val metadata = tracksById[trackId]?.metadataObject() ?: return@forEach
-        metadata.objects("artists").forEach { artist ->
-            val id = artist.text("id") ?: return@forEach
-            val name = artist.text("name") ?: return@forEach
-            artistSeconds[id to name] = (artistSeconds[id to name] ?: 0) + values.second
-        }
-        metadata.objects("genres").forEach { genre ->
-            val name = genre.text("name") ?: genre.text("title") ?: return@forEach
-            genreSeconds[name] = (genreSeconds[name] ?: 0) + values.second
-        }
-    }
-    val topArtists = artistSeconds.entries.sortedWith(compareByDescending<Map.Entry<Pair<String, String>, Int>> { it.value }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.key.second })
-        .take(50).map { (key, seconds) -> InsightTopArtist(key.first, key.second, artistArtwork[key.first]?.artworkPath, seconds) }
-    val sortedGenres = genreSeconds.entries.sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.key })
-    val genres = sortedGenres.take(5).map { InsightBreakdown(it.key, it.value) } +
-        sortedGenres.drop(5).sumOf { it.value }.takeIf { it > 0 }?.let { listOf(InsightBreakdown("", it, true)) }.orEmpty()
-    val activeDates = data.dailyTracks.filter { matchesSource(it.sourceDeviceId) && it.listenedSeconds > 0 && it.localDate <= today.toString() }.mapTo(mutableSetOf()) { it.localDate }
-    var cursor = if (today.toString() in activeDates) today else today.minusDays(1)
-    var streak = 0
-    while (cursor.toString() in activeDates) { streak++; cursor = cursor.minusDays(1) }
+private fun ListeningInsights.toState(artworkPath: (String) -> String?): ListeningInsightState {
+    val outcomes = outcomes
     return ListeningInsightState(
-        listenedSeconds = listenedSeconds,
+        listenedSeconds = seconds,
         plays = plays,
-        attempts = attempts.sumOf { it.attempts },
-        completed = attempts.sumOf { it.completed },
-        skipped = attempts.sumOf { it.skipped },
-        stopped = attempts.sumOf { it.stopped },
-        averageSessionSeconds = if (endedAttempts == 0) 0 else attempts.sumOf { it.listenedSeconds } / endedAttempts,
+        attempts = outcomes.values.sum(),
+        completed = outcomes[me.misa198.airmedy.library.listening.PlaybackEndReason.COMPLETED] ?: 0,
+        skipped = outcomes[me.misa198.airmedy.library.listening.PlaybackEndReason.SKIPPED] ?: 0,
+        stopped = outcomes[me.misa198.airmedy.library.listening.PlaybackEndReason.STOPPED] ?: 0,
+        averageSessionSeconds = averageSessionSeconds ?: 0,
         streakDays = streak,
-        changePercent = previous?.takeIf { it > 0 }?.let { (listenedSeconds - it) * 100.0 / it },
-        activity = activity,
-        genres = genres,
-        topArtists = topArtists,
-        topTracks = topTracks,
+        changePercent = change?.times(100),
+        activity = activity.map(AnalyticsPoint::toPoint),
+        genres = genres.map { InsightBreakdown(it.name, it.seconds, isOther = it.id == null) },
+        topArtists = topArtists.map {
+            InsightTopArtist(it.id, it.name, it.artworkKey.takeIf(String::isNotBlank)?.let(artworkPath), it.seconds)
+        },
+        topTracks = topTracks.map { ranked ->
+            InsightTopTrack(
+                track = ranked.track.toLibraryTrack(artworkPath),
+                playCount = ranked.plays,
+                listenedSeconds = ranked.seconds,
+            )
+        },
     )
 }
 
-private fun String.toLocalDateOrNull(): LocalDate? = runCatching {
-    Instant.parse(this).atZone(ZoneId.systemDefault()).toLocalDate()
-}.recoverCatching { LocalDate.parse(take(10)) }.getOrNull()
-
-private fun JsonObject.objects(name: String): List<JsonObject> = (this[name] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject }
-private fun JsonObject.text(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotBlank)
-private fun JsonObject?.long(name: String): Long? = (this?.get(name) as? JsonPrimitive)?.contentOrNull?.toLongOrNull()
+private fun Track.toLibraryTrack(artworkPath: (String) -> String?): LibraryTrack = LibraryTrack(
+    id = id,
+    title = title,
+    artists = artists.joinToString(", ") { it.name },
+    album = albumTitle,
+    albumId = albumID.orEmpty(),
+    artworkPath = artworkKey.takeIf(String::isNotBlank)?.let(artworkPath),
+    duration = duration,
+)

@@ -13,6 +13,9 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
+import me.misa198.airmedy.library.listening.ListeningDeletions
+import me.misa198.airmedy.library.listening.ListeningTrackSnapshots
+import me.misa198.airmedy.library.listening.LocalListeningDao
 import me.misa198.airmedy.library.storage.AirmedyDatabaseIdentity
 import me.misa198.airmedy.library.storage.LocalLibraryDao
 import me.misa198.airmedy.library.playlists.LocalPlaylistDao
@@ -421,6 +424,7 @@ internal abstract class SyncDatabase : RoomDatabase() {
     abstract fun syncDao(): SyncDao
     abstract fun localLibraryDao(): LocalLibraryDao
     abstract fun localPlaylistDao(): LocalPlaylistDao
+    abstract fun localListeningDao(): LocalListeningDao
 
     companion object {
         /**
@@ -993,6 +997,9 @@ internal class AndroidLibrarySyncStore(
         check(dao.missingAssetCount(planId) == 0) { "Plan has missing assets" }
         dao.deactivatePlans()
         dao.activatePlan(planId)
+        // History may have arrived before this plan activated; fill its display
+        // metadata now that the sync rows are authoritative.
+        ListeningTrackSnapshots.refreshForHistory(database.openHelper.writableDatabase, force = true)
         dao.deleteLocalPlaylistsInPlan(planId)
         dao.deleteAwaitingDeletedLocalPlaylists()
         dao.acknowledgeAwaitingPlaylistMutations()
@@ -1097,21 +1104,28 @@ internal class AndroidLibrarySyncStore(
     )
 
     override suspend fun mergeListeningSnapshot(snapshot: ListeningSyncSnapshot) = database.withTransaction {
-        snapshot.sessions.forEach { dao.insertListeningSession(it.toEntity()) }
-        snapshot.attempts.filter { it.endReason != null }.forEach { dao.insertPlaybackAttempt(it.toEntity()) }
-        snapshot.dailyTracks.forEach { dao.mergeDailyTrackStat(it.sourceDeviceId, it.localDate, it.trackId, it.listenedSeconds, it.playCount) }
+        // History of a track deleted on this phone must not come back from a sync.
+        val deleted = ListeningDeletions.blocked(database.openHelper.writableDatabase)
+        snapshot.sessions.filterNot { it.trackId in deleted }.forEach { dao.insertListeningSession(it.toEntity()) }
+        snapshot.attempts.filter { it.endReason != null && it.trackId !in deleted }.forEach { dao.insertPlaybackAttempt(it.toEntity()) }
+        snapshot.dailyTracks.filterNot { it.trackId in deleted }.forEach { dao.mergeDailyTrackStat(it.sourceDeviceId, it.localDate, it.trackId, it.listenedSeconds, it.playCount) }
         snapshot.dailyAttempts.forEach { dao.mergeDailyAttemptStat(it.sourceDeviceId, it.localDate, it.attempts, it.completed, it.skipped, it.stopped, it.listenedSeconds) }
+        ListeningTrackSnapshots.refresh(
+            database.openHelper.writableDatabase,
+            snapshot.dailyTracks.map { it.trackId } + snapshot.sessions.map { it.trackId },
+        )
     }
 
     suspend fun clearAll() {
         val assets = database.withTransaction {
+            // Unpairing removes the sync rows, so copy any still-missing display
+            // metadata into history snapshots before they disappear.
+            ListeningTrackSnapshots.refreshForHistory(database.openHelper.writableDatabase, force = true)
             val stale = dao.staleAssets("__never_matches__")
             dao.deleteStaleAssets("__never_matches__"); dao.deleteStaleTracks("__never_matches__"); dao.deleteStalePlaylists("__never_matches__"); dao.deleteStaleSearchDocuments("__never_matches__"); dao.deleteStaleDocuments("__never_matches__"); dao.deleteStalePlans("__never_matches__")
-            dao.deleteListeningSessions()
             dao.deleteProviderLyrics()
-            dao.deletePlaybackAttempts()
-            dao.deleteDailyTrackStats()
-            dao.deleteDailyAttemptStats()
+            // Listening history belongs to this device and migrated sources,
+            // not to the pairing. Unpairing must keep it.
             stale
         }
         assets.forEach { it.relativePath?.let { path -> File(filesDir, path).delete() } }

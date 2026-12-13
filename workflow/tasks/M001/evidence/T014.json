@@ -1,0 +1,40 @@
+{
+  "task": "T014",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "b45839ec19282503c472fee000e97d5bee3f5fc22991aed06131255285b3d3b6",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T014\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Round 7 PASS (Anubis, channel-result-0722cadd): crossfade unpair blocker closed with tracker-driven test; 40 staged files; saved reports 177 shared, 857 per Android flavor, 0 failures; gate T014 passed; no device run."
+  },
+  "recovery": [
+    {
+      "task": "T014",
+      "report": {
+        "attempts": "Implementation plus two fix passes by Ptah, each reviewed NEEDS_FIXES by Anubis (8, 7 and 5 blockers).",
+        "assumption": "History writes could be guarded by asking whether the track still exists, and each failing playback or insight path could be patched where it was reported.",
+        "probe": "Read PlaybackService load/skip/recovery paths, ListeningTracker, LocalListeningRepository, SyncDatabase merge and unpair, snapshot refresh, V006 and InsightViewModel.",
+        "result": "Track existence cannot tell a user deletion from a sync row going away, so it both drops live history and lets sync revive deleted history; the skip cascade reuses handleTransition and loses the paused intent; snapshot upserts never remove old credits; the view model publishes from IO threads with a check that is not atomic.",
+        "new_strategy": "Record deletions as tombstones in V006 and guard recorder and merge on them; carry the paused intent through the skip cascade and use it on every load path; replace credits on snapshot refresh; confine insight state and publish to the main dispatcher and keep the source of the shown result.",
+        "reason": "Each blocker comes from one of these structural causes, so another local patch would leave sibling paths open."
+      }
+    },
+    {
+      "task": "T014",
+      "report": {
+        "attempts": "Rounds 4 to 6: skip policy, deletion write guard and Home source fixed; the guard was tightened twice, and each version was reviewed NEEDS_FIXES for one remaining ordering of writes.",
+        "assumption": "Every late write of an accepted play arrives while its attempt row is still open.",
+        "probe": "New test drives the real tracker: crossfade from a sync copy, unpair mid-fade, finish the fade, apply the effects to the repository.",
+        "result": "Failed as reviewed: the outgoing overlap session is written after its attempt closed, so the guard dropped it.",
+        "new_strategy": "A session of a deleted ID is accepted when it starts no later than the end of an accepted attempt of this device and track (open or closed); new attempts stay strict and finalize still needs the open attempt.",
+        "reason": "The crossfade share starts at the instant the outgoing attempt ends, while any later play starts after it, so time order separates the two without new state."
+      }
+    }
+  ]
+}

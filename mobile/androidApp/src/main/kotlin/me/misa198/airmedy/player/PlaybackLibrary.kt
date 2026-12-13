@@ -34,6 +34,8 @@ data class PlaybackItem(
     val albumArtist: String = "",
     val trackNumber: Int = 0,
     val isFavorite: Boolean = false,
+    /** Library duration in milliseconds; used by listening thresholds before the decoder opens. */
+    val durationMs: Long = 0L,
 )
 
 internal fun Track.toPlaybackItem(
@@ -52,6 +54,7 @@ internal fun Track.toPlaybackItem(
     album = albumTitle,
     albumArtist = albumArtists.firstOrNull()?.name.orEmpty(),
     trackNumber = trackNumber,
+    durationMs = duration * 1_000L,
     isFavorite = isFavorite,
 )
 

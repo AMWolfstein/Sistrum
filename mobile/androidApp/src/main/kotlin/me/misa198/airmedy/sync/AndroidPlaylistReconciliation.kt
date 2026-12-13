@@ -52,6 +52,9 @@ internal class AndroidPlaylistReconciliationTransport(
             val signature = runCatching { Base64.decode(merged.signature, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP) }
                 .getOrNull()?.takeIf { it.size == 64 } ?: error("Invalid listening sync signature")
             require(identity.verify(desktop.publicKey, ListeningSyncProtocol.signingInput(merged), signature)) { "Invalid listening sync signature" }
+            ListeningSyncProtocol.validationFailure(merged, System.currentTimeMillis())?.let { failure ->
+                error(failure)
+            }
             store.mergeListeningSnapshot(merged)
         }
         results

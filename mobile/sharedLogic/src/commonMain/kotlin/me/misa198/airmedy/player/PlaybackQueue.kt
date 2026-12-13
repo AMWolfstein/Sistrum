@@ -238,6 +238,28 @@ class PlaybackQueue(private val random: Random = Random.Default) {
         }
     }
 
+    /**
+     * D-PLAY-25: moves past a track that failed to load, in the direction the
+     * queue was being walked and skipping the [failed] ones. Unlike [next],
+     * repeat-one does not hold the cursor on the broken track; it wraps like
+     * repeat-all. [QueueTransition.StopAtCurrent] leaves the cursor in place.
+     */
+    fun skipUnplayable(failed: Set<String>, backwards: Boolean): QueueTransition {
+        val step = if (backwards) -1 else 1
+        for (offset in 1..active.size) {
+            var index = currentIndex + step * offset
+            if (index !in active.indices) {
+                if (repeatMode == RepeatMode.Off) break
+                index = index.mod(active.size)
+            }
+            if (active[index] !in failed) {
+                currentIndex = index
+                return QueueTransition.Play(active[index])
+            }
+        }
+        return QueueTransition.StopAtCurrent
+    }
+
     fun previous(): QueueTransition {
         if (active.isEmpty()) return QueueTransition.Stop
         // Mirrors Swift `previous`: at index 0, repeat-all wraps to the end and

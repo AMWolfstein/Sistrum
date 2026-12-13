@@ -140,15 +140,28 @@ class PlaybackServiceCommandTest {
 
     private fun session(): PlaybackSession? = runBlocking { store.load() }
 
+    private var realAudioPath: String? = null
+
     private fun item(id: String) = PlaybackItem(
         trackId = id,
         title = id,
         artist = id,
-        audioPath = "/Music/$id.flac",
+        audioPath = realAudioPath ?: "/Music/$id.flac",
         albumId = "album",
     )
 
-    private fun useFakeLibrary(vararg ids: String, gate: java.util.concurrent.CountDownLatch? = null): FakePlaybackLibrary {
+    private fun useFakeLibrary(
+        vararg ids: String,
+        gate: java.util.concurrent.CountDownLatch? = null,
+        realAudio: Boolean = false,
+    ): FakePlaybackLibrary {
+        realAudioPath = if (realAudio) {
+            val file = File(app().filesDir, "command-test.wav")
+            me.misa198.airmedy.parity.audio.wav(file, 96_000, 4096)
+            file.absolutePath
+        } else {
+            null
+        }
         val library = FakePlaybackLibrary(ids.associateWith(::item), gate)
         AndroidPlaybackRuntime.initialize(app(), library)
         return library
@@ -276,7 +289,7 @@ class PlaybackServiceCommandTest {
     @Test
     fun D_PLAY_32_play_selects_the_first_remaining_item_when_the_queue_has_no_current() {
         startApp()
-        useFakeLibrary("a", "b")
+        useFakeLibrary("a", "b", realAudio = true)
         val service = startPlayback()
         command(service, PlaybackService.ActionAppend) {
             putExtra(PlaybackService.TrackIdsExtra, arrayOf("a"))
@@ -291,7 +304,7 @@ class PlaybackServiceCommandTest {
     @Test
     fun D_PLAY_32_play_after_restore_without_a_current_selects_the_first_item() {
         startApp()
-        useFakeLibrary("a", "b")
+        useFakeLibrary("a", "b", realAudio = true)
         runBlocking {
             store.save(
                 PlaybackSession(
@@ -314,13 +327,16 @@ class PlaybackServiceCommandTest {
     @Test
     fun D_PLAY_32_play_resolves_requested_ids_before_replacing_the_live_queue() {
         startApp()
-        useFakeLibrary("a", "b", "c")
+        val library = useFakeLibrary("a", "b", realAudio = true)
+        library.tracks["c"] = PlaybackItem("c", "c", "c", "/Music/c.flac")
         val service = startPlayback()
         command(service, PlaybackService.ActionPlay) {
             putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b"))
             putExtra(PlaybackService.StartIndexExtra, 0)
         }
         awaitCondition { queue().originalTrackIds == listOf("a", "b") && queue().currentTrackId == "a" }
+        command(service, PlaybackService.ActionStop)
+        awaitCondition { PlaybackService.state.value is PlaybackState.Idle }
 
         // A is playing at a real position when the user taps a stale B.
         PlaybackService.state.value = PlaybackState.Playing(item("a"), 5_000L, 120_000L)
@@ -555,7 +571,7 @@ class PlaybackServiceCommandTest {
     fun D_PLAY_21_shuffling_a_request_beyond_capacity_samples_all_of_it() {
         startApp()
         val ids = (1..2_000).map { "t$it" }
-        useFakeLibrary(*ids.toTypedArray())
+        useFakeLibrary(*ids.toTypedArray(), realAudio = true)
         val service = startPlayback()
         command(service, PlaybackService.ActionShuffle) {
             putExtra(PlaybackService.TrackIdsExtra, ids.toTypedArray())
@@ -599,7 +615,7 @@ class PlaybackServiceCommandTest {
     @Test
     fun D_PLAY_32_next_and_remove_after_stop_load_the_successor_without_starting_audio() {
         startApp()
-        useFakeLibrary("a", "b", "c")
+        useFakeLibrary("a", "b", "c", realAudio = true)
         val service = startPlayback()
         command(service, PlaybackService.ActionAppend) {
             putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b", "c"))
@@ -640,7 +656,7 @@ class PlaybackServiceCommandTest {
     @Test
     fun D_PLAY_32_removing_the_paused_current_loads_the_successor_paused() {
         startApp()
-        useFakeLibrary("a", "b")
+        useFakeLibrary("a", "b", realAudio = true)
         val service = startPlayback()
         command(service, PlaybackService.ActionAppend) {
             putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b"))
@@ -676,7 +692,7 @@ class PlaybackServiceCommandTest {
     @Test
     fun D_PLAY_32_removing_the_playing_current_loads_the_successor_playing() {
         startApp()
-        useFakeLibrary("a", "b")
+        useFakeLibrary("a", "b", realAudio = true)
         val service = startPlayback()
         command(service, PlaybackService.ActionAppend) {
             putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b"))

@@ -49,12 +49,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import me.misa198.airmedy.MainActivity
 import me.misa198.airmedy.AirmedyApplication
 import me.misa198.airmedy.R
+import me.misa198.airmedy.library.listening.ListeningEffect
+import me.misa198.airmedy.library.listening.PlaybackEndReason as ListeningEndReason
+import me.misa198.airmedy.library.listening.PlaybackListeningTracker
 import me.misa198.airmedy.library.storage.LocalAnalysisRepository
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.library.storage.StorageStatus
@@ -63,7 +65,6 @@ import me.misa198.airmedy.sync.AndroidSyncRuntime
 import me.misa198.airmedy.lastfm.AndroidLastFmRuntime
 import me.misa198.airmedy.lastfm.LastFmService
 import me.misa198.airmedy.lastfm.LastFmTrack
-import me.misa198.airmedy.pairing.PairingPreferences
 import me.misa198.airmedy.mood.MoodRadioBatchSize
 import me.misa198.airmedy.mood.MoodRadioCandidateLimit
 import me.misa198.airmedy.mood.MoodRadioRefillThreshold
@@ -99,15 +100,20 @@ class PlaybackService : Service() {
     private lateinit var playbackNormalization: PlaybackNormalization
     private lateinit var playbackDeckGains: PlaybackDeckGains
     private lateinit var lastFm: LastFmService
-    @Volatile private var listeningTracker: ListeningTracker? = null
-    private lateinit var listeningInitialization: Job
-    private val listeningWrites = Channel<ListeningWrite>(64)
-    private lateinit var listeningWriter: Job
+    @Volatile private var listeningTracker: PlaybackListeningTracker? = null
+    private val listeningRuntime by lazy { (application as AirmedyApplication).listening }
     private var fadeJob: Job? = null
     private var listeningFadeOutgoing: String? = null
     private var listeningFadeStartedAt = 0L
     private var listeningFadeStartedElapsed = 0L
     private var listeningFadeMaxMs = 0L
+    /** A user seek to the end must not turn the next end event into a completed play. */
+    private var listeningSeekedToEnd = false
+    /** A Mood Radio seed that fails to load must not turn into a playback station. */
+    private var moodRadioStartInFlight = false
+    /** Only automatic queue advances use D-PLAY-25's skip-after-load-failure policy. */
+    /** Tracks already failed during this skip pass, so a broken queue cannot loop forever. */
+    private val failedSkipTrackIds = mutableSetOf<String>()
     private var normalizationSettings = NormalizationSettings()
     private var equalizerSettings = EqualizerSettings()
     private var preferencesJob: Job? = null
@@ -192,41 +198,7 @@ class PlaybackService : Service() {
         super.onCreate()
         AndroidPlaybackRuntime.initialize(applicationContext, application as AirmedyApplication)
         lastFm = AndroidLastFmRuntime.initialize(applicationContext, AndroidSyncRuntime.syncStore())
-        listeningInitialization = scope.launch {
-            try {
-                val id = PairingPreferences(applicationContext).identity().id
-                listeningTracker = ListeningTracker(id) { UUID.randomUUID().toString() }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (error: Exception) {
-                Log.w(PlaybackLogTag, "Unable to initialize listening history", error)
-            }
-        }
-        listeningWriter = scope.launch {
-            try {
-                awaitStorageReady()
-                val store = AndroidSyncRuntime.syncStore()
-                drainPlaybackListeningWrites(
-                    writes = listeningWrites,
-                    recover = {
-                        val now = System.currentTimeMillis()
-                        store.recoverOpenPlaybackAttempts(now)
-                        store.cleanupListening(now - ListeningRetentionMs)
-                    },
-                    onRecoveryFailure = { Log.w(PlaybackLogTag, "Unable to recover listening history", it) },
-                    record = { write ->
-                        // A failed storage open must not kill the service; the
-                        // write is dropped and the saved session stays intact.
-                        runCatching { store.recordListening(write) }
-                            .onFailure { Log.w(PlaybackLogTag, "Unable to record listening history", it) }
-                    },
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Log.w(PlaybackLogTag, "Listening history writer stopped", error)
-            }
-        }
+        listeningTracker = listeningRuntime.tracker
         sessionStore = PlaybackSessionStore(applicationContext)
         playbackPreferences = PlaybackPreferences(applicationContext)
         equalizerPreferences = EqualizerPreferences(applicationContext)
@@ -482,11 +454,21 @@ class PlaybackService : Service() {
         refreshPlaybackPosition()
         val playing = state.value as? PlaybackState.Playing
         if (playing != null) enqueueListening(listeningTracker?.tick(
-            playing.positionMs, playing.durationMs, System.currentTimeMillis(), SystemClock.elapsedRealtime(),
+            playing.item.trackId,
+            playing.positionMs,
+            !listeningSeekedToEnd,
+            System.currentTimeMillis(),
+            SystemClock.elapsedRealtime(),
         ))
         if (artworkCrossfade.value?.progressAt(SystemClock.elapsedRealtime()) == 1f) clearArtworkCrossfade()
         if (audioOutputDisconnectRequiresRecovery(decoder?.isOutputDisconnected() == true)) {
             recoverAfterOutputDisconnect()
+        } else if (listeningSeekedToEnd && state.value is PlaybackState.Playing && decoder?.takeEnd() == true) {
+            listeningSeekedToEnd = false
+            val previous = state.value.trackIdOrNull()
+            advanceAfterSeekedEnd()
+            publishQueue()
+            (state.value as? PlaybackState.Playing)?.let { notifyAdvance(previous, it.item) }
         } else if (maybeStartCrossfade()) {
             consumeNativeTransition()
         } else if (listeningFadeOutgoing == null && state.value is PlaybackState.Playing && decoder?.takeEnd() == true) {
@@ -615,10 +597,7 @@ class PlaybackService : Service() {
         preloadJob?.cancel()
         runBlocking {
             finishListeningCrossfade()
-            enqueueListening(listeningTracker?.finish(PlaybackEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
-            listeningWrites.close()
-            // Without storage the writer is still waiting and has nothing to flush.
-            if (storageReady()) withTimeoutOrNull(2_000) { listeningWriter.join() }
+            enqueueListening(listeningTracker?.finish(ListeningEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         }
         runBlocking {
             commandMutex.withLock {
@@ -690,8 +669,6 @@ class PlaybackService : Service() {
                     moodRadioStart = resolveMoodRadioStart(seedId, request) ?: return@launch
                 }
             }
-            // Listening history must not hold up transport if identity storage stalls.
-            withTimeoutOrNull(ListeningInitializationWaitMs) { listeningInitialization.join() }
             commandMutex.withLock {
                 consumeNativeTransition()
                 // A command admitted while this one waited for the lock wins.
@@ -704,8 +681,10 @@ class PlaybackService : Service() {
                 Log.d(PlaybackLogTag, "Handling action=$action queueSize=${queue.snapshot().activeTrackIds.size}")
                 if (action in MoodRadioStoppingActions) endMoodRadio()
                 when (action) {
-                    ActionPlay, ActionShuffle, ActionPlayAlbum, ActionPlayCollection, ActionShuffleLibrary ->
-                        selection?.let { handleTransition(it(), PlaybackEndReason.SKIPPED) }
+                    ActionPlay, ActionShuffle, ActionPlayAlbum, ActionPlayCollection, ActionShuffleLibrary -> {
+                        failedSkipTrackIds.clear()
+                        selection?.let { handleTransition(it(), PlaybackEndReason.SKIPPED, skipOnFailure = true) }
+                    }
                     ActionPause -> {
                         resumeOnFocusGain = false
                         restoreFocusGain()
@@ -721,10 +700,11 @@ class PlaybackService : Service() {
                     ActionStop -> stopPlayback()
                     ActionClearQueue -> handleTransition(queue.clear())
                     ActionNext -> {
+                        failedSkipTrackIds.clear()
                         val previous = queue.snapshot().currentTrackId
                         val transition = queue.next()
                         if (transition == QueueTransition.StopAtCurrent && previous != null) queue.select(previous)
-                        handleTransition(transition, PlaybackEndReason.SKIPPED, preservePlaybackState = true)
+                        handleTransition(transition, PlaybackEndReason.SKIPPED, preservePlaybackState = true, skipOnFailure = true)
                     }
                     ActionPrevious -> {
                         // Desktop Previous: restart beyond three seconds, stop at
@@ -733,7 +713,16 @@ class PlaybackService : Service() {
                             (decoder?.positionMs() ?: 0L) > PreviousRestartThresholdMs -> seekCurrent(0L)
                             queue.snapshot().repeatMode == RepeatMode.Off && queue.snapshot().currentIndex == 0 ->
                                 stopPlayback()
-                            else -> handleTransition(queue.previous(), PlaybackEndReason.SKIPPED, preservePlaybackState = true)
+                            else -> {
+                                failedSkipTrackIds.clear()
+                                handleTransition(
+                                    queue.previous(),
+                                    PlaybackEndReason.SKIPPED,
+                                    preservePlaybackState = true,
+                                    skipOnFailure = true,
+                                    skipBackwards = true,
+                                )
+                            }
                         }
                     }
                     ActionSeek -> seekCurrent(positionMs, trackId = trackIds.firstOrNull())
@@ -742,7 +731,10 @@ class PlaybackService : Service() {
                     ActionPlayNext -> queue.playNext(trackIds)
                     ActionAppend -> queue.append(trackIds)
                     ActionStartMoodRadio -> moodRadioStart?.let { startMoodRadio(it) }
-                    ActionSelect -> trackIds.firstOrNull()?.let { handleTransition(queue.select(it), PlaybackEndReason.SKIPPED) }
+                    ActionSelect -> {
+                        failedSkipTrackIds.clear()
+                        trackIds.firstOrNull()?.let { handleTransition(queue.select(it), PlaybackEndReason.SKIPPED, skipOnFailure = true) }
+                    }
                     ActionRemove -> trackIds.firstOrNull()?.let { trackId ->
                         // Removing the displayed paused item loads its successor
                         // without starting audio; playing keeps playing.
@@ -750,6 +742,7 @@ class PlaybackService : Service() {
                             queue.removeFromQueue(trackId),
                             PlaybackEndReason.SKIPPED,
                             preservePlaybackState = true,
+                            skipOnFailure = true,
                         )
                     }
                     ActionReorder -> queue.reorderQueue(trackIds)
@@ -851,6 +844,7 @@ class PlaybackService : Service() {
                         transition,
                         PlaybackEndReason.SKIPPED,
                         preservePlaybackState = stateBefore is PlaybackState.Paused,
+                        skipOnFailure = true,
                     )
                     // A stopped presentation has nothing to load; the new
                     // selection becomes visible in the queue and on Play.
@@ -974,7 +968,12 @@ class PlaybackService : Service() {
         if (keepsCurrent) {
             queue.replaceKeepingCurrent(batch)
         } else {
-            handleTransition(queue.play(PlaybackRequest(batch)), PlaybackEndReason.SKIPPED)
+            moodRadioStartInFlight = true
+            try {
+                handleTransition(queue.play(PlaybackRequest(batch)), PlaybackEndReason.SKIPPED)
+            } finally {
+                moodRadioStartInFlight = false
+            }
         }
         // Desktop's load throws on failure, so a seed that did not load never
         // becomes a station.
@@ -1080,14 +1079,20 @@ class PlaybackService : Service() {
         transition: QueueTransition,
         previousReason: PlaybackEndReason = PlaybackEndReason.STOPPED,
         preservePlaybackState: Boolean = false,
+        skipOnFailure: Boolean = false,
+        skipBackwards: Boolean = false,
     ) {
         when (transition) {
             is QueueTransition.Play -> {
                 finishListeningCrossfade()
-                enqueueListening(listeningTracker?.finish(previousReason, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
+                enqueueListening(listeningTracker?.finish(listeningReason(previousReason), System.currentTimeMillis(), SystemClock.elapsedRealtime()))
                 // Desktop passes the existing transport state: only a playing session
                 // keeps playing; paused or stopped navigation loads the item silently.
-                playCurrent(startPaused = preservePlaybackState && (state.value is PlaybackState.Paused || state.value is PlaybackState.Idle))
+                playCurrent(
+                    startPaused = preservePlaybackState && (state.value is PlaybackState.Paused || state.value is PlaybackState.Idle),
+                    skipOnFailure = skipOnFailure,
+                    skipBackwards = skipBackwards,
+                )
             }
             QueueTransition.StopAtCurrent -> stopAtCurrentTrack(previousReason)
             QueueTransition.Stop -> stopPlayback()
@@ -1106,15 +1111,39 @@ class PlaybackService : Service() {
         val previous = queue.snapshot().currentTrackId
         val transition = queue.next()
         if (transition == QueueTransition.StopAtCurrent && previous != null) queue.select(previous)
-        handleTransition(transition, PlaybackEndReason.COMPLETED)
+        handleTransition(transition, PlaybackEndReason.COMPLETED, skipOnFailure = true)
     }
 
-    private suspend fun playCurrent(startPositionMs: Long = 0L, startPaused: Boolean = false, startTracking: Boolean = true) {
+    /** A seek to the end is a skip even though the engine reports its normal end event. */
+    private suspend fun advanceAfterSeekedEnd() {
+        requestGeneration.incrementAndGet()
+        val previous = queue.snapshot().currentTrackId
+        val transition = queue.next()
+        if (transition == QueueTransition.StopAtCurrent && previous != null) queue.select(previous)
+        handleTransition(transition, PlaybackEndReason.SKIPPED, skipOnFailure = true)
+    }
+
+    private suspend fun playCurrent(
+        startPositionMs: Long = 0L,
+        startPaused: Boolean = false,
+        startTracking: Boolean = true,
+        skipOnFailure: Boolean = false,
+        preserveSeekedToEnd: Boolean = false,
+        skipBackwards: Boolean = false,
+    ) {
+        if (!preserveSeekedToEnd) listeningSeekedToEnd = false
         finishListeningCrossfade()
         clearArtworkCrossfade()
         val trackId = queue.snapshot().currentTrackId ?: return stopPlayback()
         Log.d(PlaybackLogTag, "Preparing current queue track id=$trackId")
-        val item = AndroidPlaybackRuntime.controller().resolve(trackId) ?: return fail(trackId, "Audio asset is not available")
+        val item = AndroidPlaybackRuntime.controller().resolve(trackId)
+            ?: return if (skipOnFailure) {
+                recordFailedAttempt(trackId)
+                skipFailedTrack(trackId, "Audio asset is not available", startPaused, skipBackwards)
+            } else {
+                recordFailedAttempt(trackId)
+                fail(trackId, "Audio asset is not available")
+            }
         state.value = PlaybackState.Preparing(item, startPaused = startPaused)
         publishNowPlaying(item, AndroidMediaPlaybackState.STATE_BUFFERING, positionMs = 0L, durationMs = 0L)
         // Promote before audio APIs so a user-started session can continue after the UI leaves.
@@ -1144,11 +1173,22 @@ class PlaybackService : Service() {
                     publishNowPlaying(item, AndroidMediaPlaybackState.STATE_PLAYING, preparedDecoder.positionMs(), preparedDecoder.durationMs())
                 }
                 decoder = preparedDecoder
+                failedSkipTrackIds.clear()
                 // Desktop `load` applies gain again after the deck opens, so a
                 // change that landed during the open is not lost.
                 refreshNormalizationGains()
                 lastFm.startPlayback(item.trackId, preparedDecoder.positionMs())
-                if (!startPaused && startTracking) enqueueListening(listeningTracker?.start(item.trackId, preparedDecoder.positionMs(), System.currentTimeMillis(), SystemClock.elapsedRealtime()))
+                if (!startPaused && startTracking) {
+                    enqueueListening(
+                        listeningTracker?.start(
+                            item.trackId,
+                            preparedDecoder.durationMs().toInt(),
+                            preparedDecoder.positionMs(),
+                            System.currentTimeMillis(),
+                            SystemClock.elapsedRealtime(),
+                        ),
+                    )
+                }
                 if (!startPaused && !startTracking) listeningTracker?.resumeAfterInterruption(SystemClock.elapsedRealtime())
             } catch (error: Throwable) {
                 preparedDecoder.close()
@@ -1157,8 +1197,61 @@ class PlaybackService : Service() {
             preloadNext()
             Log.d(PlaybackLogTag, "Playback started id=$trackId durationMs=${decoder?.durationMs()}")
         } catch (error: Throwable) {
-            fail(trackId, error.message ?: "Unable to decode audio")
+            recordFailedAttempt(trackId)
+            if (skipOnFailure) {
+                skipFailedTrack(trackId, error.message ?: "Unable to decode audio", startPaused, skipBackwards)
+            } else {
+                fail(trackId, error.message ?: "Unable to decode audio")
+            }
         }
+    }
+
+    /** D-PLAY-25 records one skipped attempt for a file that never opened. */
+    private fun recordFailedAttempt(trackId: String) {
+        val now = System.currentTimeMillis()
+        val elapsed = SystemClock.elapsedRealtime()
+        finishListeningCrossfade()
+        // A reload of a track that was already playing (resume, output recovery)
+        // ends the attempt it has; only a track that never opened gets a new one.
+        if (listeningTracker?.openAttemptTrackId != trackId) {
+            enqueueListening(listeningTracker?.finish(ListeningEndReason.SKIPPED, now, elapsed))
+            enqueueListening(listeningTracker?.start(trackId, 0, 0, now, elapsed))
+        }
+        enqueueListening(listeningTracker?.finish(ListeningEndReason.SKIPPED, now, elapsed))
+    }
+
+    /**
+     * D-PLAY-25: a failed load is one skipped attempt and the queue moves on.
+     * The desktop source stops here (`PlaybackService.swift:1077-1080` at
+     * e03ae81); this row deliberately asks for the skip policy.
+     */
+    private suspend fun skipFailedTrack(trackId: String, reason: String, startPaused: Boolean, backwards: Boolean) {
+        listeningSeekedToEnd = false
+        failedSkipTrackIds += trackId
+        Log.e(PlaybackLogTag, "Playback load failed id=$trackId reason=$reason")
+        if (moodRadioStartInFlight) return fail(trackId, reason)
+        finishListeningCrossfade()
+        clearArtworkCrossfade()
+        cancelPreload()
+        decoder?.snapCrossfade()
+        decoder?.close()
+        decoder = null
+        // With nothing loadable behind a Previous, turn around rather than stall.
+        var direction = backwards
+        var transition = queue.skipUnplayable(failedSkipTrackIds, direction)
+        if (transition == QueueTransition.StopAtCurrent && direction) {
+            direction = false
+            transition = queue.skipUnplayable(failedSkipTrackIds, direction)
+        }
+        if (transition is QueueTransition.Play) {
+            // The state is already Preparing, so the caller's paused intent is
+            // passed on instead of being read back from it.
+            playCurrent(startPaused = startPaused, skipOnFailure = true, skipBackwards = direction)
+        } else {
+            fail(trackId, reason)
+        }
+        // Output recovery and preload fallback have no command that publishes the move.
+        publishQueue()
     }
 
     /** Restores the selected item paused, so reopening the app never starts audio by itself. */
@@ -1257,7 +1350,7 @@ class PlaybackService : Service() {
                 stopPlayback()
                 return
             }
-            playCurrent(0L)
+            playCurrent(0L, skipOnFailure = true)
             return
         }
         if (shouldLoadSelectedOnResume(selectedId, paused?.item?.trackId)) {
@@ -1265,7 +1358,7 @@ class PlaybackService : Service() {
             // Append or Play Next changes the selection. Play opens the selection.
             decoder?.close()
             decoder = null
-            playCurrent(0L)
+            playCurrent(0L, skipOnFailure = true)
             return
         }
         val currentDecoder = decoder
@@ -1277,7 +1370,7 @@ class PlaybackService : Service() {
             val positionMs = paused?.let {
                 resumePositionMs(it.positionMs, it.durationMs, hasDecoder = currentDecoder != null)
             } ?: 0L
-            playCurrent(positionMs)
+            playCurrent(positionMs, preserveSeekedToEnd = true, skipOnFailure = true)
             return
         }
         if (audioManager.requestAudioFocus(focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
@@ -1288,9 +1381,23 @@ class PlaybackService : Service() {
         currentDecoder.play()
         val positionMs = currentDecoder.positionMs()
         if (listeningTracker?.activeTrackId == paused.item.trackId) {
-            listeningTracker?.resume(System.currentTimeMillis(), SystemClock.elapsedRealtime())
+            listeningTracker?.resume(
+                paused.item.trackId,
+                paused.durationMs.toInt(),
+                positionMs,
+                System.currentTimeMillis(),
+                SystemClock.elapsedRealtime(),
+            )
         } else {
-            enqueueListening(listeningTracker?.start(paused.item.trackId, positionMs, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
+            enqueueListening(
+                listeningTracker?.start(
+                    paused.item.trackId,
+                    paused.durationMs.toInt(),
+                    positionMs,
+                    System.currentTimeMillis(),
+                    SystemClock.elapsedRealtime(),
+                ),
+            )
         }
         state.value = PlaybackState.Playing(paused.item, positionMs, paused.durationMs)
         updateWakeLock()
@@ -1412,7 +1519,8 @@ class PlaybackService : Service() {
         } else {
             queue.play(PlaybackRequest(values.map(PlaybackItem::trackId), 0))
         }
-        handleTransition(transition, PlaybackEndReason.SKIPPED)
+        failedSkipTrackIds.clear()
+        handleTransition(transition, PlaybackEndReason.SKIPPED, skipOnFailure = true)
     }
 
     /**
@@ -1428,7 +1536,7 @@ class PlaybackService : Service() {
         decoder?.close()
         decoder = null
         Log.w(PlaybackLogTag, "Audio output changed; recreating stream id=${current.item.trackId} positionMs=$positionMs")
-        playCurrent(positionMs, startTracking = false)
+        playCurrent(positionMs, startTracking = false, skipOnFailure = true, preserveSeekedToEnd = true)
     }
 
     private fun seekCurrent(requestedPositionMs: Long, trackId: String? = null) {
@@ -1454,10 +1562,12 @@ class PlaybackService : Service() {
             else -> return
         }
         val targetPositionMs = clampSeekPosition(requestedPositionMs, durationMs)
+        listeningSeekedToEnd = durationMs > 0L && targetPositionMs >= durationMs - 1L
         finishListeningCrossfade()
         clearArtworkCrossfade()
         decoder?.seekTo(targetPositionMs) ?: return
         lastFm.seek(targetPositionMs)
+        listeningTracker?.seeked(targetPositionMs, System.currentTimeMillis())
         if (playing) {
             state.value = PlaybackState.Playing(item, targetPositionMs, durationMs)
             publishNowPlaying(item, AndroidMediaPlaybackState.STATE_PLAYING, targetPositionMs, durationMs)
@@ -1469,8 +1579,9 @@ class PlaybackService : Service() {
     }
 
     private fun stopPlayback() {
+        listeningSeekedToEnd = false
         finishListeningCrossfade()
-        enqueueListening(listeningTracker?.finish(PlaybackEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
+        enqueueListening(listeningTracker?.finish(ListeningEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         clearArtworkCrossfade()
         decoder?.snapCrossfade()
         cancelPreload()
@@ -1500,7 +1611,7 @@ class PlaybackService : Service() {
             else -> return stopPlayback()
         }
         finishListeningCrossfade()
-        enqueueListening(listeningTracker?.finish(reason, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
+        enqueueListening(listeningTracker?.finish(listeningReason(reason), System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         clearArtworkCrossfade()
         decoder?.snapCrossfade()
         cancelPreload()
@@ -1517,9 +1628,10 @@ class PlaybackService : Service() {
     }
 
     private fun fail(trackId: String?, reason: String) {
+        listeningSeekedToEnd = false
         Log.e(PlaybackLogTag, "Playback failed id=$trackId reason=$reason")
         finishListeningCrossfade()
-        enqueueListening(listeningTracker?.finish(PlaybackEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
+        enqueueListening(listeningTracker?.finish(ListeningEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         clearArtworkCrossfade()
         cancelPreload()
         decoder?.close(); decoder = null
@@ -1711,13 +1823,31 @@ class PlaybackService : Service() {
 
     private suspend fun acceptTransition(transition: NativeTransition) {
         preloadTarget = null
+        // A seek to the end may reach us as a native end event before the
+        // poll's seek branch sees it; keep the user's end reason.
+        val seekedToEnd = listeningSeekedToEnd
+        listeningSeekedToEnd = false
+        val endReason = if (seekedToEnd) ListeningEndReason.SKIPPED else ListeningEndReason.COMPLETED
         val incoming = preloadedItem
         val queueTransition = queue.next()
         if (rejectedPreloadHandoff(queueTransition, incoming?.trackId)) {
             // A missing, stale or rejected preload falls back to loading the
             // queue's selected track normally instead of failing the queue.
+            // Desktop `ended()` falls back with `ending: .completed`; close the
+            // outgoing attempt first so the hard load starts a new one.
             Log.w(PlaybackLogTag, "Rejected preloaded hand-off; loading the queue selection")
-            if (queueTransition is QueueTransition.Play) playCurrent() else handleTransition(queueTransition, PlaybackEndReason.COMPLETED)
+            finishListeningCrossfade()
+            enqueueListening(
+                listeningTracker?.finish(
+                    endReason,
+                    System.currentTimeMillis(),
+                    SystemClock.elapsedRealtime(),
+                ),
+            )
+            if (queueTransition is QueueTransition.Play) playCurrent(skipOnFailure = true) else handleTransition(
+                queueTransition,
+                if (seekedToEnd) PlaybackEndReason.SKIPPED else PlaybackEndReason.COMPLETED,
+            )
             return
         }
         incoming ?: return
@@ -1726,10 +1856,28 @@ class PlaybackService : Service() {
         val currentDecoder = decoder ?: return
         val positionMs = currentDecoder.positionMs()
         val durationMs = currentDecoder.durationMs()
-        if (transition == NativeTransition.CrossfadeStarted) {
-            listeningFadeOutgoing = (state.value as? PlaybackState.Playing)?.item?.trackId
-            listeningFadeStartedAt = System.currentTimeMillis()
-            listeningFadeStartedElapsed = SystemClock.elapsedRealtime()
+        if (transition == NativeTransition.CrossfadeStarted && !seekedToEnd) {
+            val outgoingId = (state.value as? PlaybackState.Playing)?.item?.trackId
+            val now = System.currentTimeMillis()
+            val elapsed = SystemClock.elapsedRealtime()
+            listeningFadeOutgoing = outgoingId
+            listeningFadeStartedAt = now
+            listeningFadeStartedElapsed = elapsed
+            if (outgoingId != null) {
+                enqueueListening(
+                    listeningTracker?.crossfadeStarted(
+                        outgoingId,
+                        incoming.trackId,
+                        incoming.durationMs.toInt(),
+                        listeningFadeMaxMs,
+                        now,
+                        elapsed,
+                    ),
+                )
+            } else {
+                enqueueListening(listeningTracker?.finish(ListeningEndReason.COMPLETED, now, elapsed))
+                enqueueListening(listeningTracker?.start(incoming.trackId, incoming.durationMs.toInt(), positionMs, now, elapsed))
+            }
             val deadlineMs = listeningFadeMaxMs + 300L
             fadeJob = scope.launch {
                 delay(deadlineMs)
@@ -1745,10 +1893,12 @@ class PlaybackService : Service() {
             }
         } else {
             clearArtworkCrossfade()
+            val now = System.currentTimeMillis()
+            val elapsed = SystemClock.elapsedRealtime()
+            enqueueListening(listeningTracker?.finish(endReason, now, elapsed))
+            enqueueListening(listeningTracker?.start(incoming.trackId, incoming.durationMs.toInt(), positionMs, now, elapsed))
         }
         state.value = PlaybackState.Playing(incoming, positionMs, durationMs)
-        enqueueListening(listeningTracker?.finish(PlaybackEndReason.COMPLETED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
-        enqueueListening(listeningTracker?.start(incoming.trackId, positionMs, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         lastFm.startPlayback(incoming.trackId, positionMs)
         // Repeat One promotes the same track again; it is a new attempt but
         // never a false track-change notification.
@@ -1779,6 +1929,7 @@ class PlaybackService : Service() {
         val current = state.value as? PlaybackState.Playing ?: return false
         val currentDecoder = decoder ?: return false
         val incoming = preloadedItem ?: return false
+        if (listeningSeekedToEnd) return false
         if (currentDecoder.isCrossfading() || listeningFadeOutgoing != null ||
             queue.snapshot().currentTrackId != current.item.trackId || queue.peekNext() != incoming.trackId
         ) return false
@@ -1910,18 +2061,22 @@ class PlaybackService : Service() {
         lastFm.reportPlayback(current.item.toLastFmTrack(), positionMs, current.durationMs)
     }
 
-    private fun enqueueListening(writes: List<ListeningWrite>?) {
-        writes?.forEach { write ->
-            if (listeningWrites.trySend(write).isFailure) Log.w(PlaybackLogTag, "Listening write queue is full")
-        }
+    private fun enqueueListening(effects: List<ListeningEffect>?) {
+        if (effects.isNullOrEmpty()) return
+        listeningRuntime.recorder.submit(effects)
+    }
+
+    private fun listeningReason(reason: PlaybackEndReason): ListeningEndReason = when (reason) {
+        PlaybackEndReason.COMPLETED -> ListeningEndReason.COMPLETED
+        PlaybackEndReason.SKIPPED -> ListeningEndReason.SKIPPED
+        PlaybackEndReason.STOPPED -> ListeningEndReason.STOPPED
     }
 
     private fun finishListeningCrossfade() {
         fadeJob?.cancel()
         fadeJob = null
-        val outgoing = listeningFadeOutgoing ?: return
-        val elapsed = (SystemClock.elapsedRealtime() - listeningFadeStartedElapsed).coerceAtLeast(0).coerceAtMost(listeningFadeMaxMs)
-        enqueueListening(listeningTracker?.splitCrossfadeOverlap(outgoing, listeningFadeStartedAt, elapsed))
+        listeningFadeOutgoing ?: return
+        enqueueListening(listeningTracker?.crossfadeFinished(System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         listeningFadeOutgoing = null
         listeningFadeStartedAt = 0
         listeningFadeStartedElapsed = 0
@@ -2042,8 +2197,6 @@ class PlaybackService : Service() {
         private const val ChannelId = "playback"
         private const val NotificationId = 2002
         private const val NowPlayingArtworkSizePx = 512
-        private const val ListeningInitializationWaitMs = 1_000L
-        private const val ListeningRetentionMs = 180L * 24 * 60 * 60 * 1_000
         private val PreloadResyncActions = setOf(
             ActionSetShuffle, ActionSetRepeat, ActionPlayNext, ActionAppend, ActionRemove, ActionReorder, ActionStartMoodRadio,
         )

@@ -24,6 +24,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowSystemClock
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
 
@@ -52,6 +53,8 @@ class PlaybackCrossfadeTest {
         app.releaseStartup()
         await { app.bootstrap.status.value is BootstrapStatus.Ready }
         runBlocking {
+            app.listening.start()
+            app.listening.awaitSourceDeviceId()
             PlaybackSessionStore(app).clear()
             app.playbackPreferencesDataStore.edit { it.clear() }
             preferences.setAutoAdvanceNotifications(true)
@@ -122,6 +125,67 @@ class PlaybackCrossfadeTest {
 
     private fun playing(id: String) = state is PlaybackState.Playing && queue.currentTrackId == id && state.trackIdOrNull() == id
 
+    private fun seedTrack(id: String) {
+        app.storage.database.openHelper.writableDatabase.execSQL(
+            """
+            INSERT OR REPLACE INTO tracks
+                (id,path,title,sort_title,file_size,mtime,created_at,updated_at,duration)
+            VALUES (?,?,?,?,0,0,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z',2)
+            """.trimIndent(),
+            arrayOf<Any?>(id, "/Music/$id.wav", id, id),
+        )
+    }
+
+    private fun brokenTrack(id: String) {
+        seedTrack(id)
+        val corrupt = File(app.filesDir, "$id.wav").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        tracks[id] = PlaybackItem(id, id, id, corrupt.absolutePath)
+    }
+
+    private fun longTrack(id: String) {
+        seedTrack(id)
+        val file = File(app.filesDir, "$id.wav")
+        wav(file, 30 * 48_000, 4096)
+        tracks[id] = PlaybackItem(id, id, id, file.absolutePath)
+    }
+
+    private fun playCount(trackId: String): Int =
+        app.storage.database.openHelper.writableDatabase.query(
+            "SELECT COALESCE(play_count,0) FROM tracks WHERE id = ?",
+            arrayOf<Any?>(trackId),
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+
+    private fun attemptRows(trackId: String): List<Pair<String?, Int>> =
+        app.storage.database.openHelper.writableDatabase.query(
+            "SELECT endReason,listenedSeconds FROM playback_attempts WHERE trackId = ? ORDER BY startedAt",
+            arrayOf<Any?>(trackId),
+        ).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) add(cursor.getString(0) to cursor.getInt(1))
+            }
+        }
+
+    private fun listeningCount(table: String, trackId: String): Int =
+        app.storage.database.openHelper.writableDatabase.query(
+            "SELECT count(*) FROM $table WHERE trackId = ?",
+            arrayOf<Any?>(trackId),
+        ).use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
+
+    private fun dailyAttempts(): Int =
+        app.storage.database.openHelper.writableDatabase.query(
+            "SELECT COALESCE(SUM(attempts),0) FROM daily_playback_attempt_stats",
+        ).use { cursor -> cursor.moveToFirst(); cursor.getInt(0) }
+
+    private fun awaitListening(condition: () -> Boolean) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
+        while (System.nanoTime() < deadline) {
+            shadowOf(Looper.getMainLooper()).idle()
+            if (condition()) return
+            Thread.sleep(10)
+        }
+        fail("Timed out waiting for listening history; state=$state")
+    }
+
     private fun <T> withPlayer(block: FfmpegDecoder.() -> T): T {
         val owner = service!!.get()
         fun field(name: String) = owner.javaClass.getDeclaredField(name).apply { isAccessible = true }.get(owner)
@@ -162,6 +226,8 @@ class PlaybackCrossfadeTest {
 
     @Test
     fun D_PLAY_18_rejected_preloaded_handoff_hard_loads_b_and_queues_c() {
+        seedTrack("a")
+        seedTrack("b")
         play()
         withPlayer {
             AudioHost.rejectStart(handle())
@@ -170,6 +236,305 @@ class PlaybackCrossfadeTest {
         await { playing("b") && withPlayer { hasPreloaded() } }
         assertEquals(.25f,withPlayer { render(1)[0] },0f)
         assertEquals(listOf("b"),notices())
+        awaitListening { attemptRows("a").singleOrNull()?.first != null && attemptRows("b").size == 1 }
+        assertEquals("the hard-load fallback completes the outgoing attempt once", "completed", attemptRows("a").single().first)
+    }
+
+    @Test
+    fun D_PLAY_25_failed_load_records_a_skipped_attempt_and_advances() {
+        seedTrack("a")
+        seedTrack("bad")
+        seedTrack("c")
+        val corrupt = File(app.filesDir, "bad.wav").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        tracks["bad"] = PlaybackItem("bad", "Bad", "", corrupt.absolutePath)
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) {
+            putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "bad", "c"))
+        }
+        await { playing("a") }
+        withPlayer { render(96_100) }
+        await { playing("c") }
+        awaitListening { attemptRows("bad").singleOrNull()?.first != null }
+        assertEquals("skipped", attemptRows("bad").single().first)
+        assertTrue(state !is PlaybackState.Failed)
+    }
+
+    @Test
+    fun D_PLAY_25_play_skips_a_broken_first_track() {
+        brokenTrack("bad")
+        seedTrack("a")
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("bad", "a")) }
+        await { playing("a") }
+        awaitListening { attemptRows("bad").singleOrNull()?.first != null }
+        assertEquals("skipped", attemptRows("bad").single().first)
+    }
+
+    @Test
+    fun D_PLAY_25_next_skips_a_broken_track() {
+        brokenTrack("bad")
+        seedTrack("a")
+        seedTrack("c")
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "bad", "c")) }
+        await { playing("a") }
+        command(PlaybackService.ActionNext)
+        await { playing("c") }
+        awaitListening { attemptRows("bad").singleOrNull()?.first != null }
+        assertEquals("skipped", attemptRows("bad").single().first)
+    }
+
+    private fun playQueue(vararg ids: String) {
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf(*ids)) }
+    }
+
+    private fun corrupt(id: String) {
+        val file = File(app.filesDir, "$id-corrupt.wav").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        tracks[id] = PlaybackItem(id, id, id, file.absolutePath)
+    }
+
+    private fun pausedAt(id: String) = state is PlaybackState.Paused && state.trackIdOrNull() == id
+
+    @Test
+    fun D_PLAY_25_next_while_paused_skips_a_broken_track_without_starting_audio() {
+        brokenTrack("bad")
+        seedTrack("a")
+        seedTrack("c")
+        playQueue("a", "bad", "c")
+        await { playing("a") }
+        command(PlaybackService.ActionPause)
+        await { pausedAt("a") }
+        command(PlaybackService.ActionNext)
+        await { pausedAt("c") || playing("c") }
+        assertTrue("a skip must not start audio: $state", pausedAt("c"))
+    }
+
+    @Test
+    fun D_PLAY_25_previous_while_paused_skips_a_broken_track_without_starting_audio() {
+        brokenTrack("bad")
+        seedTrack("a")
+        seedTrack("c")
+        playQueue("a", "bad", "c")
+        await { playing("a") }
+        command(PlaybackService.ActionNext)
+        await { playing("c") }
+        awaitListening { attemptRows("bad").size == 1 }
+        command(PlaybackService.ActionPause)
+        await { pausedAt("c") }
+        command(PlaybackService.ActionPrevious)
+        // Previous keeps walking backwards past the broken file.
+        awaitListening { attemptRows("bad").size == 2 }
+        await { pausedAt("a") || playing("a") }
+        assertTrue("a skip must not start audio: $state", pausedAt("a"))
+    }
+
+    @Test
+    fun D_PLAY_25_previous_with_only_broken_tracks_behind_turns_forward() {
+        brokenTrack("bad")
+        seedTrack("b")
+        seedTrack("c")
+        playQueue("bad", "b", "c")
+        await { playing("b") }
+        command(PlaybackService.ActionPrevious)
+        awaitListening { attemptRows("bad").size == 2 }
+        await { playing("b") }
+    }
+
+    @Test
+    fun D_PLAY_25_repeat_one_moves_past_a_broken_track() {
+        brokenTrack("bad")
+        seedTrack("a")
+        seedTrack("c")
+        playQueue("a", "bad", "c")
+        await { playing("a") }
+        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra, RepeatMode.One.name) }
+        command(PlaybackService.ActionSelect) { putExtra(PlaybackService.TrackIdExtra, "bad") }
+        await { playing("c") }
+        assertEquals(RepeatMode.One, queue.repeatMode)
+    }
+
+    @Test
+    fun D_PLAY_25_rejected_preload_fallback_skips_a_broken_track() {
+        seedTrack("a")
+        seedTrack("b")
+        seedTrack("c")
+        play()
+        corrupt("b")
+        withPlayer {
+            AudioHost.rejectStart(handle())
+            render(96_100)
+        }
+        await { playing("c") }
+        awaitListening { attemptRows("b").singleOrNull()?.first != null }
+        assertEquals("skipped", attemptRows("b").single().first)
+    }
+
+    @Test
+    fun D_PLAY_25_output_recovery_skips_a_track_that_no_longer_opens_and_counts_it_once() {
+        longTrack("long")
+        seedTrack("b")
+        playQueue("long", "b")
+        await { playing("long") }
+        awaitListening { attemptRows("long").size == 1 }
+        corrupt("long")
+        withPlayer { AudioHost.disconnect(handle()) }
+        await { playing("b") }
+        awaitListening { attemptRows("long").singleOrNull()?.first == "skipped" && attemptRows("b").size == 1 }
+        assertEquals("the open attempt ends; no second one is made", 1, attemptRows("long").size)
+    }
+
+    @Test
+    fun D_PLAY_25_removing_the_current_track_skips_a_broken_successor() {
+        brokenTrack("bad")
+        seedTrack("a")
+        seedTrack("c")
+        playQueue("a", "bad", "c")
+        await { playing("a") }
+        command(PlaybackService.ActionRemove) { putExtra(PlaybackService.TrackIdExtra, "a") }
+        await { playing("c") }
+    }
+
+    @Test
+    fun D_PLAY_25_repeat_all_with_broken_files_stops_after_one_pass() {
+        listOf("bad1", "bad2", "bad3").forEach(::brokenTrack)
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) {
+            putExtra(PlaybackService.TrackIdsExtra, arrayOf("bad1", "bad2", "bad3"))
+        }
+        command(PlaybackService.ActionSetRepeat) { putExtra(PlaybackService.RepeatModeExtra, RepeatMode.All.name) }
+        await { state is PlaybackState.Failed }
+        awaitListening { listOf("bad1", "bad2", "bad3").all { attemptRows(it).size == 1 } }
+        Thread.sleep(500)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("one pass over the queue", 3, dailyAttempts())
+        assertTrue(state is PlaybackState.Failed)
+    }
+
+    @Test
+    fun D_PLAY_25_unresolved_queue_item_records_a_skipped_attempt() {
+        seedTrack("ghost")
+        seedTrack("a")
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a")) }
+        await { playing("a") }
+        command(PlaybackService.ActionAppend) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("ghost")) }
+        withPlayer { render(96_100) }
+        await { state is PlaybackState.Failed }
+        awaitListening { attemptRows("ghost").singleOrNull()?.first != null }
+        assertEquals("skipped", attemptRows("ghost").single().first)
+    }
+
+    @Test
+    fun D_LST_07_seek_to_the_end_does_not_count_a_play_and_survives_output_recovery() {
+        longTrack("long")
+        seedTrack("b")
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("long", "b")) }
+        await { playing("long") }
+        command(PlaybackService.ActionSeek) { putExtra(PlaybackService.PositionMsExtra, 30_000L) }
+        await { (state as? PlaybackState.Playing)?.positionMs?.let { it >= 29_000L } == true }
+        withPlayer { AudioHost.disconnect(handle()) }
+        await { playing("long") && withPlayer { !isOutputDisconnected() && hasPreloaded() } }
+        withPlayer { render(48_000) }
+        await { playing("b") }
+        awaitListening { attemptRows("long").singleOrNull()?.first != null }
+        assertEquals("skipped", attemptRows("long").single().first)
+        assertEquals("a seek to the end must not count a play", 0, playCount("long"))
+    }
+
+    @Test
+    fun D_LST_01_paused_output_loss_keeps_the_same_open_attempt() {
+        seedTrack("a")
+        play()
+        awaitListening { attemptRows("a").size == 1 }
+        ShadowSystemClock.advanceBy(20, TimeUnit.SECONDS)
+        command(PlaybackService.ActionPause)
+        await { state is PlaybackState.Paused }
+        withPlayer { AudioHost.disconnect(handle()) }
+        ShadowSystemClock.advanceBy(5, TimeUnit.SECONDS)
+        command(PlaybackService.ActionResume)
+        await { playing("a") }
+        // The state is published before the command finishes; wait for its lock.
+        withPlayer { }
+        assertEquals("resume continues the open attempt", 1, attemptRows("a").size)
+        ShadowSystemClock.advanceBy(10, TimeUnit.SECONDS)
+        command(PlaybackService.ActionStop)
+        awaitListening { attemptRows("a").singleOrNull()?.first == "stopped" }
+        assertEquals("20s playing plus 10s after resume, not the paused 5s", 30, attemptRows("a").single().second)
+    }
+
+    @Test
+    fun D_LST_07_seek_to_the_end_is_a_skip_not_a_completed_play() {
+        seedTrack("a")
+        seedTrack("b")
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("a", "b")) }
+        await { playing("a") }
+        command(PlaybackService.ActionSeek) { putExtra(PlaybackService.PositionMsExtra, 2_000L) }
+        await { (state as? PlaybackState.Playing)?.positionMs == 1_999L }
+        withPlayer { render(9_600) }
+        await { playing("b") }
+        awaitListening { attemptRows("a").singleOrNull()?.first != null }
+        assertEquals("skipped", attemptRows("a").single().first)
+    }
+
+    @Test
+    fun D_LST_05_D_LST_09_sync_only_playback_records_and_recovers_history() {
+        val raw = """{"title":"Sync Song","artists":[{"id":"sync-artist","name":"Sync Artist"}],"genres":[{"id":"sync-genre","name":"Sync Genre"}],"album":{"title":"Sync Album"},"artwork_key":"sync.jpg"}"""
+        app.storage.database.openHelper.writableDatabase.execSQL(
+            "INSERT INTO sync_plans (planId,desktopId,manifestJson,state,active) VALUES ('p','desk','{}','committed',1)",
+        )
+        app.storage.database.openHelper.writableDatabase.execSQL(
+            "INSERT INTO sync_tracks (planId,trackId,title,artists,album,albumId,artworkKey,playCount,createdAt,discNumber,trackNumber,syncOrder,rawJson) " +
+                "VALUES ('p','sync','Sync Song','Sync Artist','Sync Album','','sync.jpg',0,'',0,0,0,?)",
+            arrayOf<Any?>(raw),
+        )
+        val file = File(app.filesDir, "sync.wav")
+        wav(file, 96_000, 4096)
+        tracks["sync"] = PlaybackItem("sync", "Sync Song", "Sync Artist", file.absolutePath)
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("sync")) }
+        await { playing("sync") }
+        awaitListening { attemptRows("sync").size == 1 }
+        assertEquals(
+            "Sync Song",
+            app.storage.database.openHelper.writableDatabase.query(
+                "SELECT title FROM listening_track_snapshots WHERE track_id = 'sync'",
+            ).use { cursor -> cursor.moveToFirst(); cursor.getString(0) },
+        )
+        command(PlaybackService.ActionStop)
+        awaitListening { attemptRows("sync").single().first == "stopped" }
+        app.storage.database.openHelper.writableDatabase.execSQL(
+            "INSERT INTO playback_attempts (id,sourceDeviceId,trackId,startedAt,endedAt,startPositionMs,listenedSeconds,endReason) " +
+                "VALUES ('open-sync','phone','sync',?,0,0,0,NULL)",
+            arrayOf<Any?>(System.currentTimeMillis()),
+        )
+        runBlocking { app.listening.repository.recoverOpenAttempts() }
+        assertEquals(
+            "stopped",
+            app.storage.database.openHelper.writableDatabase.query(
+                "SELECT endReason FROM playback_attempts WHERE id = 'open-sync'",
+            ).use { cursor -> cursor.moveToFirst(); cursor.getString(0) },
+        )
+    }
+
+    @Test
+    fun D_LST_18_deleting_the_playing_track_does_not_resurrect_or_double_count_history() {
+        seedTrack("a")
+        seedTrack("b")
+        play()
+        await { playing("a") }
+        awaitListening { listeningCount("playback_attempts", "a") == 1 }
+        val attemptsBefore = dailyAttempts()
+        app.storage.database.openHelper.writableDatabase.execSQL("DELETE FROM tracks WHERE id = 'a'")
+        tracks.remove("a")
+        PlaybackLibraryEvents.tracksDeleted(setOf("a"))
+        await { playing("b") }
+        awaitListening { attemptRows("a").isEmpty() && attemptRows("b").size == 1 }
+        assertEquals("only b's start may reach the daily total", attemptsBefore + 1, dailyAttempts())
+        assertEquals(0, listeningCount("listening_sessions", "a"))
+        assertEquals(0, listeningCount("daily_track_listening_stats", "a"))
     }
 
     @Test
@@ -918,6 +1283,22 @@ class PlaybackCrossfadeTest {
         }
         await { playing("a") && withPlayer { !isOutputDisconnected() && hasPreloaded() } }
         assertEquals(250L,withPlayer { positionMs() })
+    }
+
+    @Test
+    fun D_LST_01_output_change_keeps_the_open_attempt_and_accrues_listened_time() {
+        seedTrack("a")
+        play()
+        await { playing("a") }
+        awaitListening { attemptRows("a").size == 1 }
+        ShadowSystemClock.advanceBy(20, TimeUnit.SECONDS)
+        withPlayer { AudioHost.disconnect(handle()) }
+        await { playing("a") && withPlayer { !isOutputDisconnected() && hasPreloaded() } }
+        assertEquals("the interrupted attempt stays open", 1, attemptRows("a").size)
+        ShadowSystemClock.advanceBy(10, TimeUnit.SECONDS)
+        command(PlaybackService.ActionStop)
+        awaitListening { attemptRows("a").singleOrNull()?.first == "stopped" }
+        assertEquals("20s before the output change plus 10s after", 30, attemptRows("a").single().second)
     }
 
     // The T008 library tests supply disc ordering and sampling. Exercise both

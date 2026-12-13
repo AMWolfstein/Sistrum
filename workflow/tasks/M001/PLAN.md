@@ -144,7 +144,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/search`: port of `SearchTests`.
   - Acceptance: Same result order for the original cases. Rows owned by T013 are done in the status file.
 
-- [ ] T014 — Listening history and insights
+- [x] T014 — Listening history and insights
   - Depends on: T008
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/library/listening`, Home insight screens
   - Reference: `Application/Listening`, `Application/Analytics`, `Domain/Listening`

@@ -24,6 +24,7 @@ import me.misa198.airmedy.ui.screens.InsightLineChart
 import me.misa198.airmedy.ui.screens.InsightDonut
 import me.misa198.airmedy.ui.screens.InsightPoint
 import me.misa198.airmedy.ui.screens.InsightSourceFilter
+import me.misa198.airmedy.ui.screens.InsightSourceOption
 import me.misa198.airmedy.ui.screens.InsightTopTrack
 import me.misa198.airmedy.ui.screens.InsightTopArtist
 import me.misa198.airmedy.ui.screens.InsightUiState
@@ -43,7 +44,11 @@ class InsightContentTest {
     fun insightReplacesPlaceholderAndExposesFiltersAndExpandableTracks() {
         var state by mutableStateOf(
             InsightUiState(
-                hasOtherSources = true,
+                sourceOptions = listOf(
+                    InsightSourceOption(InsightSourceFilter.All),
+                    InsightSourceOption(InsightSourceFilter.ThisPhone),
+                    InsightSourceOption(InsightSourceFilter.Device("other"), "Other phone"),
+                ),
                 library = LibraryInsightState(tracks = 6),
                 listening = ListeningInsightState(
                     listenedSeconds = 3_600,
@@ -76,8 +81,8 @@ class InsightContentTest {
         composeTestRule.onNodeWithText("30D").performClick()
         assertEquals(InsightPeriod.ThirtyDays, state.listeningPeriod)
         composeTestRule.onNodeWithText("All devices").performClick()
-        composeTestRule.onNodeWithText("Other synced devices").performClick()
-        assertEquals(InsightSourceFilter.Other, state.sourceFilter)
+        composeTestRule.onNodeWithText("Other phone").performClick()
+        assertEquals(InsightSourceFilter.Device("other"), state.sourceFilter)
         composeTestRule.onNodeWithText("Artist name").performScrollTo()
         composeTestRule.onNodeWithText("Artist name").assertIsDisplayed()
         composeTestRule.onAllNodesWithText("Track 6").assertCountEquals(0)
@@ -88,6 +93,36 @@ class InsightContentTest {
         composeTestRule.onAllNodesWithTag("insight-track-divider").assertCountEquals(4)
         composeTestRule.onNodeWithTag("insight-top-tracks-toggle").performClick()
         composeTestRule.onNodeWithText("Track 6").assertIsDisplayed()
+    }
+
+    @Test
+    fun failedInsightShowsRetryInsteadOfEmptyMetricCards() {
+        var retries = 0
+        var state by mutableStateOf(
+            InsightUiState(libraryFailed = true, listeningFailed = true),
+        )
+        composeTestRule.setContent {
+            App(
+                uiState = AppUiState(selectedDestination = AppDestination.Insight),
+                destinations = AppDestinationModels(
+                    insight = InsightDestinationModel(
+                        state = state,
+                        onRetry = {
+                            retries++
+                            state = state.copy(libraryFailed = false, listeningFailed = false)
+                        },
+                    ),
+                ),
+            )
+        }
+        composeTestRule.onNodeWithTag("insight-error").assertIsDisplayed()
+        composeTestRule.onAllNodesWithTag("insight-library-size").assertCountEquals(0)
+        composeTestRule.onNodeWithTag("insight-library-period").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("insight-source-filter").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("insight-listening-period").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("insight-retry").performClick()
+        assertEquals(1, retries)
+        composeTestRule.onNodeWithTag("insight-library-size").assertIsDisplayed()
     }
 
     @Test

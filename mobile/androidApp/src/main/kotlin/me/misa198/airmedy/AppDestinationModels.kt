@@ -63,6 +63,7 @@ internal data class InsightDestinationModel(
     val onListeningPeriodSelected: (InsightPeriod) -> Unit = {},
     val onSourceSelected: (InsightSourceFilter) -> Unit = {},
     val onTrackClick: (String) -> Unit = {},
+    val onRetry: () -> Unit = {},
 )
 
 internal data class LibraryTracksModel(

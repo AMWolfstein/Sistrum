@@ -273,10 +273,15 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val insightViewModel: InsightViewModel by viewModels {
+        val app = application as AirmedyApplication
         InsightViewModel.Factory(
-            AndroidSyncRuntime.syncStore(),
-            PairingPreferences(applicationContext),
-            AndroidPlaybackRuntime.controller(),
+            analytics = app.listening.analytics,
+            listening = app.listening.repository,
+            playbackController = AndroidPlaybackRuntime.controller(),
+            artwork = app.libraryRuntime.artworkCache,
+            libraryUpdates = checkNotNull(app.libraryRuntime.service).snapshot.map { },
+            playlistChanges = AndroidPlaylistRuntime.service().changes().map { },
+            desktopUpdates = PairingPreferences(applicationContext).pairedDesktop,
         )
     }
     private val artistsViewModel: LibraryArtistsViewModel by viewModels {
@@ -712,6 +717,7 @@ class MainActivity : ComponentActivity() {
                     onListeningPeriodSelected = insightViewModel::setListeningPeriod,
                     onSourceSelected = insightViewModel::setSourceFilter,
                     onTrackClick = insightViewModel::playTopTrack,
+                    onRetry = insightViewModel::retry,
                 ),
                 library = LibraryDestinationModel(
                     tracks = LibraryTracksModel(

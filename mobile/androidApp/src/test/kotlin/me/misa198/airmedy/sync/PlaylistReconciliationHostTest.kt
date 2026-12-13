@@ -1,5 +1,6 @@
 package me.misa198.airmedy.sync
 
+import android.util.Base64
 import java.io.File
 import java.security.MessageDigest
 import kotlin.io.path.createTempDirectory
@@ -10,13 +11,20 @@ import me.misa198.airmedy.sync.PlaylistMutation
 import me.misa198.airmedy.sync.PlaylistMutationOperation
 import me.misa198.airmedy.sync.PlaylistMutationPayload
 import me.misa198.airmedy.sync.StagedPlaylistArtwork
+import me.misa198.airmedy.player.DailyPlaybackAttemptStat
 import me.misa198.airmedy.pairing.MobileIdentity
+import me.misa198.airmedy.pairing.PairedDesktop
 import me.misa198.airmedy.pairing.PairingIdentityProvider
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
 class PlaylistReconciliationHostTest {
     @Test fun acknowledgedArtworkIsOnlyCleanedAfterItsPlanActivates() {
         val hash = "a".repeat(64)
@@ -105,6 +113,58 @@ class PlaylistReconciliationHostTest {
             val mutation = PlaylistMutation("m", "p", PlaylistMutationOperation.SET_ARTWORK, 1, PlaylistMutationPayload(artworkSha256 = hash))
             transport.upload(me.misa198.airmedy.sync.PlaylistReconciliationRequest(reconciliationId="r",desktopId="desktop",mobileId="mobile",scope=me.misa198.airmedy.sync.PlaylistSyncScope("all",emptyList()),batchUrl="http://desktop/batch",artworkUrl="http://desktop/artwork",listeningUrl="http://desktop/listening",issuedAt=1,signature=""), listOf(mutation), me.misa198.airmedy.pairing.PairedDesktop("desktop", "Desktop", ByteArray(32)))
             assertEquals(listOf("PUT", "POST"), calls)
+        } finally { root.deleteRecursively() }
+    }
+
+    @Test fun D_LST_16_D_TST_27_reconciliation_rejects_invalid_daily_attempts_with_the_reason() = runTest {
+        val root = createTempDirectory("airmedy-listening-validation-").toFile()
+        try {
+            val resultBody = LibrarySyncProtocol.json.encodeToString(
+                PlaylistMutationBatchResult.serializer(),
+                PlaylistMutationBatchResult(1, "r", emptyList()),
+            ).encodeToByteArray()
+            val invalid = ListeningSyncSnapshot(
+                reconciliationId = "r",
+                dailyAttempts = listOf(DailyPlaybackAttemptStat("m", "2027-01-15", 0, 1_000_000_000, 1_000_000_000, 1_000_000_000, 3)),
+                signature = android.util.Base64.encodeToString(
+                    ByteArray(64),
+                    android.util.Base64.URL_SAFE or android.util.Base64.NO_PADDING or android.util.Base64.NO_WRAP,
+                ),
+            )
+            val listeningBody = LibrarySyncProtocol.json.encodeToString(ListeningSyncSnapshot.serializer(), invalid).encodeToByteArray()
+            var merged = 0
+            val store = object : ListeningSyncStore {
+                override suspend fun listeningSnapshot(reconciliationId: String, sinceMs: Long) =
+                    ListeningSyncSnapshot(reconciliationId = reconciliationId)
+                override suspend fun mergeListeningSnapshot(snapshot: ListeningSyncSnapshot) { merged++ }
+            }
+            val transport = AndroidPlaylistReconciliationTransport(
+                FakeIdentity,
+                root,
+                object : PlaylistArtworkStagingStore {
+                    override suspend fun stagedPlaylistArtwork(sha256: String): StagedPlaylistArtwork? = null
+                },
+                PlaylistHttpRequester { method, url, _, _, _ ->
+                    PlaylistHttpResponse(200, if (method == "POST" && url.endsWith("/listening")) listeningBody else resultBody)
+                },
+                listening = store,
+            )
+            val request = PlaylistReconciliationRequest(
+                reconciliationId = "r", desktopId = "desktop", mobileId = "mobile",
+                scope = PlaylistSyncScope("all", emptyList()), batchUrl = "http://desktop/batch",
+                artworkUrl = "http://desktop/artwork", listeningUrl = "http://desktop/listening",
+                issuedAt = 1, signature = "",
+            )
+            val failure = assertThrows(IllegalStateException::class.java) {
+                kotlinx.coroutines.runBlocking {
+                    transport.upload(request, emptyList(), PairedDesktop("desktop", "Desktop", ByteArray(32)))
+                }
+            }
+            assertEquals(
+                "daily_attempt[0] 2027-01-15: more ended than attempts 0, completed 1000000000, skipped 1000000000, stopped 1000000000, listened_seconds 3",
+                failure.message,
+            )
+            assertEquals(0, merged)
         } finally { root.deleteRecursively() }
     }
 
