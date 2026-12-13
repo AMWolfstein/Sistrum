@@ -62,7 +62,6 @@ import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.library.storage.StorageStatus
 import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 import me.misa198.airmedy.sync.AndroidSyncRuntime
-import me.misa198.airmedy.lastfm.AndroidLastFmRuntime
 import me.misa198.airmedy.lastfm.LastFmService
 import me.misa198.airmedy.lastfm.LastFmTrack
 import me.misa198.airmedy.mood.MoodRadioBatchSize
@@ -197,7 +196,7 @@ class PlaybackService : Service() {
     override fun onCreate() {
         super.onCreate()
         AndroidPlaybackRuntime.initialize(applicationContext, application as AirmedyApplication)
-        lastFm = AndroidLastFmRuntime.initialize(applicationContext, AndroidSyncRuntime.syncStore())
+        lastFm = (application as AirmedyApplication).lastFm
         listeningTracker = listeningRuntime.tracker
         sessionStore = PlaybackSessionStore(applicationContext)
         playbackPreferences = PlaybackPreferences(applicationContext)
@@ -1130,6 +1129,7 @@ class PlaybackService : Service() {
         skipOnFailure: Boolean = false,
         preserveSeekedToEnd: Boolean = false,
         skipBackwards: Boolean = false,
+        newLastFmAttempt: Boolean = true,
     ) {
         if (!preserveSeekedToEnd) listeningSeekedToEnd = false
         finishListeningCrossfade()
@@ -1177,7 +1177,7 @@ class PlaybackService : Service() {
                 // Desktop `load` applies gain again after the deck opens, so a
                 // change that landed during the open is not lost.
                 refreshNormalizationGains()
-                lastFm.startPlayback(item.trackId, preparedDecoder.positionMs())
+                lastFm.startPlayback(item.trackId, preparedDecoder.positionMs(), newAttempt = newLastFmAttempt)
                 if (!startPaused && startTracking) {
                     enqueueListening(
                         listeningTracker?.start(
@@ -1370,7 +1370,7 @@ class PlaybackService : Service() {
             val positionMs = paused?.let {
                 resumePositionMs(it.positionMs, it.durationMs, hasDecoder = currentDecoder != null)
             } ?: 0L
-            playCurrent(positionMs, preserveSeekedToEnd = true, skipOnFailure = true)
+            playCurrent(positionMs, preserveSeekedToEnd = true, skipOnFailure = true, newLastFmAttempt = false)
             return
         }
         if (audioManager.requestAudioFocus(focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
@@ -1536,7 +1536,13 @@ class PlaybackService : Service() {
         decoder?.close()
         decoder = null
         Log.w(PlaybackLogTag, "Audio output changed; recreating stream id=${current.item.trackId} positionMs=$positionMs")
-        playCurrent(positionMs, startTracking = false, skipOnFailure = true, preserveSeekedToEnd = true)
+        playCurrent(
+            positionMs,
+            startTracking = false,
+            skipOnFailure = true,
+            preserveSeekedToEnd = true,
+            newLastFmAttempt = false,
+        )
     }
 
     private fun seekCurrent(requestedPositionMs: Long, trackId: String? = null) {
@@ -1612,6 +1618,7 @@ class PlaybackService : Service() {
         }
         finishListeningCrossfade()
         enqueueListening(listeningTracker?.finish(listeningReason(reason), System.currentTimeMillis(), SystemClock.elapsedRealtime()))
+        lastFm.endPlayback()
         clearArtworkCrossfade()
         decoder?.snapCrossfade()
         cancelPreload()
@@ -1899,7 +1906,8 @@ class PlaybackService : Service() {
             enqueueListening(listeningTracker?.start(incoming.trackId, incoming.durationMs.toInt(), positionMs, now, elapsed))
         }
         state.value = PlaybackState.Playing(incoming, positionMs, durationMs)
-        lastFm.startPlayback(incoming.trackId, positionMs)
+        // The incoming deck really started when the fade began, however far it is by now.
+        lastFm.startPlayback(incoming.trackId, positionMs, confirmedStart = true)
         // Repeat One promotes the same track again; it is a new attempt but
         // never a false track-change notification.
         publishNowPlaying(incoming, AndroidMediaPlaybackState.STATE_PLAYING, positionMs, durationMs)
@@ -2058,7 +2066,7 @@ class PlaybackService : Service() {
         if (positionMs == current.positionMs) return
         state.value = current.copy(positionMs = positionMs)
         mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_PLAYING, positionMs))
-        lastFm.reportPlayback(current.item.toLastFmTrack(), positionMs, current.durationMs)
+        if (!listeningSeekedToEnd) lastFm.reportPlayback(current.item.toLastFmTrack(), positionMs, current.durationMs)
     }
 
     private fun enqueueListening(effects: List<ListeningEffect>?) {

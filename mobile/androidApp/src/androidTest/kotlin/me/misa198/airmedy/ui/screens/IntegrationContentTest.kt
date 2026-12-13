@@ -49,6 +49,11 @@ class IntegrationContentTest {
 
     @Test
     fun connectedAccountShowsUsernameAndDisconnects() {
+        U_SET_12_connectedAccountShowsUsernameAndDisconnects()
+    }
+
+    @Test
+    fun U_SET_12_connectedAccountShowsUsernameAndDisconnects() {
         var disconnected = false
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {

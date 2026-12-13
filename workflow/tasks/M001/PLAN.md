@@ -153,7 +153,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/listening`: ports of `ListeningTests`, `HomeAnalyticsTests`.
   - Acceptance: Aggregates exact for the original scenarios. Rows owned by T014 are done in the status file.
 
-- [ ] T015 — Last.fm and MusicBrainz
+- [x] T015 — Last.fm and MusicBrainz
   - Depends on: T014
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/lastfm`, `musicbrainz` (new)
   - Reference: `Application/{LastFm,MusicBrainz}`, `Domain/LastFm`, `LastFmTests`, `MusicBrainzTests`

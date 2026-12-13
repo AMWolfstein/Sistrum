@@ -26,7 +26,7 @@ D-DOM-25	Verified	unit:me.misa198.airmedy.parity.search.SearchParityTest#G_09_D_
 D-DOM-26	Unverified	
 D-DOM-27	Unverified	
 D-DOM-28	Unverified	
-D-DOM-29	Unverified	
+D-DOM-29	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DOM_29_D_LST_19_D_LST_20_D_LST_21_thresholds_repeat_and_skip;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DOM_29_recording_match_uses_isrc_title_credit_and_duration;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DOM_29_nbsp_inside_artist_name_is_split_as_whitespace;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DOM_29_u0085_next_line_is_whitespace_for_matching
 D-DOM-30	Verified	unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D_DOM_30_listening_session_rules_are_minimum_ten_seconds_and_one_minute_checkpoints
 D-DOM-31	Unverified	
 D-DOM-32	Verified	shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_32_metadata_dates_and_numbers_validate_without_a_year_field;shared:me.misa198.airmedy.parity.domain.DomainPolicyTest#D_DOM_32_partial_date_parser_accepts_timestamp_suffixes
@@ -286,12 +286,12 @@ D-LST-15	Verified	unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D
 D-LST-16	Verified	unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D_LST_16_validation_names_the_broken_row;unit:me.misa198.airmedy.sync.PlaylistReconciliationHostTest#D_LST_16_D_TST_27_reconciliation_rejects_invalid_daily_attempts_with_the_reason
 D-LST-17	Verified	unit:me.misa198.airmedy.parity.listening.HomeAnalyticsParityTest#D_LST_17_analytics_are_computed_from_local_tables_only
 D-LST-18	Verified	unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D_LST_18_deleting_a_track_removes_history_but_keeps_attempt_totals;unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D_LST_18_late_writes_after_track_deletion_do_not_reinsert_history_or_double_count;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#D_LST_18_deleting_the_playing_track_does_not_resurrect_or_double_count_history;unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D_LST_18_track_check_and_write_share_one_transaction
-D-LST-19	Unverified	
-D-LST-20	Unverified	
-D-LST-21	Unverified	
-D-LST-22	Unverified	
-D-LST-23	Unverified	
-D-LST-24	Unverified	
+D-LST-19	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DOM_29_D_LST_19_D_LST_20_D_LST_21_thresholds_repeat_and_skip;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_19_D_LST_21_recovery_does_not_repeat_a_now_playing;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_19_D_LST_20_D_LST_24_local_library_track_resolves_without_a_sync_plan;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_19_D_LST_21_restored_position_waits_for_a_confirmed_start
+D-LST-20	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DOM_29_D_LST_19_D_LST_20_D_LST_21_thresholds_repeat_and_skip;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_19_D_LST_20_D_LST_24_local_library_track_resolves_without_a_sync_plan
+D-LST-21	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DOM_29_D_LST_19_D_LST_20_D_LST_21_thresholds_repeat_and_skip;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_21_seek_to_end_does_not_scrobble_or_repeat_now_playing;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_19_D_LST_21_restored_position_waits_for_a_confirmed_start
+D-LST-22	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_22_fifo_of_64_waits_for_session_and_drops_newest_when_full;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_22_D_LST_19_disconnect_cancels_and_binds_queue_to_the_old_account;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_22_D_APP_16_disconnect_waits_for_in_flight_connect
+D-LST-23	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_23_api_failure_does_not_block_the_next_submission_or_history
+D-LST-24	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_24_favorite_changes_send_love_and_unlove_through_the_queue;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_LST_24_favorite_update_boundary_sends_love_once_per_source
 D-DB-01	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_01_single_app_scoped_database_instance; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_01_sync_transaction_refreshes_room_observers note: sync activation and clearing use Room's withTransaction, so an already-subscribed Room flow receives the committed change
 D-DB-02	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_02_required_pragmas; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_02_one_connection_has_all_four_pragmas_and_reopen; unit:me.misa198.airmedy.parity.storage.StorageApi31Test#D_DB_02_fresh_database_opens_on_api_31; unit:me.misa198.airmedy.parity.storage.StorageApi31Test#D_DB_02_version_13_upgrade_opens_on_api_31; unit:me.misa198.airmedy.parity.storage.StorageApi31Test#D_DB_02_production_sources_use_the_sqlite_3_32_catalog_name; unit:me.misa198.airmedy.parity.storage.StorageApi31Test#D_DB_02_reopen_keeps_one_configured_connection_on_api_31 note: Room is built with journalMode=TRUNCATE so the framework keeps one connection; journal_mode=WAL, busy_timeout=5000, foreign_keys=ON and synchronous=NORMAL are applied to that connection by PRAGMA and hold after reopen; the host test asserts the framework pool size is 1
 D-DB-03	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_03_unmarked_database_is_rejected_without_changes
@@ -314,9 +314,9 @@ D-DB-19	Unverified
 D-DB-20	Unverified	
 D-DB-21	Unverified	
 D-DB-22	Unverified	
-D-DB-23	Unverified	
+D-DB-23	Verified	unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DB_23_D_DEP_16_cache_is_keyed_by_request_and_creation_makes_no_request
 D-DB-24	Unverified	
-D-DB-25	Unverified	
+D-DB-25	Verified	unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DB_25_expired_cache_rows_are_deleted_and_negative_cache_expires;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DB_25_cleanup_runs_during_lookup_and_corrupt_cache_refetches
 D-DB-26	Unverified	
 D-DB-27	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_27_settings_single_row_defaults_and_ordered_json
 D-DB-28	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_28_invalid_settings_leave_the_previous_row
@@ -378,7 +378,7 @@ D-APP-12	Unverified
 D-APP-13	Unverified	
 D-APP-14	Unverified	
 D-APP-15	Unverified	
-D-APP-16	Unverified	
+D-APP-16	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_APP_16_callback_needs_a_pending_connect_and_stores_the_session;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_APP_16_exchange_runs_on_service_scope_survives_recreation_and_reports_bad_token;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_APP_16_disconnect_is_failure_safe_and_partial_session_is_not_half_connected;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_APP_16_truncated_body_and_bad_json_resume_with_an_error
 D-APP-17	Unverified	
 D-APP-18	Unverified	
 D-APP-19	Unverified	
@@ -440,8 +440,8 @@ D-DEP-11	Unverified
 D-DEP-12	Unverified	
 D-DEP-13	Unverified	
 D-DEP-14	Reference	
-D-DEP-15	Unverified	
-D-DEP-16	Unverified	
+D-DEP-15	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DEP_15_signed_post_escapes_unicode_and_never_logs_the_session
+D-DEP-16	Verified	unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DEP_16_shared_pool_retries_rate_limits_and_shares_one_request;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DEP_16_transient_retry_and_unicode_queries_are_encoded;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DEP_16_date_retry_after_uses_wall_clock_not_service_uptime;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DEP_16_close_cancels_active_lookup_and_stores_nothing;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DEP_16_application_exposes_one_lastfm_and_musicbrainz_service;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DEP_16_truncated_musicbrainz_body_resumes_with_an_error
 D-DEP-17	Unverified	
 D-DEP-18	Unverified	
 D-DEP-19	Unverified	
@@ -450,7 +450,7 @@ D-DEP-21	Unverified
 D-DEP-22	Unverified	
 D-DEP-23	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#D_DEP_23_saf_tree_document_ids_map_to_canonical_paths
 D-DEP-24	Unverified	
-D-DEP-25	Unverified	
+D-DEP-25	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DEP_25_session_store_round_trip_uses_the_injected_cipher
 D-DEP-26	Unverified	
 D-DEP-27	Unverified	
 D-LNX-01	Reference	
@@ -540,7 +540,7 @@ U-SET-08	Unverified
 U-SET-09	Unverified	
 U-SET-10	Device-pending	device:me.misa198.airmedy.parity.audio.AudioSettingsDeviceTest#U_SET_10_disabled_duration_and_last_enabled_value note: connected checks pending T022, see T009 followups
 U-SET-11	Device-pending	device:me.misa198.airmedy.parity.analysis.AnalysisSettingsDeviceTest#U_SET_11_volume_normalization_needs_analysis_and_edits_mode_target_and_clip;device:me.misa198.airmedy.parity.analysis.AnalysisSettingsDeviceTest#U_SET_11_a_second_drag_keeps_album_mode_and_prevent_clip note: gain path and per-field edits verified on host; Compose UI and drag sequence run pending
-U-SET-12	Unverified	
+U-SET-12	Device-pending	device:me.misa198.airmedy.ui.screens.IntegrationContentTest#U_SET_12_connectedAccountShowsUsernameAndDisconnects note: connected checks pending T022
 U-SET-13	Unverified	
 U-SET-14	Unverified	
 U-SET-15	Unverified	

@@ -1,7 +1,11 @@
 package me.misa198.airmedy
 
 import android.app.Application
+import me.misa198.airmedy.lastfm.AndroidLastFmRuntime
 import me.misa198.airmedy.library.listening.ListeningRuntime
+import me.misa198.airmedy.musicbrainz.LocalMusicBrainzCache
+import me.misa198.airmedy.musicbrainz.MusicBrainzHttpClient
+import me.misa198.airmedy.musicbrainz.MusicBrainzService
 import me.misa198.airmedy.library.scan.AndroidLibraryRuntime
 import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 import me.misa198.airmedy.library.playlists.AndroidPlaylistRuntime
@@ -29,7 +33,10 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
         AndroidLibraryRuntime(
             this,
             onTracksDeleted = { ids -> PlaybackLibraryEvents.tracksDeleted(ids) },
-            onFavoriteChanged = { change -> PlaybackLibraryEvents.favoriteChanged(change.trackID, change.isFavorite) },
+            onFavoriteChanged = { change ->
+                PlaybackLibraryEvents.favoriteChanged(change.trackID, change.isFavorite)
+                lastFm.favoriteChanged(change.trackID, change.isFavorite)
+            },
         )
     }
 
@@ -43,6 +50,14 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
     /** Listening history, playback tracker and analytics share one writer. */
     internal val listening by lazy {
         ListeningRuntime(this, storage.database)
+    }
+
+    /** One app-scoped Last.fm service, used by the UI and playback alike. */
+    internal val lastFm by lazy { AndroidLastFmRuntime.initialize(this) }
+
+    /** One app-scoped MusicBrainz service and response cache. */
+    internal val musicBrainz by lazy {
+        MusicBrainzService(LocalMusicBrainzCache(storage.database), MusicBrainzHttpClient())
     }
 
     override fun onCreate() {

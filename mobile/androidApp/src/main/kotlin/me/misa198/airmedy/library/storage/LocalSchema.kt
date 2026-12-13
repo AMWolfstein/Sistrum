@@ -34,6 +34,7 @@ internal object AirmedyLocalSchema {
             V004_PLAYLISTS,
             V005_SEARCH_INDEX,
             V006_LISTENING_HISTORY,
+            V007_MUSICBRAINZ_CACHE,
         )
 
     private val V001_NATIVE_STORAGE = LocalMigration(
@@ -480,6 +481,25 @@ internal object AirmedyLocalSchema {
                 DELETE FROM playback_attempts WHERE trackId = old.id;
                 DELETE FROM daily_track_listening_stats WHERE trackId = old.id;
             END
+            """.trimIndent(),
+        ),
+    )
+
+    /** MusicBrainz response cache. Expiry is checked by readers and cleaned by retention. */
+    private val V007_MUSICBRAINZ_CACHE = LocalMigration(
+        version = 7,
+        name = "musicbrainz_cache",
+        statements = listOf(
+            """
+            CREATE TABLE IF NOT EXISTS musicbrainz_cache (
+                request_key TEXT PRIMARY KEY NOT NULL,
+                payload BLOB NOT NULL,
+                fetched_at INTEGER NOT NULL,
+                expires_at INTEGER
+            )
+            """.trimIndent(),
+            """
+            CREATE INDEX IF NOT EXISTS musicbrainz_cache_expiry ON musicbrainz_cache(expires_at)
             """.trimIndent(),
         ),
     )

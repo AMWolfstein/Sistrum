@@ -73,8 +73,8 @@ internal fun LastFmContent(
                 AirmedyPillButton(
                     label = stringResource(
                         when {
-                            status.working -> R.string.lastfm_connecting
                             status.connected -> R.string.lastfm_disconnect
+                            status.working -> R.string.lastfm_connecting
                             else -> R.string.lastfm_connect
                         },
                     ),

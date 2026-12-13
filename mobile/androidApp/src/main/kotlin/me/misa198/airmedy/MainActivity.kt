@@ -89,9 +89,8 @@ import me.misa198.airmedy.player.PlaybackLibraryEvents
 import me.misa198.airmedy.player.PlaybackRequest
 import me.misa198.airmedy.player.PlaybackService
 import me.misa198.airmedy.player.PlaybackState
-import me.misa198.airmedy.lastfm.AndroidLastFmRuntime
 import me.misa198.airmedy.lastfm.LastFmService
-import me.misa198.airmedy.lastfm.isLastFmAuthCallback
+import me.misa198.airmedy.lastfm.isLastFmAuthRoute
 import me.misa198.airmedy.lyrics.AndroidLyricsService
 import me.misa198.airmedy.lyrics.LyricsPluginSettingsAction
 import me.misa198.airmedy.lyrics.LyricsPluginSettingsViewModel
@@ -143,7 +142,10 @@ class MainActivity : ComponentActivity() {
                 service.updateFavorite(trackId, favorite)
             },
             updateLegacy = { trackId, favorite -> AndroidSyncRuntime.syncStore().setFavorite(trackId, favorite) },
-            onLegacyUpdated = { trackId, favorite -> PlaybackLibraryEvents.favoriteChanged(trackId, favorite) },
+            onLegacyUpdated = { trackId, favorite ->
+                PlaybackLibraryEvents.favoriteChanged(trackId, favorite)
+                lastFm.favoriteChanged(trackId, favorite)
+            },
         )
     }
     private val playlistExportPicker = PlaylistExportPicker(
@@ -458,7 +460,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         libraryRelinkFolder = savedInstanceState.restoredLibraryRelinkTarget()
-        lastFm = AndroidLastFmRuntime.initialize(applicationContext, AndroidSyncRuntime.syncStore())
+        lastFm = (application as AirmedyApplication).lastFm
         pendingLinks = if (savedInstanceState == null) {
             // A fresh create is a new open. A recreated Activity receives the
             // same launch intent again and must not treat it as another one.
@@ -885,7 +887,7 @@ class MainActivity : ComponentActivity() {
                     onLastFmConnect = {
                         lastFm.authorizationUrl()?.let { url -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
                     },
-                    onLastFmDisconnect = { preferenceScope.launch { lastFm.disconnect() } },
+                    onLastFmDisconnect = { lastFm.requestDisconnect() },
                     lyricsSettings = lyricsSettings,
                     onLyricsSourceChanged = { source -> preferenceScope.launch { lyricsPreferences.setPreferredSource(source) } },
                     lyricsPluginSettings = pluginSettings,
@@ -970,10 +972,7 @@ class MainActivity : ComponentActivity() {
                 onShuffleChange = playbackController::setShuffle,
                 onRepeatModeChange = playbackController::setRepeatMode,
                 onFavoriteToggle = { trackId, favorite ->
-                    preferenceScope.launch {
-                        favoriteUpdates.set(trackId, favorite)
-                        lastFm.setLoved(trackId, favorite)
-                    }
+                    preferenceScope.launch { favoriteUpdates.set(trackId, favorite) }
                 },
                 onTrackPlayNext = playbackController::playNext,
                 onTrackAddToQueue = { trackId -> playbackController.append(listOf(trackId)) },
@@ -1112,9 +1111,9 @@ class MainActivity : ComponentActivity() {
 
     private fun handleLastFmIntent(intent: Intent?) {
         val uri = intent?.data ?: return
-        if (isLastFmAuthCallback(uri.scheme, uri.host, uri.path, uri.getQueryParameter("token"))) {
+        if (isLastFmAuthRoute(uri.scheme, uri.host, uri.path)) {
             intent.data = null
-            lifecycleScope.launch { lastFm.completeAuthorization(uri) }
+            lastFm.completeAuthorization(uri)
         }
     }
 
