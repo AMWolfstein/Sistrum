@@ -138,7 +138,7 @@ class TrackContextBottomSheetTest {
                     onDismiss = {},
                     onArtistSelected = {},
                     onSearchLyrics = { _, _, _ -> listOf(result) },
-                    onLyricsSelected = { _, lyric -> selected = lyric },
+                    onLyricsSelected = { _, lyric, _ -> selected = lyric; false },
                 )
             }
         }

@@ -21,6 +21,8 @@ internal data class LyricsSearchResult(
 internal class AndroidLyricsService(
     private val library: AndroidLibrarySyncStore,
     private val plugins: LyricsPluginService,
+    /** Imported local tracks are authoritative after import; the sync row may be absent. */
+    private val localQuery: suspend (String) -> LyricsPluginQuery? = { null },
 ) {
     suspend fun fetch(trackId: String) {
         val query = library.lyricsTrack(trackId) ?: return
@@ -40,7 +42,7 @@ internal class AndroidLyricsService(
 
     suspend fun search(trackId: String, title: String, artist: String): List<LyricsSearchResult> {
         if (title.isBlank()) return emptyList()
-        val track = library.lyricsTrack(trackId) ?: LyricsPluginQuery("")
+        val track = localQuery(trackId) ?: library.lyricsTrack(trackId) ?: LyricsPluginQuery("")
         return plugins.search(track.withSearchTerms(title, artist)).map { candidate ->
             LyricsSearchResult(
                 candidate.providerName ?: candidate.provider,
@@ -61,6 +63,7 @@ internal fun LyricsPluginQuery.withSearchTerms(title: String, artist: String): L
     return copy(
         title = enteredTitle,
         artist = enteredArtist,
+        // A user-edited query drops the ISRC so a different recording is not forced.
         isrc = isrc.takeIf { enteredTitle == this.title.trim() && enteredArtist == this.artist.trim() }.orEmpty(),
     )
 }

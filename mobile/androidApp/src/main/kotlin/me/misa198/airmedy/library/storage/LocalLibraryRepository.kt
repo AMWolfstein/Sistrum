@@ -35,6 +35,7 @@ import me.misa198.airmedy.library.browse.HomeOverview
 import me.misa198.airmedy.library.browse.LibraryEntityDetails
 import me.misa198.airmedy.library.artwork.AlbumArtworkRevisions
 import me.misa198.airmedy.library.artwork.ArtistArtworkRecord
+import me.misa198.airmedy.artistartwork.ArtistArtworkProviderPreference
 import me.misa198.airmedy.library.search.LocalSearchIndex
 import me.misa198.airmedy.library.search.SearchHit
 import me.misa198.airmedy.library.search.SearchQuery
@@ -224,6 +225,7 @@ internal class LocalLibraryRepository(
         database.withTransaction {
             currentCoroutineContext().ensureActive()
             val previousStamp = dao.previousStamp(value.track.path)
+            val previousMetadata = dao.previousMetadata(value.track.path)
             val previousAlbumID = dao.albumIDForPath(value.track.path)
             val affectedAlbums = setOfNotNull(previousAlbumID, value.track.albumID)
             before = effectiveAlbumCovers(affectedAlbums)
@@ -312,6 +314,16 @@ internal class LocalLibraryRepository(
             value.genres.forEachIndexed { position, genre -> dao.insertTrackGenre(track.id, genre.id, position) }
             dao.clearTrackComposers(track.id)
             value.composers.forEachIndexed { position, composer -> dao.insertTrackComposer(track.id, composer.id, position) }
+            val metadataChanged = previousMetadata != null && (
+                previousMetadata.title != value.track.title ||
+                    previousMetadata.rawArtists != value.track.rawArtistNames ||
+                    previousMetadata.isrc != value.track.isrc ||
+                    previousMetadata.duration != value.track.duration ||
+                    previousMetadata.albumTitle.orEmpty() != value.album.title
+                )
+            // Desktop metadata edits clear the cached provider lyric; the embedded tag text survives
+            // because upsertLyrics only replaces meta_content below.
+            if (metadataChanged) invalidateProviderLyrics(track.id)
             if (value.lyrics.isNotEmpty()) dao.upsertLyrics(track.id, value.lyrics, now)
             search.indexImport(database.openHelper.writableDatabase, value, track)
             currentCoroutineContext().ensureActive()
@@ -381,12 +393,131 @@ internal class LocalLibraryRepository(
 
     suspend fun artistArtwork(id: String): ArtistArtworkRecord? =
         dao.artistArtwork(id)?.let {
-            ArtistArtworkRecord(it.id, it.name, it.manualKey, it.localKey, it.onlineKey)
+            ArtistArtworkRecord(it.id, it.name, it.manualKey, it.localKey, it.onlineKey, it.provider, it.sourceURL, it.attempted)
         }
+
+    /** True only when every write-time guard still held and the attempt was recorded. */
+    suspend fun finishArtistArtwork(
+        id: String,
+        name: String,
+        key: String?,
+        provider: String?,
+        sourceURL: String?,
+    ): Boolean {
+        val updated = dao.finishArtistArtwork(id, name, key, provider, sourceURL, timestamp()) == 1
+        if (updated) me.misa198.airmedy.library.artwork.LocalArtworkEvents.changed()
+        return updated
+    }
+
+    suspend fun allArtistArtworks(): List<ArtistArtworkRecord> = dao.artistArtworks().map {
+        ArtistArtworkRecord(it.id, it.name, it.manualKey, it.localKey, it.onlineKey, it.provider, it.sourceURL, it.attempted)
+    }
+
+    suspend fun artistArtworkAutomaticFetchEnabled(): Boolean =
+        dao.artistArtworkSettings()?.automaticFetch ?: throw LibraryException(LibraryError.InvalidSettings)
+
+    suspend fun saveArtistArtworkAutomaticFetchEnabled(enabled: Boolean) {
+        check(dao.updateArtistArtworkAutomaticFetch(enabled) == 1) { "The settings row is missing" }
+    }
+
+    suspend fun artistArtworkProviderPreferences(): List<ArtistArtworkProviderPreference> {
+        val json = dao.artistArtworkSettings()?.providersJson ?: throw LibraryException(LibraryError.InvalidSettings)
+        return try {
+            val decoded = kotlinx.serialization.json.Json.parseToJsonElement(json)
+            val array = decoded as? kotlinx.serialization.json.JsonArray ?: throw IllegalArgumentException()
+            val providers = if (array.firstOrNull() is kotlinx.serialization.json.JsonPrimitive) {
+                array.mapNotNull { it.jsonPrimitive.contentOrNull }.map { ArtistArtworkProviderPreference(it) }
+            } else {
+                array.map {
+                    val value = it as kotlinx.serialization.json.JsonObject
+                    ArtistArtworkProviderPreference(
+                        id = value["id"]?.jsonPrimitive?.contentOrNull ?: throw IllegalArgumentException(),
+                        enabled = value["enabled"]?.jsonPrimitive?.contentOrNull?.toBooleanStrictOrNull() ?: true,
+                    )
+                }
+            }
+            validateArtistArtworkOrder(providers)
+            providers
+        } catch (failure: Exception) {
+            throw LibraryException(LibraryError.InvalidSettings)
+        }
+    }
+
+    suspend fun saveArtistArtworkProviderPreferences(providers: List<ArtistArtworkProviderPreference>) {
+        validateArtistArtworkOrder(providers)
+        val encoded = kotlinx.serialization.json.JsonArray(
+            providers.map {
+                kotlinx.serialization.json.buildJsonObject {
+                    put("id", it.id)
+                    put("enabled", it.enabled)
+                }
+            },
+        ).toString()
+        check(dao.updateArtistArtworkProviders(encoded) == 1) { "The settings row is missing" }
+    }
+
+    private fun validateArtistArtworkOrder(providers: List<ArtistArtworkProviderPreference>) {
+        if (providers.map { it.id }.toSet().size != providers.size ||
+            !providers.all { me.misa198.airmedy.lyrics.validLyricsPluginId(it.id) }
+        ) {
+            throw LibraryException(LibraryError.InvalidSettings)
+        }
+    }
+
+    suspend fun lyricsPluginSettingsState(): me.misa198.airmedy.lyrics.StoredLyricsPluginSettings {
+        val row = dao.lyricsPluginSettings() ?: throw LibraryException(LibraryError.InvalidSettings)
+        val providers = json.decodeFromString(
+            ListSerializer(me.misa198.airmedy.lyrics.LyricsProviderPreference.serializer()),
+            row.providersJson,
+        )
+        val savedFormats = json.decodeFromString(
+            ListSerializer(me.misa198.airmedy.lyrics.LyricsFormat.serializer()),
+            row.formatsJson,
+        )
+        val formats = if (savedFormats == listOf(
+                me.misa198.airmedy.lyrics.LyricsFormat.TTML,
+                me.misa198.airmedy.lyrics.LyricsFormat.LRC,
+                me.misa198.airmedy.lyrics.LyricsFormat.PLAIN_TEXT,
+            )
+        ) {
+            me.misa198.airmedy.lyrics.LyricsFormat.entries
+        } else {
+            me.misa198.airmedy.lyrics.completedLyricsFormats(savedFormats)
+        }
+        val preferences = me.misa198.airmedy.lyrics.LyricsPluginPreferences(providers, formats).also { it.validate() }
+        return me.misa198.airmedy.lyrics.StoredLyricsPluginSettings(preferences, row.migrated)
+    }
+
+    suspend fun lyricsPluginPreferences(): me.misa198.airmedy.lyrics.LyricsPluginPreferences =
+        lyricsPluginSettingsState().preferences
+
+    suspend fun saveLyricsPluginPreferences(preferences: me.misa198.airmedy.lyrics.LyricsPluginPreferences) {
+        preferences.validate()
+        val providers = json.encodeToString(ListSerializer(me.misa198.airmedy.lyrics.LyricsProviderPreference.serializer()), preferences.providers)
+        val formats = json.encodeToString(ListSerializer(me.misa198.airmedy.lyrics.LyricsFormat.serializer()), preferences.formats)
+        check(dao.updateLyricsPluginSettings(providers, formats) == 1) { "The settings row is missing" }
+    }
+
+    suspend fun completeLyricsPluginsMigration() {
+        check(dao.markLyricsPluginsMigrated() == 1) { "The settings row is missing" }
+    }
+
+    suspend fun saveLyricsPluginPreferencesAndComplete(
+        preferences: me.misa198.airmedy.lyrics.LyricsPluginPreferences,
+    ) {
+        preferences.validate()
+        val providers = json.encodeToString(ListSerializer(me.misa198.airmedy.lyrics.LyricsProviderPreference.serializer()), preferences.providers)
+        val formats = json.encodeToString(ListSerializer(me.misa198.airmedy.lyrics.LyricsFormat.serializer()), preferences.formats)
+        database.withTransaction {
+            check(dao.updateLyricsPluginSettings(providers, formats) == 1) { "The settings row is missing" }
+            check(dao.markLyricsPluginsMigrated() == 1) { "The settings row is missing" }
+        }
+    }
 
     suspend fun saveManualArtistArtwork(id: String, key: String) {
         check(dao.artistArtwork(id) != null) { "The artist is missing" }
         dao.updateArtistManualArtwork(id, key, timestamp())
+        me.misa198.airmedy.library.artwork.LocalArtworkEvents.changed()
     }
 
     suspend fun saveOnlineArtistArtwork(id: String, key: String) {
@@ -933,7 +1064,7 @@ internal class LocalLibraryRepository(
         return StoredLyrics(embedded, provider)
     }
 
-    override suspend fun saveLyrics(lyric: Lyric, trackId: String) {
+    override suspend fun saveLyrics(lyric: Lyric, trackId: String, manual: Boolean) {
         currentCoroutineContext().ensureActive()
         val meta = buildJsonObject {
             if (lyric.credit.isNotEmpty()) put("credit", lyric.credit)
@@ -945,6 +1076,33 @@ internal class LocalLibraryRepository(
             format = lyric.format?.name.orEmpty(),
             meta = json.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), meta),
             credit = lyric.credit,
+            manual = manual,
+            now = timestamp(),
+        )
+    }
+
+    /** One transaction, so a reindex cannot land between the metadata check and the write. */
+    override suspend fun saveFetchedLyrics(lyric: Lyric, trackId: String, query: LyricsPluginQuery): Boolean =
+        database.withTransaction { super.saveFetchedLyrics(lyric, trackId, query) }
+
+    override suspend fun isManualSelection(trackId: String): Boolean =
+        dao.lyrics(trackId)?.let { it.manual && it.content.isNotEmpty() } == true
+
+    /**
+     * Desktop metadata edits clear the cached provider lyric but keep the embedded tag text and a
+     * user's explicit selection. Existing rows default to manual, so old data is never destroyed.
+     */
+    suspend fun invalidateProviderLyrics(trackId: String) {
+        val row = dao.lyrics(trackId) ?: return
+        if (row.content.isEmpty() || row.manual) return
+        dao.saveLyrics(
+            trackId = trackId,
+            content = "",
+            source = "",
+            format = "",
+            meta = "{}",
+            credit = "",
+            manual = false,
             now = timestamp(),
         )
     }

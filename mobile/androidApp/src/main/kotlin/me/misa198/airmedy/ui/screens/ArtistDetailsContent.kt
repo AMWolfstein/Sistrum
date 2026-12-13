@@ -15,6 +15,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import me.misa198.airmedy.R
+import me.misa198.airmedy.ui.components.AirmedyPillButton
+import me.misa198.airmedy.ui.components.AirmedyPillButtonVariant
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.sync.LibraryAlbum
 import me.misa198.airmedy.ui.components.AlbumRow
@@ -49,6 +51,7 @@ internal fun ArtistDetailsContent(
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
     onAlbumClick: (LibraryAlbum) -> Unit = {},
     onTrackClick: (String) -> Unit = {},
+    onEditArtwork: () -> Unit = {},
     playbackQueue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
 ) {
     val artist = uiState.artist
@@ -108,8 +111,26 @@ internal fun ArtistDetailsContent(
                 }
             }
         }
-        itemsIndexed(uiState.albums, key = { _, album -> album.id }, contentType = { _, _ -> "artist_album_row" }) { index, album ->
-            if (index == 0) InsetListDivider(Modifier.testTag(ArtistAlbumDividerTag))
+        item("artwork_edit") {
+            if (canEditArtistArtwork(uiState, uiState.artist?.id.orEmpty())) {
+                AirmedyPillButton(
+                    label = stringResource(R.string.artist_artwork_edit),
+                    onClick = onEditArtwork,
+                    variant = AirmedyPillButtonVariant.Secondary,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
+                        .testTag("artistArtwork.edit"),
+                )
+            } else {
+                androidx.compose.material3.Text(
+                    stringResource(R.string.artist_artwork_sync_only),
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
+                        .testTag("artistArtwork.syncOnly"),
+                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                    color = me.misa198.airmedy.ui.theme.LocalAirmedyColors.current.textMuted,
+                )
+            }
+        }
+        itemsIndexed(uiState.albums, key = { _, album -> album.id }, contentType = { _, _ -> "artist_album_row" }) { index, album ->            if (index == 0) InsetListDivider(Modifier.testTag(ArtistAlbumDividerTag))
             AlbumRow(
                 title = album.title,
                 artist = album.artist.ifBlank { stringResource(R.string.album_unknown_artist) },

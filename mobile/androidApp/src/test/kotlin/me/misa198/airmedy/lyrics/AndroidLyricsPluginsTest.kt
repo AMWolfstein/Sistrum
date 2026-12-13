@@ -180,8 +180,9 @@ class AndroidLyricsPluginsTest {
             LyricsPluginManifest.read(manifest().decodeToString().replace("\"api_version\":1", "\"api_version\":2").encodeToByteArray())
         }
         assertEquals("example.com", checkPluginUri("https://example.com/lyrics", setOf("example.com")).host)
+        assertEquals("EXAMPLE.com", checkPluginUri("https://EXAMPLE.com", setOf("example.com")).host)
         for (url in listOf("https://example.com.evil.test", "https://example.com:443", "https://user@example.com",
-            "https://example.com:", "file:///tmp", "https://EXAMPLE.com")) {
+            "https://example.com:", "file:///tmp")) {
             assertThrows(url, IllegalArgumentException::class.java) { checkPluginUri(url, setOf("example.com")) }
         }
         val host = LuaPluginHost(setOf("example.com"), PluginHttp { _, _, _, _, _, _ ->
@@ -214,7 +215,11 @@ class AndroidLyricsPluginsTest {
             for (method in PluginHttpMethod.entries) {
                 val body = if (method == PluginHttpMethod.GET) null else payload
                 val headers = if (body == null) emptyMap() else mapOf("Content-Type" to "application/octet-stream")
-                val response = OkHttpPluginHttp.request(method, uri, body, headers, setOf("127.0.0.1"), PluginCallControl(5_000))
+                val response = OkHttpPluginHttp.request(
+                    method, uri, body, headers,
+                    me.misa198.airmedy.lyrics.PluginHttpPolicy(setOf("127.0.0.1"), allowPort = true),
+                    PluginCallControl(5_000),
+                )
                 assertEquals(if (body == null) 200 else 307, response.status)
                 val (verb, bytes, contentType) = checkNotNull(requests.poll())
                 assertEquals(method.name, verb)

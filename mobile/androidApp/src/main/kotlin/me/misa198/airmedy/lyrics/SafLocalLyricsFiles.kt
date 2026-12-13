@@ -10,6 +10,26 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import me.misa198.airmedy.domain.LibraryPolicy
 
+/** Creates/opens the SAF document and removes it again when the write fails. */
+internal fun writeCreatedSidecar(
+    created: Uri,
+    open: (Uri) -> java.io.OutputStream?,
+    delete: (Uri) -> Boolean,
+    content: ByteArray,
+    failureMessage: String,
+) {
+    try {
+        val output = open(created) ?: throw java.io.IOException(failureMessage)
+        output.use { it.write(content) }
+    } catch (failure: Throwable) {
+        val removed = runCatching { delete(created) }.getOrDefault(false)
+        if (!removed && failure is java.io.IOException) {
+            throw java.io.IOException("$failureMessage. An incomplete file may remain", failure)
+        }
+        throw failure
+    }
+}
+
 /**
  * SAF implementation of [LocalLyricsFiles]. The selected lyrics folder is a persisted tree URI;
  * sibling sidecars use the watched library folder's existing tree grant.
@@ -101,8 +121,14 @@ internal class SafLocalLyricsFiles(context: Context) : LocalLyricsFiles {
             "application/octet-stream",
             name,
         ) ?: throw java.io.IOException("Could not create $name")
-        val output = resolver.openOutputStream(created) ?: throw java.io.IOException("Could not write $name")
-        output.use { it.write(content.encodeToByteArray()) }
+        writeCreatedSidecar(
+            created = created,
+            open = { resolver.openOutputStream(it) },
+            // Documents providers reject ContentResolver.delete.
+            delete = { DocumentsContract.deleteDocument(resolver, it) },
+            content = content.encodeToByteArray(),
+            failureMessage = "Could not write $name",
+        )
     }
 
     private fun relativeDirectory(root: String, path: String): String =
@@ -170,8 +196,7 @@ internal class SafLocalLyricsFiles(context: Context) : LocalLyricsFiles {
                 DocumentsContract.Document.COLUMN_MIME_TYPE,
                 DocumentsContract.Document.COLUMN_SIZE,
             ),
-            null,
-            null,
+            null as android.os.Bundle?,
             null,
         )?.use { cursor ->
             buildList {

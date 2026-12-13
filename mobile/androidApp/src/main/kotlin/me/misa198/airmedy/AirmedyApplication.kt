@@ -18,6 +18,9 @@ import me.misa198.airmedy.sync.AndroidSyncRuntime
 
 internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
     internal val lyricsPlugins by lazy { createLyricsPluginService(this) }
+    internal val artistArtworkPlugins by lazy {
+        me.misa198.airmedy.artistartwork.createArtistArtworkPluginService(this)
+    }
 
     /** The one app-scoped database and the graph rooted at it. */
     internal val storage by lazy {

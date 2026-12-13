@@ -52,6 +52,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import me.misa198.airmedy.lyrics.readBounded
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
@@ -73,6 +76,7 @@ import me.misa198.airmedy.sync.AndroidSyncState
 import me.misa198.airmedy.sync.LibrarySyncAbortVerifier
 import me.misa198.airmedy.sync.LibrarySyncClock
 import me.misa198.airmedy.sync.LibrarySyncService
+import me.misa198.airmedy.sync.LibraryArtist
 import me.misa198.airmedy.sync.AndroidPlaylistReconciliationTransport
 import me.misa198.airmedy.sync.PlaylistReconciliationClock
 import me.misa198.airmedy.sync.PlaylistReconciliationCoordinator
@@ -90,7 +94,7 @@ import me.misa198.airmedy.player.PlaybackRequest
 import me.misa198.airmedy.player.PlaybackService
 import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.player.itemOrNull
-import me.misa198.airmedy.player.selectPlaybackLyrics
+import me.misa198.airmedy.player.selectPlaybackLyricsAndExport
 import me.misa198.airmedy.lastfm.LastFmService
 import me.misa198.airmedy.lastfm.isLastFmAuthRoute
 import me.misa198.airmedy.lyrics.AndroidLyricsService
@@ -101,6 +105,9 @@ import me.misa198.airmedy.lyrics.LyricsPreferences
 import kotlin.math.roundToInt
 import me.misa198.airmedy.ui.screens.LibrarySettingsViewModel
 import me.misa198.airmedy.ui.screens.LyricsLibraryViewModel
+import me.misa198.airmedy.ui.screens.ArtistArtworkSettingsViewModel
+import me.misa198.airmedy.ui.screens.ArtistArtworkEditorViewModel
+import me.misa198.airmedy.ui.screens.ArtistArtworkEditor
 import me.misa198.airmedy.ui.screens.LibraryTracksViewModel
 import me.misa198.airmedy.ui.screens.LibraryArtistsViewModel
 import me.misa198.airmedy.ui.screens.LibraryAlbumsViewModel
@@ -183,8 +190,49 @@ class MainActivity : ComponentActivity() {
         LyricsPluginSettingsViewModel.factory((application as AirmedyApplication).lyricsPlugins)
     }
     private val lyricsLibraryViewModel: LyricsLibraryViewModel by viewModels()
+    private val artistArtworkSettingsViewModel: ArtistArtworkSettingsViewModel by viewModels()
+    private val artistArtworkEditorViewModel: ArtistArtworkEditorViewModel by viewModels {
+        ArtistArtworkEditorViewModel.Factory(application as AirmedyApplication)
+    }
+    private var artistArtworkEditing: LibraryArtist? = null
+    private var artistArtworkLocalPickToken: Int? = null
     private val lyricsFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) lyricsLibraryViewModel.saveFolder(uri.toString())
+    }
+    private val artistArtworkPluginPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        lifecycleScope.launch {
+            val bytes = try {
+                readLyricsPluginArchive(applicationContext, uri)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                artistArtworkSettingsViewModel.installFailed(error)
+                return@launch
+            }
+            artistArtworkSettingsViewModel.install(bytes)
+        }
+    }
+    private val artistArtworkImagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val artist = artistArtworkEditing
+        val token = artistArtworkLocalPickToken
+        if (uri != null && artist != null && token != null) lifecycleScope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    contentResolver.openInputStream(uri)?.use { input -> input.readBounded(32 shl 20) }
+                }
+                if (bytes == null) {
+                    artistArtworkEditorViewModel.reportFileError(token = token)
+                } else {
+                    artistArtworkEditorViewModel.setLocalDraft(bytes, token)
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val tooLarge = error.message?.contains("exceeds", ignoreCase = true) == true
+                artistArtworkEditorViewModel.reportFileError(tooLarge = tooLarge, token = token)
+            }
+        }
     }
     private val reconciliationMutex = Mutex()
     private lateinit var lastFm: LastFmService
@@ -601,7 +649,14 @@ class MainActivity : ComponentActivity() {
             val lyricsPreferences = remember { LyricsPreferences(applicationContext) }
             val lyricsLibrary = AndroidSyncRuntime.syncStore()
             val lyricsService = remember(lyricsLibrary) {
-                AndroidLyricsService(lyricsLibrary, (application as AirmedyApplication).lyricsPlugins)
+                val localRepository = me.misa198.airmedy.library.storage.LocalLibraryRepository(
+                    (application as AirmedyApplication).storage.database,
+                )
+                AndroidLyricsService(
+                    lyricsLibrary,
+                    (application as AirmedyApplication).lyricsPlugins,
+                    localRepository::lyricsQuery,
+                )
             }
             val preferenceScope = rememberCoroutineScope()
             val crossfadeSettings by playbackPreferences.settings.collectAsStateWithLifecycle(
@@ -622,6 +677,17 @@ class MainActivity : ComponentActivity() {
             val savedLyricsSettings by lyricsPreferences.settings.collectAsStateWithLifecycle(initialValue = null)
             val lyricsSettings = savedLyricsSettings ?: me.misa198.airmedy.lyrics.LyricsSettings()
             val localLyricsSettings by lyricsLibraryViewModel.uiState.collectAsStateWithLifecycle()
+            val artistArtworkSettings by artistArtworkSettingsViewModel.uiState.collectAsStateWithLifecycle()
+            val artistArtworkEditorState by artistArtworkEditorViewModel.uiState.collectAsStateWithLifecycle()
+            var artistArtworkEditorVisible by remember { mutableStateOf(false) }
+            LaunchedEffect(artistArtworkEditorState.saved) {
+                if (artistArtworkEditorState.saved) {
+                    artistArtworkEditorVisible = false
+                    artistArtworkEditing = null
+                    artistArtworkEditorViewModel.reset()
+                    artistArtworkSettingsViewModel.reload()
+                }
+            }
             // Desktop gates normalization on the local "Analyze library" setting
             // and restores it as `saved && analysisEnabled`. Null means the
             // analysis service has not loaded yet, so nothing is cleared.
@@ -818,6 +884,14 @@ class MainActivity : ComponentActivity() {
                         genres = genreDetailsUiState,
                         composers = composerDetailsUiState,
                     ),
+                    onEditArtistArtwork = { artist ->
+                        artistArtworkEditing = artist
+                        artistArtworkEditorViewModel.open(artist.name)
+                        artistArtworkEditorVisible = true
+                    },
+                    onArtistOpened = { artist ->
+                        artistArtworkSettingsViewModel.ensureAutomaticArtwork(artist.id, artist.name)
+                    },
                 ),
                 settings = SettingsDestinationModel(
                     librarySettings = librarySettingsUiState,
@@ -868,6 +942,14 @@ class MainActivity : ComponentActivity() {
                     onChooseLyricsFolder = { lyricsFolderPicker.launch(null) },
                     onClearLyricsFolder = lyricsLibraryViewModel::clearFolder,
                     onDismissLyricsError = lyricsLibraryViewModel::dismissError,
+                    artistArtwork = artistArtworkSettings,
+                    onArtistArtworkAutomaticFetchChanged = artistArtworkSettingsViewModel::setAutomaticFetch,
+                    onArtistArtworkEnabledChanged = artistArtworkSettingsViewModel::setEnabled,
+                    onArtistArtworkMove = artistArtworkSettingsViewModel::move,
+                    onArtistArtworkRemove = artistArtworkSettingsViewModel::remove,
+                    onInstallArtistArtworkPlugin = {
+                        artistArtworkPluginPicker.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream"))
+                    },
                     lyricsPluginSettings = pluginSettings,
                     onLyricsPluginAction = lyricsPluginSettingsViewModel::dispatch,
                     onInstallLyricsPlugin = {
@@ -924,11 +1006,20 @@ class MainActivity : ComponentActivity() {
                 lyricsFailed = lyricsFailed,
                 lyricsGlowEnabled = lyricsSettings.glowEnabled,
                 onSearchLyrics = { track, title, artist -> lyricsService.search(track.id, title, artist) },
-                onLyricsSelected = { trackId, lyric ->
-                    selectPlaybackLyrics(trackId, lyric.lyric) {
-                        lyricsLibraryViewModel.service.save(lyric.lyric, trackId)
-                        runCatching { lyricsLibrary.saveProviderLyrics(trackId, lyric.lyric) }
-                    }
+                onLyricsSelected = { trackId, lyric, export ->
+                    selectPlaybackLyricsAndExport(
+                        trackId = trackId,
+                        lyric = lyric.lyric,
+                        save = {
+                            lyricsLibraryViewModel.service.save(lyric.lyric, trackId)
+                            runCatching { lyricsLibrary.saveProviderLyrics(trackId, lyric.lyric) }
+                        },
+                        export = if (export) {
+                            { lyricsLibraryViewModel.service.export(lyric, trackId) }
+                        } else {
+                            null
+                        },
+                    )
                 },
                 artworkCrossfade = artworkCrossfade,
                 blendArtworkDuringCrossfade = crossfadeSettings.blendArtworkDuringCrossfade,
@@ -988,6 +1079,29 @@ class MainActivity : ComponentActivity() {
                     me.misa198.airmedy.library.storage.LocalAnalysisRepository((application as AirmedyApplication).storage.database).analysisEnabled()
                 },
             )
+            val editingArtist = artistArtworkEditing
+            if (artistArtworkEditorVisible && editingArtist != null) {
+                ArtistArtworkEditor(
+                    artistID = editingArtist.id,
+                    artistName = editingArtist.name,
+                    currentArtworkPath = editingArtist.artworkPath,
+                    state = artistArtworkEditorState,
+                    onQueryChanged = artistArtworkEditorViewModel::setQuery,
+                    onSearch = artistArtworkEditorViewModel::search,
+                    onSelect = artistArtworkEditorViewModel::select,
+                    onLoadThumbnail = artistArtworkEditorViewModel::loadThumbnail,
+                    onSave = { artistArtworkEditorViewModel.save(editingArtist.id) },
+                    onChooseFile = {
+                        artistArtworkLocalPickToken = artistArtworkEditorViewModel.beginLocalPick()
+                        artistArtworkImagePicker.launch(arrayOf("image/png", "image/jpeg"))
+                    },
+                    onDismiss = {
+                        artistArtworkEditorVisible = false
+                        artistArtworkEditing = null
+                        artistArtworkEditorViewModel.reset()
+                    },
+                )
+            }
         }
     }
 

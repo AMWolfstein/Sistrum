@@ -96,6 +96,8 @@ import me.misa198.airmedy.ui.screens.AlbumDetailsUiState
 import me.misa198.airmedy.ui.screens.albumDetailsUiStateFor
 import me.misa198.airmedy.ui.screens.ArtistDetailsContent
 import me.misa198.airmedy.ui.screens.ArtistDetailsUiState
+import me.misa198.airmedy.ui.screens.ArtistArtworkContent
+import me.misa198.airmedy.ui.screens.artistArtworkTarget
 import me.misa198.airmedy.ui.screens.artistDetailsUiStateFor
 import me.misa198.airmedy.ui.screens.GenreDetailsContent
 import me.misa198.airmedy.ui.screens.GenreDetailsUiState
@@ -187,6 +189,12 @@ internal fun AppDestinationContent(
     val selectedArtistDetails = remember(artistDetailsUiState, selectedArtistId) {
         selectedArtistId?.let { artistDetailsUiStateFor(artistDetailsUiState, it) } ?: ArtistDetailsUiState()
     }
+    val openedArtworkArtist = remember(artistDetailsUiState, selectedArtistId) {
+        selectedArtistId?.let { artistArtworkTarget(artistDetailsUiState, it) }
+    }
+    LaunchedEffect(openedArtworkArtist?.id) {
+        openedArtworkArtist?.let(library.onArtistOpened)
+    }
     val selectedGenreDetails = remember(genreDetailsUiState, selectedGenreId) {
         selectedGenreId?.let { genreDetailsUiStateFor(genreDetailsUiState, it) } ?: GenreDetailsUiState()
     }
@@ -253,6 +261,12 @@ internal fun AppDestinationContent(
     val onLastFmDisconnect = settings.onLastFmDisconnect
     val lyricsSettings = settings.lyricsSettings
     val onLyricsGlowChanged = settings.onLyricsGlowChanged
+    val artistArtwork = settings.artistArtwork
+    val onArtistArtworkAutomaticFetchChanged = settings.onArtistArtworkAutomaticFetchChanged
+    val onArtistArtworkEnabledChanged = settings.onArtistArtworkEnabledChanged
+    val onArtistArtworkMove = settings.onArtistArtworkMove
+    val onArtistArtworkRemove = settings.onArtistArtworkRemove
+    val onInstallArtistArtworkPlugin = settings.onInstallArtistArtworkPlugin
     val localLyrics = settings.localLyrics
     val onPreferLocalLyricsChanged = settings.onPreferLocalLyricsChanged
     val onLyricsSubfolderEnabledChanged = settings.onLyricsSubfolderEnabledChanged
@@ -494,6 +508,7 @@ internal fun AppDestinationContent(
                             AppStackPage.SettingsIntegration -> IntegrationContent(
                                 onLastFmSelected = { onIntent(AppIntent.OpenPage(AppStackPage.SettingsLastFm)) },
                                 onLyricsSelected = { onIntent(AppIntent.OpenPage(AppStackPage.SettingsLyrics)) },
+                                onArtistArtworkSelected = { onIntent(AppIntent.OpenPage(AppStackPage.SettingsArtistArtwork)) },
                                 modifier = settingsPageModifier,
                             )
                             AppStackPage.SettingsLastFm -> LastFmContent(
@@ -516,6 +531,15 @@ internal fun AppDestinationContent(
                                 onPluginAction = settings.onLyricsPluginAction,
                                 onInstallPlugin = settings.onInstallLyricsPlugin,
                                 onReorderDragStateChange = { settingsRowDragging = it },
+                            )
+                            AppStackPage.SettingsArtistArtwork -> ArtistArtworkContent(
+                                state = artistArtwork,
+                                onAutomaticFetchChanged = onArtistArtworkAutomaticFetchChanged,
+                                onEnabledChanged = onArtistArtworkEnabledChanged,
+                                onMove = onArtistArtworkMove,
+                                onRemove = onArtistArtworkRemove,
+                                onInstall = onInstallArtistArtworkPlugin,
+                                modifier = settingsPageModifier,
                             )
                             AppStackPage.SettingsAbout -> AboutContent(
                                 modifier = settingsPageModifier,
@@ -597,6 +621,7 @@ internal fun AppDestinationContent(
                                 onAddToQueue = onArtistAddToQueue,
                                 onTrackContextBottomSheet = onArtistTrackContextBottomSheet,
                                 onAlbumClick = { album -> onIntent(AppIntent.OpenAlbumDetails(album.id)) },
+                                onEditArtwork = { selectedArtistDetails.artist?.let(library.onEditArtistArtwork) },
                                 playbackQueue = playbackQueue,
                             )
                             AppStackPage.GenreDetails -> GenreDetailsContent(

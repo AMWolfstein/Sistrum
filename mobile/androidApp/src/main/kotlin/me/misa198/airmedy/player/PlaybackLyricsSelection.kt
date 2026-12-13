@@ -20,3 +20,25 @@ internal suspend fun selectPlaybackLyrics(
         throw error
     }
 }
+
+/**
+ * Desktop Find Lyrics order: publish the selection first, then run the optional sidecar export.
+ * Returns true when the export failed; that failure must not mark the saved selection as failed.
+ */
+internal suspend fun selectPlaybackLyricsAndExport(
+    trackId: String,
+    lyric: Lyric,
+    save: suspend () -> Unit,
+    export: (suspend () -> Unit)?,
+): Boolean {
+    selectPlaybackLyrics(trackId, lyric, save)
+    if (export == null) return false
+    return try {
+        export()
+        false
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        true
+    }
+}

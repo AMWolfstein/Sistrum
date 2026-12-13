@@ -36,6 +36,8 @@ internal object AirmedyLocalSchema {
             V006_LISTENING_HISTORY,
             V007_MUSICBRAINZ_CACHE,
             V008_LOCAL_LYRICS,
+            V009_ARTIST_ARTWORK,
+            V010_LYRICS_PLUGINS,
         )
 
     private val V001_NATIVE_STORAGE = LocalMigration(
@@ -547,6 +549,39 @@ internal object AirmedyLocalSchema {
             FROM provider_lyrics p LEFT JOIN lyrics l ON l.track_id = p.trackId
             WHERE p.content != '' AND EXISTS (SELECT 1 FROM tracks t WHERE t.id = p.trackId)
             """.trimIndent(),
+        ),
+    )
+
+    /**
+     * Desktop V011/V013/V015 artist artwork at their final shape. Provider order and the
+     * automatic-fetch switch live in `app_settings`; each artist keeps the lookup result,
+     * provider and attribution page.
+     */
+    private val V009_ARTIST_ARTWORK = LocalMigration(
+        version = 9,
+        name = "artist_artwork",
+        statements = listOf(
+            "ALTER TABLE app_settings ADD COLUMN artist_artwork_providers TEXT NOT NULL DEFAULT '[]'",
+            "ALTER TABLE app_settings ADD COLUMN artist_artwork_automatic_fetch INTEGER NOT NULL DEFAULT 0 CHECK (artist_artwork_automatic_fetch IN (0,1))",
+            "ALTER TABLE artists ADD COLUMN artwork_lookup_attempted INTEGER NOT NULL DEFAULT 0 CHECK (artwork_lookup_attempted IN (0,1))",
+            "ALTER TABLE artists ADD COLUMN artwork_provider_online TEXT",
+            "ALTER TABLE artists ADD COLUMN artwork_source_online TEXT",
+        ),
+    )
+
+    /** Desktop V008 lyrics plugin preferences, stored in the settings row instead of DataStore. */
+    private val V010_LYRICS_PLUGINS = LocalMigration(
+        version = 10,
+        name = "lyrics_plugins",
+        statements = listOf(
+            "ALTER TABLE app_settings ADD COLUMN lyrics_providers TEXT NOT NULL DEFAULT '[{\"id\":\"lrc-red\",\"enabled\":true},{\"id\":\"lrclib\",\"enabled\":true}]'",
+            "ALTER TABLE app_settings ADD COLUMN lyrics_format_order TEXT NOT NULL DEFAULT '[\"TTML\",\"LRC\",\"PLAIN_TEXT\"]'",
+            // One-time copy of the old DataStore preferences (including enable_lrclib). Zero means
+            // the legacy read has not run yet; after it runs only the database is consulted.
+            "ALTER TABLE app_settings ADD COLUMN lyrics_plugins_migrated INTEGER NOT NULL DEFAULT 0 CHECK (lyrics_plugins_migrated IN (0,1))",
+            // Existing rows default to manual so a metadata reindex never destroys a selection
+            // whose origin predates this marker. New automatic provider caches write 0.
+            "ALTER TABLE lyrics ADD COLUMN manual INTEGER NOT NULL DEFAULT 1 CHECK (manual IN (0,1))",
         ),
     )
 }

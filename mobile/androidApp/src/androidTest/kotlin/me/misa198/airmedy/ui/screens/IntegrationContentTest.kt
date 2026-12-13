@@ -361,4 +361,26 @@ class IntegrationContentTest {
         }
         return actions
     }
+    @Test
+    fun U_SET_14_lyrics_plugin_settings_show_provider_cards_and_install() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                LyricsContent(
+                    localLyrics = LyricsSettingsUiState(),
+                    plugins = LyricsPluginSettingsState(
+                        preferences = LyricsPluginPreferences(),
+                        providers = mapOf(
+                            "lrclib" to LyricsPluginInfo("lrclib", "LRCLIB", true, LyricsPluginStatus.Ready),
+                            "lrc-red" to LyricsPluginInfo("lrc-red", "lrc.red", true, LyricsPluginStatus.Ready),
+                        ),
+                    ),
+                )
+            }
+        }
+        composeTestRule.onNodeWithText(context.getString(R.string.lyrics_plugins_install)).assertIsDisplayed()
+        composeTestRule.onNodeWithText("LRCLIB").assertIsDisplayed()
+        composeTestRule.onNodeWithText("lrc.red").assertIsDisplayed()
+    }
+
 }

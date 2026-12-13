@@ -18,6 +18,7 @@ import java.util.zip.Inflater
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -26,9 +27,12 @@ import kotlinx.serialization.json.JsonPrimitive
 
 internal fun createLyricsPluginService(context: Context): LyricsPluginService {
     val root = context.filesDir.toPath().resolve("plugins").resolve("lyrics")
+    val application = context.applicationContext as me.misa198.airmedy.AirmedyApplication
+    val repository = me.misa198.airmedy.library.storage.LocalLibraryRepository(application.storage.database)
     return LyricsPluginService(
         AndroidLyricsPluginStore(root, { path -> context.assets.open("lyrics-plugins/$path") }, LuaPluginRuntime()),
-        AndroidLyricsPluginSettings(context),
+        AndroidLyricsPluginSettings(context, repository),
+        report = { message, detail -> android.util.Log.w("AirmedyLyricsPlugin", "$message $detail") },
     )
 }
 
@@ -40,15 +44,42 @@ internal suspend fun readLyricsPluginArchive(context: Context, uri: Uri): ByteAr
 private val PluginJson = Json { ignoreUnknownKeys = true }
 private val PluginSettingsKey = stringPreferencesKey("lyrics_plugin_preferences")
 
-private class AndroidLyricsPluginSettings(private val context: Context) : LyricsPluginSettings {
+internal class AndroidLyricsPluginSettings(
+    private val context: Context,
+    private val repository: me.misa198.airmedy.library.storage.LocalLibraryRepository,
+) : LyricsPluginSettings {
     override suspend fun read(): LyricsPluginPreferences {
-        val saved = context.lyricsDataStore.data.first()
-        return readPluginPreferences(saved[PluginSettingsKey], saved[LegacyLrclibKey])
+        val state = repository.lyricsPluginSettingsState()
+        if (state.migrated) return state.preferences
+        return MigrationLock.withLock {
+            // Another reader may have completed the import while this one waited.
+            val current = repository.lyricsPluginSettingsState()
+            if (current.migrated) return@withLock current.preferences
+            val saved = context.lyricsDataStore.data.first()
+            val hasLegacy = saved[PluginSettingsKey] != null || saved[LegacyLrclibKey] != null
+            val imported = if (hasLegacy) {
+                readPluginPreferences(saved[PluginSettingsKey], saved[LegacyLrclibKey])
+            } else {
+                current.preferences
+            }
+            repository.saveLyricsPluginPreferencesAndComplete(imported)
+            context.lyricsDataStore.edit {
+                it.remove(PluginSettingsKey)
+                it.remove(LegacyLrclibKey)
+            }
+            imported
+        }
     }
 
     override suspend fun save(preferences: LyricsPluginPreferences) {
         preferences.validate()
-        context.lyricsDataStore.edit { it[PluginSettingsKey] = preferences.encode() }
+        MigrationLock.withLock {
+            repository.saveLyricsPluginPreferencesAndComplete(preferences)
+        }
+    }
+
+    private companion object {
+        val MigrationLock = kotlinx.coroutines.sync.Mutex()
     }
 }
 
@@ -71,11 +102,12 @@ internal data class LyricsPluginManifest(
     val name: String,
     val entry: String,
     @SerialName("allowed_hosts") val allowedHosts: List<String>,
-    val formats: List<LyricsFormat>,
+    val formats: List<String>,
     @SerialName("version") private val versionValue: JsonPrimitive? = null,
     val homepage: String? = null,
 ) {
     val version: String? get() = versionValue?.content
+    val supportedFormats: List<LyricsFormat> get() = formats.mapNotNull { raw -> LyricsFormat.entries.firstOrNull { it.name == raw } }
 
     companion object {
         fun read(bytes: ByteArray, directoryId: String? = null): LyricsPluginManifest {
@@ -92,6 +124,10 @@ internal data class LyricsPluginManifest(
             require(manifest.allowedHosts.all { host ->
                 host.isNotEmpty() && host.lowercase() == host && host.none { it in "/:@" || it.isWhitespace() }
             }) { "Invalid allowed host" }
+            // The pinned desktop manifest decoder rejects any format it cannot parse
+            // (`LuaLyricsProvider.swift`, `LyricsPluginTests.testManifestRejectsUnknownFormats`),
+            // even though the D-LPL-10 prose describes dropping unknown formats.
+            require(manifest.supportedFormats.size == manifest.formats.size) { "Invalid lyric format" }
             return manifest
         }
     }
@@ -140,7 +176,7 @@ internal class AndroidLyricsPluginStore(
             val installation = installationId()
             LyricsPluginInspection(
                 info.copy(name = manifest.name, status = LyricsPluginStatus.Ready,
-                    formats = manifest.formats, version = manifest.version, homepage = validPluginHomepage(manifest.homepage)),
+                    formats = manifest.supportedFormats, version = manifest.version, homepage = validPluginHomepage(manifest.homepage)),
             ) { query, fetch -> runtime.lookup(manifest, script, installation, query, fetch) }
         } catch (cancelled: CancellationException) {
             throw cancelled

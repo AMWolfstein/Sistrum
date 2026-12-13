@@ -123,7 +123,7 @@ class StorageMigrationTest {
     fun D_DB_03_unmarked_database_is_rejected_without_changes() {
         val ledger = supportDatabase(File(root, "ledger.db"))
         LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
-        ledger.execSQL("INSERT INTO schema_migrations (version, name) VALUES (9, 'future')")
+        ledger.execSQL("INSERT INTO schema_migrations (version, name) VALUES (11, 'future')")
         try {
             LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
             fail("A future ledger version must be rejected")
@@ -204,7 +204,7 @@ class StorageMigrationTest {
         open(storage)
         assertEquals(StorageStatus.Ready, storage.status.value)
         db(storage) { database ->
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
         }
@@ -285,7 +285,7 @@ class StorageMigrationTest {
 
         val ledger = supportDatabase(File(root, "ledger.db"))
         LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
-        ledger.execSQL("INSERT INTO schema_migrations (version, name) VALUES (9, 'future')")
+        ledger.execSQL("INSERT INTO schema_migrations (version, name) VALUES (11, 'future')")
         try {
             LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
             fail("A future ledger version must be rejected")
@@ -330,7 +330,7 @@ class StorageMigrationTest {
         for ((label, statement) in listOf(
             "removed" to "DELETE FROM schema_migrations WHERE version = 2",
             "gapped" to "DELETE FROM schema_migrations WHERE version = 1",
-            "future" to "INSERT INTO schema_migrations (version, name) VALUES (9, 'future')",
+            "future" to "INSERT INTO schema_migrations (version, name) VALUES (11, 'future')",
         )) {
             val folder = File(root, "ledger-$label").apply { mkdirs() }
             val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
@@ -393,7 +393,7 @@ class StorageMigrationTest {
         open(storage)
         assertEquals(StorageStatus.Ready, storage.status.value)
         db(storage) { database ->
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
         }
@@ -440,7 +440,7 @@ class StorageMigrationTest {
         runBlocking { bootstrap.retry().join() }
         assertEquals(me.misa198.airmedy.library.storage.BootstrapStatus.Ready, bootstrap.status.value)
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
             assertEquals(2, database.count("sync_tracks"))
@@ -490,7 +490,7 @@ class StorageMigrationTest {
         db(storage) { database ->
             assertEquals(14, database.intPragma("user_version"))
             assertEquals(AirmedyDatabaseIdentity.ApplicationId, database.intPragma("application_id"))
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
             for ((table, count) in Version13Database.expectedCounts) {
@@ -538,7 +538,7 @@ class StorageMigrationTest {
                 assertEquals(0, opened.intPragma("application_id"))
                 assertEquals(0, opened.query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND name != 'android_metadata'").use { it.moveToFirst(); it.getInt(0) })
                 engine.apply(opened, AirmedyLocalSchema.migrations)
-                assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), opened.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+                assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), opened.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                     buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
                 })
                 helper.close()
@@ -577,7 +577,7 @@ class StorageMigrationTest {
         assertEquals(0, database.query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND name != 'android_metadata'").use { it.moveToFirst(); it.getInt(0) })
         // A later attempt starts from a clean file.
         LocalSchemaMigrator.apply(database, AirmedyLocalSchema.migrations)
-        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+        assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
         })
         helper.close()
@@ -609,8 +609,8 @@ class StorageMigrationTest {
                 }
                 assertTrue("$table columns: $actual", actual.containsAll(columns))
             }
-            // The ledger records the eight local migrations (V003 analysis through V008 local lyrics), one row each.
-            assertEquals(8, database.query("SELECT count(*) FROM schema_migrations").use { it.moveToFirst(); it.getInt(0) })
+            // The ledger records the ten local migrations (V003 analysis through V010 lyrics plugins), one row each.
+            assertEquals(10, database.query("SELECT count(*) FROM schema_migrations").use { it.moveToFirst(); it.getInt(0) })
         }
     }
 
@@ -689,7 +689,7 @@ class StorageMigrationTest {
         assertEquals(StorageStatus.Ready, storage.status.value)
         db(storage) { database ->
             assertEquals("Old lyrics", database.query("SELECT content FROM provider_lyrics WHERE trackId = 'track-1'").use { it.moveToFirst(); it.getString(0) })
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
         }
@@ -1130,7 +1130,7 @@ class StorageMigrationTest {
         assertEquals(1, pragmas[1])
         assertEquals("wal", (pragmas[2] as String).lowercase())
         db(storage) { database ->
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
+            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
         }

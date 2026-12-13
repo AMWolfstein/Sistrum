@@ -264,7 +264,7 @@ internal fun TrackContextBottomSheet(
     onDismiss: () -> Unit,
     onArtistSelected: (TrackContextArtist) -> Unit,
     onSearchLyrics: suspend (LibraryTrack, String, String) -> List<me.misa198.airmedy.lyrics.LyricsSearchResult> = { _, _, _ -> emptyList() },
-    onLyricsSelected: suspend (String, me.misa198.airmedy.lyrics.LyricsSearchResult) -> Unit = { _, _ -> },
+    onLyricsSelected: suspend (String, me.misa198.airmedy.lyrics.LyricsSearchResult, Boolean) -> Boolean = { _, _, _ -> false },
     modifier: Modifier = Modifier,
     playlists: List<LibraryPlaylist> = emptyList(),
     onPlaylistMembershipChange: (playlistId: String, trackIds: List<String>, add: Boolean) -> Unit = { _, _, _ -> },

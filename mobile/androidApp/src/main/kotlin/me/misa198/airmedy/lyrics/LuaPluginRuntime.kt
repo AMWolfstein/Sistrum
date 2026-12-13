@@ -36,7 +36,7 @@ internal class LuaPluginRuntime(
         val results = execute(manifest, script, installationId, input, query.durationSeconds, 12_000)
             .map { row ->
                 val format = LyricsFormat.valueOf(row[2].decodeToString())
-                require(format in manifest.formats) { "Undeclared lyric format" }
+                require(format.name in manifest.formats) { "Undeclared lyric format" }
                 val content = row[3].decodeToString()
                 require(content.isNotBlank()) { "Empty lyric content" }
                 RawPluginLyric(
@@ -116,6 +116,10 @@ internal class LuaPluginHost(
     private val allowedHosts: Set<String>,
     private val http: PluginHttp,
     private val control: PluginCallControl,
+    private val requireHttps: Boolean = false,
+    private val rateLimits: Map<String, Long> = emptyMap(),
+    private val rateLimiter: PluginRateLimiter? = null,
+    private val providerID: String = "",
 ) {
     fun shouldStop(): Boolean = control.shouldStop()
 
@@ -154,8 +158,9 @@ internal class LuaPluginHost(
             headers[name] = raw.decodeToString()
         }
         if (body != null) headers.putIfAbsent("Content-Type", "application/octet-stream")
-        val uri = checkPluginUri(url.decodeToString(), allowedHosts)
-        val response = http.request(method, uri, body, headers, allowedHosts, control)
+        val uri = checkPluginUri(url.decodeToString(), allowedHosts, requireHttps)
+        val policy = PluginHttpPolicy(allowedHosts, requireHttps, rateLimits, providerID, rateLimiter)
+        val response = http.request(method, uri, body, headers, policy, control)
         require(response.body.size <= MaxLyricBytes && response.status in 100..599) { "Invalid plugin HTTP response" }
         byteArrayOf((response.status ushr 8).toByte(), response.status.toByte()) + response.body
     }

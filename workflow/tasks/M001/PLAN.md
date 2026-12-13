@@ -169,7 +169,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/lyrics`: ports of parser and timeline tests including the LYS vectors.
   - Acceptance: Parsed lines and times exact. Rows owned by T016 are done in the status file.
 
-- [ ] T017 — Lua lyrics and artist-artwork plugins
+- [x] T017 — Lua lyrics and artist-artwork plugins
   - Depends on: T006, T016
   - Files: `mobile/NativeLua`, `lyrics/plugins`, artist artwork editor and plugin screens
   - Reference: `Packages/NativeLua`, `Application/Plugins`, `Domain/{Plugins,Artwork}`, `plugins/*.bundle`

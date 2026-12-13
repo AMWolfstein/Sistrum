@@ -49,6 +49,7 @@ import me.misa198.airmedy.ui.theme.SettingsIconTint
 internal fun IntegrationContent(
     onLastFmSelected: () -> Unit,
     onLyricsSelected: () -> Unit,
+    onArtistArtworkSelected: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -56,6 +57,7 @@ internal fun IntegrationContent(
             items = listOf(
                 ActionListItem(R.string.lastfm_title, onClick = onLastFmSelected),
                 ActionListItem(R.string.lyrics_title, onClick = onLyricsSelected),
+                ActionListItem(R.string.artist_artwork_title, onClick = onArtistArtworkSelected),
             ),
             containerStyle = ActionListContainerStyle.Card,
             dividerStyle = ActionListDividerStyle.FullWidth,

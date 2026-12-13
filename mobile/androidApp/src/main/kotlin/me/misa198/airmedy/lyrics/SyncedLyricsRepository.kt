@@ -51,15 +51,25 @@ internal class SyncedLyricsRepository(
             .map { }
             .catch { emit(Unit) }
 
-    override suspend fun saveLyrics(lyric: Lyric, trackId: String) {
+    override suspend fun saveLyrics(lyric: Lyric, trackId: String, manual: Boolean) {
         if (local.trackPath(trackId) != null) {
-            local.saveLyrics(lyric, trackId)
+            local.saveLyrics(lyric, trackId, manual)
         } else {
             // The local lyrics table has a foreign key to local tracks. A track still playing from
             // the sync mirror stores its selection in the sync cache until T023 imports it.
             sync.saveProviderLyrics(trackId, lyric, replace = true)
         }
     }
+
+    override suspend fun saveFetchedLyrics(lyric: Lyric, trackId: String, query: LyricsPluginQuery): Boolean =
+        if (local.trackPath(trackId) != null) {
+            local.saveFetchedLyrics(lyric, trackId, query)
+        } else {
+            super.saveFetchedLyrics(lyric, trackId, query)
+        }
+
+    override suspend fun isManualSelection(trackId: String): Boolean =
+        local.trackPath(trackId) != null && local.isManualSelection(trackId)
 
     override suspend fun localLyricsSettings(): LocalLyricsSettings = local.localLyricsSettings()
 

@@ -1,0 +1,29 @@
+{
+  "task": "T017",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "61b0c0a64cbfe5d0ed4ba5ea43255198f5fd21d4fd52b62e326b6ca463a43f2a",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T017\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Round 4 PASS: all 4 round-3 blockers closed on the staged tree (53 files); 202 shared and 974 per Android flavor, 0 failed, 0 skipped; not device tested"
+  },
+  "recovery": [
+    {
+      "task": "T017",
+      "report": {
+        "attempts": "Three review rounds: 11, 11 and 4 blockers. Fix passes added guards around cancel, export cleanup and cache writes, with tests that replaced the real collaborator.",
+        "assumption": "A test with a stand-in lambda or fake call proves the device behaviour.",
+        "probe": "Drive each of the 4 remaining blockers through the real collaborator (DocumentsProvider delete, real reindex during lookup, real OkHttp call on a stalled body, blocked connect and resolver) and revert each fix.",
+        "result": "All 5 new tests fail on the previous code and pass with the fixes; 114 focused lyrics and artwork tests pass.",
+        "new_strategy": "Lead makes the fourth fix; every cancel, cleanup or race guard gets a test through the real path that fails without it.",
+        "reason": "Three consecutive NEEDS_FIXES; user rule assigns the fourth fix to Horus, with independent review unchanged."
+      }
+    }
+  ]
+}

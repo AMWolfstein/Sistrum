@@ -188,8 +188,7 @@ void raise(JNIEnv *env, const char *message) {
     if (error) env->Throw(error);
 }
 
-jobjectArray readLyrics(JNIEnv *env, const Host &host, am_lua *state, int capacity, bool validation) {
-    std::array<am_lua_lyric, 50> lyrics{};
+jobjectArray readLyrics(JNIEnv *env, const Host &host, am_lua *state, int capacity, bool validation) {    std::array<am_lua_lyric, 50> lyrics{};
     std::array<char, 1024> error{};
     int count = 0;
     if (!validation && am_lua_results(state, lyrics.data(), capacity, &count, error.data(), error.size()) != AM_LUA_RESULTS_OK) {
@@ -216,6 +215,43 @@ jobjectArray readLyrics(JNIEnv *env, const Host &host, am_lua *state, int capaci
         const std::array<am_lua_bytes, 7> fields{
             lyric.title, lyric.artist, lyric.format, lyric.content, lyric.id, lyric.credit,
             am_lua_bytes{duration.data(), static_cast<size_t>(length)},
+        };
+        for (jsize field = 0; field < static_cast<jsize>(fields.size()); ++field) {
+            auto bytes = toArray(env, fields[field]);
+            if (!bytes) return nullptr;
+            env->SetObjectArrayElement(row, field, bytes);
+            env->DeleteLocalRef(bytes);
+        }
+        env->SetObjectArrayElement(output, index, row);
+        env->DeleteLocalRef(row);
+    }
+    return output;
+}
+
+jobjectArray readArtistImages(JNIEnv *env, const Host &host, am_lua *state, bool validation) {
+    std::array<am_lua_artist_image, 50> images{};
+    std::array<char, 1024> error{};
+    int count = 0;
+    if (!validation && am_lua_artist_results(state, images.data(), 50, &count, error.data(), error.size()) != AM_LUA_RESULTS_OK) {
+        raise(env, error.data());
+        return nullptr;
+    }
+    auto rowClass = env->FindClass("[[B");
+    auto output = rowClass ? env->NewObjectArray(validation ? 0 : count, rowClass, nullptr) : nullptr;
+    if (!output) return nullptr;
+    for (int index = 0; index < (validation ? 0 : count); ++index) {
+        const auto &image = images[index];
+        if (image.artist_name.length > 8192 || image.external_id.length > 8192 ||
+            image.image_url.length > 8192 || image.source_url.length > 8192 ||
+            image.musicbrainz_artist_id.length > 64 || image.disambiguation.length > 8192) {
+            raise(env, "Invalid or oversized artist image result");
+            return nullptr;
+        }
+        auto row = env->NewObjectArray(6, host.byteArrayClass, nullptr);
+        if (!row) return nullptr;
+        const std::array<am_lua_bytes, 6> fields{
+            image.artist_name, image.external_id, image.image_url, image.source_url,
+            image.musicbrainz_artist_id, image.disambiguation,
         };
         for (jsize field = 0; field < static_cast<jsize>(fields.size()); ++field) {
             auto bytes = toArray(env, fields[field]);
@@ -273,4 +309,41 @@ Java_me_misa198_airmedy_lyrics_LuaPluginNative_run(JNIEnv *env, jobject, jobject
         return nullptr;
     }
     return readLyrics(env, host, state.get(), fetch ? 9 : 50, validation);
+}
+
+extern "C" JNIEXPORT jobjectArray JNICALL
+Java_me_misa198_airmedy_artistartwork_LuaArtistNative_run(JNIEnv *env, jobject, jobject callback,
+                                                         jbyteArray script, jbyteArray installationId,
+                                                         jbyteArray artistName, jbyteArray musicBrainzArtistID,
+                                                         jbyteArray disambiguation, jbyteArray wikidataID,
+                                                         jboolean validation) {
+    const auto hostClass = env->GetObjectClass(callback);
+    const auto byteArrayClass = env->FindClass("[B");
+    if (!hostClass || !byteArrayClass) return nullptr;
+    const auto shouldStop = env->GetMethodID(hostClass, "shouldStop", "()Z");
+    const auto transformMethod = env->GetMethodID(hostClass, "transform", "(I[B)[B");
+    const auto requestMethod = env->GetMethodID(hostClass, "request", "([B[B[B[[B)[B");
+    const auto scoreMethod = env->GetMethodID(hostClass, "score", "([B[BD[B[BJ)D");
+    if (!shouldStop || !transformMethod || !requestMethod || !scoreMethod) return nullptr;
+    Host host{env, callback, byteArrayClass, shouldStop, transformMethod, requestMethod, scoreMethod};
+    Bytes source(env), identity(env), name(env), mbid(env), detail(env), wikidata(env);
+    if (!source.read(script) || !identity.read(installationId) || !name.read(artistName) ||
+        !mbid.read(musicBrainzArtistID) || !detail.read(disambiguation) || !wikidata.read(wikidataID)) {
+        return nullptr;
+    }
+    am_lua_host callbacks{&host, stop, transform, request, score};
+    std::unique_ptr<am_lua, decltype(&am_lua_close)> state(
+        am_lua_open(&callbacks, identity.value(), validation == JNI_TRUE, 64u << 20), am_lua_close);
+    if (!state) {
+        raise(env, "Could not create sandboxed Lua state");
+        return nullptr;
+    }
+    am_lua_artist_query query{name.value(), mbid.value(), detail.value(), wikidata.value()};
+    std::array<char, 1024> error{};
+    if (!am_lua_run_artist(state.get(), source.value(),
+                           validation == JNI_TRUE ? nullptr : &query, error.data(), error.size())) {
+        raise(env, error.data());
+        return nullptr;
+    }
+    return readArtistImages(env, host, state.get(), validation == JNI_TRUE);
 }

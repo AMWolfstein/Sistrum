@@ -84,6 +84,14 @@ internal class ArtistDetailsViewModel(
         artistDetailsUiStateFor(uiState.value, artistId).tracks.map(LibraryTrack::id)
 }
 
+/** The artist whose details page is open, even when the aggregate `artist` field is empty. */
+internal fun artistArtworkTarget(state: ArtistDetailsUiState, artistId: String): LibraryArtist? =
+    artistDetailsUiStateFor(state, artistId).artist
+
+/** Only a local artist row can take a manual artwork key; sync-only artists cannot be edited. */
+internal fun canEditArtistArtwork(state: ArtistDetailsUiState, artistId: String): Boolean =
+    artistId.isNotEmpty() && state.localArtists.any { it.id == artistId }
+
 internal fun artistDetailsUiStateFor(
     state: ArtistDetailsUiState,
     artistId: String,

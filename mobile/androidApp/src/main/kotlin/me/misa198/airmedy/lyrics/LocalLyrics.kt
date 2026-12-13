@@ -24,12 +24,24 @@ data class StoredLyrics(val embedded: Lyric?, val provider: Lyric?)
 /** The persistence side of the desktop `LyricsService` contract. */
 interface LyricsRepository {
     suspend fun lyrics(trackId: String): StoredLyrics
-    suspend fun saveLyrics(lyric: Lyric, trackId: String)
+    suspend fun saveLyrics(lyric: Lyric, trackId: String, manual: Boolean = false)
+    /** A user's explicit selection; reindex invalidation must leave it alone. */
+    suspend fun isManualSelection(trackId: String): Boolean = false
     suspend fun localLyricsSettings(): LocalLyricsSettings
     suspend fun updateLocalLyricsSettings(update: (LocalLyricsSettings) -> LocalLyricsSettings): LocalLyricsSettings
     suspend fun trackPath(trackId: String): String?
     suspend fun accessibleFolder(path: String): LyricsFolder?
     suspend fun lyricsQuery(trackId: String): LyricsPluginQuery?
+
+    /**
+     * Caches an automatic provider result for the metadata it was looked up with. Returns false,
+     * writing nothing, when the track changed meanwhile or the user made their own selection.
+     */
+    suspend fun saveFetchedLyrics(lyric: Lyric, trackId: String, query: LyricsPluginQuery): Boolean {
+        if (isManualSelection(trackId) || lyricsQuery(trackId) != query) return false
+        saveLyrics(lyric, trackId, manual = false)
+        return true
+    }
 
     /** Emits once for the current data of [trackId], then whenever a sync changes it. */
     fun updates(trackId: String): kotlinx.coroutines.flow.Flow<Unit> = kotlinx.coroutines.flow.flowOf(Unit)

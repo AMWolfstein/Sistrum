@@ -20,6 +20,7 @@ internal data class LocalLyricsRow(
     val format: String,
     val meta: String,
     val credit: String,
+    val manual: Boolean,
 )
 
 internal data class LocalLyricsSettingsRow(
@@ -161,6 +162,14 @@ internal data class LocalTrackStampRow(
     val mtime: Long,
 )
 
+internal data class LocalTrackMetadataRow(
+    val title: String,
+    val rawArtists: String,
+    val isrc: String,
+    val duration: Int,
+    val albumTitle: String?,
+)
+
 internal data class LocalTrackPathRow(val id: String, val path: String)
 
 internal data class LocalMoodRadioRow(
@@ -181,6 +190,20 @@ internal data class LocalArtistArtworkRow(
     val manualKey: String?,
     val localKey: String?,
     val onlineKey: String?,
+    val provider: String?,
+    val sourceURL: String?,
+    val attempted: Boolean,
+)
+
+internal data class LocalArtistArtworkSettingsRow(
+    val providersJson: String,
+    val automaticFetch: Boolean,
+)
+
+internal data class LocalLyricsPluginSettingsRow(
+    val providersJson: String,
+    val formatsJson: String,
+    val migrated: Boolean,
 )
 
 /**
@@ -223,7 +246,7 @@ internal interface LocalLibraryDao {
 
     @Query(
         """
-        SELECT meta_content AS metaContent, content, source, format, meta, credit
+        SELECT meta_content AS metaContent, content, source, format, meta, credit, manual
         FROM lyrics WHERE track_id = :trackId LIMIT 1
         """,
     )
@@ -231,14 +254,15 @@ internal interface LocalLibraryDao {
 
     @Query(
         """
-        INSERT INTO lyrics (track_id, meta_content, content, source, format, meta, credit, created_at, updated_at)
-        VALUES (:trackId, '', :content, :source, :format, :meta, :credit, :now, :now)
+        INSERT INTO lyrics (track_id, meta_content, content, source, format, meta, credit, manual, created_at, updated_at)
+        VALUES (:trackId, '', :content, :source, :format, :meta, :credit, :manual, :now, :now)
         ON CONFLICT(track_id) DO UPDATE SET
             content = excluded.content,
             source = excluded.source,
             format = excluded.format,
             meta = excluded.meta,
             credit = excluded.credit,
+            manual = excluded.manual,
             updated_at = excluded.updated_at
         """,
     )
@@ -246,6 +270,7 @@ internal interface LocalLibraryDao {
         trackId: String,
         content: String,
         source: String,
+        manual: Boolean,
         format: String,
         meta: String,
         credit: String,
@@ -644,6 +669,16 @@ internal interface LocalLibraryDao {
     @Query("SELECT id, name, sort_name AS sortName, normalization_key AS normalizationKey FROM artists WHERE id IN (:ids)")
     suspend fun artistsByIds(ids: List<String>): List<LocalArtistRow>
 
+    @Query(
+        """
+        SELECT id AS id, name AS name, artwork_key_manual AS manualKey, artwork_key_local AS localKey,
+               artwork_key_online AS onlineKey, artwork_provider_online AS provider,
+               artwork_source_online AS sourceURL, artwork_lookup_attempted AS attempted
+        FROM artists ORDER BY name COLLATE NOCASE, id
+        """,
+    )
+    suspend fun artistArtworks(): List<LocalArtistArtworkRow>
+
     @Query("SELECT id, name, normalization_key AS normalizationKey FROM genres ORDER BY name COLLATE NOCASE, id")
     suspend fun genres(): List<LocalNamedRow>
 
@@ -760,6 +795,16 @@ internal interface LocalLibraryDao {
     /** Desktop `SQLiteStore.persist`: the stamp read before the upsert. */
     @Query("SELECT file_size AS fileSize, mtime AS mtime FROM tracks WHERE path = :path")
     suspend fun previousStamp(path: String): LocalFileStampRow?
+
+    @Query(
+        """
+        SELECT t.title AS title, t.raw_artist_names AS rawArtists, t.isrc AS isrc, t.duration AS duration,
+               a.title AS albumTitle
+        FROM tracks t LEFT JOIN albums a ON a.id = t.album_id
+        WHERE t.path = :path LIMIT 1
+        """,
+    )
+    suspend fun previousMetadata(path: String): LocalTrackMetadataRow?
 
     @Query("UPDATE tracks SET analysis_pending_mask = 3 WHERE id = :id")
     suspend fun resetAnalysisPending(id: String)
@@ -880,7 +925,10 @@ internal interface LocalLibraryDao {
         SELECT id AS id, name AS name,
                artwork_key_manual AS manualKey,
                artwork_key_local AS localKey,
-               artwork_key_online AS onlineKey
+               artwork_key_online AS onlineKey,
+               artwork_provider_online AS provider,
+               artwork_source_online AS sourceURL,
+               artwork_lookup_attempted AS attempted
         FROM artists WHERE id = :id
         """,
     )
@@ -891,6 +939,60 @@ internal interface LocalLibraryDao {
 
     @Query("UPDATE artists SET artwork_key_online = :key, updated_at = :now WHERE id = :id")
     suspend fun updateArtistOnlineArtwork(id: String, key: String, now: String)
+
+    /**
+     * Desktop `SQLiteArtistArtworkPlugins.finishArtistArtwork`: the write re-checks the artist name,
+     * the one-shot attempt flag, the automatic-fetch switch and manual/local precedence. A late
+     * lookup therefore cannot overwrite a choice made after it started.
+     */
+    @Query(
+        """
+        UPDATE artists SET artwork_key_online = :key, artwork_provider_online = :provider,
+               artwork_source_online = :sourceURL, artwork_lookup_attempted = 1, updated_at = :now
+        WHERE id = :id AND name = :name AND artwork_lookup_attempted = 0
+          AND EXISTS (SELECT 1 FROM app_settings WHERE id = 1 AND artist_artwork_automatic_fetch = 1)
+          AND COALESCE(NULLIF(artwork_key_manual,''), NULLIF(artwork_key_local,''),
+                       NULLIF(artwork_key_online,'')) IS NULL
+        """,
+    )
+    suspend fun finishArtistArtwork(
+        id: String,
+        name: String,
+        key: String?,
+        provider: String?,
+        sourceURL: String?,
+        now: String,
+    ): Int
+
+    @Query(
+        """
+        SELECT artist_artwork_providers AS providersJson,
+               artist_artwork_automatic_fetch AS automaticFetch
+        FROM app_settings WHERE id = 1
+        """,
+    )
+    suspend fun artistArtworkSettings(): LocalArtistArtworkSettingsRow?
+
+    @Query("UPDATE app_settings SET artist_artwork_automatic_fetch = :enabled WHERE id = 1")
+    suspend fun updateArtistArtworkAutomaticFetch(enabled: Boolean): Int
+
+    @Query("UPDATE app_settings SET artist_artwork_providers = :json WHERE id = 1")
+    suspend fun updateArtistArtworkProviders(json: String): Int
+
+    @Query(
+        """
+        SELECT lyrics_providers AS providersJson, lyrics_format_order AS formatsJson,
+               lyrics_plugins_migrated AS migrated
+        FROM app_settings WHERE id = 1
+        """,
+    )
+    suspend fun lyricsPluginSettings(): LocalLyricsPluginSettingsRow?
+
+    @Query("UPDATE app_settings SET lyrics_providers = :providers, lyrics_format_order = :formats WHERE id = 1")
+    suspend fun updateLyricsPluginSettings(providers: String, formats: String): Int
+
+    @Query("UPDATE app_settings SET lyrics_plugins_migrated = 1 WHERE id = 1")
+    suspend fun markLyricsPluginsMigrated(): Int
 
     @Query("SELECT album_id FROM tracks WHERE path = :path")
     suspend fun albumIDForPath(path: String): String?

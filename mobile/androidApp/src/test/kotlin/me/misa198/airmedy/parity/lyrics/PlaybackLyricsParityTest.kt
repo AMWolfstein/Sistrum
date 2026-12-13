@@ -210,6 +210,32 @@ class PlaybackLyricsParityTest {
     }
 
     @Test
+    fun D_LPL_27_an_export_failure_does_not_turn_a_saved_selection_into_a_failure() {
+        syncDocument("plan", "[00:01.00]desktop sidecar", "local-lrc")
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        PlaybackService.state.value = syncedPlaying()
+        await { PlaybackService.lyricsState.value.lyric?.content == "[00:01.00]desktop sidecar" }
+
+        val selected = Lyric("[00:02.00]selected", "manual", LyricsFormat.LRC)
+        val exportFailed = runBlocking {
+            me.misa198.airmedy.player.selectPlaybackLyricsAndExport(
+                trackId = "synced",
+                lyric = selected,
+                save = {
+                    AndroidLibrarySyncStore(app.storage.database, app.filesDir)
+                        .saveProviderLyrics("synced", selected)
+                },
+                export = { throw java.io.IOException("sidecar already exists") },
+            )
+        }
+        settle()
+        assertTrue(exportFailed)
+        assertEquals(selected, PlaybackService.lyricsState.value.lyric)
+        assertFalse(PlaybackService.lyricsState.value.loading)
+        assertFalse(PlaybackService.lyricsState.value.failed)
+    }
+
+    @Test
     fun D_LYR_06_a_sync_between_the_first_read_and_observing_is_not_lost() {
         syncDocument("plan", "[00:01.00]old plan", "lrclib-synced")
         val repository = SyncedLyricsRepository(

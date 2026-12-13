@@ -141,7 +141,7 @@ private fun LyricsPreviewModePill(editor: Boolean, onEditorChanged: (Boolean) ->
 internal fun FindLyricsPreviewContent(
     track: LibraryTrack,
     lyric: LyricsSearchResult,
-    onSelected: suspend (String, LyricsSearchResult) -> Unit,
+    onSelected: suspend (String, LyricsSearchResult, Boolean) -> Boolean,
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -156,6 +156,8 @@ internal fun FindLyricsPreviewContent(
     }
     var saving by remember(lyric) { mutableStateOf(false) }
     var saveFailed by remember(lyric) { mutableStateOf(false) }
+    var exportFailed by remember(lyric) { mutableStateOf(false) }
+    var saveToFile by remember(lyric) { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         Column(
             Modifier.fillMaxWidth().height(trackInfoMaxContentHeight(maxHeight, topSafeInset))
@@ -176,15 +178,43 @@ internal fun FindLyricsPreviewContent(
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             if (saveFailed) Text(stringResource(R.string.find_lyrics_save_failed), color = colors.textMuted)
+            if (exportFailed) {
+                Text(
+                    stringResource(R.string.find_lyrics_export_failed),
+                    color = colors.textMuted,
+                    modifier = Modifier.testTag("find_lyrics_export_failed"),
+                )
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                androidx.compose.material3.Switch(
+                    checked = saveToFile,
+                    onCheckedChange = { saveToFile = it },
+                    enabled = !saving,
+                    modifier = Modifier.testTag("find_lyrics_save_file"),
+                )
+                Text(
+                    stringResource(R.string.find_lyrics_save_to_file),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.textMuted,
+                )
+            }
             AirmedyPillButton(
                 label = stringResource(R.string.find_lyrics_select),
                 onClick = {
                     saving = true
                     saveFailed = false
+                    exportFailed = false
                     scope.launch {
                         try {
-                            onSelected(track.id, lyric)
-                            onDismiss()
+                            if (onSelected(track.id, lyric, saveToFile)) {
+                                exportFailed = true
+                            } else {
+                                onDismiss()
+                            }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (_: Exception) {

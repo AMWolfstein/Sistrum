@@ -20,6 +20,12 @@ enum class LyricsFormat { TTML, LQE, LYS, YRC, QRC, SPL, LRC, LYL, PLAIN_TEXT }
 @Serializable
 data class LyricsProviderPreference(val id: String, val enabled: Boolean)
 
+/** Stored preferences plus the one-time legacy import marker. */
+data class StoredLyricsPluginSettings(
+    val preferences: LyricsPluginPreferences,
+    val migrated: Boolean,
+)
+
 @Serializable
 data class LyricsPluginPreferences(
     val providers: List<LyricsProviderPreference> = bundledIds.map { LyricsProviderPreference(it, true) },
@@ -126,6 +132,7 @@ class LyricsPluginService(
     private val settings: LyricsPluginSettings,
     private val budgetMillis: Long = 34_000L,
     private val providerTimeoutMillis: Long = 12_000L,
+    private val report: (String, String) -> Unit = { _, _ -> },
 ) {
     private val management = Mutex()
 
@@ -208,14 +215,38 @@ class LyricsPluginService(
             val saved = preferences()
             preferences = saved
             val jobs = saved.providers.filter { it.enabled }.mapNotNull { preference ->
-                val inspection = store.inspect(preference.id)
-                val provider = inspection.provider
-                if (provider == null) {
-                    failures += "${preference.id}: ${inspection.info.error ?: "Plugin unavailable"}"
+                val inspection = try {
+                    store.inspect(preference.id)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    val detail = "${preference.id}: ${failure.message ?: "Plugin unavailable"}"
+                    failures += detail
+                    report(
+                        "lyrics provider inspection failed",
+                        "operation=${if (fetch) "fetch" else "search"} provider=${preference.id} ${failure.message.orEmpty()}",
+                    )
                     null
-                } else if (inspection.info.formats.isNotEmpty()) {
+                }
+                val provider = inspection?.provider
+                if (provider == null) {
+                    if (inspection != null) {
+                        val reason = inspection.info.error ?: "Plugin unavailable"
+                        failures += "${preference.id}: $reason"
+                        report(
+                            "lyrics provider unavailable",
+                            "operation=${if (fetch) "fetch" else "search"} provider=${preference.id} $reason",
+                        )
+                    }
+                    null
+                } else if (inspection != null && inspection.info.formats.isNotEmpty()) {
                     Job(inspection.info, provider)
                 } else {
+                    failures += "${preference.id}: no supported lyric formats"
+                    report(
+                        "lyrics provider unavailable",
+                        "operation=${if (fetch) "fetch" else "search"} provider=${preference.id} no supported lyric formats",
+                    )
                     null
                 }
             }
@@ -274,7 +305,15 @@ class LyricsPluginService(
                 val response = responses.receive()
                 running.remove(response.index)
                 val info = jobs[response.index].info
-                response.failure?.let { failures += "${info.id}: ${it.message}" }
+                response.failure?.let {
+                    val detail = "${info.id}: ${it.message}"
+                    failures += detail
+                    // The desktop reports a failed provider even when another provider wins.
+                    report(
+                        "lyrics provider call failed",
+                        "operation=${if (fetch) "fetch" else "search"} provider=${info.id} ${it.message}",
+                    )
+                }
                 for (variant in response.lyrics) {
                     val lyric = variant.copy(provider = info.id, providerName = if (fetch) null else info.name)
                     if (accepts(lyric)) results += lyric

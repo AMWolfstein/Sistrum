@@ -64,6 +64,7 @@ internal class LocalDetailSnapshots(
             merge(
                 updates.map { Change.Snapshot(it) },
                 favoriteChanges.map { Change.Favorites },
+                me.misa198.airmedy.library.artwork.LocalArtworkEvents.changes.map { Change.Favorites },
             )
                 // A busy scan or index rebuild must not blank an open detail page.
                 .filterNot { it is Change.Snapshot && it.value.busy }
@@ -81,10 +82,11 @@ internal class LocalDetailSnapshots(
                 albumCredits[track.albumID].orEmpty()
             for (artistId in credited) artistTrackIds.getOrPut(artistId) { mutableSetOf() }.add(track.id)
         }
+        val artistKeys = library.allArtistArtworks().associate { it.id to it.key }
         return LocalDetailSnapshot(
             tracks = tracks.map { it.toLibraryTrack(artworkPath(it.artworkKey)) },
             albums = albums.map { it.toLibraryAlbum(artworkPath(it.artworkKey)) },
-            artists = library.allArtists().map { it.toLibraryArtist() },
+            artists = library.allArtists().map { it.toLibraryArtist(artworkPath(artistKeys[it.id])) },
             composers = library.allComposers().map { it.toLibraryComposer() },
             artistTrackIds = artistTrackIds,
         )

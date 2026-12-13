@@ -80,10 +80,17 @@ val lyricsPluginAssets = tasks.register<Sync>("lyricsPluginAssets") {
     into(layout.buildDirectory.dir("generated/lyricsPluginAssets/lyrics-plugins"))
 }
 
-tasks.named("preBuild") { dependsOn(subsetMaterialSymbolsFont, lyricsPluginAssets) }
+val artistArtworkPluginAssets = tasks.register<Sync>("artistArtworkPluginAssets") {
+    from(rootProject.file("../plugins/ArtistArtworkPlugins.bundle"))
+    include("*/plugin.json", "*/main.lua")
+    into(layout.buildDirectory.dir("generated/artistArtworkPluginAssets/artist-artwork"))
+}
+
+tasks.named("preBuild") { dependsOn(subsetMaterialSymbolsFont, lyricsPluginAssets, artistArtworkPluginAssets) }
 
 tasks.withType<Test>().configureEach {
     systemProperty("airmedy.lyrics.bundle", rootProject.file("../plugins/LyricsPlugins.bundle").absolutePath)
+    systemProperty("airmedy.artistArtwork.bundle", rootProject.file("../plugins/ArtistArtworkPlugins.bundle").absolutePath)
     providers.gradleProperty("lyricsHostLibrary").orNull?.let {
         systemProperty("airmedy.lyrics.hostLibrary", rootProject.file(it).absolutePath)
     }

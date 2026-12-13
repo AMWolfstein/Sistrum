@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import me.misa198.airmedy.ui.screens.AlbumDetailsUiState
+import me.misa198.airmedy.ui.screens.ArtistArtworkUiState
 import me.misa198.airmedy.ui.screens.AlbumLayoutMode
 import me.misa198.airmedy.ui.screens.AlbumSortOption
 import me.misa198.airmedy.ui.screens.ArtistDetailsUiState
@@ -185,6 +186,9 @@ internal data class LibraryDestinationModel(
     val playlists: LibraryPlaylistsModel = LibraryPlaylistsModel(),
     val search: LibrarySearchModel = LibrarySearchModel(),
     val details: LibraryDetailActions = LibraryDetailActions(),
+    val onEditArtistArtwork: (me.misa198.airmedy.sync.LibraryArtist) -> Unit = {},
+    /** Fired when an artist details page actually opens, with that artist. */
+    val onArtistOpened: (me.misa198.airmedy.sync.LibraryArtist) -> Unit = {},
 )
 
 internal data class SettingsDestinationModel(
@@ -220,6 +224,12 @@ internal data class SettingsDestinationModel(
     val onLyricsPluginAction: (LyricsPluginSettingsAction) -> Unit = {},
     val onInstallLyricsPlugin: () -> Unit = {},
     val onLyricsGlowChanged: (Boolean) -> Unit = {},
+    val artistArtwork: ArtistArtworkUiState = ArtistArtworkUiState(),
+    val onArtistArtworkAutomaticFetchChanged: (Boolean) -> Unit = {},
+    val onArtistArtworkEnabledChanged: (String, Boolean) -> Unit = { _, _ -> },
+    val onArtistArtworkMove: (String, Int) -> Unit = { _, _ -> },
+    val onArtistArtworkRemove: (String) -> Unit = {},
+    val onInstallArtistArtworkPlugin: () -> Unit = {},
     val crossfadeSeconds: Int = 0,
     val lastEnabledCrossfadeSeconds: Int = 4,
     val onCrossfadeSecondsChanged: (Int) -> Unit = {},
@@ -266,7 +276,8 @@ internal data class PlaybackModel(
     val lyricsFailed: Boolean = false,
     val lyricsGlowEnabled: Boolean = true,
     val onSearchLyrics: suspend (LibraryTrack, String, String) -> List<LyricsSearchResult> = { _, _, _ -> emptyList() },
-    val onLyricsSelected: suspend (String, LyricsSearchResult) -> Unit = { _, _ -> },
+    /** Returns true when the selection saved but the optional sidecar export failed. */
+    val onLyricsSelected: suspend (String, LyricsSearchResult, Boolean) -> Boolean = { _, _, _ -> false },
     val artworkCrossfade: ArtworkCrossfadeTransition? = null,
     val blendArtworkDuringCrossfade: Boolean = true,
     val livingArtworkBackground: Boolean = true,

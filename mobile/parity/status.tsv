@@ -23,9 +23,9 @@ D-DOM-22	Verified	unit:me.misa198.airmedy.parity.playlists.PlaylistParityTest#D_
 D-DOM-23	Verified	unit:me.misa198.airmedy.parity.smart.SmartPlaylistParityTest#D_DOM_23_D_TST_07_D_ANL_18_G_17_mood_radio_selection_ranking_and_refill_match_the_vectors
 D-DOM-24	Verified	unit:me.misa198.airmedy.parity.smart.SmartPlaylistParityTest#D_PLN_15_D_DOM_24_D_ANL_19_mood_playlist_selection_is_only_constrained_rules
 D-DOM-25	Verified	unit:me.misa198.airmedy.parity.search.SearchParityTest#G_09_D_DOM_25_D_SRC_01_D_SRC_08_service_resolves_rank_order_and_skips_a_stale_hit
-D-DOM-26	Unverified	
-D-DOM-27	Unverified	
-D-DOM-28	Unverified	
+D-DOM-26	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_DOM_26_D_DOM_27_D_DOM_28_formats_providers_and_limits_are_the_desktop_values
+D-DOM-27	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_DOM_26_D_DOM_27_D_DOM_28_formats_providers_and_limits_are_the_desktop_values
+D-DOM-28	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_DOM_26_D_DOM_27_D_DOM_28_formats_providers_and_limits_are_the_desktop_values
 D-DOM-29	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DOM_29_D_LST_19_D_LST_20_D_LST_21_thresholds_repeat_and_skip;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DOM_29_recording_match_uses_isrc_title_credit_and_duration;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DOM_29_nbsp_inside_artist_name_is_split_as_whitespace;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DOM_29_u0085_next_line_is_whitespace_for_matching
 D-DOM-30	Verified	unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D_DOM_30_listening_session_rules_are_minimum_ten_seconds_and_one_minute_checkpoints
 D-DOM-31	Unverified	
@@ -145,7 +145,7 @@ D-ANL-19	Verified	unit:me.misa198.airmedy.parity.smart.SmartPlaylistParityTest#D
 D-ANL-20	Verified	unit:me.misa198.airmedy.parity.smart.SmartPlaylistParityTest#D_ANL_20_mood_density_grid_buckets_both_axes_and_excludes_missing_features
 D-ANL-21	Verified	unit:me.misa198.airmedy.parity.analysis.AnalysisServiceParityTest#D_ANL_21_analysis_is_local_only
 D-ART-01	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_01_artwork_resolution_prefers_track_then_album_then_placeholder
-D-ART-02	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_damaged_data_in_a_complete_container_follows_the_platform_decoder; unit:me.misa198.airmedy.parity.tags.TagLibParityTest#D_ART_02_invalid_embedded_picture_is_ignored_and_falls_back;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_fetched_artist_images_follow_the_desktop_generic_cache;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_imported_cover_files_keep_the_desktop_jpeg_png_rules
+D-ART-02	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_damaged_data_in_a_complete_container_follows_the_platform_decoder;unit:me.misa198.airmedy.parity.tags.TagLibParityTest#D_ART_02_invalid_embedded_picture_is_ignored_and_falls_back;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_fetched_artist_images_follow_the_desktop_generic_cache;unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_02_imported_cover_files_keep_the_desktop_jpeg_png_rules
 D-ART-03	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_03_content_addressed_variants_never_duplicate_the_same_bytes
 D-ART-04	Verified	unit:me.misa198.airmedy.parity.tags.ArtworkParityTest#D_ART_04_cache_writes_are_atomic_and_partial_files_are_never_readable
 D-ART-05	Verified	unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_05_album_cover_is_the_stored_key_only;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_05_album_revisions_follow_the_stored_key_only;unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_05_relationship_rebuild_publishes_stored_cover_changes
@@ -161,18 +161,18 @@ D-ART-14	Verified	unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTe
 D-ART-15	Unverified	
 D-ART-16	Unverified	
 D-ART-17	Verified	unit:me.misa198.airmedy.parity.artwork.ArtworkPipelineParityTest#D_ART_17_living_artwork_is_ui_only_and_never_rewrites_stored_pixels
-D-ART-18	Unverified	
-D-ART-19	Unverified	
-D-ART-20	Unverified	
-D-ART-21	Unverified	
-D-ART-22	Unverified	
-D-ART-23	Unverified	
-D-ART-24	Unverified	
-D-LYR-01	Unverified	
+D-ART-18	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_18_D_ART_23_manifest_type_hosts_and_wikimedia_contract
+D-ART-19	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_19_D_ART_20_search_caps_candidates_and_image_hosts_are_explicit;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_19_D_ART_20_image_download_follows_a_redirect_chain_with_one_cancel_handler;unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_ART_19_D_DEP_19_https_and_rate_limits_hold_across_redirect_candidates_and_runs
+D-ART-20	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_19_D_ART_20_search_caps_candidates_and_image_hosts_are_explicit;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_20_D_LYR_18_image_and_lyric_bodies_are_bounded;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_19_D_ART_20_image_download_follows_a_redirect_chain_with_one_cancel_handler
+D-ART-21	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_21_install_appends_a_new_provider_and_remove_compacts_the_order;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_21_D_ART_22_G_24_order_install_remove_enable_and_manual_wins;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_21_D_DB_22_management_is_serialized_and_failed_install_save_rolls_back
+D-ART-22	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_21_D_ART_22_G_24_order_install_remove_enable_and_manual_wins;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#D_DB_24_D_ART_22_online_source_attempt_and_manual_precedence;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#D_ART_22_auto_fetch_runs_for_the_opened_artist_and_records_an_exhausted_search_once;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#D_ART_22_exhausted_lookup_is_recorded_once_after_the_automatic_fetch_was_enabled;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#D_ART_22_a_corrupt_candidate_is_skipped_and_concurrent_lookups_are_merged
+D-ART-23	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_18_D_ART_23_manifest_type_hosts_and_wikimedia_contract;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_23_wikimedia_prefers_the_preferred_p18_image_and_returns_attribution
+D-ART-24	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_24_candidate_fields_and_lua_host_policy
+D-LYR-01	Verified	unit:me.misa198.airmedy.parity.plugins.LocalLyricsResolutionParityTest#D_LYR_01_D_LYR_03_local_embedded_provider_order_and_prefer_local
 D-LYR-02	Verified	unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_02_sidecar_is_same_basename_and_follows_the_saved_format_order;unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_02_sidecar_subfolder_matches_exactly_then_case_insensitively_and_skips_invalid_names;unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_02_dedicated_folder_raw_content_bom_and_blank_files;unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_02_D_LYR_04_stream_reads_are_capped_without_api_33_calls
-D-LYR-03	Unverified	
+D-LYR-03	Verified	unit:me.misa198.airmedy.parity.plugins.LocalLyricsResolutionParityTest#D_LYR_01_D_LYR_03_local_embedded_provider_order_and_prefer_local
 D-LYR-04	Verified	unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_04_D_DB_20_settings_and_cached_lyrics_survive_a_reopen;unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_04_local_settings_reject_unsafe_subfolder_names;unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_04_two_quick_settings_changes_both_persist;unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_02_D_LYR_04_stream_reads_are_capped_without_api_33_calls;unit:me.misa198.airmedy.parity.lyrics.SafLyricsParityTest#D_LYR_04_G_25_saf_reads_a_lyric_with_unknown_size_through_the_capped_reader
-D-LYR-05	Unverified	
+D-LYR-05	Verified	unit:me.misa198.airmedy.parity.plugins.LocalLyricsResolutionParityTest#D_LYR_05_provider_result_is_cached_and_invalidated_without_losing_embedded_text;unit:me.misa198.airmedy.parity.plugins.LocalLyricsResolutionParityTest#D_LYR_05_a_reindexed_metadata_change_invalidates_the_provider_cache;unit:me.misa198.airmedy.parity.plugins.LocalLyricsResolutionParityTest#D_LYR_05_reindex_keeps_a_manual_selection_and_embedded_text
 D-LYR-06	Verified	unit:me.misa198.airmedy.parity.lyrics.PlaybackLyricsParityTest#D_LYR_06_playback_service_publishes_the_current_local_lyric_for_every_surface;unit:me.misa198.airmedy.parity.lyrics.PlaybackLyricsParityTest#D_LYR_06_previous_track_lyric_is_hidden_while_the_next_one_loads;unit:me.misa198.airmedy.parity.lyrics.PlaybackLyricsParityTest#D_LYR_06_manual_selection_invalidates_an_older_load;unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_06_D_DB_20_synced_track_lyrics_and_selection_survive_upgrade;unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_06_manual_selection_failure_is_reported;unit:me.misa198.airmedy.parity.lyrics.PlaybackLyricsParityTest#D_LYR_06_new_sync_refreshes_the_current_track;unit:me.misa198.airmedy.parity.lyrics.PlaybackLyricsParityTest#D_LYR_06_failed_manual_selection_does_not_leave_loading
 D-LYR-07	Verified	unit:me.misa198.airmedy.parity.lyrics.PlaybackLyricsParityTest#D_LYR_07_surfaces_share_the_playback_position_and_hold_small_backsteps
 D-LYR-08	Verified	shared:me.misa198.airmedy.parity.lyrics.LyricsParserParityTest#D_LYR_08_D_LYR_20_all_nine_formats_keep_the_desktop_parse_shape;shared:me.misa198.airmedy.parity.lyrics.LyricsParserParityTest#D_LYR_08_sidecar_extensions_and_completed_format_order
@@ -194,38 +194,38 @@ D-LYR-23	Verified	shared:me.misa198.airmedy.parity.lyrics.LyricsTimelineParityTe
 D-LYR-24	Verified	shared:me.misa198.airmedy.parity.lyrics.LyricsTimelineParityTest#D_LYR_24_backward_seek_updates_line_and_word_without_animation_state
 D-LYR-25	Verified	shared:me.misa198.airmedy.parity.lyrics.LyricsTimelineParityTest#D_LYR_25_auxiliary_tracks_are_matched_by_language_and_index_not_merged
 D-LYR-26	Verified	shared:me.misa198.airmedy.parity.lyrics.LyricsTimelineParityTest#D_LYR_23_D_LYR_26_render_time_pins_inactive_rows_without_changing_word_progress_or_dots;unit:me.misa198.airmedy.parity.lyrics.PlaybackLyricsParityTest#D_LYR_26_spring_and_follow_state_are_ui_only
-D-LYR-27	Unverified	
-D-LYR-28	Unverified	
-D-LYR-29	Unverified	
-D-LYR-30	Unverified	
-D-LPL-01	Unverified	
-D-LPL-02	Unverified	
-D-LPL-03	Unverified	
-D-LPL-04	Unverified	
-D-LPL-05	Unverified	
-D-LPL-06	Unverified	
-D-LPL-07	Unverified	
-D-LPL-08	Unverified	
-D-LPL-09	Unverified	
-D-LPL-10	Unverified	
-D-LPL-11	Unverified	
-D-LPL-12	Unverified	
-D-LPL-13	Unverified	
-D-LPL-14	Unverified	
-D-LPL-15	Unverified	
-D-LPL-16	Unverified	
-D-LPL-17	Unverified	
-D-LPL-18	Unverified	
-D-LPL-19	Unverified	
-D-LPL-20	Unverified	
-D-LPL-21	Unverified	
-D-LPL-22	Unverified	
-D-LPL-23	Unverified	
-D-LPL-24	Unverified	
-D-LPL-25	Unverified	
-D-LPL-26	Unverified	
-D-LPL-27	Unverified	
-D-LPL-28	Unverified	
+D-LYR-27	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LYR_27_D_LYR_28_D_LYR_29_D_LYR_30_service_order_failures_and_cancellation
+D-LYR-28	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LYR_27_D_LYR_28_D_LYR_29_D_LYR_30_service_order_failures_and_cancellation
+D-LYR-29	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LYR_27_D_LYR_28_D_LYR_29_D_LYR_30_service_order_failures_and_cancellation
+D-LYR-30	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LYR_27_D_LYR_28_D_LYR_29_D_LYR_30_service_order_failures_and_cancellation
+D-LPL-01	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_01_D_LPL_02_D_LPL_03_D_NTV_14_archive_limits_and_hostile_content
+D-LPL-02	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_01_D_LPL_02_D_LPL_03_D_NTV_14_archive_limits_and_hostile_content
+D-LPL-03	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_01_D_LPL_02_D_LPL_03_D_NTV_14_archive_limits_and_hostile_content
+D-LPL-04	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_04_D_LPL_05_D_LPL_10_manifest_fields_identity_and_supported_formats
+D-LPL-05	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_04_D_LPL_05_D_LPL_10_manifest_fields_identity_and_supported_formats
+D-LPL-06	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_06_D_LPL_07_D_LPL_08_D_LPL_09_D_TST_24_install_lifecycle_and_ids
+D-LPL-07	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_06_D_LPL_07_D_LPL_08_D_LPL_09_D_TST_24_install_lifecycle_and_ids
+D-LPL-08	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_06_D_LPL_07_D_LPL_08_D_LPL_09_D_TST_24_install_lifecycle_and_ids;note: the pinned desktop store rejects an existing plugin directory (already installed); removal drops the saved preference, so a remove-then-reinstall places the provider at the end of the order and keeps only the installation id
+D-LPL-09	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_06_D_LPL_07_D_LPL_08_D_LPL_09_D_TST_24_install_lifecycle_and_ids
+D-LPL-10	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_04_D_LPL_05_D_LPL_10_manifest_fields_identity_and_supported_formats;note: deviation from the D-LPL-10 text, which says unknown formats are dropped; the pinned desktop decoder rejects a manifest with an unknown lyrics format, and T017 follows the pinned accept/reject tests
+D-LPL-11	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_11_D_LPL_12_D_LPL_13_D_LPL_14_D_LPL_15_D_LPL_16_lua_pin_and_sandbox
+D-LPL-12	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_11_D_LPL_12_D_LPL_13_D_LPL_14_D_LPL_15_D_LPL_16_lua_pin_and_sandbox
+D-LPL-13	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_11_D_LPL_12_D_LPL_13_D_LPL_14_D_LPL_15_D_LPL_16_lua_pin_and_sandbox
+D-LPL-14	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_11_D_LPL_12_D_LPL_13_D_LPL_14_D_LPL_15_D_LPL_16_lua_pin_and_sandbox
+D-LPL-15	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_11_D_LPL_12_D_LPL_13_D_LPL_14_D_LPL_15_D_LPL_16_lua_pin_and_sandbox
+D-LPL-16	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_11_D_LPL_12_D_LPL_13_D_LPL_14_D_LPL_15_D_LPL_16_lua_pin_and_sandbox
+D-LPL-17	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_17_D_LPL_18_D_LPL_19_D_TST_25_http_policy_status_429_redirects_and_percent_encoding;unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_17_D_TST_25_transport_follows_redirects_and_keeps_429_status
+D-LPL-18	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_17_D_LPL_18_D_LPL_19_D_TST_25_http_policy_status_429_redirects_and_percent_encoding
+D-LPL-19	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_17_D_LPL_18_D_LPL_19_D_TST_25_http_policy_status_429_redirects_and_percent_encoding;unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_19_D_TST_25_plain_transport_headers_redirect_429_and_limits;unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_19_D_LPL_21_plain_transport_waits_for_framing_and_unblocks_a_stalled_write;note: Android uses OkHttp for HTTPS and a ported plain HTTP/1.1 client for HTTP with a 64 KiB header cap, Connection: close, identity encoding, redirects and the 429/status contract
+D-LPL-20	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_20_D_LPL_21_D_LPL_22_D_LPL_23_caps_timeouts_schema_and_serial_execution
+D-LPL-21	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_20_D_LPL_21_D_LPL_22_D_LPL_23_caps_timeouts_schema_and_serial_execution
+D-LPL-22	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_20_D_LPL_21_D_LPL_22_D_LPL_23_caps_timeouts_schema_and_serial_execution
+D-LPL-23	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_20_D_LPL_21_D_LPL_22_D_LPL_23_caps_timeouts_schema_and_serial_execution
+D-LPL-24	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_24_D_LPL_25_D_LPL_26_D_DEP_17_D_DEP_18_D_DEP_19_bundled_providers_ship_and_stay_installable
+D-LPL-25	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_24_D_LPL_25_D_LPL_26_D_DEP_17_D_DEP_18_D_DEP_19_bundled_providers_ship_and_stay_installable
+D-LPL-26	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_24_D_LPL_25_D_LPL_26_D_DEP_17_D_DEP_18_D_DEP_19_bundled_providers_ship_and_stay_installable
+D-LPL-27	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_27_D_LPL_28_lookup_search_results_and_app_scoped_store;unit:me.misa198.airmedy.parity.plugins.LocalLyricsResolutionParityTest#D_LPL_27_the_local_track_duration_and_isrc_reach_find_lyrics_and_save_to_file_writes_a_sidecar;unit:me.misa198.airmedy.parity.lyrics.PlaybackLyricsParityTest#D_LPL_27_an_export_failure_does_not_turn_a_saved_selection_into_a_failure;unit:me.misa198.airmedy.parity.lyrics.SafLyricsParityTest#D_LPL_27_a_failed_saf_write_deletes_the_document_it_created
+D-LPL-28	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_27_D_LPL_28_lookup_search_results_and_app_scoped_store
 D-PLN-01	Verified	unit:me.misa198.airmedy.parity.playlists.PlaylistParityTest#D_DOM_22_D_PLN_01_D_PLN_26_favorites_is_virtual_and_playlists_have_their_own_ids
 D-PLN-02	Verified	unit:me.misa198.airmedy.parity.playlists.PlaylistParityTest#D_PLN_02_D_PLN_04_membership_is_unique_and_cascades
 D-PLN-03	Verified	unit:me.misa198.airmedy.parity.playlists.PlaylistParityTest#D_PLN_03_ordering_appends_moves_and_keeps_lexical_order
@@ -310,14 +310,14 @@ D-DB-15	Verified	unit:me.misa198.airmedy.parity.playback.PlaybackTransportParity
 D-DB-16	Verified	unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D_DB_16_listening_history_tables_and_migration_are_present
 D-DB-17	Verified	unit:me.misa198.airmedy.parity.playlists.PlaylistParityTest#D_DB_17_playlists_v006_schema_columns_indexes_and_cascades
 D-DB-18	Verified	unit:me.misa198.airmedy.parity.search.SearchParityTest#D_SRC_06_D_SRC_09_D_SRC_11_D_DB_18_documents_follow_imports_deletes_and_playlists;unit:me.misa198.airmedy.parity.search.SearchParityTest#D_DB_18_search_index_tables_and_migration_are_present;unit:me.misa198.airmedy.parity.search.SearchParityTest#D_DB_18_G_09_initial_marker_backfills_playlists_only_partial_and_failed_runs
-D-DB-19	Unverified	
+D-DB-19	Verified	unit:me.misa198.airmedy.parity.plugins.LocalLyricsResolutionParityTest#D_DB_19_lyrics_provider_order_and_format_order_persist_in_the_settings_row;unit:me.misa198.airmedy.parity.plugins.LyricsPluginSettingsMigrationTest#D_DB_19_V010_copies_enable_lrclib_once_then_reads_only_the_database;note: V010 adds lyrics_plugins_migrated; the first read imports the legacy DataStore JSON and enable_lrclib once, then reads the database only; V010 also adds lyrics.manual (default 1 for existing rows) so a reindex clears automatic provider rows only
 D-DB-20	Verified	unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_04_D_DB_20_settings_and_cached_lyrics_survive_a_reopen;unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_LYR_06_D_DB_20_synced_track_lyrics_and_selection_survive_upgrade;unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#D_DB_20_credit_with_a_newline_round_trips_as_valid_json;unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_20_v008_migration_keeps_provider_credit_with_a_newline
 D-DB-21	Unverified	
-D-DB-22	Unverified	
+D-DB-22	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#D_DB_22_D_DB_26_provider_order_automatic_fetch_and_attempt_state
 D-DB-23	Verified	unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DB_23_D_DEP_16_cache_is_keyed_by_request_and_creation_makes_no_request
-D-DB-24	Unverified	
+D-DB-24	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#D_DB_24_D_ART_22_online_source_attempt_and_manual_precedence
 D-DB-25	Verified	unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DB_25_expired_cache_rows_are_deleted_and_negative_cache_expires;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DB_25_cleanup_runs_during_lookup_and_corrupt_cache_refetches
-D-DB-26	Unverified	
+D-DB-26	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#D_DB_22_D_DB_26_provider_order_automatic_fetch_and_attempt_state
 D-DB-27	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_27_settings_single_row_defaults_and_ordered_json
 D-DB-28	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_28_invalid_settings_leave_the_previous_row
 D-DB-29	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_29_settings_and_relationship_rebuild_are_one_transaction; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_29_album_only_artist_is_upserted_before_album_credit; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_29_album_regroups_when_the_first_credited_artist_changes; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_29_album_merge_keeps_destination_artwork_and_carries_old_album_fields; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_29_album_artwork_two_keys_table note: album-only credits are upserted before album_artists; album identity is re-derived; track and album artwork keys are ported separately from SQLiteStore.swift, with the destination album key winning only for an artwork-less track; the table test covers track art, source album art and a missing, art-less or art-bearing destination album
@@ -384,30 +384,30 @@ D-APP-18	Unverified
 D-APP-19	Unverified	
 D-APP-20	Dropped	
 D-APP-21	Unverified	
-D-NTV-01	Unverified	
-D-NTV-02	Unverified	
-D-NTV-03	Unverified	
+D-NTV-01	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_NTV_01_D_NTV_02_D_NTV_03_D_DEP_02_lua_pin_bridge_host_table_and_limits
+D-NTV-02	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_NTV_01_D_NTV_02_D_NTV_03_D_DEP_02_lua_pin_bridge_host_table_and_limits
+D-NTV-03	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_NTV_01_D_NTV_02_D_NTV_03_D_DEP_02_lua_pin_bridge_host_table_and_limits
 D-NTV-04	Verified	unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_NTV_04_taglib_shim_is_the_pinned_original_plus_only_the_android_bridge;unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_NTV_04_jni_bridge_checks_the_first_picture_before_copying_it
 D-NTV-05	Unverified	
 D-NTV-06	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_11_D_NTV_06_D_NTV_07_D_DEP_04_gapless_FFmpeg_mixed_rates_and_single_end note: Android uses FFmpeg and a shared PCM mixer, host exercises mixed-rate WAV through JNI
 D-NTV-07	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_11_D_NTV_06_D_NTV_07_D_DEP_04_gapless_FFmpeg_mixed_rates_and_single_end note: Android uses FFmpeg and a shared PCM mixer, host exercises mixed-rate WAV through JNI
-D-NTV-08	Device-pending	device:me.misa198.airmedy.parity.analysis.AnalysisDeviceTest#D_NTV_08_D_NTV_09_D_NTV_10_fixture_outputs_match_the_host_reference_on_device note: host build checked against the T001 goldens at 1e-6; phone run pending
-D-NTV-09	Device-pending	device:me.misa198.airmedy.parity.analysis.AnalysisDeviceTest#D_NTV_08_D_NTV_09_D_NTV_10_fixture_outputs_match_the_host_reference_on_device note: host build checked against the T001 goldens at 1e-6; phone run pending
+D-NTV-08	Device-pending	device:me.misa198.airmedy.parity.analysis.AnalysisDeviceTest#D_NTV_08_D_NTV_09_D_NTV_10_fixture_outputs_match_the_host_reference_on_device note: host build checked against the T001 goldens at 1e-6
+D-NTV-09	Device-pending	device:me.misa198.airmedy.parity.analysis.AnalysisDeviceTest#D_NTV_08_D_NTV_09_D_NTV_10_fixture_outputs_match_the_host_reference_on_device note: host build checked against the T001 goldens at 1e-6
 D-NTV-10	Device-pending	device:me.misa198.airmedy.parity.analysis.AnalysisDeviceTest#D_NTV_08_D_NTV_09_D_NTV_10_fixture_outputs_match_the_host_reference_on_device;device:me.misa198.airmedy.parity.analysis.AnalysisDeviceTest#D_ANL_04_D_NTV_10_analyzer_reads_the_desktop_supported_formats_on_device;unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_NTV_10_D_ANL_02_G_14_fixture_outputs_match_the_host_reference;unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_NTV_10_D_ANL_02_G_14_signal_outputs_match_the_host_reference;unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_NTV_10_D_DEP_05_D_DEP_06_D_DEP_07_unchanged_sources_pinned_versions_and_static_links note: host build checked against the T001 goldens at 1e-6; phone run pending
 D-NTV-11	Verified	unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_ANL_03_D_NTV_11_timeout_cancels_the_native_run_and_reports_a_failure;unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_ANL_03_D_NTV_11_task_cancellation_stops_the_native_run_with_code_minus_5
 D-NTV-12	Reference	
 D-NTV-13	Unverified	
-D-NTV-14	Unverified	
+D-NTV-14	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_01_D_LPL_02_D_LPL_03_D_NTV_14_archive_limits_and_hostile_content
 D-NTV-15	Verified	unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_NTV_15_dependencyDownloadsArePinnedAndVerified
 D-TST-01	Reference	
 D-TST-02	Verified	unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D_TST_02_queue_policy_and_listening_contract_share_one_selection
 D-TST-03	Unverified	
 D-TST-04	Verified	unit:me.misa198.airmedy.parity.smart.SmartPlaylistParityTest#D_DOM_20_D_PLN_10_D_TST_04_decodes_desktop_json_and_validates_the_rule_tree
-D-TST-05	Unverified	
-D-TST-06	Unverified	
+D-TST-05	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_DEP_09_D_DEP_11_D_DEP_19_D_TST_05_D_TST_06_android_transport_zip_and_test_inventory
+D-TST-06	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_DEP_09_D_DEP_11_D_DEP_19_D_TST_05_D_TST_06_android_transport_zip_and_test_inventory
 D-TST-07	Verified	unit:me.misa198.airmedy.parity.smart.SmartPlaylistParityTest#D_DOM_23_D_TST_07_D_ANL_18_G_17_mood_radio_selection_ranking_and_refill_match_the_vectors;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#G_17_D_TST_07_mood_radio_starts_with_the_seed_and_survives_queue_edits;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#G_17_D_TST_07_mood_radio_refill_runs_outside_the_command_lock_and_rechecks
 D-TST-08	Unverified	
-D-TST-09	Verified	unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_09_libraryFixturesMatchThePinnedBaseline; unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_09_vectorsNameExistingOriginalTests; unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_09_goldenOutputsCoverEveryFixtureAndSignal
+D-TST-09	Verified	unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_09_libraryFixturesMatchThePinnedBaseline;unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_09_vectorsNameExistingOriginalTests;unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_09_goldenOutputsCoverEveryFixtureAndSignal
 D-TST-10	Verified	unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_10_taglibFixturesKeepProvenanceAndLicenses
 D-TST-11	Reference	
 D-TST-12	Unverified	
@@ -422,29 +422,29 @@ D-TST-20	Verified	shared:me.misa198.airmedy.parity.artwork.PaletteParityTest#D_T
 D-TST-21	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_03_D_AUD_04_D_AUD_05_D_TST_21_ring_wrap_and_discard;unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_07_D_AUD_08_D_TST_21_timeline_and_failed_ends note: source-derived vectors at e03ae81, see T009 followups
 D-TST-22	Verified	shared:me.misa198.airmedy.parity.lyrics.LyricsParserParityTest#D_LYR_14_D_TST_22_LYS_syllable_timing_vocal_properties_and_overflow;unit:me.misa198.airmedy.parity.lyrics.LyricsVectorsParityTest#D_TST_22_LYS_vectors_are_consumed_with_bg_duet_times_and_words
 D-TST-23	Unverified	
-D-TST-24	Unverified	
-D-TST-25	Unverified	
-D-TST-26	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_TST_26_migration_row_pragmas_rollback_corrupt_and_legacy_move; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_TST_26_provider_lyrics_survive_the_full_v12_to_v14_path; unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_11_D_TST_26_cancelling_during_the_real_migration_then_retrying_keeps_the_v13_rows
+D-TST-24	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_06_D_LPL_07_D_LPL_08_D_LPL_09_D_TST_24_install_lifecycle_and_ids
+D-TST-25	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_17_D_LPL_18_D_LPL_19_D_TST_25_http_policy_status_429_redirects_and_percent_encoding
+D-TST-26	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_TST_26_migration_row_pragmas_rollback_corrupt_and_legacy_move;unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_TST_26_provider_lyrics_survive_the_full_v12_to_v14_path;unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_11_D_TST_26_cancelling_during_the_real_migration_then_retrying_keeps_the_v13_rows
 D-TST-27	Verified	unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D_TST_27_sync_validation_error_text_is_exact;unit:me.misa198.airmedy.sync.PlaylistReconciliationHostTest#D_LST_16_D_TST_27_reconciliation_rejects_invalid_daily_attempts_with_the_reason
 D-DEP-01	Reference	
-D-DEP-02	Unverified	
+D-DEP-02	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_NTV_01_D_NTV_02_D_NTV_03_D_DEP_02_lua_pin_bridge_host_table_and_limits
 D-DEP-03	Verified	unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_DEP_03_taglib_2_3_2_is_fetched_by_sha_and_built_with_the_cpp_shim;unit:me.misa198.airmedy.parity.tags.NativeTagLibPinTest#D_DEP_03_cmake_only_builds_a_taglib_tree_tied_to_the_verified_archive
 D-DEP-04	Verified	unit:me.misa198.airmedy.parity.audio.AudioEngineTest#D_AUD_11_D_NTV_06_D_NTV_07_D_DEP_04_gapless_FFmpeg_mixed_rates_and_single_end note: Android uses FFmpeg and a shared PCM mixer, host exercises mixed-rate WAV through JNI
 D-DEP-05	Verified	unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_NTV_10_D_DEP_05_D_DEP_06_D_DEP_07_unchanged_sources_pinned_versions_and_static_links
 D-DEP-06	Verified	unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_NTV_10_D_DEP_05_D_DEP_06_D_DEP_07_unchanged_sources_pinned_versions_and_static_links
 D-DEP-07	Verified	unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_NTV_10_D_DEP_05_D_DEP_06_D_DEP_07_unchanged_sources_pinned_versions_and_static_links
 D-DEP-08	Unverified	
-D-DEP-09	Unverified	
+D-DEP-09	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_DEP_09_D_DEP_11_D_DEP_19_D_TST_05_D_TST_06_android_transport_zip_and_test_inventory;note: Android uses OkHttp for HTTPS and plain HTTP; the pinned desktop uses URLSession plus a custom NWConnection client
 D-DEP-10	Unverified	
-D-DEP-11	Unverified	
+D-DEP-11	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_DEP_09_D_DEP_11_D_DEP_19_D_TST_05_D_TST_06_android_transport_zip_and_test_inventory;note: Android extracts ZIP archives with its own validated reader; the macOS app uses the system zip tools in tests
 D-DEP-12	Unverified	
 D-DEP-13	Unverified	
 D-DEP-14	Reference	
 D-DEP-15	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DEP_15_signed_post_escapes_unicode_and_never_logs_the_session
 D-DEP-16	Verified	unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DEP_16_shared_pool_retries_rate_limits_and_shares_one_request;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DEP_16_transient_retry_and_unicode_queries_are_encoded;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DEP_16_date_retry_after_uses_wall_clock_not_service_uptime;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DEP_16_close_cancels_active_lookup_and_stores_nothing;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DEP_16_application_exposes_one_lastfm_and_musicbrainz_service;unit:me.misa198.airmedy.parity.integrations.MusicBrainzParityTest#D_DEP_16_truncated_musicbrainz_body_resumes_with_an_error
-D-DEP-17	Unverified	
-D-DEP-18	Unverified	
-D-DEP-19	Unverified	
+D-DEP-17	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_24_D_LPL_25_D_LPL_26_D_DEP_17_D_DEP_18_D_DEP_19_bundled_providers_ship_and_stay_installable
+D-DEP-18	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_24_D_LPL_25_D_LPL_26_D_DEP_17_D_DEP_18_D_DEP_19_bundled_providers_ship_and_stay_installable
+D-DEP-19	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_DEP_09_D_DEP_11_D_DEP_19_D_TST_05_D_TST_06_android_transport_zip_and_test_inventory;unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_24_D_LPL_25_D_LPL_26_D_DEP_17_D_DEP_18_D_DEP_19_bundled_providers_ship_and_stay_installable
 D-DEP-20	Unverified	
 D-DEP-21	Unverified	
 D-DEP-22	Unverified	
@@ -505,7 +505,7 @@ U-LIB-03	Unverified
 U-LIB-04	Unverified	
 U-LIB-05	Unverified	
 U-LIB-06	Unverified	
-U-LIB-07	Unverified	
+U-LIB-07	Device-pending	device:me.misa198.airmedy.parity.lyrics.LyricsDeviceTest#U_LIB_07_artist_artwork_editor_is_reachable_from_artist_details
 U-LIB-08	Unverified	
 U-LIB-09	Unverified	
 U-LIB-10	Unverified	
@@ -525,7 +525,7 @@ U-PLAY-05	Device-pending	device:me.misa198.airmedy.parity.lyrics.LyricsDeviceTes
 U-PLAY-06	Device-pending	device:me.misa198.airmedy.parity.lyrics.LyricsDeviceTest#U_PLAY_06_tapping_a_timed_line_seeks_and_backward_seek_moves_the_focus
 U-PLAY-07	Unverified	
 U-PLAY-08	Unverified	
-U-PLAY-09	Unverified	
+U-PLAY-09	Device-pending	device:me.misa198.airmedy.parity.lyrics.LyricsDeviceTest#U_PLAY_09_find_lyrics_opens_with_track_and_search_fields
 U-PLAY-10	Unverified	
 U-PLAY-11	Device-pending	device:me.misa198.airmedy.parity.audio.AudioSettingsDeviceTest#U_PLAY_11_D_25_U_DLG_05_open_equalizer_set_width_preamp_and_rename note: connected checks pending T022, see T009 followups
 U-PLAY-12	Device-pending	device:me.misa198.airmedy.parity.playlists.PlaylistEditorDeviceTest#U_PLAY_12_mood_radio_action_is_offered_for_analyzed_tracks
@@ -542,8 +542,8 @@ U-SET-10	Device-pending	device:me.misa198.airmedy.parity.audio.AudioSettingsDevi
 U-SET-11	Device-pending	device:me.misa198.airmedy.parity.analysis.AnalysisSettingsDeviceTest#U_SET_11_volume_normalization_needs_analysis_and_edits_mode_target_and_clip;device:me.misa198.airmedy.parity.analysis.AnalysisSettingsDeviceTest#U_SET_11_a_second_drag_keeps_album_mode_and_prevent_clip note: gain path and per-field edits verified on host; Compose UI and drag sequence run pending
 U-SET-12	Device-pending	device:me.misa198.airmedy.ui.screens.IntegrationContentTest#U_SET_12_connectedAccountShowsUsernameAndDisconnects note: connected checks pending T022
 U-SET-13	Device-pending	device:me.misa198.airmedy.parity.lyrics.LyricsDeviceTest#U_SET_13_local_lyrics_settings_show_preference_subfolder_folder_and_extensions
-U-SET-14	Unverified	
-U-SET-15	Unverified	
+U-SET-14	Device-pending	device:me.misa198.airmedy.ui.screens.IntegrationContentTest#U_SET_14_lyrics_plugin_settings_show_provider_cards_and_install
+U-SET-15	Device-pending	device:me.misa198.airmedy.parity.lyrics.LyricsDeviceTest#U_SET_15_artist_artwork_plugins_show_automatic_fetch_and_install
 U-SET-16	Unverified	
 U-SET-17	Unverified	
 U-SET-18	Unverified	
@@ -580,7 +580,7 @@ G-20	Verified	unit:me.misa198.airmedy.parity.scan.LibraryServiceScanTest#G_20_mi
 G-21	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#G_21_revoked_or_missing_saf_grant_is_detected
 G-22	Unverified	
 G-23	Unverified	
-G-24	Unverified	
+G-24	Verified	unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#G_24_artist_artwork_editor_state_reads_the_same_manual_key;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkParityTest#D_ART_21_D_ART_22_G_24_order_install_remove_enable_and_manual_wins;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#G_24_a_saved_artist_picture_survives_cache_cleanup_until_its_key_is_recorded;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#G_24_a_saved_artist_picture_is_published_to_the_artist_details_snapshot;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#G_24_editor_results_bind_to_the_editor_that_asked_and_saving_is_explicit;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#G_24_the_opened_artist_is_resolved_from_the_details_selection_not_the_aggregate;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#G_24_preview_decoding_is_sampled_to_the_display_size;unit:me.misa198.airmedy.parity.plugins.ArtistArtworkDatabaseParityTest#G_24_a_sync_only_artist_does_not_offer_an_edit_that_cannot_save
 G-25	Verified	unit:me.misa198.airmedy.parity.lyrics.LocalLyricsParityTest#G_25_local_lyrics_defaults_folder_kinds_and_supported_extensions
 G-26	Unverified	
 G-27	Unverified	

@@ -1,5 +1,16 @@
 package me.misa198.airmedy.library.artwork
 
+import kotlinx.coroutines.flow.MutableSharedFlow
+
+/** Process-wide wake-up for open artist surfaces after manual or automatic artwork writes. */
+internal object LocalArtworkEvents {
+    val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+
+    fun changed() {
+        changes.tryEmit(Unit)
+    }
+}
+
 /** Stored artist artwork columns in desktop precedence order. */
 internal data class ArtistArtworkRecord(
     val id: String,
@@ -7,6 +18,9 @@ internal data class ArtistArtworkRecord(
     val manualKey: String? = null,
     val localKey: String? = null,
     val onlineKey: String? = null,
+    val provider: String? = null,
+    val sourceURL: String? = null,
+    val attempted: Boolean = false,
 ) {
     val key: String? get() = ArtistArtworkKeys.resolve(manualKey, localKey, onlineKey)
 }

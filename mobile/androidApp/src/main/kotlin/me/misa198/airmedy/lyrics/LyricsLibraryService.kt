@@ -7,6 +7,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import me.misa198.airmedy.domain.LibraryError
+import me.misa198.airmedy.domain.LibraryException
 
 /**
  * Port of the pinned desktop `LyricsService`: local sidecar, embedded tag, cached provider result,
@@ -60,21 +62,22 @@ internal class LyricsLibraryService(
                     }.firstOrNull()
                     if (result != null) {
                         val lyric = result.toLyric()
-                        // The lookup can be slow: a selection saved since `stored` was read wins.
+                        // The lookup can be slow: a selection saved since `stored` was read wins, and a
+                        // result for metadata that was reindexed meanwhile is dropped.
                         provider = cacheWrites.withLock {
                             currentCoroutineContext().ensureActive()
                             if (!isCurrent()) return null
                             val current = repository.lyrics(trackId).provider
                             if (current != stored.provider) return@withLock current
-                            try {
-                                repository.saveLyrics(lyric, trackId)
+                            val saved = try {
+                                repository.saveFetchedLyrics(lyric, trackId, query)
                             } catch (error: CancellationException) {
                                 throw error
                             } catch (error: Exception) {
                                 report("lyrics fetch cache write failed", error.message.orEmpty())
                                 throw error
                             }
-                            lyric
+                            if (saved) lyric else current
                         }
                     }
                 }
@@ -91,8 +94,19 @@ internal class LyricsLibraryService(
 
     suspend fun save(lyric: Lyric, trackId: String): Lyric {
         withContext(Dispatchers.Default) { PrepareLyrics(lyric) }
-        cacheWrites.withLock { repository.saveLyrics(lyric, trackId) }
+        cacheWrites.withLock { repository.saveLyrics(lyric, trackId, manual = true) }
         return lyric
+    }
+
+    /** Desktop `FindLyricsModal` save-to-file option: write the selected result beside the track. */
+    suspend fun export(result: LyricsSearchResult, trackId: String) {
+        val path = repository.trackPath(trackId)
+            ?: throw LibraryException(LibraryError.UnavailableFolder)
+        val folder = repository.accessibleFolder(path)
+            ?: throw LibraryException(LibraryError.UnavailableFolder)
+        val format = result.lyric.format
+            ?: throw IllegalArgumentException("The lyric has no explicit format")
+        files.writeSidecar(result.lyric, path, folder, format)
     }
 
     suspend fun settings(): LocalLyricsSettings = repository.localLyricsSettings()

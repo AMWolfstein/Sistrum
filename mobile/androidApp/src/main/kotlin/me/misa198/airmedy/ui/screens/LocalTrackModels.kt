@@ -71,8 +71,10 @@ internal fun me.misa198.airmedy.domain.Album.toLibraryAlbum(artworkPath: String?
         originalDate = originalDate,
     )
 
-internal fun me.misa198.airmedy.domain.Artist.toLibraryArtist(): me.misa198.airmedy.sync.LibraryArtist =
-    me.misa198.airmedy.sync.LibraryArtist(id = id, name = name, sortName = sortName)
+internal fun me.misa198.airmedy.domain.Artist.toLibraryArtist(
+    artworkPath: String? = null,
+): me.misa198.airmedy.sync.LibraryArtist =
+    me.misa198.airmedy.sync.LibraryArtist(id = id, name = name, sortName = sortName, artworkPath = artworkPath)
 
 internal fun me.misa198.airmedy.domain.Composer.toLibraryComposer(): me.misa198.airmedy.sync.LibraryComposer =
     me.misa198.airmedy.sync.LibraryComposer(id = id, name = name)

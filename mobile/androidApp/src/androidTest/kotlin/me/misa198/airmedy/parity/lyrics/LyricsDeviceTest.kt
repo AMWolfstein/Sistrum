@@ -9,11 +9,21 @@ import me.misa198.airmedy.lyrics.Lyric
 import me.misa198.airmedy.lyrics.LocalLyricsSettings
 import me.misa198.airmedy.lyrics.LyricsFormat
 import me.misa198.airmedy.settings.ThemeMode
+import me.misa198.airmedy.sync.LibraryArtist
+import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.ui.components.FindLyricsContent
+import me.misa198.airmedy.ui.components.FindLyricsSearchState
 import me.misa198.airmedy.ui.navigation.FullScreenPlayerLyricsPanel
+import me.misa198.airmedy.ui.screens.ArtistArtworkContent
+import me.misa198.airmedy.ui.screens.ArtistArtworkUiState
+import me.misa198.airmedy.ui.screens.ArtistDetailsContent
+import me.misa198.airmedy.ui.screens.ArtistDetailsUiState
 import me.misa198.airmedy.ui.screens.LyricsContent
 import me.misa198.airmedy.ui.screens.LyricsSettingsUiState
 import me.misa198.airmedy.ui.theme.AirmedyTheme
+import androidx.compose.foundation.lazy.rememberLazyListState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -81,4 +91,57 @@ class LyricsDeviceTest {
         composeTestRule.onNodeWithTag("settings.lyrics.chooseFolder").assertIsDisplayed()
         composeTestRule.onNodeWithTag("settings.lyrics.supportedExtensions").assertIsDisplayed()
     }
+    @Test
+    fun U_PLAY_09_find_lyrics_opens_with_track_and_search_fields() {
+        val track = LibraryTrack(id = "track", title = "Song", artists = "Artist", album = "Album")
+        val state = FindLyricsSearchState(track)
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                FindLyricsContent(track = track, state = state, onSearch = { _, _, _ -> emptyList() }, onPreview = {})
+            }
+        }
+        composeTestRule.onNodeWithText("Song").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Artist").assertIsDisplayed()
+    }
+
+    @Test
+    fun U_LIB_07_artist_artwork_editor_is_reachable_from_artist_details() {
+        var opened = false
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                ArtistDetailsContent(
+                    uiState = ArtistDetailsUiState(artist = LibraryArtist("artist", "Artist")),
+                    listState = rememberLazyListState(),
+                    onEditArtwork = { opened = true },
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag("artistArtwork.edit").performClick()
+        assertTrue(opened)
+    }
+
+    @Test
+    fun U_SET_15_artist_artwork_plugins_show_automatic_fetch_and_install() {
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                ArtistArtworkContent(
+                    state = ArtistArtworkUiState(
+                        plugins = listOf(
+                            me.misa198.airmedy.artistartwork.ArtistArtworkPlugin(
+                                id = "wikimedia",
+                                name = "Wikimedia",
+                                bundled = true,
+                                status = me.misa198.airmedy.artistartwork.ArtistArtworkPluginStatus.Ready,
+                            ),
+                        ),
+                        automaticFetch = false,
+                        loaded = true,
+                    ),
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag("settings.artistArtworkPlugins.automaticFetch").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("settings.artistArtworkPlugins.install").assertIsDisplayed()
+    }
+
 }
