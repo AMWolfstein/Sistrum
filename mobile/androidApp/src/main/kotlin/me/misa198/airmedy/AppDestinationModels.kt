@@ -43,6 +43,7 @@ import me.misa198.airmedy.ui.screens.LibraryComposersUiState
 import me.misa198.airmedy.ui.screens.LibraryGenresUiState
 import me.misa198.airmedy.ui.screens.LibraryPlaylistsUiState
 import me.misa198.airmedy.ui.screens.LibrarySearchUiState
+import me.misa198.airmedy.ui.screens.LyricsSettingsUiState
 import me.misa198.airmedy.ui.screens.AnalysisSettingsUiState
 import me.misa198.airmedy.ui.screens.LibraryAnalysisActions
 import me.misa198.airmedy.ui.screens.LibrarySettingsUiState
@@ -206,7 +207,15 @@ internal data class SettingsDestinationModel(
     val onLastFmConnect: () -> Unit = {},
     val onLastFmDisconnect: () -> Unit = {},
     val lyricsSettings: LyricsSettings = LyricsSettings(),
+    val localLyrics: LyricsSettingsUiState = LyricsSettingsUiState(),
     val onLyricsSourceChanged: (LyricsSource) -> Unit = {},
+    val onPreferLocalLyricsChanged: (Boolean) -> Unit = {},
+    val onLyricsSubfolderEnabledChanged: (Boolean) -> Unit = {},
+    val onLyricsSubfolderNameSaved: (String) -> Unit = {},
+    val onLyricsFolderEnabledChanged: (Boolean) -> Unit = {},
+    val onChooseLyricsFolder: () -> Unit = {},
+    val onClearLyricsFolder: () -> Unit = {},
+    val onDismissLyricsError: () -> Unit = {},
     val lyricsPluginSettings: LyricsPluginSettingsState = LyricsPluginSettingsState(),
     val onLyricsPluginAction: (LyricsPluginSettingsAction) -> Unit = {},
     val onInstallLyricsPlugin: () -> Unit = {},
@@ -254,6 +263,7 @@ internal data class PlaybackModel(
     val queueTracks: List<LibraryTrack> = emptyList(),
     val lyrics: me.misa198.airmedy.lyrics.Lyric? = null,
     val lyricsLoading: Boolean = false,
+    val lyricsFailed: Boolean = false,
     val lyricsGlowEnabled: Boolean = true,
     val onSearchLyrics: suspend (LibraryTrack, String, String) -> List<LyricsSearchResult> = { _, _, _ -> emptyList() },
     val onLyricsSelected: suspend (String, LyricsSearchResult) -> Unit = { _, _ -> },

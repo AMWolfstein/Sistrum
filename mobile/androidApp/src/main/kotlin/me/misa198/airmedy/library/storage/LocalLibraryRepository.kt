@@ -7,9 +7,16 @@ import java.time.OffsetDateTime
 import java.time.ZoneOffset
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import me.misa198.airmedy.domain.Album
 import me.misa198.airmedy.domain.Artist
 import me.misa198.airmedy.domain.Composer
@@ -31,6 +38,13 @@ import me.misa198.airmedy.library.artwork.ArtistArtworkRecord
 import me.misa198.airmedy.library.search.LocalSearchIndex
 import me.misa198.airmedy.library.search.SearchHit
 import me.misa198.airmedy.library.search.SearchQuery
+import me.misa198.airmedy.lyrics.LocalLyricsSettings
+import me.misa198.airmedy.lyrics.Lyric
+import me.misa198.airmedy.lyrics.LyricsFolder
+import me.misa198.airmedy.lyrics.LyricsFormat
+import me.misa198.airmedy.lyrics.LyricsPluginQuery
+import me.misa198.airmedy.lyrics.LyricsRepository
+import me.misa198.airmedy.lyrics.StoredLyrics
 import me.misa198.airmedy.sync.SyncDatabase
 
 internal data class LocalLibraryState(
@@ -56,7 +70,8 @@ internal class LocalLibraryRepository(
     private val database: SyncDatabase,
     private val identity: (String) -> String = Md5LibraryIdentity::id,
     private val timestamp: () -> String = { LocalLibraryTimestamp.format() },
-) {
+    private val beforeLyricsSettingsWrite: suspend () -> Unit = {},
+) : LyricsRepository {
     /** Per-album artwork revisions; only albums whose cover changed are invalidated. */
     val artworkRevisions = AlbumArtworkRevisions()
     private val dao = database.localLibraryDao()
@@ -895,6 +910,108 @@ internal class LocalLibraryRepository(
         // The relationships are current, but the applied delimiter signature
         // stays unchanged so the service still marks a resync pending and runs
         // the desktop re-split path. File tags are never read again.
+    }
+
+    // Local lyrics
+
+    override suspend fun lyrics(trackId: String): StoredLyrics {
+        val row = dao.lyrics(trackId) ?: return StoredLyrics(null, null)
+        val embedded = row.metaContent.takeIf(String::isNotEmpty)?.let { Lyric(it, "embedded") }
+        val provider = if (row.content.isEmpty()) {
+            null
+        } else {
+            val metaCredit = runCatching {
+                json.parseToJsonElement(row.meta).jsonObject["credit"]?.jsonPrimitive?.contentOrNull
+            }.getOrNull().orEmpty()
+            Lyric(
+                content = row.content,
+                source = row.source,
+                format = LyricsFormat.entries.firstOrNull { it.name == row.format },
+                credit = row.credit.ifEmpty { metaCredit },
+            )
+        }
+        return StoredLyrics(embedded, provider)
+    }
+
+    override suspend fun saveLyrics(lyric: Lyric, trackId: String) {
+        currentCoroutineContext().ensureActive()
+        val meta = buildJsonObject {
+            if (lyric.credit.isNotEmpty()) put("credit", lyric.credit)
+        }
+        dao.saveLyrics(
+            trackId = trackId,
+            content = lyric.content,
+            source = lyric.source,
+            format = lyric.format?.name.orEmpty(),
+            meta = json.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), meta),
+            credit = lyric.credit,
+            now = timestamp(),
+        )
+    }
+
+    override suspend fun localLyricsSettings(): LocalLyricsSettings {
+        val row = dao.lyricsSettings() ?: throw LibraryException(LibraryError.InvalidSettings)
+        val folder = row.folderUri.takeIf(String::isNotEmpty)?.let { LyricsFolder(row.folderPath, it) }
+        return LocalLyricsSettings(
+            preferLocal = row.preferLocal,
+            subfolderEnabled = row.subfolderEnabled,
+            subfolderName = row.subfolderName,
+            folderEnabled = row.folderEnabled,
+            folder = folder,
+        )
+    }
+
+    override suspend fun updateLocalLyricsSettings(
+        update: (LocalLyricsSettings) -> LocalLyricsSettings,
+    ): LocalLyricsSettings = database.withTransaction {
+        currentCoroutineContext().ensureActive()
+        val updated = update(localLyricsSettings())
+        if (!LocalLyricsSettings.validSubfolder(updated.subfolderName)) {
+            throw IllegalArgumentException("invalid lyrics subfolder")
+        }
+        // The read and the write stay in one transaction so two quick settings edits cannot
+        // overwrite each other with a stale copy of the other columns.
+        beforeLyricsSettingsWrite()
+        val result = dao.updateLyricsSettings(
+            preferLocal = updated.preferLocal,
+            subfolderEnabled = updated.subfolderEnabled,
+            subfolderName = updated.subfolderName,
+            folderEnabled = updated.folderEnabled,
+            folderPath = updated.folder?.path.orEmpty(),
+            folderUri = updated.folder?.uri.orEmpty(),
+        )
+        check(result == 1) { "The settings row is missing" }
+        updated
+    }
+
+    fun localLyricsSettingsFlow(): Flow<LocalLyricsSettings> = dao.observeLyricsSettings().map { row ->
+        LocalLyricsSettings(
+            preferLocal = row.preferLocal,
+            subfolderEnabled = row.subfolderEnabled,
+            subfolderName = row.subfolderName,
+            folderEnabled = row.folderEnabled,
+            folder = row.folderUri.takeIf(String::isNotEmpty)?.let { LyricsFolder(row.folderPath, it) },
+        )
+    }
+
+    override suspend fun trackPath(trackId: String): String? = dao.trackPath(trackId)
+
+    override suspend fun accessibleFolder(path: String): LyricsFolder? =
+        dao.folders()
+            .filter { LibraryPolicy.contains(it.path, path) }
+            .maxByOrNull { it.path.length }
+            ?.let { LyricsFolder(it.path, it.bookmark.toString(Charsets.UTF_8)) }
+
+    override suspend fun lyricsQuery(trackId: String): LyricsPluginQuery? {
+        val track = playbackTracks(listOf(trackId)).firstOrNull() ?: return null
+        val artist = track.artists.firstOrNull()?.name ?: track.rawArtistNames.substringBefore(',').trim()
+        return LyricsPluginQuery(
+            title = track.title,
+            artist = artist,
+            album = track.albumTitle,
+            isrc = track.isrc,
+            durationSeconds = track.duration,
+        )
     }
 
     private fun decodeDelimiters(encoded: String): List<String> {

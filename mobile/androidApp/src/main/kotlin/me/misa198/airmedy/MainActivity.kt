@@ -89,6 +89,8 @@ import me.misa198.airmedy.player.PlaybackLibraryEvents
 import me.misa198.airmedy.player.PlaybackRequest
 import me.misa198.airmedy.player.PlaybackService
 import me.misa198.airmedy.player.PlaybackState
+import me.misa198.airmedy.player.itemOrNull
+import me.misa198.airmedy.player.selectPlaybackLyrics
 import me.misa198.airmedy.lastfm.LastFmService
 import me.misa198.airmedy.lastfm.isLastFmAuthRoute
 import me.misa198.airmedy.lyrics.AndroidLyricsService
@@ -98,6 +100,7 @@ import me.misa198.airmedy.lyrics.readLyricsPluginArchive
 import me.misa198.airmedy.lyrics.LyricsPreferences
 import kotlin.math.roundToInt
 import me.misa198.airmedy.ui.screens.LibrarySettingsViewModel
+import me.misa198.airmedy.ui.screens.LyricsLibraryViewModel
 import me.misa198.airmedy.ui.screens.LibraryTracksViewModel
 import me.misa198.airmedy.ui.screens.LibraryArtistsViewModel
 import me.misa198.airmedy.ui.screens.LibraryAlbumsViewModel
@@ -126,8 +129,6 @@ import me.misa198.airmedy.ui.screens.ArtistDetailsViewModel
 import me.misa198.airmedy.ui.screens.GenreDetailsViewModel
 import me.misa198.airmedy.ui.screens.ComposerDetailsViewModel
 import me.misa198.airmedy.ui.screens.InsightViewModel
-
-private data class ManualLyricsOverride(val trackId: String, val lyric: me.misa198.airmedy.lyrics.Lyric)
 
 class MainActivity : ComponentActivity() {
     private val playlistBridge by lazy {
@@ -180,6 +181,10 @@ class MainActivity : ComponentActivity() {
     }
     private val lyricsPluginSettingsViewModel: LyricsPluginSettingsViewModel by viewModels {
         LyricsPluginSettingsViewModel.factory((application as AirmedyApplication).lyricsPlugins)
+    }
+    private val lyricsLibraryViewModel: LyricsLibraryViewModel by viewModels()
+    private val lyricsFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) lyricsLibraryViewModel.saveFolder(uri.toString())
     }
     private val reconciliationMutex = Mutex()
     private lateinit var lastFm: LastFmService
@@ -616,6 +621,7 @@ class MainActivity : ComponentActivity() {
             )
             val savedLyricsSettings by lyricsPreferences.settings.collectAsStateWithLifecycle(initialValue = null)
             val lyricsSettings = savedLyricsSettings ?: me.misa198.airmedy.lyrics.LyricsSettings()
+            val localLyricsSettings by lyricsLibraryViewModel.uiState.collectAsStateWithLifecycle()
             // Desktop gates normalization on the local "Analyze library" setting
             // and restores it as `saved && analysisEnabled`. Null means the
             // analysis service has not loaded yet, so nothing is cleared.
@@ -627,49 +633,14 @@ class MainActivity : ComponentActivity() {
             val playbackQueue by playbackController.queue.collectAsStateWithLifecycle()
             val moodRadioActive by playbackController.moodRadioActive.collectAsStateWithLifecycle()
             val artworkCrossfade by playbackController.artworkCrossfade.collectAsStateWithLifecycle()
-            val lyricsTrackId = when (val state = playbackState) {
-                is PlaybackState.Preparing -> state.item.trackId
-                is PlaybackState.Playing -> state.item.trackId
-                is PlaybackState.Paused -> state.item.trackId
-                else -> null
-            }
-            val storedLyricsFlow = remember(lyricsTrackId, lyricsLibrary) {
-                lyricsTrackId?.let { id ->
-                    combine(lyricsLibrary.desktopLyrics(id), lyricsLibrary.providerLyrics(id)) { desktop, provider ->
-                        desktop to provider
-                    }
-                } ?: flowOf(null)
-            }
-            val storedLyrics = key(lyricsTrackId) {
-                storedLyricsFlow.collectAsStateWithLifecycle(initialValue = null).value
-            }
-            val desktopLyrics = storedLyrics?.first
-            val providerLyrics = storedLyrics?.second
-            var manualLyricsOverride by remember { mutableStateOf<ManualLyricsOverride?>(null) }
-            val currentLyricsTrackId by rememberUpdatedState(lyricsTrackId)
-            LaunchedEffect(lyricsTrackId) {
-                if (manualLyricsOverride?.trackId != lyricsTrackId) manualLyricsOverride = null
-            }
-            val manualLyrics = manualLyricsOverride?.takeIf { it.trackId == lyricsTrackId }?.lyric
-            val lyrics = manualLyrics
-                ?: me.misa198.airmedy.lyrics.preferredLyrics(lyricsSettings.preferredSource, desktopLyrics, providerLyrics)
-            val needsProviderLyrics = savedLyricsSettings != null && storedLyrics != null && manualLyrics == null &&
-                providerLyrics == null &&
-                (lyricsSettings.preferredSource == me.misa198.airmedy.lyrics.LyricsSource.AutoFetch || desktopLyrics?.content.isNullOrBlank())
-            var lyricsLoadingTrackId by remember { mutableStateOf<String?>(null) }
-            LaunchedEffect(lyricsTrackId, needsProviderLyrics) {
-                if (lyricsTrackId == null || !needsProviderLyrics) return@LaunchedEffect
-                lyricsLoadingTrackId = lyricsTrackId
-                try {
-                    lyricsService.fetch(lyricsTrackId)
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (failure: Exception) {
-                    android.util.Log.w("AirmedyLyrics", "Automatic lyrics lookup failed", failure)
-                } finally {
-                    if (lyricsLoadingTrackId == lyricsTrackId) lyricsLoadingTrackId = null
-                }
-            }
+            val playbackLyrics by playbackController.lyrics.collectAsStateWithLifecycle(
+                initialValue = me.misa198.airmedy.player.PlaybackLyricsState(),
+            )
+            val currentPlaybackTrackId = playbackState.itemOrNull()?.trackId
+            val lyrics = playbackLyrics.lyric.takeIf { playbackLyrics.trackId == currentPlaybackTrackId }
+            val lyricsLoading = playbackLyrics.loading ||
+                (currentPlaybackTrackId != null && playbackLyrics.trackId != currentPlaybackTrackId)
+            val lyricsFailed = playbackLyrics.failed && playbackLyrics.trackId == currentPlaybackTrackId
             DisposableEffect(Unit) {
                 val volumeObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
                     override fun onChange(selfChange: Boolean) {
@@ -889,7 +860,14 @@ class MainActivity : ComponentActivity() {
                     },
                     onLastFmDisconnect = { lastFm.requestDisconnect() },
                     lyricsSettings = lyricsSettings,
-                    onLyricsSourceChanged = { source -> preferenceScope.launch { lyricsPreferences.setPreferredSource(source) } },
+                    localLyrics = localLyricsSettings,
+                    onPreferLocalLyricsChanged = lyricsLibraryViewModel::setPreferLocal,
+                    onLyricsSubfolderEnabledChanged = lyricsLibraryViewModel::setSubfolderEnabled,
+                    onLyricsSubfolderNameSaved = lyricsLibraryViewModel::saveSubfolderName,
+                    onLyricsFolderEnabledChanged = lyricsLibraryViewModel::setFolderEnabled,
+                    onChooseLyricsFolder = { lyricsFolderPicker.launch(null) },
+                    onClearLyricsFolder = lyricsLibraryViewModel::clearFolder,
+                    onDismissLyricsError = lyricsLibraryViewModel::dismissError,
                     lyricsPluginSettings = pluginSettings,
                     onLyricsPluginAction = lyricsPluginSettingsViewModel::dispatch,
                     onInstallLyricsPlugin = {
@@ -942,12 +920,15 @@ class MainActivity : ComponentActivity() {
                 queue = playbackQueue,
                 queueTracks = allTracks,
                 lyrics = lyrics,
-                lyricsLoading = lyricsTrackId != null && lyricsLoadingTrackId == lyricsTrackId,
+                lyricsLoading = lyricsLoading,
+                lyricsFailed = lyricsFailed,
                 lyricsGlowEnabled = lyricsSettings.glowEnabled,
                 onSearchLyrics = { track, title, artist -> lyricsService.search(track.id, title, artist) },
                 onLyricsSelected = { trackId, lyric ->
-                    lyricsLibrary.saveProviderLyrics(trackId, lyric.lyric)
-                    if (trackId == currentLyricsTrackId) manualLyricsOverride = ManualLyricsOverride(trackId, lyric.lyric)
+                    selectPlaybackLyrics(trackId, lyric.lyric) {
+                        lyricsLibraryViewModel.service.save(lyric.lyric, trackId)
+                        runCatching { lyricsLibrary.saveProviderLyrics(trackId, lyric.lyric) }
+                    }
                 },
                 artworkCrossfade = artworkCrossfade,
                 blendArtworkDuringCrossfade = crossfadeSettings.blendArtworkDuringCrossfade,

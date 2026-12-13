@@ -1,6 +1,7 @@
 package me.misa198.airmedy.player
 
 import android.media.AudioManager
+import me.misa198.airmedy.lyrics.Lyric
 
 internal const val PlaybackLogTag = "AirmedyPlayback"
 
@@ -92,6 +93,23 @@ sealed interface PlaybackState {
     data class Playing(val item: PlaybackItem, val positionMs: Long, val durationMs: Long) : PlaybackState
     data class Paused(val item: PlaybackItem, val positionMs: Long, val durationMs: Long) : PlaybackState
     data class Failed(val trackId: String?, val reason: String) : PlaybackState
+}
+
+/** Desktop `PlaybackLyrics`: the one lyric and its loading/failure state shared by every surface. */
+internal data class PlaybackLyricsState(
+    val trackId: String? = null,
+    val lyric: Lyric? = null,
+    val loading: Boolean = false,
+    val failed: Boolean = false,
+)
+
+/**
+ * A surface may only show a lyric that belongs to its current track. While the new track's lyric
+ * is loading, the previous track's text is replaced by an empty loading state.
+ */
+internal fun visiblePlaybackLyrics(state: PlaybackState, lyrics: PlaybackLyricsState): PlaybackLyricsState {
+    val current = state.trackIdOrNull()
+    return if (lyrics.trackId == current) lyrics else PlaybackLyricsState(trackId = current, loading = current != null)
 }
 
 internal fun PlaybackState.itemOrNull(): PlaybackItem? = when (this) {

@@ -19,6 +19,8 @@ import me.misa198.airmedy.lastfm.LastFmService
 import me.misa198.airmedy.lastfm.LastFmSession
 import me.misa198.airmedy.lastfm.LastFmTrack
 import me.misa198.airmedy.library.storage.BootstrapStatus
+import me.misa198.airmedy.library.storage.LocalLibraryRepository
+import me.misa198.airmedy.lyrics.Lyric
 import me.misa198.airmedy.parity.storage.StartupGateApplication
 import me.misa198.airmedy.player.*
 import org.junit.After
@@ -227,6 +229,63 @@ class PlaybackCrossfadeTest {
         withPlayer { render(24_000) }
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(900)
         await { System.nanoTime() > deadline }
+    }
+
+    @Test
+    fun D_LYR_02_D_LYR_06_every_new_play_of_the_same_track_rereads_local_lyrics() {
+        longTrack("g")
+        val library = LocalLibraryRepository(app.storage.database)
+        fun write(text: String) = runBlocking { library.saveLyrics(Lyric(text, "manual"), "g") }
+        fun shown() = PlaybackService.lyricsState.value.lyric?.content
+        write("first")
+        runBlocking { preferences.setCrossfadeSeconds(0) }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        val play = { command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("g")) } }
+        play()
+        await { playing("g") && shown() == "first" }
+
+        write("second")
+        play()
+        await { shown() == "second" }
+
+        // Repeat One hands the same track to the preloaded deck without a hard load.
+        command(PlaybackService.ActionSetRepeat) {
+            putExtra(PlaybackService.RepeatModeExtra, RepeatMode.One.name)
+        }
+        await { queue.repeatMode == RepeatMode.One && withPlayer { hasPreloaded() } }
+        write("third")
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20)
+        while (shown() != "third" && System.nanoTime() < deadline) {
+            withPlayer { render(96_000) }
+            shadowOf(Looper.getMainLooper()).idle()
+            Thread.sleep(10)
+        }
+        await { shown() == "third" }
+    }
+
+    @Test
+    fun D_LYR_02_D_LYR_06_replay_after_the_queue_ends_rereads_but_resume_after_pause_does_not() {
+        longTrack("g")
+        val library = LocalLibraryRepository(app.storage.database)
+        fun write(text: String) = runBlocking { library.saveLyrics(Lyric(text, "manual"), "g") }
+        fun shown() = PlaybackService.lyricsState.value.lyric?.content
+        write("first")
+        runBlocking { preferences.setCrossfadeSeconds(0) }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("g")) }
+        await { playing("g") && shown() == "first" }
+
+        write("second")
+        command(PlaybackService.ActionPause)
+        await { state is PlaybackState.Paused }
+        command(PlaybackService.ActionResume)
+        await { playing("g") }
+        assertEquals("an ordinary resume is the same play", "first", shown())
+
+        command(PlaybackService.ActionNext)
+        await { state is PlaybackState.Paused }
+        command(PlaybackService.ActionResume)
+        await { playing("g") && shown() == "second" }
     }
 
     private fun startObserved(id: String): CopyOnWriteArrayList<String> {

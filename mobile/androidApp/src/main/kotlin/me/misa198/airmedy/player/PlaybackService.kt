@@ -41,6 +41,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -61,6 +63,10 @@ import me.misa198.airmedy.library.storage.LocalAnalysisRepository
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.library.storage.StorageStatus
 import me.misa198.airmedy.library.scan.LibraryRuntimeHost
+import me.misa198.airmedy.lyrics.Lyric
+import me.misa198.airmedy.lyrics.LyricsLibraryService
+import me.misa198.airmedy.lyrics.SafLocalLyricsFiles
+import me.misa198.airmedy.lyrics.SyncedLyricsRepository
 import me.misa198.airmedy.sync.AndroidSyncRuntime
 import me.misa198.airmedy.lastfm.LastFmService
 import me.misa198.airmedy.lastfm.LastFmTrack
@@ -78,6 +84,13 @@ class PlaybackService : Service() {
     }
     private val localAnalysis by lazy {
         LocalAnalysisRepository((application as AirmedyApplication).storage.database)
+    }
+    private val lyricsLibrary by lazy {
+        LyricsLibraryService(
+            repository = SyncedLyricsRepository(localLibrary, AndroidSyncRuntime.syncStore()),
+            files = SafLocalLyricsFiles(applicationContext),
+            plugins = (application as AirmedyApplication).lyricsPlugins,
+        )
     }
     private val commandMutex = Mutex()
     private val restored = CompletableDeferred<Unit>()
@@ -125,6 +138,11 @@ class PlaybackService : Service() {
     private var queueMetadataJob: Job? = null
     private var queueMetadataTicket = 0
     private val queueMetadataLock = Any()
+    /** Bumped for every new play, so a restart of the same track reads its lyrics again. */
+    private val lyricsPlay = MutableStateFlow(0)
+
+    /** Set when the queue ends: resuming the retained track is then a new play. */
+    private var currentPlayEnded = false
 
     private data class MoodRadioStart(
         val seedId: String,
@@ -199,6 +217,22 @@ class PlaybackService : Service() {
         lastFm = (application as AirmedyApplication).lastFm
         listeningTracker = listeningRuntime.tracker
         sessionStore = PlaybackSessionStore(applicationContext)
+        scope.launch {
+            combine(state.map { it.trackIdOrNull() }, lyricsPlay, ::Pair).distinctUntilChanged()
+                .collectLatest { (trackId, _) ->
+                    if (trackId == null) {
+                        lyricsState.value = PlaybackLyricsState()
+                        return@collectLatest
+                    }
+                    // Taken now so a selection made before the first value invalidates that load.
+                    var generation: Int? = lyricsGeneration.get()
+                    lyricsLibrary.updates(trackId).collectLatest {
+                        val current = generation ?: lyricsGeneration.get()
+                        generation = null
+                        loadLyrics(trackId, current)
+                    }
+                }
+        }
         playbackPreferences = PlaybackPreferences(applicationContext)
         equalizerPreferences = EqualizerPreferences(applicationContext)
         normalizationPreferences = NormalizationPreferences(applicationContext)
@@ -614,6 +648,7 @@ class PlaybackService : Service() {
         playbackPalette = null
         unregisterReceiver(noisyAudioReceiver)
         state.value = PlaybackState.Idle
+        clearLyrics()
         updateWakeLock()
         wakeLock = null
         AndroidPlaybackSession.clear()
@@ -865,6 +900,27 @@ class PlaybackService : Service() {
             }
         }
         publishQueue()
+    }
+
+    /**
+     * Desktop `PlaybackService.requestLyrics`: one app-owned lyric per current track, cancelled when
+     * the track changes. Every lyric surface reads this flow instead of resolving on its own.
+     */
+    private suspend fun loadLyrics(trackId: String, generation: Int) {
+        val previous = lyricsState.value.takeIf { it.trackId == trackId }?.lyric
+        if (!publishLoadedLyrics(generation, PlaybackLyricsState(trackId, previous, loading = true))) return
+        try {
+            val lyric = lyricsLibrary.resolve(trackId) {
+                lyricsGeneration.get() == generation && state.value.trackIdOrNull() == trackId
+            }
+            publishLoadedLyrics(generation, PlaybackLyricsState(trackId, lyric))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (publishLoadedLyrics(generation, PlaybackLyricsState(trackId, previous, failed = true))) {
+                Log.w(PlaybackLogTag, "Lyrics could not be loaded track=$trackId", failure)
+            }
+        }
     }
 
     /** Favorite flips patch the displayed item without changing queue order or transport. */
@@ -1144,6 +1200,8 @@ class PlaybackService : Service() {
                 recordFailedAttempt(trackId)
                 fail(trackId, "Audio asset is not available")
             }
+        if (newLastFmAttempt || currentPlayEnded) lyricsPlay.value++
+        currentPlayEnded = false
         state.value = PlaybackState.Preparing(item, startPaused = startPaused)
         publishNowPlaying(item, AndroidMediaPlaybackState.STATE_BUFFERING, positionMs = 0L, durationMs = 0L)
         // Promote before audio APIs so a user-started session can continue after the UI leaves.
@@ -1619,6 +1677,7 @@ class PlaybackService : Service() {
         finishListeningCrossfade()
         enqueueListening(listeningTracker?.finish(listeningReason(reason), System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         lastFm.endPlayback()
+        currentPlayEnded = true
         clearArtworkCrossfade()
         decoder?.snapCrossfade()
         cancelPreload()
@@ -1905,6 +1964,7 @@ class PlaybackService : Service() {
             enqueueListening(listeningTracker?.finish(endReason, now, elapsed))
             enqueueListening(listeningTracker?.start(incoming.trackId, incoming.durationMs.toInt(), positionMs, now, elapsed))
         }
+        lyricsPlay.value++
         state.value = PlaybackState.Playing(incoming, positionMs, durationMs)
         // The incoming deck really started when the fade began, however far it is by now.
         lastFm.startPlayback(incoming.trackId, positionMs, confirmedStart = true)
@@ -2222,6 +2282,8 @@ class PlaybackService : Service() {
         private val nowPlayingArtworkCache = LruCache<String, Bitmap>(20)
         internal val state = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
         internal val queueState = MutableStateFlow(PlaybackQueueSnapshot())
+        internal val lyricsState = MutableStateFlow(PlaybackLyricsState())
+        internal val lyricsGeneration = AtomicInteger()
         internal val crossfadeSeconds = MutableStateFlow(CrossfadeDisabledSeconds)
         internal val blendArtworkDuringCrossfade = MutableStateFlow(true)
         internal val artworkCrossfade = MutableStateFlow<ArtworkCrossfadeTransition?>(null)
@@ -2230,6 +2292,41 @@ class PlaybackService : Service() {
         internal const val ActionSetCrossfade = "me.misa198.airmedy.player.SET_CROSSFADE"
         internal const val CrossfadeSecondsExtra = "crossfade_seconds"
         internal fun intent(context: Context, action: String) = Intent(context, PlaybackService::class.java).setAction(action)
+
+        // Loads run on background threads while a selection comes from the UI, so checking who
+        // owns the lyric state and writing it must be one step.
+        private val lyricsLock = Any()
+
+        /** A load publishes only while nothing newer has taken over the current track. */
+        internal fun publishLoadedLyrics(generation: Int, loaded: PlaybackLyricsState): Boolean = synchronized(lyricsLock) {
+            val owned = lyricsGeneration.get() == generation && state.value.trackIdOrNull() == loaded.trackId
+            if (owned) lyricsState.value = loaded
+            owned
+        }
+
+        private fun clearLyrics() = synchronized(lyricsLock) {
+            lyricsGeneration.incrementAndGet()
+            lyricsState.value = PlaybackLyricsState()
+        }
+
+        /** Desktop `selectLyrics` drops an older fetch: a stale generation neither saves nor publishes. */
+        internal fun beginSelectedLyrics(trackId: String): Unit = synchronized(lyricsLock) {
+            if (state.value.trackIdOrNull() == trackId) lyricsGeneration.incrementAndGet()
+        }
+
+        /** A failed selection must end the cancelled load instead of leaving the panel loading. */
+        internal fun finishSelectedLyricsFailure(trackId: String): Unit = synchronized(lyricsLock) {
+            if (state.value.trackIdOrNull() != trackId) return
+            val previous = lyricsState.value.takeIf { it.trackId == trackId }?.lyric
+            lyricsState.value = PlaybackLyricsState(trackId, previous, failed = true)
+        }
+
+        /** Desktop `selectLyrics` publishes the saved result immediately for the current track. */
+        internal fun publishSelectedLyrics(trackId: String, lyric: Lyric): Unit = synchronized(lyricsLock) {
+            if (state.value.trackIdOrNull() != trackId) return
+            beginSelectedLyrics(trackId)
+            lyricsState.value = PlaybackLyricsState(trackId, lyric)
+        }
     }
 }
 

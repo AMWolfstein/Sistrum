@@ -3,6 +3,7 @@ package me.misa198.airmedy.library.storage
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.SkipQueryVerification
+import kotlinx.coroutines.flow.Flow
 
 internal data class LocalSettingsRow(
     val interval: String,
@@ -10,6 +11,24 @@ internal data class LocalSettingsRow(
     val albumArtists: String,
     val genres: String,
     val composers: String,
+)
+
+internal data class LocalLyricsRow(
+    val metaContent: String,
+    val content: String,
+    val source: String,
+    val format: String,
+    val meta: String,
+    val credit: String,
+)
+
+internal data class LocalLyricsSettingsRow(
+    val preferLocal: Boolean,
+    val subfolderEnabled: Boolean,
+    val subfolderName: String,
+    val folderEnabled: Boolean,
+    val folderPath: String,
+    val folderUri: String,
 )
 
 internal data class LocalSyncStateRow(
@@ -200,6 +219,87 @@ internal interface LocalLibraryDao {
         albumArtists: String,
         genres: String,
         composers: String,
+    ): Int
+
+    @Query(
+        """
+        SELECT meta_content AS metaContent, content, source, format, meta, credit
+        FROM lyrics WHERE track_id = :trackId LIMIT 1
+        """,
+    )
+    suspend fun lyrics(trackId: String): LocalLyricsRow?
+
+    @Query(
+        """
+        INSERT INTO lyrics (track_id, meta_content, content, source, format, meta, credit, created_at, updated_at)
+        VALUES (:trackId, '', :content, :source, :format, :meta, :credit, :now, :now)
+        ON CONFLICT(track_id) DO UPDATE SET
+            content = excluded.content,
+            source = excluded.source,
+            format = excluded.format,
+            meta = excluded.meta,
+            credit = excluded.credit,
+            updated_at = excluded.updated_at
+        """,
+    )
+    suspend fun saveLyrics(
+        trackId: String,
+        content: String,
+        source: String,
+        format: String,
+        meta: String,
+        credit: String,
+        now: String,
+    ): Long
+
+    @Query(
+        """
+        SELECT prefer_local_lyrics AS preferLocal,
+               lyrics_subfolder_enabled AS subfolderEnabled,
+               lyrics_subfolder_name AS subfolderName,
+               lyrics_folder_enabled AS folderEnabled,
+               lyrics_folder_path AS folderPath,
+               lyrics_folder_uri AS folderUri
+        FROM app_settings WHERE id = 1
+        """,
+    )
+    suspend fun lyricsSettings(): LocalLyricsSettingsRow?
+
+    @Query(
+        """
+        SELECT prefer_local_lyrics AS preferLocal,
+               lyrics_subfolder_enabled AS subfolderEnabled,
+               lyrics_subfolder_name AS subfolderName,
+               lyrics_folder_enabled AS folderEnabled,
+               lyrics_folder_path AS folderPath,
+               lyrics_folder_uri AS folderUri
+        FROM app_settings WHERE id = 1
+        """,
+    )
+    fun observeLyricsSettings(): Flow<LocalLyricsSettingsRow>
+
+    @Query("SELECT path FROM tracks WHERE id = :id LIMIT 1")
+    suspend fun trackPath(id: String): String?
+
+    @Query(
+        """
+        UPDATE app_settings SET
+            prefer_local_lyrics = :preferLocal,
+            lyrics_subfolder_enabled = :subfolderEnabled,
+            lyrics_subfolder_name = :subfolderName,
+            lyrics_folder_enabled = :folderEnabled,
+            lyrics_folder_path = :folderPath,
+            lyrics_folder_uri = :folderUri
+        WHERE id = 1
+        """,
+    )
+    suspend fun updateLyricsSettings(
+        preferLocal: Boolean,
+        subfolderEnabled: Boolean,
+        subfolderName: String,
+        folderEnabled: Boolean,
+        folderPath: String,
+        folderUri: String,
     ): Int
 
     @Query(

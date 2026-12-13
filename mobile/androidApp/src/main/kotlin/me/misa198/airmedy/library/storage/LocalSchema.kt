@@ -35,6 +35,7 @@ internal object AirmedyLocalSchema {
             V005_SEARCH_INDEX,
             V006_LISTENING_HISTORY,
             V007_MUSICBRAINZ_CACHE,
+            V008_LOCAL_LYRICS,
         )
 
     private val V001_NATIVE_STORAGE = LocalMigration(
@@ -500,6 +501,51 @@ internal object AirmedyLocalSchema {
             """.trimIndent(),
             """
             CREATE INDEX IF NOT EXISTS musicbrainz_cache_expiry ON musicbrainz_cache(expires_at)
+            """.trimIndent(),
+        ),
+    )
+
+    /**
+     * Desktop V009 lyrics at its final shape: the cached provider result and
+     * the local-lyrics settings. Android stores the dedicated folder as a
+     * persisted tree URI (`lyrics_folder_uri`) instead of a bookmark blob.
+     */
+    private val V008_LOCAL_LYRICS = LocalMigration(
+        version = 8,
+        name = "local_lyrics",
+        statements = listOf(
+            "ALTER TABLE lyrics ADD COLUMN content TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE lyrics ADD COLUMN source TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE lyrics ADD COLUMN format TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE lyrics ADD COLUMN meta TEXT NOT NULL DEFAULT '{}'",
+            "ALTER TABLE lyrics ADD COLUMN credit TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE app_settings ADD COLUMN prefer_local_lyrics INTEGER NOT NULL DEFAULT 1 CHECK (prefer_local_lyrics IN (0,1))",
+            "ALTER TABLE app_settings ADD COLUMN lyrics_subfolder_enabled INTEGER NOT NULL DEFAULT 0 CHECK (lyrics_subfolder_enabled IN (0,1))",
+            "ALTER TABLE app_settings ADD COLUMN lyrics_subfolder_name TEXT NOT NULL DEFAULT 'lyrics'",
+            "ALTER TABLE app_settings ADD COLUMN lyrics_folder_enabled INTEGER NOT NULL DEFAULT 0 CHECK (lyrics_folder_enabled IN (0,1))",
+            "ALTER TABLE app_settings ADD COLUMN lyrics_folder_path TEXT NOT NULL DEFAULT ''",
+            "ALTER TABLE app_settings ADD COLUMN lyrics_folder_uri TEXT NOT NULL DEFAULT ''",
+            // T015 wrote its cached provider result to the sync store. Copy it once so a
+            // post-upgrade track keeps the selected lyric; the sync tables leave in T023.
+            "CREATE TABLE IF NOT EXISTS provider_lyrics (trackId TEXT NOT NULL PRIMARY KEY, content TEXT NOT NULL, source TEXT NOT NULL, format TEXT, credit TEXT)",
+            """
+            INSERT OR REPLACE INTO lyrics (track_id, meta_content, content, source, format, meta, credit, created_at, updated_at)
+            SELECT p.trackId, COALESCE(l.meta_content, ''), p.content, p.source, COALESCE(p.format, ''),
+                   CASE WHEN COALESCE(p.credit, '') = '' THEN '{}'
+                        ELSE '{"credit":"' || replace(replace(replace(replace(replace(replace(replace(
+                                 p.credit,
+                                 '\', '\\'),
+                                 '"', '\"'),
+                                 char(10), '\n'),
+                                 char(13), '\r'),
+                                 char(9), '\t'),
+                                 char(8), '\b'),
+                                 char(12), '\f') || '"}'
+                   END,
+                   COALESCE(p.credit, ''),
+                   strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+            FROM provider_lyrics p LEFT JOIN lyrics l ON l.track_id = p.trackId
+            WHERE p.content != '' AND EXISTS (SELECT 1 FROM tracks t WHERE t.id = p.trackId)
             """.trimIndent(),
         ),
     )

@@ -7,6 +7,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
@@ -19,6 +21,8 @@ internal class PlaybackController(
 ) {
     val state: StateFlow<PlaybackState> get() = PlaybackService.state
     val queue: StateFlow<PlaybackQueueSnapshot> get() = PlaybackService.queueState
+    val lyrics: Flow<PlaybackLyricsState> =
+        combine(PlaybackService.state, PlaybackService.lyricsState, ::visiblePlaybackLyrics).distinctUntilChanged()
     val artworkCrossfade: StateFlow<ArtworkCrossfadeTransition?> get() = PlaybackService.artworkCrossfade
     val moodRadioActive: StateFlow<Boolean> get() = PlaybackService.moodRadioActive
     val crossfadeSeconds: Flow<Int> get() = PlaybackService.crossfadeSeconds

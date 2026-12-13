@@ -35,7 +35,7 @@ import me.misa198.airmedy.lyrics.LyricsPluginSettingsFailure
 import me.misa198.airmedy.lyrics.LyricsPluginSettingsState
 import me.misa198.airmedy.lyrics.LyricsPluginStatus
 import me.misa198.airmedy.lyrics.LyricsProviderPreference
-import me.misa198.airmedy.lyrics.LyricsSource
+import me.misa198.airmedy.lyrics.LocalLyricsSettings
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.ui.theme.AirmedyTheme
 import org.junit.Assert.assertTrue
@@ -101,21 +101,83 @@ class IntegrationContentTest {
 
     @Test
     fun lyricsSourceSelectionReportsAutoFetch() {
-        var source = LyricsSource.Desktop
+        // The desktop form replaced the mobile-only source picker with the local-lyrics preference.
+        var prefer = true
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 LyricsContent(
-                    preferredSource = LyricsSource.Desktop,
-                    onSourceChanged = { source = it },
+                    localLyrics = LyricsSettingsUiState(settings = LocalLyricsSettings(preferLocal = true)),
+                    onPreferLocalChanged = { prefer = it },
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag("settings.lyrics.preferLocal").performClick()
+        assertEquals(false, prefer)
+        composeTestRule.onNodeWithText("Auto fetch").assertDoesNotExist()
+    }
+
+    @Test
+    fun lyricsLocalSettingsExposeTogglesAndFolderChoice() {
+        var prefer = true
+        var subfolder = false
+        var folder = false
+        var chose = false
+        var cleared = false
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                LyricsContent(
+                    localLyrics = LyricsSettingsUiState(
+                        settings = LocalLyricsSettings(
+                            preferLocal = true,
+                            subfolderEnabled = false,
+                            folderEnabled = false,
+                        ),
+                    ),
+                    onPreferLocalChanged = { prefer = it },
+                    onSubfolderEnabledChanged = { subfolder = it },
+                    onFolderEnabledChanged = { folder = it },
+                    onChooseFolder = { chose = true },
+                    onClearFolder = { cleared = true },
                 )
             }
         }
 
-        composeTestRule.onNodeWithText("Desktop sync").performClick()
-        composeTestRule.onNodeWithText("Auto fetch").performClick()
-        assertEquals(LyricsSource.AutoFetch, source)
+        composeTestRule.onNodeWithTag("settings.lyrics.preferLocal").performClick()
+        assertEquals(false, prefer)
+        composeTestRule.onNodeWithTag("settings.lyrics.subfolderEnabled").performClick()
+        assertEquals(true, subfolder)
+        composeTestRule.onNodeWithTag("settings.lyrics.folderEnabled").performClick()
+        assertEquals(true, folder)
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeTestRule.onNodeWithText(context.getString(R.string.lyrics_glow)).assertDoesNotExist()
+        assertTrue(chose.not())
+        assertTrue(cleared.not())
+    }
+
+    @Test
+    fun lyricsFolderChoiceAndClearAreExposedWhenEnabled() {
+        var chose = false
+        var cleared = false
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                LyricsContent(
+                    localLyrics = LyricsSettingsUiState(
+                        settings = LocalLyricsSettings(
+                            folderEnabled = true,
+                            folder = me.misa198.airmedy.lyrics.LyricsFolder("/storage/emulated/0/Music", "content://tree"),
+                        ),
+                    ),
+                    onChooseFolder = { chose = true },
+                    onClearFolder = { cleared = true },
+                )
+            }
+        }
+        composeTestRule.onNodeWithTag("settings.lyrics.chooseFolder").performClick()
+        assertTrue(chose)
+        composeTestRule.onNodeWithText(
+            InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.lyrics_clear_folder),
+        ).performClick()
+        assertTrue(cleared)
     }
 
     @Test

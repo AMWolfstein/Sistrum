@@ -161,7 +161,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/integrations` against a local fake server. No live account calls in tests.
   - Acceptance: Failures never affect playback or history. Rows owned by T015 are done in the status file.
 
-- [ ] T016 — Lyrics parsing, local lyrics and lyrics display
+- [x] T016 — Lyrics parsing, local lyrics and lyrics display
   - Depends on: T008
   - Files: `mobile/sharedLogic/src/commonMain` parsers, `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/lyrics`, player lyrics views
   - Reference: `Domain/Lyrics`, `Application/Lyrics`, lyrics parser sources and tests

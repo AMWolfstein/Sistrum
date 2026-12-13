@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -171,6 +172,7 @@ internal fun FullScreenPlayerLyricsPanel(
     trackId: String,
     lyric: Lyric?,
     loading: Boolean = false,
+    failed: Boolean = false,
     visible: Boolean = true,
     glowEnabled: Boolean = false,
     auxiliaryChoices: LyricsAuxiliaryChoices = LyricsAuxiliaryChoices(),
@@ -219,7 +221,10 @@ internal fun FullScreenPlayerLyricsPanel(
     Box(modifier = modifier.padding(top = 8.dp)) {
         when {
             loading -> LyricsLoadingState(Modifier.fillMaxSize())
-            lyric == null || lyric.content.isBlank() -> LyricsMessage(stringResource(R.string.player_lyrics_not_available), Modifier.fillMaxSize())
+            lyric == null || lyric.content.isBlank() -> LyricsMessage(
+                stringResource(if (failed) R.string.player_lyrics_invalid else R.string.player_lyrics_not_available),
+                Modifier.fillMaxSize(),
+            )
             prepared == PreparedLyrics.Loading -> LyricsLoadingState(Modifier.fillMaxSize())
             prepared == PreparedLyrics.Invalid -> LyricsMessage(stringResource(R.string.player_lyrics_invalid), Modifier.fillMaxSize().testTag("lyrics_invalid"))
             content is LyricsPlaybackContent.Plain -> PlainLyricsList(
@@ -334,7 +339,9 @@ private fun PlainLyricsList(text: String, credit: String, styles: LyricTextStyle
     val colors = LocalAirmedyColors.current
     LazyColumn(modifier = modifier.testTag("plain_lyrics_list")) {
         item(key = "text") {
-            Text(text = text, color = colors.onPrimary.copy(alpha = 0.7f), style = styles.plain, modifier = Modifier.fillMaxWidth())
+            SelectionContainer(Modifier.testTag("plain_lyrics_selectable")) {
+                Text(text = text, color = colors.onPrimary.copy(alpha = 0.7f), style = styles.plain, modifier = Modifier.fillMaxWidth())
+            }
         }
         item(key = CreditRowKey) {
             Box(Modifier.padding(top = 24.dp)) { LyricsCreditText(credit, styles.credit, colors.onPrimary.copy(alpha = 0.7f)) }

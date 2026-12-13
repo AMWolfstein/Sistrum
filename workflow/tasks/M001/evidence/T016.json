@@ -1,0 +1,29 @@
+{
+  "task": "T016",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "4654d146dd84d47252bf4b986fcd35da63aa4cb730defeeafc8614e613b74785",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T016\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Round 6 PASS: late automatic lyrics result no longer replaces a saved manual selection (local and synced); 37 staged files, full gate passed, git diff --cached --check clean. Non-blocking: interleaving test covers the local path only."
+  },
+  "recovery": [
+    {
+      "task": "T016",
+      "report": {
+        "attempts": "Rounds 1 to 3: Ptah fixed the reported lyric cases, and each review found a neighbouring path: a separate first load, observer and cancel signal raced each other.",
+        "assumption": "A first load plus a change observer (dropping its first value) plus an untargeted cancel signal is equivalent to the desktop single lyrics task.",
+        "probe": "New tests through the real PlaybackService and repository: own selection write, sync change before observing, failure before first publish, replay and Repeat One of the same track, DOCTYPE subsets and non-XML whitespace.",
+        "result": "All failed on the reviewed code: selection was overwritten, the observer never reported the current document, the panel stayed loading, the replayed track kept old lyrics, a comment-only subset was rejected.",
+        "new_strategy": "One flow owns loading: (track, play attempt) drives the observer, whose first value is the first load; only desktop document changes are observed; stale loads are discarded by generation with no cancel signal; DOCTYPE uses the reader's own XML tokens.",
+        "reason": "Removing the second load path and the cancel signal removes the whole race class instead of patching one ordering."
+      }
+    }
+  ]
+}

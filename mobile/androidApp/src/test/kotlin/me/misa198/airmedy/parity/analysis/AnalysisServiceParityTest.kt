@@ -819,7 +819,7 @@ class AnalysisServiceParityTest {
         // Fresh store: V003 columns and defaults (desktop SQLiteMigration+V003LibraryAnalysis).
         val settings = runBlocking { h.repository.analysisSettings() }
         assertEquals(AnalysisSettings(enabled = false, workers = 2, moodVersion = 0, formulaVersion = 0, generation = 0, percentileGeneration = -1), settings)
-        assertEquals(7, h.int("SELECT max(version) FROM schema_migrations"))
+        assertEquals(8, h.int("SELECT max(version) FROM schema_migrations"))
         assertEquals(1, h.int("SELECT count(*) FROM schema_migrations WHERE version=3 AND name='library_analysis'"))
         for (table in listOf("track_analysis_components", "track_features", "feature_percentiles")) {
             assertEquals(table, 1, h.int("SELECT count(*) FROM sqlite_master WHERE type='table' AND name=?", table))
@@ -858,14 +858,14 @@ class AnalysisServiceParityTest {
                 values.toTypedArray(),
             )
             LocalSchemaMigrator.upgrade(db, AirmedyLocalSchema.migrations)
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), LocalSchemaMigrator.appliedVersions(db))
+            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), LocalSchemaMigrator.appliedVersions(db))
             LocalSchemaMigrator.validate(db, AirmedyLocalSchema.migrations)
             assertEquals(3, db.query("SELECT analysis_pending_mask FROM tracks WHERE id='old'").use { it.moveToFirst(); it.getInt(0) })
             assertEquals(-1, db.query("SELECT percentile_generation FROM app_settings WHERE id=1").use { it.moveToFirst(); it.getInt(0) })
         assertEquals(0, db.query("SELECT mood_formula_version FROM app_settings WHERE id=1").use { it.moveToFirst(); it.getInt(0) })
             // Running again is a no-op.
             LocalSchemaMigrator.upgrade(db, AirmedyLocalSchema.migrations)
-            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7), LocalSchemaMigrator.appliedVersions(db))
+            assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8), LocalSchemaMigrator.appliedVersions(db))
         } finally {
             helper.close()
         }

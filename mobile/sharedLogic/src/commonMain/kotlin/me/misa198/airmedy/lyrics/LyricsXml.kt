@@ -38,12 +38,18 @@ fun formatLyricsSource(lyric: Lyric): String {
 internal class LyricsXmlException(message: String) : Exception(message)
 
 /**
- * Non-validating XML 1.0 reader without DTD support. A document type declaration is rejected, so no
- * entity is ever expanded beyond the five predefined ones and character references.
+ * Non-validating XML 1.0 reader. A document type declaration is checked and only its attribute
+ * declarations take effect; entity declarations are rejected, so no entity is ever expanded beyond
+ * the five predefined ones and character references.
  */
 internal object LyricsXmlReader {
     private const val XmlNamespace = "http://www.w3.org/XML/1998/namespace"
     private const val MaxDepth = 256
+    private const val MaxDeclarationLength = 4096
+    private const val MaxDeclaredAttributes = 64
+    private val publicIdentifier = Regex("[ \\na-zA-Z0-9'()+,./:=?;!*#@\$_%-]*")
+
+    private class DeclaredAttribute(val cdata: Boolean, val default: String?)
 
     fun parse(source: String): LyricsXmlNode = Reader(normalize(source)).document()
 
@@ -62,15 +68,19 @@ internal object LyricsXmlReader {
         private val stack = mutableListOf<LyricsXmlNode>()
         private val scopes = mutableListOf(mapOf("xml" to XmlNamespace))
         private var root: LyricsXmlNode? = null
+        private var sawDoctype = false
+        private val declared = mutableMapOf<String, MutableMap<String, DeclaredAttribute>>()
 
         fun document(): LyricsXmlNode {
+            if (text.any { !isXmlChar(it.code) }) fail("character not allowed in XML")
             while (index < text.length) {
                 val start = index
                 val depth = stack.size
                 when {
-                    text.startsWith("<?", index) -> skipPast("?>")
+                    text.startsWith("<?", index) -> processingInstruction()
                     text.startsWith("<!--", index) -> comment()
                     text.startsWith("<![CDATA[", index) -> cdata()
+                    text.startsWith("<!DOCTYPE", index) -> doctype()
                     text.startsWith("<!", index) -> fail("unsupported declaration")
                     text.startsWith("</", index) -> endTag()
                     text[index] == '<' -> startTag()
@@ -93,10 +103,126 @@ internal object LyricsXmlReader {
             index = end + marker.length
         }
 
+        /** The `xml` target is reserved for the declaration that may only open the document. */
+        private fun processingInstruction() {
+            val start = index
+            index += 2
+            val target = name()
+            if (target.equals("xml", ignoreCase = true) && (start != 0 || target != "xml")) {
+                fail("misplaced XML declaration")
+            }
+            if (!text.startsWith("?>", index) && !skipSpace()) fail("malformed processing instruction")
+            skipPast("?>")
+        }
+
         private fun comment() {
             val end = text.indexOf("-->", index + 4)
             if (end < 0) fail("unterminated comment")
+            val body = text.substring(index + 4, end)
+            if ("--" in body || body.endsWith('-')) fail("'--' inside a comment")
             index = end + 3
+        }
+
+        /**
+         * A document type declaration is valid TTML. It must appear once, before the root. External
+         * identifiers are never fetched, which keeps external entities disabled.
+         */
+        private fun doctype() {
+            if (sawDoctype) fail("repeated DOCTYPE")
+            if (root != null) fail("DOCTYPE after the root element")
+            sawDoctype = true
+            index += "<!DOCTYPE".length
+            if (!skipSpace()) fail("DOCTYPE needs a name")
+            name()
+            val spaced = skipSpace()
+            if (text.startsWith("SYSTEM", index) || text.startsWith("PUBLIC", index)) {
+                if (!spaced) fail("missing space before the external identifier")
+                externalIdentifier()
+                skipSpace()
+            }
+            if (text.getOrNull(index) == '[') {
+                index++
+                internalSubset()
+                skipSpace()
+            }
+            if (text.getOrNull(index) != '>') fail("unexpected token in DOCTYPE")
+            index++
+        }
+
+        private fun externalIdentifier() {
+            val public = text.startsWith("PUBLIC", index)
+            index += 6
+            if (!skipSpace()) fail("external identifier needs a literal")
+            val first = quoted()
+            if (public) {
+                if (!publicIdentifier.matches(first)) fail("invalid PUBLIC identifier")
+                if (!skipSpace()) fail("PUBLIC needs a system identifier")
+                quoted()
+            }
+        }
+
+        private fun quoted(): String {
+            val quote = text.getOrNull(index)
+            if (quote != '"' && quote != '\'') fail("DOCTYPE needs a quoted identifier")
+            val end = text.indexOf(quote, index + 1)
+            if (end < 0) fail("unterminated DOCTYPE identifier")
+            val value = text.substring(index + 1, end)
+            index = end + 1
+            return value
+        }
+
+        /** Comments, processing instructions and non-entity declarations; nothing here is expanded. */
+        private fun internalSubset() {
+            while (true) {
+                skipSpace()
+                when {
+                    text.getOrNull(index) == ']' -> {
+                        index++
+                        return
+                    }
+                    text.startsWith("<!--", index) -> comment()
+                    text.startsWith("<?", index) -> processingInstruction()
+                    else -> {
+                        val declaration = declaration()
+                        when {
+                            declaration.startsWith("<!ATTLIST") -> declareAttributes(declaration)
+                            !DtdDeclarations.isValid(declaration) -> fail("unsupported DOCTYPE declaration")
+                        }
+                    }
+                }
+            }
+        }
+
+        /** The first declaration of an attribute binds, as XML 1.0 requires. */
+        private fun declareAttributes(declaration: String) {
+            val list = DtdDeclarations.attributeList(declaration) ?: fail("unsupported DOCTYPE declaration")
+            val attributes = declared.getOrPut(list.element) { mutableMapOf() }
+            for (definition in list.definitions) {
+                val cdata = definition.type == "CDATA"
+                val default = definition.literal?.let { decode(it, attribute = true) }
+                    ?.let { if (cdata) it else collapse(it) }
+                attributes.getOrPut(definition.name) { DeclaredAttribute(cdata, default) }
+            }
+            if (declared.values.sumOf { it.size } > MaxDeclaredAttributes) fail("too many declared attributes")
+        }
+
+        private fun collapse(value: String): String = value.split(' ').filter { it.isNotEmpty() }.joinToString(" ")
+
+        /** The markup up to its closing `>`, ignoring any `>` inside a literal. */
+        private fun declaration(): String {
+            val start = index
+            var quote: Char? = null
+            while (index < text.length) {
+                // Bounds the backtracking of the declaration patterns.
+                if (index - start >= MaxDeclarationLength) fail("DOCTYPE declaration too long")
+                val c = text[index++]
+                when {
+                    quote != null -> if (c == quote) quote = null
+                    c == '"' || c == '\'' -> quote = c
+                    c == '>' -> return text.substring(start, index)
+                }
+            }
+            fail("unterminated DOCTYPE")
         }
 
         private fun cdata() {
@@ -112,6 +238,7 @@ internal object LyricsXmlReader {
             val end = text.indexOf('<', index).let { if (it < 0) text.length else it }
             val raw = text.substring(index, end)
             index = end
+            if ("]]>" in raw) fail("']]>' in text")
             if (stack.isEmpty()) {
                 if (!raw.all { it == ' ' || it == '\t' || it == '\n' }) fail("text outside the root element")
                 return
@@ -158,6 +285,14 @@ internal object LyricsXmlReader {
             }
             val selfClosing = text.startsWith("/>", index)
             index += if (selfClosing) 2 else 1
+            declared[elementName]?.forEach { (attributeName, declaration) ->
+                val at = rawAttributes.indexOfFirst { it.first == attributeName }
+                if (at < 0) {
+                    declaration.default?.let { rawAttributes += attributeName to it }
+                } else if (!declaration.cdata) {
+                    rawAttributes[at] = attributeName to collapse(rawAttributes[at].second)
+                }
+            }
 
             val scope = scopes.last().toMutableMap()
             val plain = mutableListOf<Pair<String, String>>()
@@ -244,14 +379,20 @@ internal object LyricsXmlReader {
             "apos" -> "'"
             else -> {
                 val code = when {
-                    name.startsWith("#x") -> name.substring(2).takeIf { it.isNotEmpty() }?.toIntOrNull(16)
-                    name.startsWith("#") -> name.substring(1).takeIf { it.isNotEmpty() && it.all(Char::isDigit) }?.toIntOrNull()
+                    name.startsWith("#x") -> name.substring(2)
+                        .takeIf { digits -> digits.all { it in "0123456789abcdefABCDEF" } }?.toIntOrNull(16)
+                    name.startsWith("#") -> name.substring(1)
+                        .takeIf { digits -> digits.all { it in '0'..'9' } }?.toIntOrNull()
                     else -> fail("undefined entity &$name;")
                 }
-                if (code == null || code == 0 || code in 0xD800..0xDFFF || code > 0x10FFFF) fail("invalid character reference")
+                if (code == null || code in 0xD800..0xDFFF || !isXmlChar(code)) fail("invalid character reference")
                 codePointString(code)
             }
         }
+
+        /** XML 1.0 `Char`, seen one UTF-16 unit at a time for raw text, so surrogates pass. */
+        private fun isXmlChar(code: Int): Boolean =
+            code == 0x9 || code == 0xA || code == 0xD || (code in 0x20..0x10FFFF && code != 0xFFFE && code != 0xFFFF)
 
         private fun codePointString(code: Int): String = if (code < 0x10000) {
             code.toChar().toString()
@@ -263,6 +404,61 @@ internal object LyricsXmlReader {
         private fun split(name: String): Pair<String?, String> {
             val colon = name.indexOf(':')
             return if (colon < 0) null to name else name.substring(0, colon) to name.substring(colon + 1)
+        }
+    }
+
+    private class AttributeDefinition(val name: String, val type: String, val literal: String?)
+
+    private class AttributeList(val element: String, val definitions: List<AttributeDefinition>)
+
+    /** ELEMENT, ATTLIST and NOTATION syntax. ENTITY and parameter references never match. */
+    private object DtdDeclarations {
+        private const val S = "[ \\t\\n]+"
+        private const val O = "[ \\t\\n]*"
+        private const val Name = "[\\p{L}_:][\\p{L}\\p{N}_:.·-]*"
+        private const val Token = "[\\p{L}\\p{N}_:.·-]+"
+        private const val Literal = "(?:\"[^\"<]*\"|'[^'<]*')"
+        private const val AttributeType = "(?:CDATA|IDREFS|IDREF|ID|ENTITIES|ENTITY|NMTOKENS|NMTOKEN|" +
+            "NOTATION$S\\($O$Name(?:$O\\|$O$Name)*$O\\)|\\($O$Token(?:$O\\|$O$Token)*$O\\))"
+        private const val PublicLiteral =
+            "(?:\"[ \\na-zA-Z0-9'()+,./:=?;!*#@\$_%-]*\"|'[ \\na-zA-Z0-9()+,./:=?;!*#@\$_%-]*')"
+        private val attributeListStart = Regex("<!ATTLIST$S($Name)")
+        private val attributeDefinition =
+            Regex("$S($Name)$S($AttributeType)$S(?:#REQUIRED|#IMPLIED|(?:#FIXED$S)?($Literal))")
+        private val declarationEnd = Regex("$O>")
+        private val notation =
+            Regex("<!NOTATION$S$Name$S(?:SYSTEM$S$Literal|PUBLIC$S$PublicLiteral(?:$S$Literal)?)$O>")
+        private val element = Regex("<!ELEMENT$S$Name$S(.+?)$O>")
+        private val mixed = Regex("\\($O#PCDATA(?:$O\\)\\*?|(?:$O\\|$O$Name)+$O\\)\\*)")
+        private val delimiterSpace = Regex("$O([(),|])$O")
+        private val particle = Regex("$Name[?*+]?")
+        private val group = Regex("\\((?:x(?:,x)*|x(?:\\|x)+)\\)[?*+]?")
+
+        /** Null when the declaration is malformed. A literal keeps its raw value without quotes. */
+        fun attributeList(declaration: String): AttributeList? {
+            val start = attributeListStart.matchAt(declaration, 0) ?: return null
+            var at = start.range.last + 1
+            val definitions = mutableListOf<AttributeDefinition>()
+            while (!declarationEnd.matches(declaration.substring(at))) {
+                val match = attributeDefinition.matchAt(declaration, at) ?: return null
+                val (name, type, literal) = match.destructured
+                definitions += AttributeDefinition(name, type, literal.takeIf { it.isNotEmpty() }?.drop(1)?.dropLast(1))
+                at = match.range.last + 1
+            }
+            return AttributeList(start.groupValues[1], definitions)
+        }
+
+        fun isValid(declaration: String): Boolean {
+            if (notation.matches(declaration)) return true
+            val content = element.matchEntire(declaration.replace('\n', ' '))?.groupValues?.get(1) ?: return false
+            if (content == "EMPTY" || content == "ANY" || mixed.matches(content)) return true
+            if (!content.startsWith('(')) return false
+            var model = content.replace(delimiterSpace, "$1").replace(particle, "x")
+            while (true) {
+                val reduced = model.replace(group, "x")
+                if (reduced == model) return model == "x"
+                model = reduced
+            }
         }
     }
 

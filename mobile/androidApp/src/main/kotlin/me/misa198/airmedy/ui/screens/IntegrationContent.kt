@@ -1,27 +1,38 @@
 package me.misa198.airmedy.ui.screens
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import me.misa198.airmedy.R
 import me.misa198.airmedy.lastfm.LastFmStatus
+import me.misa198.airmedy.lyrics.LyricsFormat
 import me.misa198.airmedy.lyrics.LyricsPluginSettingsAction
 import me.misa198.airmedy.lyrics.LyricsPluginSettingsState
-import me.misa198.airmedy.lyrics.LyricsSource
+import me.misa198.airmedy.lyrics.sidecarExtension
 import me.misa198.airmedy.ui.components.ActionList
 import me.misa198.airmedy.ui.components.ActionListContainerStyle
 import me.misa198.airmedy.ui.components.ActionListDividerStyle
 import me.misa198.airmedy.ui.components.ActionListItem
+import me.misa198.airmedy.ui.components.AirmedyTextField
+import me.misa198.airmedy.ui.components.AirmedyTextFieldSize
 import me.misa198.airmedy.ui.components.LabeledCard
 import me.misa198.airmedy.ui.components.Selection
 import me.misa198.airmedy.ui.components.SelectionOption
@@ -116,26 +127,158 @@ internal fun LastFmContent(
 
 @Composable
 internal fun LyricsContent(
-    preferredSource: LyricsSource,
-    onSourceChanged: (LyricsSource) -> Unit,
+    localLyrics: LyricsSettingsUiState = LyricsSettingsUiState(),
+    onPreferLocalChanged: (Boolean) -> Unit = {},
+    onSubfolderEnabledChanged: (Boolean) -> Unit = {},
+    onSubfolderNameSaved: (String) -> Unit = {},
+    onFolderEnabledChanged: (Boolean) -> Unit = {},
+    onChooseFolder: () -> Unit = {},
+    onClearFolder: () -> Unit = {},
+    onDismissError: () -> Unit = {},
     modifier: Modifier = Modifier,
     plugins: LyricsPluginSettingsState = LyricsPluginSettingsState(),
     onPluginAction: (LyricsPluginSettingsAction) -> Unit = {},
     onInstallPlugin: () -> Unit = {},
     onReorderDragStateChange: (Boolean) -> Unit = {},
 ) {
+    val colors = LocalAirmedyColors.current
+    val settings = localLyrics.settings
+    val extensions = LyricsFormat.entries.joinToString(", ") { "." + it.sidecarExtension }
+    var subfolderName by remember(settings.subfolderName) { mutableStateOf(settings.subfolderName) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing)) {
-        LabeledCard(label = stringResource(R.string.lyrics_data_sources)) {
-            Selection(
-                labelRes = R.string.lyrics_preferred_source,
-                options = listOf(
-                    SelectionOption(LyricsSource.Desktop, R.string.lyrics_source_desktop),
-                    SelectionOption(LyricsSource.AutoFetch, R.string.lyrics_source_auto_fetch),
-                ),
-                selectedValue = preferredSource,
-                onValueSelected = onSourceChanged,
+        LabeledCard(label = stringResource(R.string.lyrics_local_title)) {
+            Column(Modifier.fillMaxWidth()) {
+                LyricsToggleRow(
+                    label = stringResource(R.string.lyrics_prefer_local),
+                    description = stringResource(R.string.lyrics_prefer_local_desc),
+                    checked = settings.preferLocal,
+                    onCheckedChange = onPreferLocalChanged,
+                    tag = "settings.lyrics.preferLocal",
+                )
+                LyricsToggleRow(
+                    label = stringResource(R.string.lyrics_subfolder_enabled),
+                    description = stringResource(R.string.lyrics_subfolder_desc),
+                    checked = settings.subfolderEnabled,
+                    onCheckedChange = onSubfolderEnabledChanged,
+                    tag = "settings.lyrics.subfolderEnabled",
+                )
+                LyricsToggleRow(
+                    label = stringResource(R.string.lyrics_folder_enabled),
+                    description = stringResource(R.string.lyrics_folder_desc),
+                    checked = settings.folderEnabled,
+                    onCheckedChange = onFolderEnabledChanged,
+                    tag = "settings.lyrics.folderEnabled",
+                )
+            }
+            if (settings.subfolderEnabled) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    AirmedyTextField(
+                        value = subfolderName,
+                        onValueChange = {
+                            subfolderName = it
+                            onDismissError()
+                        },
+                        placeholder = stringResource(R.string.lyrics_subfolder_name),
+                        size = AirmedyTextFieldSize.Medium,
+                        onDone = {
+                            onSubfolderNameSaved(subfolderName)
+                        },
+                        trailingContent = {
+                            AirmedyPillButton(
+                                label = stringResource(R.string.lyrics_subfolder_save),
+                                onClick = { onSubfolderNameSaved(subfolderName) },
+                                variant = AirmedyPillButtonVariant.Secondary,
+                            )
+                        },
+                        modifier = Modifier.testTag("settings.lyrics.subfolderName"),
+                    )
+                    Text(
+                        stringResource(R.string.lyrics_subfolder_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textMuted,
+                    )
+                }
+            }
+            if (settings.folderEnabled) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = settings.folder?.path?.takeIf(String::isNotEmpty)
+                            ?: stringResource(R.string.lyrics_selected_folder),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textMuted,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    AirmedyPillButton(
+                        label = stringResource(R.string.lyrics_choose_folder),
+                        onClick = onChooseFolder,
+                        variant = AirmedyPillButtonVariant.Secondary,
+                        modifier = Modifier.testTag("settings.lyrics.chooseFolder"),
+                    )
+                    if (settings.folder != null) {
+                        AirmedyPillButton(
+                            label = stringResource(R.string.lyrics_clear_folder),
+                            onClick = onClearFolder,
+                            variant = AirmedyPillButtonVariant.Secondary,
+                        )
+                    }
+                }
+            }
+            if (localLyrics.invalidSubfolder) {
+                Text(
+                    stringResource(R.string.lyrics_invalid_subfolder),
+                    Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    color = colors.textMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            if (localLyrics.failed || localLyrics.folderFailed) {
+                Text(
+                    stringResource(
+                        if (localLyrics.folderFailed) R.string.lyrics_folder_failed else R.string.lyrics_settings_failed,
+                    ),
+                    Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    color = colors.textMuted,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Text(
+                stringResource(R.string.lyrics_supported_extensions, extensions),
+                Modifier.padding(horizontal = 20.dp, vertical = 12.dp).testTag("settings.lyrics.supportedExtensions"),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.textMuted,
             )
         }
         LyricsPluginCards(plugins, onPluginAction, onInstallPlugin, onReorderDragStateChange)
+    }
+}
+
+@Composable
+private fun LyricsToggleRow(
+    label: String,
+    description: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    tag: String,
+) {
+    val colors = LocalAirmedyColors.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.textMain)
+            Text(description, style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = Modifier.testTag(tag))
     }
 }

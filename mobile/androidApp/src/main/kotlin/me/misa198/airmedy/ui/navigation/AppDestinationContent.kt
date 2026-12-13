@@ -253,7 +253,14 @@ internal fun AppDestinationContent(
     val onLastFmDisconnect = settings.onLastFmDisconnect
     val lyricsSettings = settings.lyricsSettings
     val onLyricsGlowChanged = settings.onLyricsGlowChanged
-    val onLyricsSourceChanged = settings.onLyricsSourceChanged
+    val localLyrics = settings.localLyrics
+    val onPreferLocalLyricsChanged = settings.onPreferLocalLyricsChanged
+    val onLyricsSubfolderEnabledChanged = settings.onLyricsSubfolderEnabledChanged
+    val onLyricsSubfolderNameSaved = settings.onLyricsSubfolderNameSaved
+    val onLyricsFolderEnabledChanged = settings.onLyricsFolderEnabledChanged
+    val onChooseLyricsFolder = settings.onChooseLyricsFolder
+    val onClearLyricsFolder = settings.onClearLyricsFolder
+    val onDismissLyricsError = settings.onDismissLyricsError
     val crossfadeSeconds = settings.crossfadeSeconds
     val lastEnabledCrossfadeSeconds = settings.lastEnabledCrossfadeSeconds
     val onCrossfadeSecondsChanged = settings.onCrossfadeSecondsChanged
@@ -496,8 +503,14 @@ internal fun AppDestinationContent(
                                 modifier = settingsPageModifier,
                             )
                             AppStackPage.SettingsLyrics -> LyricsContent(
-                                preferredSource = lyricsSettings.preferredSource,
-                                onSourceChanged = onLyricsSourceChanged,
+                                localLyrics = localLyrics,
+                                onPreferLocalChanged = onPreferLocalLyricsChanged,
+                                onSubfolderEnabledChanged = onLyricsSubfolderEnabledChanged,
+                                onSubfolderNameSaved = onLyricsSubfolderNameSaved,
+                                onFolderEnabledChanged = onLyricsFolderEnabledChanged,
+                                onChooseFolder = onChooseLyricsFolder,
+                                onClearFolder = onClearLyricsFolder,
+                                onDismissError = onDismissLyricsError,
                                 modifier = settingsPageModifier,
                                 plugins = settings.lyricsPluginSettings,
                                 onPluginAction = settings.onLyricsPluginAction,

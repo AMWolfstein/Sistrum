@@ -726,6 +726,7 @@ internal fun App(
                 queueTracks = playback.queueTracks,
                 lyrics = playback.lyrics,
                 lyricsLoading = playback.lyricsLoading,
+                lyricsFailed = playback.lyricsFailed,
                 lyricsGlowEnabled = playback.lyricsGlowEnabled,
                 artworkCrossfade = playback.artworkCrossfade,
                 blendArtworkDuringCrossfade = playback.blendArtworkDuringCrossfade,
