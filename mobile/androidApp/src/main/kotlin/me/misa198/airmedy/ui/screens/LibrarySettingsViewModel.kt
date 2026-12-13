@@ -24,10 +24,11 @@ import me.misa198.airmedy.library.scan.LibraryService
 import me.misa198.airmedy.library.scan.LibrarySnapshot
 
 /**
- * One switch for the split agreed with Anubis: T007 ships the settings entry
- * visibly disabled; T013 flips this when the local search index exists.
+ * Desktop Optimize Search rebuilds the local folded index. The settings entry
+ * unlocks once folders exist; [LibrarySettingsViewModel.optimizeSearch] calls
+ * the same LibraryService path the desktop button uses.
  */
-internal const val LibrarySearchIndexingAvailable = false
+internal const val LibrarySearchIndexingAvailable = true
 
 /** A confirmed picker result that has not reached `LibraryService.restoreAccess` yet. */
 private data class PendingRelink(val folder: WatchedFolder, val locator: String)
@@ -63,10 +64,7 @@ internal data class LibrarySettingsUiState(
     /** Every mutating control locks while any command or scan is running. */
     val controlsLocked: Boolean get() = busy
 
-    /**
-     * T013 owns the local search index. Until it exists the action is shown
-     * disabled with an explanatory label instead of shipping an enabled no-op.
-     */
+    /** T013 owns the local search index; without folders there is nothing to rebuild. */
     val optimizeSearchAvailable: Boolean get() = LibrarySearchIndexingAvailable && folders.isNotEmpty()
 
     private val settingsReservation: Boolean
@@ -132,12 +130,12 @@ internal class LibrarySettingsViewModel(
     fun sync() = perform { it.sync() }
 
     /**
-     * The desktop action rebuilds the search index. T013 owns the local index,
-     * so the settings entry stays disabled until [LibrarySearchIndexingAvailable]
-     * flips; this guard keeps a programmatic call from pretending to work.
+     * Desktop action: rebuild the local search index with foreground progress.
+     * The service ignores the request while another library run owns the lock.
      */
     fun optimizeSearch() {
         if (!_uiState.value.optimizeSearchAvailable) return
+        perform { it.optimizeSearch() }
     }
 
     fun cancel() {

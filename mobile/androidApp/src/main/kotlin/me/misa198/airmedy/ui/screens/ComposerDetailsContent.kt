@@ -47,6 +47,7 @@ internal fun ComposerDetailsContent(
     onAddToQueue: (List<String>) -> Unit = {},
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
     onAlbumClick: (LibraryAlbum) -> Unit = {},
+    onTrackClick: (String) -> Unit = {},
     playbackQueue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
 ) {
     val composer = uiState.composer
@@ -112,5 +113,13 @@ internal fun ComposerDetailsContent(
             )
             InsetListDivider(Modifier.testTag(ComposerAlbumDividerTag))
         }
+        albumlessTrackRows(
+            tracks = uiState.albumlessTracks,
+            playbackQueue = playbackQueue,
+            onTrackClick = onTrackClick,
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onBottomSheetRequested = onTrackContextBottomSheet,
+        )
     }
 }

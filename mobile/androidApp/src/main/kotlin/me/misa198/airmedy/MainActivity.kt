@@ -86,6 +86,7 @@ import kotlinx.coroutines.sync.withLock
 import me.misa198.airmedy.player.AndroidPlaybackRuntime
 import me.misa198.airmedy.player.AndroidPlaybackSession
 import me.misa198.airmedy.player.PlaybackLibraryEvents
+import me.misa198.airmedy.player.PlaybackRequest
 import me.misa198.airmedy.player.PlaybackService
 import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.lastfm.AndroidLastFmRuntime
@@ -107,6 +108,7 @@ import me.misa198.airmedy.ui.screens.LibraryComposersViewModel
 import me.misa198.airmedy.ui.screens.LibraryPlaylistsViewModel
 import me.misa198.airmedy.ui.screens.toLibraryPlaylist
 import me.misa198.airmedy.ui.screens.LibrarySearchViewModel
+import me.misa198.airmedy.ui.screens.LocalDetailSnapshots
 import me.misa198.airmedy.ui.screens.playbackRequestFor
 import me.misa198.airmedy.ui.screens.PlaylistDetailsViewModel
 import me.misa198.airmedy.ui.screens.StorageStartupScreen
@@ -114,6 +116,7 @@ import me.misa198.airmedy.library.storage.BootstrapStatus
 import me.misa198.airmedy.library.storage.LibraryBootstrap
 import me.misa198.airmedy.library.playlists.AndroidPlaylistRuntime
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import me.misa198.airmedy.library.playlists.FavoriteUpdates
 import me.misa198.airmedy.library.playlists.PlaylistExportPicker
 import me.misa198.airmedy.library.playlists.localFavoritesFlow
@@ -316,10 +319,32 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val searchViewModel: LibrarySearchViewModel by viewModels {
-        LibrarySearchViewModel.Factory(AndroidSyncRuntime.syncStore())
+        val runtime = (application as AirmedyApplication).libraryRuntime
+        val library = AndroidPlaylistRuntime.library()
+        LibrarySearchViewModel.Factory(
+            searchService = me.misa198.airmedy.library.search.LocalSearchService(
+                library,
+                AndroidPlaylistRuntime.repository(),
+            ),
+            library = library,
+            playlistPreviews = AndroidPlaylistRuntime.service(),
+            artwork = runtime.artworkCache,
+            libraryUpdates = checkNotNull(runtime.service).snapshot,
+            playlistChanges = AndroidPlaylistRuntime.service().changes().map { },
+            favoriteChanges = checkNotNull(runtime.service).favoriteChanges().map { },
+        )
+    }
+    private val localDetailSnapshots: LocalDetailSnapshots by lazy {
+        val runtime = (application as AirmedyApplication).libraryRuntime
+        LocalDetailSnapshots(
+            AndroidPlaylistRuntime.library(),
+            runtime.artworkCache,
+            checkNotNull(runtime.service).snapshot,
+            checkNotNull(runtime.service).favoriteChanges().map { },
+        )
     }
     private val albumDetailsViewModel: AlbumDetailsViewModel by viewModels {
-        AlbumDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller())
+        AlbumDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller(), localDetailSnapshots)
     }
     private val playlistDetailsViewModel: PlaylistDetailsViewModel by viewModels {
         val application = application as AirmedyApplication
@@ -335,13 +360,13 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val artistDetailsViewModel: ArtistDetailsViewModel by viewModels {
-        ArtistDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller())
+        ArtistDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller(), localDetailSnapshots)
     }
     private val genreDetailsViewModel: GenreDetailsViewModel by viewModels {
         GenreDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller())
     }
     private val composerDetailsViewModel: ComposerDetailsViewModel by viewModels {
-        ComposerDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller())
+        ComposerDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller(), localDetailSnapshots)
     }
 
     private val networkChanges by lazy {
@@ -704,6 +729,7 @@ class MainActivity : ComponentActivity() {
                         onToggleSortOrder = artistsViewModel::toggleSortOrder,
                         onFilterQueryChange = artistsViewModel::setFilterQuery,
                         onPlay = artistDetailsViewModel::play,
+                        onTrackPlay = artistDetailsViewModel::playTrack,
                         onPlayNext = playbackController::playNext,
                         onAddToQueue = playbackController::append,
                         orderedTrackIds = artistDetailsViewModel::orderedTrackIds,
@@ -741,6 +767,7 @@ class MainActivity : ComponentActivity() {
                         onToggleSortOrder = composersViewModel::toggleSortOrder,
                         onFilterQueryChange = composersViewModel::setFilterQuery,
                         onPlay = composerDetailsViewModel::play,
+                        onTrackPlay = composerDetailsViewModel::playTrack,
                         onPlayNext = playbackController::playNext,
                         onAddToQueue = playbackController::append,
                         orderedTrackIds = composerDetailsViewModel::orderedTrackIds,
@@ -777,8 +804,32 @@ class MainActivity : ComponentActivity() {
                     search = LibrarySearchModel(
                         state = searchUiState,
                         onQueryChange = searchViewModel::setQuery,
+                        onRetry = searchViewModel::retry,
                         onTrackClick = { trackId ->
                             playbackRequestFor(searchUiState.tracks, trackId)?.let(playbackController::play)
+                        },
+                        onAlbumPlay = { albumId, shuffle ->
+                            searchViewModel.loadAlbumTracks(albumId) { tracks ->
+                                val request = PlaybackRequest(tracks.map { it.id }, 0)
+                                if (shuffle) playbackController.shuffle(request) else playbackController.play(request)
+                            }
+                        },
+                        onAlbumPlayNext = { albumId ->
+                            searchViewModel.loadAlbumTracks(albumId) { tracks ->
+                                playbackController.playNext(tracks.map { it.id })
+                            }
+                        },
+                        onAlbumAddToQueue = { albumId ->
+                            searchViewModel.loadAlbumTracks(albumId) { tracks ->
+                                playbackController.append(tracks.map { it.id })
+                            }
+                        },
+                        onAlbumAddToFavorites = { albumId ->
+                            searchViewModel.loadAlbumTracks(albumId) { tracks ->
+                                preferenceScope.launch {
+                                    favoriteUpdates.setAll(tracks.map { it.id }, true)
+                                }
+                            }
                         },
                     ),
                     details = LibraryDetailActions(

@@ -518,14 +518,40 @@ internal interface LocalLibraryDao {
     )
     suspend fun albumCredits(): List<LocalAlbumCreditRow>
 
+    @Query(
+        """
+        WITH credits AS (
+            SELECT album_id, artist_id, position FROM album_artists
+            UNION ALL
+            SELECT t.album_id, ta.artist_id, MIN(ta.position) AS position
+            FROM tracks t JOIN track_artists ta ON ta.track_id = t.id
+            WHERE t.album_id IS NOT NULL
+              AND NOT EXISTS (SELECT 1 FROM album_artists aa WHERE aa.album_id = t.album_id)
+            GROUP BY t.album_id, ta.artist_id
+        )
+        SELECT c.album_id AS albumId, a.id AS id, a.name AS name, a.sort_name AS sortName,
+               a.normalization_key AS normalizationKey, c.position AS position
+        FROM credits c JOIN artists a ON a.id = c.artist_id
+        WHERE c.album_id IN (:ids)
+        ORDER BY c.album_id, c.position, a.sort_name, a.id
+        """,
+    )
+    suspend fun albumCreditsByIds(ids: List<String>): List<LocalAlbumCreditRow>
+
     @Query("SELECT id, name, sort_name AS sortName, normalization_key AS normalizationKey FROM artists ORDER BY sort_name COLLATE NOCASE, id")
     suspend fun artists(): List<LocalArtistRow>
+
+    @Query("SELECT id, name, sort_name AS sortName, normalization_key AS normalizationKey FROM artists WHERE id IN (:ids)")
+    suspend fun artistsByIds(ids: List<String>): List<LocalArtistRow>
 
     @Query("SELECT id, name, normalization_key AS normalizationKey FROM genres ORDER BY name COLLATE NOCASE, id")
     suspend fun genres(): List<LocalNamedRow>
 
     @Query("SELECT id, name, normalization_key AS normalizationKey FROM composers ORDER BY name COLLATE NOCASE, id")
     suspend fun composers(): List<LocalNamedRow>
+
+    @Query("SELECT id, name, normalization_key AS normalizationKey FROM composers WHERE id IN (:ids)")
+    suspend fun composersByIds(ids: List<String>): List<LocalNamedRow>
 
     @Query(
         """

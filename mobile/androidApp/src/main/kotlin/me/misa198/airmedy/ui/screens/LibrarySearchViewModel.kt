@@ -2,150 +2,255 @@ package me.misa198.airmedy.ui.screens
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.debounce
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.contentOrNull
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import me.misa198.airmedy.domain.ArtworkSize
+import me.misa198.airmedy.domain.Track
+import me.misa198.airmedy.library.metadata.DiskArtworkCache
+import me.misa198.airmedy.library.scan.LibraryPhase
+import me.misa198.airmedy.library.scan.LibrarySnapshot
+import me.misa198.airmedy.library.search.LocalSearchResults
+import me.misa198.airmedy.library.search.PlaylistPreviewProvider
+import me.misa198.airmedy.library.search.SearchProvider
+import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.sync.LibraryAlbum
 import me.misa198.airmedy.sync.LibraryArtist
 import me.misa198.airmedy.sync.LibraryComposer
 import me.misa198.airmedy.sync.LibraryPlaylist
 import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.LibrarySearchCandidate
-import me.misa198.airmedy.sync.LibrarySyncProtocol
-import me.misa198.airmedy.sync.metadataObject
-import me.misa198.airmedy.ui.libraryAlphabeticalComparator
 
 data class LibrarySearchUiState(
-    val isLoaded: Boolean = true,
     val query: String = "",
+    /** The committed query whose rows are in this state; null while a new request runs. */
+    val resultsQuery: String? = null,
+    val isLoaded: Boolean = true,
+    val loading: Boolean = false,
+    val failed: Boolean = false,
     val tracks: List<LibraryTrack> = emptyList(),
-    internal val allTracks: List<LibraryTrack> = emptyList(),
     val albums: List<LibraryAlbum> = emptyList(),
     val artists: List<LibraryArtist> = emptyList(),
     val playlists: List<LibraryPlaylist> = emptyList(),
     val composers: List<LibraryComposer> = emptyList(),
 )
 
+/**
+ * Local search screen. Requests are versioned and cancelled on every input;
+ * a result is published only for the query that produced it. Library, playlist
+ * and favorite changes refresh the visible query, like the desktop SearchView.
+ */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class LibrarySearchViewModel(syncStore: AndroidLibrarySyncStore) : ViewModel() {
-    class Factory(private val syncStore: AndroidLibrarySyncStore) : androidx.lifecycle.ViewModelProvider.Factory {
+internal class LibrarySearchViewModel(
+    private val searchService: SearchProvider,
+    private val library: LocalLibraryRepository,
+    private val playlistPreviews: PlaylistPreviewProvider,
+    private val artwork: DiskArtworkCache,
+    libraryUpdates: StateFlow<LibrarySnapshot>,
+    playlistChanges: Flow<Unit> = MutableStateFlow(Unit),
+    favoriteChanges: Flow<Unit> = MutableStateFlow(Unit),
+) : ViewModel() {
+    class Factory(
+        private val searchService: SearchProvider,
+        private val library: LocalLibraryRepository,
+        private val playlistPreviews: PlaylistPreviewProvider,
+        private val artwork: DiskArtworkCache,
+        private val libraryUpdates: StateFlow<LibrarySnapshot>,
+        private val playlistChanges: Flow<Unit> = MutableStateFlow(Unit),
+        private val favoriteChanges: Flow<Unit> = MutableStateFlow(Unit),
+    ) : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            LibrarySearchViewModel(syncStore) as T
+            LibrarySearchViewModel(
+                searchService, library, playlistPreviews, artwork, libraryUpdates, playlistChanges, favoriteChanges,
+            ) as T
     }
 
-    private val query = MutableStateFlow("")
-    private val searchQuery = query.debouncedLibrarySearchQuery()
-    private val searchResults = combine(
-        searchQuery.flatMapLatest { text ->
-            syncStore.searchCandidates(text).map { candidates -> SearchCandidates(text, candidates.groupBy { it.entityType }.mapValues { (_, values) -> values.mapTo(mutableSetOf(), LibrarySearchCandidate::entityId) }) }
-        },
-        syncStore.tracks, syncStore.albums, syncStore.artists, syncStore.playlists, syncStore.composers,
-    ) { values ->
-        val search = values[0] as SearchCandidates
-        val text = search.query
-        @Suppress("UNCHECKED_CAST")
-        LibrarySearchUiState(
-            isLoaded = true,
-            query = text,
-            tracks = searchTracks(values[1] as List<LibraryTrack>, text, search.ids("track")),
-            allTracks = values[1] as List<LibraryTrack>,
-            albums = searchLibrary(values[2] as List<LibraryAlbum>, text, { listOf(it.title, it.artist) }, { it.sortTitle }, { it.id }, search.ids("album")),
-            artists = searchLibrary(values[3] as List<LibraryArtist>, text, { listOf(it.name) }, { it.sortName }, { it.id }, search.ids("artist")),
-            playlists = searchLibrary(values[4] as List<LibraryPlaylist>, text, { listOf(it.name, playlistDescription(it)) }, { it.name }, { it.id }, search.ids("playlist")),
-            composers = searchLibrary(values[5] as List<LibraryComposer>, text, { listOf(it.name) }, { it.sortName }, { it.id }, search.ids("composer")),
-        )
-    }.flowOn(Dispatchers.Default)
-    val uiState: StateFlow<LibrarySearchUiState> = combine(query, searchResults) { query, results ->
-        results.copy(query = query)
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(5_000),
-        LibrarySearchUiState(isLoaded = false),
+    private val _uiState = MutableStateFlow(LibrarySearchUiState(isLoaded = false))
+    val uiState: StateFlow<LibrarySearchUiState> = _uiState.asStateFlow()
+
+    private var requestJob: Job? = null
+    private var version = 0L
+
+    init {
+        viewModelScope.launch {
+            merge(
+                libraryUpdates
+                    .filter { !it.busy && it.phase == LibraryPhase.Complete }
+                    .map { Unit },
+                playlistChanges,
+                favoriteChanges,
+            ).collect { refresh() }
+        }
+    }
+
+    fun setQuery(value: String) {
+        val trimmed = value.trim()
+        _uiState.update {
+            it.copy(
+                query = value,
+                resultsQuery = if (trimmed.isEmpty()) null else it.resultsQuery,
+                loading = trimmed.isNotEmpty(),
+                failed = false,
+                tracks = if (trimmed.isEmpty()) emptyList() else it.tracks,
+                albums = if (trimmed.isEmpty()) emptyList() else it.albums,
+                artists = if (trimmed.isEmpty()) emptyList() else it.artists,
+                playlists = if (trimmed.isEmpty()) emptyList() else it.playlists,
+                composers = if (trimmed.isEmpty()) emptyList() else it.composers,
+            )
+        }
+        requestJob?.cancel()
+        val current = ++version
+        if (trimmed.isEmpty()) {
+            requestJob = null
+            _uiState.update { it.copy(isLoaded = true, loading = false, failed = false, resultsQuery = null) }
+            return
+        }
+        // Keep the previous rows visible only with their own resultsQuery; a
+        // new request never relabels them with the new input.
+        _uiState.update {
+            it.copy(
+                resultsQuery = null,
+                tracks = emptyList(),
+                albums = emptyList(),
+                artists = emptyList(),
+                playlists = emptyList(),
+                composers = emptyList(),
+            )
+        }
+        requestJob = viewModelScope.launch {
+            delay(LibrarySearchDebounceMs)
+            runSearch(trimmed, current)
+        }
+    }
+
+    fun retry() {
+        val text = _uiState.value.query.trim()
+        if (text.isEmpty()) return
+        requestJob?.cancel()
+        val current = ++version
+        _uiState.update { it.copy(loading = true, failed = false) }
+        requestJob = viewModelScope.launch { runSearch(text, current) }
+    }
+
+    fun clear() = setQuery("")
+
+    /**
+     * Loads an album's tracks only when a search menu action needs them.
+     * Album order is the desktop disc/track order, never the match order.
+     */
+    fun loadAlbumTracks(albumId: String, onLoaded: (List<Track>) -> Unit) {
+        viewModelScope.launch {
+            val tracks = withContext(Dispatchers.IO) {
+                runCatching { library.albumPlaybackTracks(albumId) }.getOrDefault(emptyList())
+            }
+            if (tracks.isNotEmpty()) onLoaded(tracks)
+        }
+    }
+
+    private fun refresh() {
+        val text = _uiState.value.query.trim()
+        if (text.isEmpty()) return
+        requestJob?.cancel()
+        val current = ++version
+        requestJob = viewModelScope.launch { runSearch(text, current) }
+    }
+
+    private suspend fun runSearch(text: String, request: Long) {
+        try {
+            val results = searchService.search(text)
+            if (request != version || _uiState.value.query.trim() != text) return
+            publish(text, results)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Throwable) {
+            if (request != version || _uiState.value.query.trim() != text) return
+            _uiState.update {
+                it.copy(
+                    isLoaded = true,
+                    loading = false,
+                    failed = true,
+                    resultsQuery = null,
+                    tracks = emptyList(),
+                    albums = emptyList(),
+                    artists = emptyList(),
+                    playlists = emptyList(),
+                    composers = emptyList(),
+                )
+            }
+        }
+    }
+
+    private suspend fun publish(text: String, results: LocalSearchResults) {
+        // Artwork file checks and playlist preview evaluation touch the disk, so
+        // they stay off the UI thread. Albums are not expanded here: their
+        // tracks are loaded by [loadAlbumTracks] when a menu action asks for them.
+        val payload = withContext(Dispatchers.IO) {
+            val tracks = results.tracks.map { it.toLibraryTrack(artworkPath(it.artworkKey)) }
+            val albums = results.albums.map { album -> album.toLibraryAlbum(artworkPath(album.artworkKey)) }
+            val artists = results.artists.map { artist -> artist.toLibraryArtist() }
+            val composers = results.composers.map { composer -> composer.toLibraryComposer() }
+            val playlists = results.playlists.map { playlist ->
+                val preview = runCatching {
+                    playlistPreviews.previewTracks(playlist.id, PlaylistPreviewLimit)
+                }.getOrDefault(emptyList())
+                playlist.toLibraryPlaylist(
+                    trackIds = preview.map { it.id },
+                    artworkPath = artworkPath(playlist.artworkKey),
+                    artworkPaths = preview.mapNotNull { artworkPath(it.artworkKey) },
+                )
+            }
+            SearchPayload(tracks, albums, artists, playlists, composers)
+        }
+        _uiState.update {
+            it.copy(
+                isLoaded = true,
+                loading = false,
+                failed = false,
+                resultsQuery = text,
+                tracks = payload.tracks,
+                albums = payload.albums,
+                artists = payload.artists,
+                playlists = payload.playlists,
+                composers = payload.composers,
+            )
+        }
+    }
+
+    private fun artworkPath(key: String?): String? {
+        if (key.isNullOrBlank()) return null
+        return artwork.artworkFile(key, ArtworkSize.Medium)?.absolutePath ?: artwork.artworkFile(key)?.absolutePath
+    }
+
+    private data class SearchPayload(
+        val tracks: List<LibraryTrack>,
+        val albums: List<LibraryAlbum>,
+        val artists: List<LibraryArtist>,
+        val playlists: List<LibraryPlaylist>,
+        val composers: List<LibraryComposer>,
     )
 
-    fun setQuery(value: String) { query.value = value }
-    fun clear() { query.value = "" }
+    private companion object {
+        const val PlaylistPreviewLimit = 4
+    }
 }
 
-private data class SearchCandidates(val query: String, val idsByType: Map<String, Set<String>>) {
-    fun ids(type: String): Set<String>? = idsByType[type]
-}
-
+/** Kept for the browser filters, which search their already-loaded rows in memory. */
 internal const val LibrarySearchDebounceMs = 200L
 
 @OptIn(FlowPreview::class)
 internal fun Flow<String>.debouncedLibrarySearchQuery(): Flow<String> = debounce { query ->
     if (query.isBlank()) 0L else LibrarySearchDebounceMs
-}
-
-internal fun searchTracks(tracks: List<LibraryTrack>, query: String, candidateIds: Set<String>? = null): List<LibraryTrack> = searchLibrary(
-    tracks, query,
-    { track -> listOf(track.title, track.artists, track.album) + trackGenres(track) },
-    { it.sortTitle }, { it.id }, candidateIds,
-)
-
-internal fun <T> searchLibrary(
-    items: List<T>, query: String, fields: (T) -> List<String>, sortName: (T) -> String, id: (T) -> String, candidateIds: Set<String>? = null,
-): List<T> {
-    val phrase = normalizedLibrarySearchText(query).trim()
-    if (phrase.isEmpty()) return emptyList()
-    val terms = searchTokens(phrase)
-    return items.asSequence().filter { candidateIds == null || id(it) in candidateIds }.mapNotNull { item ->
-        val normalizedFields = fields(item).map(::normalizedLibrarySearchText)
-        if (!terms.all { term -> normalizedFields.any { field -> searchTokens(field).any { it.startsWith(term) } } }) null
-        else item to when {
-            normalizedFields.any { it == phrase } -> 0
-            normalizedFields.any { it.startsWith(phrase) } -> 1
-            else -> 2
-        }
-    }.sortedWith(compareBy<Pair<T, Int>> { it.second }.thenBy(libraryAlphabeticalComparator) { sortName(it.first) }.thenBy { id(it.first) })
-        .map(Pair<T, Int>::first)
-        .toList()
-}
-
-private val SearchTokenPattern = Regex("[\\p{L}\\p{N}]+")
-
-/** Mirrors Bleve's word-token matching for punctuation-delimited metadata. */
-internal fun searchTokens(value: String): List<String> = SearchTokenPattern.findAll(normalizedLibrarySearchText(value)).map { it.value }.toList()
-
-private fun trackGenres(track: LibraryTrack): List<String> = track.metadataObject().metadataValues(
-    "genres", "genre", "raw_genre_names", "raw_genres", "genre_names",
-)
-
-private fun playlistDescription(playlist: LibraryPlaylist): String = runCatching {
-    LibrarySyncProtocol.json.parseToJsonElement(playlist.metadataJson) as? JsonObject
-}.getOrNull().metadataValues("description", "playlist").joinToString(" ")
-
-private fun JsonObject?.metadataValues(vararg keys: String): List<String> = keys.flatMap { key ->
-    when (val value = this?.get(key)) {
-        is JsonArray -> value.flatMap { it.metadataValues() }
-        else -> value.metadataValues()
-    }
-}
-
-private fun JsonElement?.metadataValues(): List<String> = when (this) {
-    is JsonPrimitive -> listOfNotNull(contentOrNull)
-    is JsonObject -> listOfNotNull(
-        (this["name"] as? JsonPrimitive)?.contentOrNull,
-        (this["title"] as? JsonPrimitive)?.contentOrNull,
-        (this["description"] as? JsonPrimitive)?.contentOrNull,
-    )
-    is JsonArray -> flatMap { it.metadataValues() }
-    else -> emptyList()
 }

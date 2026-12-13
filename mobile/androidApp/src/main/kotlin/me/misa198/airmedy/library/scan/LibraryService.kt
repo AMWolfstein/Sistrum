@@ -146,6 +146,7 @@ internal class LibraryService(
     suspend fun start() {
         stopped = false
         refresh()
+        rebuildSearchIndexIfEmpty()
         applyScheduling(_snapshot.value.settings)
         if (scheduler == null) schedule(SchedulerStart.Startup)
     }
@@ -456,8 +457,71 @@ internal class LibraryService(
         if (reschedule) schedule(SchedulerStart.Immediate)
     }
 
-    suspend fun sync(background: Boolean = false) {
-        if (foregroundOwner.ownsScans) {
+    /** Test seam: pauses inside the optimize job before it touches the index. */
+    internal var optimizeStartGate: CompletableDeferred<Unit>? = null
+
+    /** Test seam: runs after admission and before the job is registered. */
+    internal var beforeOptimizeRegistration: (() -> Unit)? = null
+
+    /**
+     * Desktop `optimizeSearch`: a cancellable foreground rebuild with the
+     * Indexing phase, or a background rebuild used after the V007 upgrade.
+     * The job is registered under the admission lock before it starts, so a
+     * Cancel either releases the reservation immediately or cancels the job.
+     */
+    suspend fun optimizeSearch(background: Boolean = false) {
+        val owner = if (background) ScanOwner.Scheduler else ScanOwner.User
+        val id = begin(background, LibraryPhase.Indexing, owner, scan = false) ?: return
+        beforeOptimizeRegistration?.invoke()
+        val job = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                optimizeStartGate?.await()
+                currentCoroutineContext().ensureActive()
+                repository.rebuildSearchIndex()
+                setPhase(LibraryPhase.Complete)
+            } catch (cancelled: CancellationException) {
+                setPhase(LibraryPhase.Cancelled)
+                throw cancelled
+            } catch (error: Throwable) {
+                report(error, "")
+                setPhase(LibraryPhase.Failed)
+            }
+        }
+        try {
+            claimAdmission(id, job)
+        } catch (_: CancellationException) {
+            job.cancel()
+            return
+        }
+        job.invokeOnCompletion { cause ->
+            if (cause == null) {
+                finishBusy(id)
+            } else {
+                failIfCurrent(id, if (cause is CancellationException) LibraryPhase.Cancelled else LibraryPhase.Failed)
+            }
+        }
+        if (!job.start()) {
+            synchronized(admissionLock) {
+                if (admission?.id == id && admission?.job === job) admission?.job = null
+            }
+        }
+    }
+
+    /**
+     * Startup check from desktop `rebuildSearchIndexIfEmpty`, expressed as an
+     * explicit marker: an upgrade, a playlists-only library, a partial index
+     * and a failed first run all stay incomplete until a rebuild commits.
+     */
+    suspend fun rebuildSearchIndexIfEmpty() {
+        val complete = runCatching { repository.isSearchIndexInitialized() }.getOrElse {
+            report(it, "")
+            return
+        }
+        if (complete) return
+        optimizeSearch(background = true)
+    }
+
+    suspend fun sync(background: Boolean = false) {        if (foregroundOwner.ownsScans) {
             val id = begin(background, LibraryPhase.Scanning, if (background) ScanOwner.Scheduler else ScanOwner.User)
                 ?: return
             try {

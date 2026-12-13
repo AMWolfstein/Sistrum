@@ -11,6 +11,7 @@ import me.misa198.airmedy.library.storage.LocalLibraryRepository
 internal object AndroidPlaylistRuntime {
     private var appContext: Context? = null
     private var service: PlaylistService? = null
+    private var repository: LocalPlaylistRepository? = null
     private var library: LocalLibraryRepository? = null
     private var artwork: DiskArtworkCache? = null
 
@@ -24,6 +25,7 @@ internal object AndroidPlaylistRuntime {
         val repository = LocalPlaylistRepository(application.storage.database, localLibrary)
         this.appContext = appContext
         this.library = localLibrary
+        this.repository = repository
         this.artwork = cache
         this.service = PlaylistService(
             repository = repository,
@@ -33,6 +35,7 @@ internal object AndroidPlaylistRuntime {
     }
 
     fun service(): PlaylistService = checkNotNull(service) { "AndroidPlaylistRuntime is not initialized" }
+    fun repository(): LocalPlaylistRepository = checkNotNull(repository) { "AndroidPlaylistRuntime is not initialized" }
     fun library(): LocalLibraryRepository = checkNotNull(library) { "AndroidPlaylistRuntime is not initialized" }
     fun artwork(): DiskArtworkCache = checkNotNull(artwork) { "AndroidPlaylistRuntime is not initialized" }
 }

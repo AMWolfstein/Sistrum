@@ -28,6 +28,9 @@ import me.misa198.airmedy.library.browse.HomeOverview
 import me.misa198.airmedy.library.browse.LibraryEntityDetails
 import me.misa198.airmedy.library.artwork.AlbumArtworkRevisions
 import me.misa198.airmedy.library.artwork.ArtistArtworkRecord
+import me.misa198.airmedy.library.search.LocalSearchIndex
+import me.misa198.airmedy.library.search.SearchHit
+import me.misa198.airmedy.library.search.SearchQuery
 import me.misa198.airmedy.sync.SyncDatabase
 
 internal data class LocalLibraryState(
@@ -57,6 +60,7 @@ internal class LocalLibraryRepository(
     /** Per-album artwork revisions; only albums whose cover changed are invalidated. */
     val artworkRevisions = AlbumArtworkRevisions()
     private val dao = database.localLibraryDao()
+    private val search = LocalSearchIndex(database)
     private val json = Json
 
     /** Favorite flag of every local track. */
@@ -114,6 +118,7 @@ internal class LocalLibraryRepository(
             )
             check(updated == 1) { "The settings row is missing" }
             rebuildRelationships(settings)
+            search.rebuildInTransaction(database.openHelper.writableDatabase)
             after = effectiveAlbumCovers(albumIDs + dao.albumIDs())
         }
         publishCoverChanges(before, after)
@@ -127,6 +132,7 @@ internal class LocalLibraryRepository(
             val albumIDs = dao.albumIDs()
             before = effectiveAlbumCovers(albumIDs)
             rebuildRelationships(settings())
+            search.rebuildInTransaction(database.openHelper.writableDatabase)
             after = effectiveAlbumCovers(albumIDs + dao.albumIDs())
         }
         publishCoverChanges(before, after)
@@ -292,6 +298,7 @@ internal class LocalLibraryRepository(
             dao.clearTrackComposers(track.id)
             value.composers.forEachIndexed { position, composer -> dao.insertTrackComposer(track.id, composer.id, position) }
             if (value.lyrics.isNotEmpty()) dao.upsertLyrics(track.id, value.lyrics, now)
+            search.indexImport(database.openHelper.writableDatabase, value, track)
             currentCoroutineContext().ensureActive()
             after = effectiveAlbumCovers(affectedAlbums)
         }
@@ -420,6 +427,16 @@ internal class LocalLibraryRepository(
     /** Desktop `SQLiteStore.allAlbums`: ordered album credits win, otherwise track credits. */
     suspend fun allAlbums(): List<Album> = albumModels(dao.albums(), dao.albumCredits())
 
+    suspend fun artistsByIds(ids: List<String>): List<Artist> {
+        if (ids.isEmpty()) return emptyList()
+        return dao.artistsByIds(ids).map { Artist(it.id, it.name, it.normalizationKey, it.sortName) }
+    }
+
+    suspend fun composersByIds(ids: List<String>): List<Composer> {
+        if (ids.isEmpty()) return emptyList()
+        return dao.composersByIds(ids).map { Composer(it.id, it.name, it.normalizationKey) }
+    }
+
     /**
      * Desktop `SQLiteStore.homeOverview`: three fixed rankings, each capped at
      * 28, then hydrated in that exact order.
@@ -444,6 +461,16 @@ internal class LocalLibraryRepository(
 
     /** Every stored track with relationships, for playlist membership screens. */
     suspend fun allTracks(): List<Track> = hydrateRows(dao.rawTracks())
+
+    /** Desktop `SQLiteStore.search`: ranked hits at most [SearchQuery.Limit]. */
+    suspend fun searchHits(query: SearchQuery): List<SearchHit> = search.search(query)
+
+    suspend fun searchDocumentCount(): Int = search.documentCount()
+
+    suspend fun isSearchIndexInitialized(): Boolean = search.isInitialIndexComplete()
+
+    /** Desktop `SQLiteStore.rebuildSearchIndex`; callers own the busy snapshot. */
+    suspend fun rebuildSearchIndex() = search.rebuild()
 
     /** Local analysis rows for Mood Radio; incomplete feature rows stay blank. */
     suspend fun moodRadioTracks(): List<me.misa198.airmedy.mood.MoodRadioTrack> =
@@ -576,12 +603,15 @@ internal class LocalLibraryRepository(
         return albumsByIds(ids)
     }
 
-    private suspend fun albumsByIds(ids: List<String>): List<Album> {
+    suspend fun albumsByIds(ids: List<String>): List<Album> {
         val unique = ids.distinct()
         if (unique.isEmpty()) return emptyList()
         val rows = mutableListOf<LocalAlbumRow>()
-        for (batch in unique.chunked(500)) rows += dao.albumsByIds(batch)
-        val credits = dao.albumCredits().filter { it.albumId in unique.toSet() }
+        val credits = mutableListOf<LocalAlbumCreditRow>()
+        for (batch in unique.chunked(500)) {
+            rows += dao.albumsByIds(batch)
+            credits += dao.albumCreditsByIds(batch)
+        }
         return albumModels(rows, credits)
     }
 

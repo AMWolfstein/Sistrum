@@ -595,6 +595,10 @@ data class LibraryPlaylist(
     val syncFailed: Boolean = false,
     val isSmart: Boolean = false,
     val pinned: Boolean = false,
+    /** Local playlist cover resolved from the artwork cache. */
+    val artworkPath: String? = null,
+    /** First preview tracks' artwork in playlist order, for the desktop-style mosaic. */
+    val artworkPaths: List<String> = emptyList(),
 ) {
     val isFavorite: Boolean get() = id == "favorites"
     val isManual: Boolean get() = !isFavorite && !isSmart

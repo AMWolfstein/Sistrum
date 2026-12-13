@@ -44,18 +44,19 @@ class LibrarySettingsStateTest {
     }
 
     @Test
-    fun U_SET_05_library_controls_lock_busy_and_optimize_search_stays_disabled() {
+    fun U_SET_05_library_controls_lock_busy_and_optimize_search_is_enabled() {
         val idle = LibrarySettingsUiState(
             isLoaded = true,
             folders = listOf(WatchedFolder("root", "/Music")),
         )
         assertFalse(idle.controlsLocked)
-        assertFalse("T013 owns the index; no enabled no-op ships", idle.optimizeSearchAvailable)
+        assertTrue("T013 owns the index and enables the real rebuild action", idle.optimizeSearchAvailable)
+        assertFalse("without folders there is nothing to index", idle.copy(folders = emptyList()).optimizeSearchAvailable)
 
         val saving = idle.copy(pending = true, pendingSettingsSave = true)
         assertFalse("a settings save keeps the page visible", saving.locked)
         assertTrue("but every picker and interval control is locked", saving.controlsLocked)
-        assertFalse(saving.optimizeSearchAvailable)
+        assertTrue("the action remains available after the save", saving.optimizeSearchAvailable)
 
         val scanning = idle.copy(snapshotBusy = true, phase = LibraryPhase.Scanning)
         assertTrue(scanning.controlsLocked)

@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.library.metadata.DiskArtworkCache
+import me.misa198.airmedy.library.search.PlaylistPreviewProvider
 import me.misa198.airmedy.library.storage.LocalLibraryTimestamp
 import me.misa198.airmedy.smart.SmartPlaylistConfig
 import me.misa198.airmedy.smart.SmartPlaylistError
@@ -38,7 +39,7 @@ internal class PlaylistService(
     private val artwork: PlaylistArtworkStore,
     private val now: () -> String = { LocalLibraryTimestamp.format() },
     private val makeID: () -> String = { UUID.randomUUID().toString().lowercase() },
-) {
+) : PlaylistPreviewProvider {
     private val changes = MutableSharedFlow<PlaylistChange>(extraBufferCapacity = 64)
 
     fun changes(): SharedFlow<PlaylistChange> = changes.asSharedFlow()
@@ -139,7 +140,7 @@ internal class PlaylistService(
     }
 
     /** At most [limit] tracks (a 4-track artwork mosaic) without extra evaluation. */
-    suspend fun previewTracks(id: String, limit: Int): List<Track> {
+    override suspend fun previewTracks(id: String, limit: Int): List<Track> {
         if (limit <= 0) throw PlaylistException(PlaylistError.InvalidLimit)
         return tracksOf(playlist(id), cap = limit)
     }

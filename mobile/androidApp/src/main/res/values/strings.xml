@@ -167,6 +167,10 @@
     <string name="library_search_empty_title">Search your library</string>
     <string name="library_search_empty_description">Enter a title, artist, album, playlist, or composer.</string>
     <string name="library_search_no_results_title">No results found</string>
+    <string name="library_search_error_title">Search failed</string>
+    <string name="library_search_error_description">The local index could not be read. Try again.</string>
+    <string name="library_search_loading_title">Searching…</string>
+    <string name="library_search_loading_description">Reading the local search index.</string>
     <string name="library_search_no_results_description">Try a different search.</string>
     <string name="filter_placeholder_search">Search...</string>
     <string name="text_field_clear">Clear text</string>
@@ -519,7 +523,7 @@
     <string name="library_no_folders">No folders yet. Add a music folder to start your library.</string>
     <string name="library_sync_library">Sync library</string>
     <string name="library_optimize_search">Optimize search</string>
-    <string name="library_optimize_search_followup">Available with search indexing. This action is disabled until then.</string>
+    <string name="library_optimize_search_followup">Rebuilds the local search index. Use it if results look incomplete or out of date.</string>
     <string name="library_scan_interval">Scan interval</string>
     <string name="library_interval_15m">15 minutes</string>
     <string name="library_interval_30m">30 minutes</string>

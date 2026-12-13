@@ -10,8 +10,9 @@ import androidx.sqlite.execSQL
  * The authoritative native schema, ported statement for statement from the
  * pinned desktop migrations `SQLiteMigration+V001NativeStorage.swift`,
  * `SQLiteMigration+V002LibraryImport.swift`,
- * `SQLiteMigration+V003LibraryAnalysis.swift` and
- * `SQLiteMigration+V006Playlists.swift`. The one Android-only addition
+ * `SQLiteMigration+V003LibraryAnalysis.swift`,
+ * `SQLiteMigration+V006Playlists.swift` and
+ * `SQLiteMigration+V007SearchIndex.swift`. The one Android-only addition
  * is the V003 column `app_settings.mood_formula_version` (D-ANL-17, see
  * `parity/corrections.md`).
  *
@@ -26,7 +27,7 @@ internal data class LocalMigration(
 
 internal object AirmedyLocalSchema {
     val migrations: List<LocalMigration>
-        get() = listOf(V001_NATIVE_STORAGE, V002_LIBRARY_IMPORT, V003_LIBRARY_ANALYSIS, V004_PLAYLISTS)
+        get() = listOf(V001_NATIVE_STORAGE, V002_LIBRARY_IMPORT, V003_LIBRARY_ANALYSIS, V004_PLAYLISTS, V005_SEARCH_INDEX)
 
     private val V001_NATIVE_STORAGE = LocalMigration(
         version = 1,
@@ -268,6 +269,105 @@ internal object AirmedyLocalSchema {
             """
             INSERT INTO playlists (id, name, created_at, updated_at)
             VALUES ('favorites', 'Favorites', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+            """.trimIndent(),
+        ),
+    )
+
+    /**
+     * Desktop V007 equivalent: a folded-token table over the same document
+     * fields. A plain index keeps the build host and every supported Android
+     * SQLite build on the same path; token and phrase ranking are applied by
+     * LocalSearchIndex after the indexed prefix lookup.
+     */
+    private val V005_SEARCH_INDEX = LocalMigration(
+        version = 5,
+        name = "search_index",
+        statements = listOf(
+            """
+            CREATE TABLE search_documents (
+                id INTEGER PRIMARY KEY,
+                doc_type TEXT NOT NULL CHECK (doc_type IN ('track','album','artist','playlist','composer')),
+                entity_id TEXT NOT NULL,
+                title TEXT NOT NULL DEFAULT '',
+                name TEXT NOT NULL DEFAULT '',
+                artist_names TEXT NOT NULL DEFAULT '',
+                album_name TEXT NOT NULL DEFAULT '',
+                genres TEXT NOT NULL DEFAULT '',
+                description TEXT NOT NULL DEFAULT '',
+                length INTEGER NOT NULL DEFAULT 0,
+                UNIQUE (doc_type, entity_id)
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE search_tokens (
+                doc_id INTEGER NOT NULL REFERENCES search_documents(id) ON DELETE CASCADE,
+                field TEXT NOT NULL,
+                position INTEGER NOT NULL,
+                token TEXT NOT NULL
+            )
+            """.trimIndent(),
+            """
+            CREATE TABLE search_index_state (
+                id INTEGER PRIMARY KEY NOT NULL CHECK (id = 1),
+                initial_complete INTEGER NOT NULL DEFAULT 0 CHECK (initial_complete IN (0,1)),
+                document_count INTEGER NOT NULL DEFAULT 0,
+                total_length INTEGER NOT NULL DEFAULT 0
+            )
+            """.trimIndent(),
+            """
+            INSERT INTO search_index_state (id, initial_complete)
+            SELECT 1, CASE WHEN (SELECT count(*) FROM tracks) > 0
+                            OR (SELECT count(*) FROM playlists) > 1 THEN 0 ELSE 1 END
+            """.trimIndent(),
+            "CREATE INDEX idx_search_tokens_token ON search_tokens(token, doc_id)",
+            "CREATE INDEX idx_search_tokens_doc ON search_tokens(doc_id, field, position)",
+            """
+            CREATE TRIGGER search_documents_after_insert AFTER INSERT ON search_documents BEGIN
+                UPDATE search_index_state
+                SET document_count = document_count + 1,
+                    total_length = total_length + NEW.length
+                WHERE id = 1;
+            END
+            """.trimIndent(),
+            """
+            CREATE TRIGGER search_documents_after_length_update AFTER UPDATE OF length ON search_documents BEGIN
+                UPDATE search_index_state
+                SET total_length = total_length - OLD.length + NEW.length
+                WHERE id = 1;
+            END
+            """.trimIndent(),
+            """
+            CREATE TRIGGER search_documents_after_delete AFTER DELETE ON search_documents BEGIN
+                UPDATE search_index_state
+                SET document_count = document_count - 1,
+                    total_length = total_length - OLD.length
+                WHERE id = 1;
+            END
+            """.trimIndent(),
+            """
+            CREATE TRIGGER tracks_search_after_delete AFTER DELETE ON tracks BEGIN
+                DELETE FROM search_documents WHERE doc_type = 'track' AND entity_id = old.id;
+            END
+            """.trimIndent(),
+            """
+            CREATE TRIGGER albums_search_after_delete AFTER DELETE ON albums BEGIN
+                DELETE FROM search_documents WHERE doc_type = 'album' AND entity_id = old.id;
+            END
+            """.trimIndent(),
+            """
+            CREATE TRIGGER artists_search_after_delete AFTER DELETE ON artists BEGIN
+                DELETE FROM search_documents WHERE doc_type = 'artist' AND entity_id = old.id;
+            END
+            """.trimIndent(),
+            """
+            CREATE TRIGGER composers_search_after_delete AFTER DELETE ON composers BEGIN
+                DELETE FROM search_documents WHERE doc_type = 'composer' AND entity_id = old.id;
+            END
+            """.trimIndent(),
+            """
+            CREATE TRIGGER playlists_search_after_delete AFTER DELETE ON playlists BEGIN
+                DELETE FROM search_documents WHERE doc_type = 'playlist' AND entity_id = old.id;
+            END
             """.trimIndent(),
         ),
     )

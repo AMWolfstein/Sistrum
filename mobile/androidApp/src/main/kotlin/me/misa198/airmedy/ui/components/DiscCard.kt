@@ -32,6 +32,8 @@ fun DiscCard(
     subtitle: String,
     modifier: Modifier = Modifier,
     artworkPath: String? = null,
+    /** Up to four covers shown as the desktop playlist mosaic when no cover is set. */
+    artworkPaths: List<String> = emptyList(),
     fallbackSymbol: String = MaterialSymbols.MusicNote,
     artworkShape: Shape = RoundedCornerShape(10.dp),
     onClick: (() -> Unit)? = null,
@@ -74,6 +76,8 @@ fun DiscCard(
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.matchParentSize(),
                 )
+            } else if (artworkPaths.isNotEmpty()) {
+                ArtworkMosaic(artworkPaths, Modifier.matchParentSize())
             } else {
                 MaterialSymbol(
                     symbol = fallbackSymbol,

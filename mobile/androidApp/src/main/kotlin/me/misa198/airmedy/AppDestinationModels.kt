@@ -81,6 +81,7 @@ internal data class LibraryArtistsModel(
     val onToggleSortOrder: () -> Unit = {},
     val onFilterQueryChange: (String) -> Unit = {},
     val onPlay: (String, Boolean) -> Unit = { _, _ -> },
+    val onTrackPlay: (String, String) -> Unit = { _, _ -> },
     val onPlayNext: (List<String>) -> Unit = {},
     val onAddToQueue: (List<String>) -> Unit = {},
     val orderedTrackIds: (String) -> List<String> = { emptyList() },
@@ -117,6 +118,7 @@ internal data class LibraryComposersModel(
     val onToggleSortOrder: () -> Unit = {},
     val onFilterQueryChange: (String) -> Unit = {},
     val onPlay: (String, Boolean) -> Unit = { _, _ -> },
+    val onTrackPlay: (String, String) -> Unit = { _, _ -> },
     val onPlayNext: (List<String>) -> Unit = {},
     val onAddToQueue: (List<String>) -> Unit = {},
     val orderedTrackIds: (String) -> List<String> = { emptyList() },
@@ -155,7 +157,12 @@ internal data class LibraryPlaylistsModel(
 internal data class LibrarySearchModel(
     val state: LibrarySearchUiState = LibrarySearchUiState(),
     val onQueryChange: (String) -> Unit = {},
+    val onRetry: () -> Unit = {},
     val onTrackClick: (String) -> Unit = {},
+    val onAlbumPlay: (String, Boolean) -> Unit = { _, _ -> },
+    val onAlbumPlayNext: (String) -> Unit = {},
+    val onAlbumAddToQueue: (String) -> Unit = {},
+    val onAlbumAddToFavorites: (String) -> Unit = {},
 )
 
 internal data class LibraryDetailActions(

@@ -93,23 +93,38 @@ internal fun PlaylistArtwork(playlistId: String, artworkPaths: List<String>, mod
             .then(if (artworkPaths.size >= 4) Modifier.testTag("playlist-artwork-mosaic") else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        val targetPx = if (size > 110.dp) 480 else 128
-        when {
-            artworkPaths.size >= 4 -> {
-                Column(Modifier.fillMaxSize()) {
-                    PlaylistArtworkPair(artworkPaths.take(2), targetPx)
-                    PlaylistArtworkPair(artworkPaths.drop(2).take(2), targetPx)
-                }
-            }
-            artworkPaths.isNotEmpty() -> PlaylistArtworkImage(artworkPaths.first(), Modifier.fillMaxSize(), targetPx)
-            else -> MaterialSymbol(
+        if (artworkPaths.isEmpty()) {
+            MaterialSymbol(
                 symbol = if (playlistId == "favorites") MaterialSymbols.Star else MaterialSymbols.QueueMusic,
                 contentDescription = null,
                 size = 30.dp,
                 tint = colors.textMuted,
                 filled = playlistId == "favorites",
             )
+        } else {
+            ArtworkMosaic(
+                artworkPaths = artworkPaths,
+                targetPx = if (size > 110.dp) 480 else 128,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
+    }
+}
+
+/** The desktop playlist mosaic: up to four covers, in playlist order. */
+@Composable
+internal fun ArtworkMosaic(
+    artworkPaths: List<String>,
+    modifier: Modifier = Modifier,
+    targetPx: Int = 128,
+) {
+    if (artworkPaths.size >= 4) {
+        Column(modifier) {
+            PlaylistArtworkPair(artworkPaths.take(2), targetPx)
+            PlaylistArtworkPair(artworkPaths.drop(2).take(2), targetPx)
+        }
+    } else {
+        PlaylistArtworkImage(artworkPaths.first(), modifier, targetPx)
     }
 }
 

@@ -16,11 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.buildJsonArray
-import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.longOrNull
-import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonArray
 import me.misa198.airmedy.domain.ArtworkSize
 import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.library.metadata.DiskArtworkCache
@@ -290,47 +286,6 @@ internal class PlaylistDetailsViewModel(
     private fun artworkPath(key: String): String? =
         artwork.artworkFile(key, ArtworkSize.Medium)?.absolutePath ?: artwork.artworkFile(key)?.absolutePath
 }
-
-private fun Track.toLibraryTrack(artworkPath: String?): LibraryTrack {
-    val metadata = buildJsonObject {
-        put("duration", duration)
-        put("is_favorite", isFavorite)
-        put("album", albumTitle)
-        put("artwork_key", artworkKey)
-        putJsonArray("artists") {
-            for (artist in artists) {
-                add(buildJsonObject {
-                    put("id", artist.id)
-                    put("name", artist.name)
-                })
-            }
-        }
-    }
-    return LibraryTrack(
-        id = id,
-        title = title,
-        artists = artists.joinToString(", ") { it.name },
-        album = albumTitle,
-        albumId = albumID.orEmpty(),
-        artworkKey = artworkKey.takeIf { it.isNotEmpty() },
-        playCount = playCount,
-        createdAt = "",
-        metadataJson = metadata.toString(),
-        artworkPath = artworkPath,
-        sortTitle = sortTitle,
-        duration = duration,
-        sortArtists = artists.joinToString(", ") { it.sortNameOrName() },
-        albumSortTitle = albumSortTitle,
-        releaseDate = releaseDate,
-        originalDate = originalDate,
-        rawAlbumArtistNames = rawAlbumArtistNames,
-        rawComposerNames = rawComposerNames,
-        albumReleaseDate = albumReleaseDate,
-        albumOriginalDate = albumOriginalDate,
-    )
-}
-
-private fun me.misa198.airmedy.domain.ArtistReference.sortNameOrName(): String = name
 
 private fun LibraryTrack.withFavorite(favorite: Boolean): LibraryTrack {
     val root = runCatching {

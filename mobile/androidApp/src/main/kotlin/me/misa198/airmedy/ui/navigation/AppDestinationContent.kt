@@ -206,6 +206,7 @@ internal fun AppDestinationContent(
     val onTracksFilterQueryChange = library.tracks.onFilterQueryChange
     val onRecentTrackClick = library.tracks.onRecentTrackClick
     val onSearchQueryChange = library.search.onQueryChange
+    val onSearchRetry = library.search.onRetry
     val onSearchTrackClick = library.search.onTrackClick
     val onAlbumPlayNext = library.albums.onPlayNext
     val onAlbumAddToQueue = library.albums.onAddToQueue
@@ -223,6 +224,7 @@ internal fun AppDestinationContent(
     val onPlaylistUpdate = library.playlists.onUpdate
     val onPlaylistDelete = library.playlists.onDelete
     val onArtistPlay = library.artists.onPlay
+    val onArtistTrackPlay = library.artists.onTrackPlay
     val onArtistPlayNext = library.artists.onPlayNext
     val onArtistAddToQueue = library.artists.onAddToQueue
     val orderedTrackIdsForArtist = library.artists.orderedTrackIds
@@ -233,6 +235,7 @@ internal fun AppDestinationContent(
     val orderedTrackIdsForGenre = library.genres.orderedTrackIds
     val onGenresFilterQueryChange = library.genres.onFilterQueryChange
     val onComposerPlay = library.composers.onPlay
+    val onComposerTrackPlay = library.composers.onTrackPlay
     val onComposerPlayNext = library.composers.onPlayNext
     val onComposerAddToQueue = library.composers.onAddToQueue
     val orderedTrackIdsForComposer = library.composers.orderedTrackIds
@@ -535,6 +538,7 @@ internal fun AppDestinationContent(
                                 uiState = searchUiState,
                                 contentPadding = contentPadding,
                                 onQueryChange = onSearchQueryChange,
+                                onRetry = onSearchRetry,
                                 onTrackClick = onSearchTrackClick,
                                 onAlbumClick = { onIntent(AppIntent.OpenAlbumDetails(it)) },
                                 onArtistClick = { onIntent(AppIntent.OpenArtistDetails(it)) },
@@ -545,9 +549,10 @@ internal fun AppDestinationContent(
                                 onTrackAddToQueue = { onTrackAddToQueue(it.id) },
                                 onTrackFavoriteToggle = { track, favorite -> onTrackFavoriteToggle(track.id, favorite) },
                                 onTrackContextBottomSheet = onTrackContextBottomSheet,
-                                onAlbumPlayNext = onAlbumPlayNext,
-                                onAlbumAddToQueue = onAlbumAddToQueue,
-                                onAlbumAddToFavorites = onAlbumAddToFavorites,
+                                onAlbumPlay = library.search.onAlbumPlay,
+                                onAlbumPlayNext = library.search.onAlbumPlayNext,
+                                onAlbumAddToQueue = library.search.onAlbumAddToQueue,
+                                onAlbumAddToFavorites = library.search.onAlbumAddToFavorites,
                             )
                             AppStackPage.LibraryArtists -> LibraryArtistsContent(
                                 uiState = artistsUiState,
@@ -572,6 +577,7 @@ internal fun AppDestinationContent(
                                 onHeroColorChanged = onAlbumHeroColorChanged,
                                 onPlay = { selectedArtistId?.let { onArtistPlay(it, false) } },
                                 onShuffle = { selectedArtistId?.let { onArtistPlay(it, true) } },
+                                onTrackClick = { trackId -> selectedArtistId?.let { onArtistTrackPlay(it, trackId) } },
                                 onPlayNext = onArtistPlayNext,
                                 onAddToQueue = onArtistAddToQueue,
                                 onTrackContextBottomSheet = onArtistTrackContextBottomSheet,
@@ -602,6 +608,7 @@ internal fun AppDestinationContent(
                                 onHeroColorChanged = onAlbumHeroColorChanged,
                                 onPlay = { selectedComposerId?.let { onComposerPlay(it, false) } },
                                 onShuffle = { selectedComposerId?.let { onComposerPlay(it, true) } },
+                                onTrackClick = { trackId -> selectedComposerId?.let { onComposerTrackPlay(it, trackId) } },
                                 onPlayNext = onComposerPlayNext,
                                 onAddToQueue = onComposerAddToQueue,
                                 onTrackContextBottomSheet = onComposerTrackContextBottomSheet,

@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -22,32 +24,46 @@ data class ArtistDetailsUiState(
     val artist: LibraryArtist? = null,
     val albums: List<LibraryAlbum> = emptyList(),
     val tracks: List<LibraryTrack> = emptyList(),
+    /** Tracks with no album row; they close [tracks] and get their own rows. */
+    val albumlessTracks: List<LibraryTrack> = emptyList(),
     internal val allArtists: List<LibraryArtist> = emptyList(),
     internal val allAlbums: List<LibraryAlbum> = emptyList(),
+    /** Native rows for a local artist; when present they replace the mirror copy. */
+    internal val localArtists: List<LibraryArtist> = emptyList(),
+    internal val localTracks: List<LibraryTrack> = emptyList(),
+    internal val localArtistTrackIds: Map<String, Set<String>> = emptyMap(),
 )
 
 internal class ArtistDetailsViewModel(
     syncStore: AndroidLibrarySyncStore,
     private val playbackController: PlaybackController,
+    local: LocalDetailSnapshots? = null,
 ) : ViewModel() {
     class Factory(
         private val store: AndroidLibrarySyncStore,
         private val playback: PlaybackController,
+        private val local: LocalDetailSnapshots? = null,
     ) : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            ArtistDetailsViewModel(store, playback) as T
+            ArtistDetailsViewModel(store, playback, local) as T
     }
 
     val uiState: StateFlow<ArtistDetailsUiState> = combine(
         syncStore.artists,
-        syncStore.albums,
-        syncStore.tracks,
-    ) { artists, albums, tracks ->
+        syncStore.albums.onStart { emit(emptyList()) },
+        syncStore.tracks.onStart { emit(emptyList()) },
+        local?.state ?: flowOf(null),
+    ) { artists, albums, tracks, snapshot ->
+        val localTracks = snapshot?.tracks.orEmpty()
+        val localArtists = snapshot?.artists.orEmpty()
         ArtistDetailsUiState(
-            tracks = tracks,
-            allArtists = artists,
-            allAlbums = albums,
+            tracks = mergeById(localTracks, tracks, LibraryTrack::id),
+            allArtists = mergeById(localArtists, artists, LibraryArtist::id),
+            allAlbums = mergeById(snapshot?.albums.orEmpty(), albums, LibraryAlbum::id),
+            localTracks = localTracks,
+            localArtists = localArtists,
+            localArtistTrackIds = snapshot?.artistTrackIds.orEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ArtistDetailsUiState())
 
@@ -59,6 +75,11 @@ internal class ArtistDetailsViewModel(
         }
     }
 
+    fun playTrack(artistId: String, trackId: String) {
+        val tracks = artistDetailsUiStateFor(uiState.value, artistId).tracks
+        albumPlaybackRequestFor(tracks, trackId)?.let(playbackController::play)
+    }
+
     fun orderedTrackIds(artistId: String): List<String> =
         artistDetailsUiStateFor(uiState.value, artistId).tracks.map(LibraryTrack::id)
 }
@@ -68,7 +89,13 @@ internal fun artistDetailsUiStateFor(
     artistId: String,
 ): ArtistDetailsUiState {
     val artist = state.allArtists.firstOrNull { it.id == artistId }
-    val artistTracks = state.tracks.filter { artistId in it.artistIds() }
+    val local = state.localArtists.any { it.id == artistId }
+    val artistTracks = if (local) {
+        val ids = state.localArtistTrackIds[artistId].orEmpty()
+        state.localTracks.filter { it.id in ids }
+    } else {
+        state.tracks.filter { artistId in it.artistIds() }
+    }
     val tracksByAlbumId = artistTracks.groupBy { it.albumIdentifier() }
     val albums = state.allAlbums
         .filter { it.id in tracksByAlbumId }
@@ -77,10 +104,12 @@ internal fun artistDetailsUiStateFor(
                 .thenBy(libraryAlphabeticalComparator) { it.sortArtist }
                 .thenBy { it.id },
         )
+    val albumIds = albums.mapTo(mutableSetOf()) { it.id }
+    val albumless = artistTracks.filter { it.albumIdentifier() !in albumIds }.sortedWith(albumlessTrackComparator)
     val tracks = albums.flatMap { album ->
         tracksByAlbumId[album.id].orEmpty().sortedWith(albumTrackComparator)
-    }
-    return ArtistDetailsUiState(artist = artist, albums = albums, tracks = tracks)
+    } + albumless
+    return ArtistDetailsUiState(artist = artist, albums = albums, tracks = tracks, albumlessTracks = albumless)
 }
 
 private val albumTrackComparator = compareBy<LibraryTrack> {

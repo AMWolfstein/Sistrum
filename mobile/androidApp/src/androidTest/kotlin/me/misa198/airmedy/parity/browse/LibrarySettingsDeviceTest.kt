@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -66,11 +67,11 @@ class LibrarySettingsDeviceTest {
         compose.onNodeWithTag("library.addFolder").performClick()
         compose.runOnIdle { assertEquals(1, added) }
         compose.onNodeWithTag("library.sync").performClick()
-        compose.onNodeWithTag("library.optimize").assertIsNotEnabled()
+        compose.onNodeWithTag("library.optimize").assertIsEnabled().performClick()
         compose.onNodeWithText(context.getString(R.string.library_optimize_search_followup)).assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(1, synced)
-            assertEquals("a disabled no-op must not dispatch", 0, optimized)
+            assertEquals("Optimize Search dispatches the local rebuild", 1, optimized)
         }
 
         compose.onNodeWithTag("library.relinkFolder.root").performClick()

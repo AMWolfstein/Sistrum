@@ -136,7 +136,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/smart`: where-clause, limit and `MoodRadioTests` ports.
   - Acceptance: Same selections for the same data and random source. Rows owned by T012 are done in the status file.
 
-- [ ] T013 — Local search
+- [x] T013 — Local search
   - Depends on: T005, T011
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/library/search`, search screen
   - Reference: `Application/Search`, `Domain/Search`, search SQL in `Infrastructure/SQLite`

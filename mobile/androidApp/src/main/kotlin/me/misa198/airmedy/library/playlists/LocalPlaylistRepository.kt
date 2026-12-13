@@ -6,6 +6,7 @@ import java.time.Instant
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import me.misa198.airmedy.domain.Track
+import me.misa198.airmedy.library.search.LocalSearchIndex
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.library.storage.LocalLibraryTimestamp
 import me.misa198.airmedy.smart.SmartPlaylistConfig
@@ -24,8 +25,14 @@ internal class LocalPlaylistRepository(
     private val now: () -> Instant = Instant::now,
 ) {
     private val dao = database.localPlaylistDao()
+    private val search = LocalSearchIndex(database)
 
     suspend fun playlists(): List<Playlist> = dao.playlists().map(::playlist)
+
+    suspend fun playlistsByIds(ids: List<String>): List<Playlist> {
+        if (ids.isEmpty()) return emptyList()
+        return dao.playlistsByIds(ids).map(::playlist)
+    }
 
     suspend fun playlist(id: String): Playlist? = dao.playlist(id)?.let(::playlist)
 
@@ -46,6 +53,12 @@ internal class LocalPlaylistRepository(
                 rules = rules,
                 now = clock(),
             )
+            search.upsertPlaylist(
+                database.openHelper.writableDatabase,
+                playlist.id,
+                playlist.name,
+                playlist.description,
+            )
             if (config != null) materialize(playlist.id, config)
             append(playlist.id, trackIDs)
         }
@@ -53,8 +66,11 @@ internal class LocalPlaylistRepository(
 
     suspend fun updateDetails(id: String, name: String, description: String) {
         val now = clock()
-        if (dao.updateDetails(id, name, description, now) == 0) {
-            throw PlaylistException(PlaylistError.NotFound)
+        database.withTransaction {
+            if (dao.updateDetails(id, name, description, now) == 0) {
+                throw PlaylistException(PlaylistError.NotFound)
+            }
+            search.upsertPlaylist(database.openHelper.writableDatabase, id, name, description)
         }
     }
 
@@ -66,6 +82,8 @@ internal class LocalPlaylistRepository(
             if (dao.updateSmartRules(id, rules, name, clock()) == 0) {
                 throw PlaylistException(PlaylistError.NotFound)
             }
+            val row = dao.playlist(id) ?: throw PlaylistException(PlaylistError.NotFound)
+            search.upsertPlaylist(database.openHelper.writableDatabase, id, row.name, row.description)
             materialize(id, config)
         }
     }

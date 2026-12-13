@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,6 +52,7 @@ internal fun LibrarySearchContent(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     onQueryChange: (String) -> Unit = {},
+    onRetry: () -> Unit = {},
     onTrackClick: (String) -> Unit = {},
     onAlbumClick: (String) -> Unit = {},
     onArtistClick: (String) -> Unit = {},
@@ -61,9 +63,10 @@ internal fun LibrarySearchContent(
     onTrackAddToQueue: (LibraryTrack) -> Unit = {},
     onTrackFavoriteToggle: (LibraryTrack, Boolean) -> Unit = { _, _ -> },
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
-    onAlbumPlayNext: (List<String>) -> Unit = {},
-    onAlbumAddToQueue: (List<String>) -> Unit = {},
-    onAlbumAddToFavorites: (List<String>) -> Unit = {},
+    onAlbumPlay: (String, Boolean) -> Unit = { _, _ -> },
+    onAlbumPlayNext: (String) -> Unit = {},
+    onAlbumAddToQueue: (String) -> Unit = {},
+    onAlbumAddToFavorites: (String) -> Unit = {},
 ) {
     val colors = LocalAirmedyColors.current
     var contextTrack by remember { mutableStateOf<LibraryTrack?>(null) }
@@ -78,8 +81,18 @@ internal fun LibrarySearchContent(
             modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
         )
         LazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
-            if (uiState.query.isBlank()) {
+            val trimmed = uiState.query.trim()
+            if (trimmed.isEmpty()) {
                 item { SearchEmptyState(R.string.library_search_empty_title, R.string.library_search_empty_description) }
+            } else if (uiState.failed) {
+                item {
+                    Column(Modifier.testTag("search-error")) {
+                        SearchEmptyState(R.string.library_search_error_title, R.string.library_search_error_description)
+                        TextButton(onClick = onRetry) { Text(stringResource(R.string.storage_retry)) }
+                    }
+                }
+            } else if (uiState.loading || uiState.resultsQuery != trimmed) {
+                item { SearchEmptyState(R.string.library_search_loading_title, R.string.library_search_loading_description) }
             } else if (uiState.isLoaded && uiState.tracks.isEmpty() && uiState.albums.isEmpty() && uiState.artists.isEmpty() && uiState.playlists.isEmpty() && uiState.composers.isEmpty()) {
                 item { SearchEmptyState(R.string.library_search_no_results_title, R.string.library_search_no_results_description) }
             } else {
@@ -103,10 +116,14 @@ internal fun LibrarySearchContent(
                     }
                 }
                 searchSection(R.string.library_albums, uiState.albums, { it.id }, topPadding = 32.dp) { album ->
-                    val tracks = uiState.allTracks.filter { it.albumId == album.id }
                     AlbumContextMenu(
-                        tracks = tracks, expanded = contextAlbumId == album.id, onDismiss = { contextAlbumId = null }, playbackQueue = playbackQueue,
-                        onPlayNext = onAlbumPlayNext, onAddToQueue = onAlbumAddToQueue, onAddToFavorites = onAlbumAddToFavorites,
+                        tracks = emptyList(), albumId = album.id,
+                        expanded = contextAlbumId == album.id, onDismiss = { contextAlbumId = null }, playbackQueue = playbackQueue,
+                        onPlay = { onAlbumPlay(album.id, false) },
+                        onShuffle = { onAlbumPlay(album.id, true) },
+                        onAlbumPlayNext = onAlbumPlayNext,
+                        onAlbumAddToQueue = onAlbumAddToQueue,
+                        onAlbumAddToFavorites = onAlbumAddToFavorites,
                         onBottomSheetRequested = onTrackContextBottomSheet,
                     ) {
                         DiscCard(
@@ -126,7 +143,8 @@ internal fun LibrarySearchContent(
                     DiscCard(
                         title = playlist.name,
                         subtitle = "",
-                        artworkPath = uiState.allTracks.firstOrNull { it.id in playlist.trackIds }?.artworkPath,
+                        artworkPath = playlist.artworkPath,
+                        artworkPaths = if (playlist.artworkPath == null) playlist.artworkPaths else emptyList(),
                         fallbackSymbol = MaterialSymbols.QueueMusic,
                         onClick = { onPlaylistClick(playlist.id) },
                     )

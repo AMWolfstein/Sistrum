@@ -42,6 +42,16 @@ internal interface LocalPlaylistDao {
         SELECT id, name, description, COALESCE(artwork_key, '') AS artworkKey,
                pinned_at AS pinnedAt, is_smart AS isSmart, rules,
                created_at AS createdAt, updated_at AS updatedAt
+        FROM playlists WHERE id IN (:ids) ORDER BY name, id
+        """,
+    )
+    suspend fun playlistsByIds(ids: List<String>): List<LocalPlaylistRow>
+
+    @Query(
+        """
+        SELECT id, name, description, COALESCE(artwork_key, '') AS artworkKey,
+               pinned_at AS pinnedAt, is_smart AS isSmart, rules,
+               created_at AS createdAt, updated_at AS updatedAt
         FROM playlists WHERE id = :id
         """,
     )

@@ -1,0 +1,41 @@
+package me.misa198.airmedy.parity.search
+
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import me.misa198.airmedy.settings.ThemeMode
+import me.misa198.airmedy.sync.LibraryArtist
+import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.ui.screens.LibrarySearchContent
+import me.misa198.airmedy.ui.screens.LibrarySearchUiState
+import me.misa198.airmedy.ui.theme.AirmedyTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+/** Device row U-LIB-17; host query coverage lives in SearchParityTest. */
+class SearchDeviceTest {
+    @get:Rule val compose = createComposeRule()
+
+    @Test
+    fun U_LIB_17_search_screen_shows_local_results_and_routes_a_track_tap() {
+        var played: String? = null
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                LibrarySearchContent(
+                    uiState = LibrarySearchUiState(
+                        query = "blue",
+                        resultsQuery = "blue",
+                        tracks = listOf(LibraryTrack(id = "t", title = "Blue", artists = "Blue Band", album = "Blue Album")),
+                        artists = listOf(LibraryArtist(id = "a", name = "Blue Band")),
+                    ),
+                    onTrackClick = { played = it },
+                )
+            }
+        }
+        compose.onNodeWithText("Blue").assertExists()
+        compose.onNodeWithText("Blue Band").assertExists()
+        compose.onNodeWithText("Blue").performClick()
+        compose.runOnIdle { assertEquals("t", played) }
+    }
+}
