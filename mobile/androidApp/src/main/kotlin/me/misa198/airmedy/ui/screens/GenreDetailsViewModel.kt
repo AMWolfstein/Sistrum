@@ -4,50 +4,46 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackRequest
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
 import me.misa198.airmedy.sync.LibraryAlbum
 import me.misa198.airmedy.sync.LibraryGenre
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.sync.metadataObject
-import me.misa198.airmedy.ui.libraryAlphabeticalComparator
 
 data class GenreDetailsUiState(
     val genre: LibraryGenre? = null,
     val albums: List<LibraryAlbum> = emptyList(),
     val tracks: List<LibraryTrack> = emptyList(),
+    /** Tracks with no album row; they close [tracks] and get their own rows. */
+    val albumlessTracks: List<LibraryTrack> = emptyList(),
     internal val allGenres: List<LibraryGenre> = emptyList(),
     internal val allAlbums: List<LibraryAlbum> = emptyList(),
 )
 
 internal class GenreDetailsViewModel(
-    syncStore: AndroidLibrarySyncStore,
+    private val local: LocalDetailSnapshots,
     private val playbackController: PlaybackController,
 ) : ViewModel() {
     class Factory(
-        private val store: AndroidLibrarySyncStore,
+        private val local: LocalDetailSnapshots,
         private val playback: PlaybackController,
     ) : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            GenreDetailsViewModel(store, playback) as T
+            GenreDetailsViewModel(local, playback) as T
     }
 
-    val uiState: StateFlow<GenreDetailsUiState> = combine(
-        syncStore.genres,
-        syncStore.albums,
-        syncStore.tracks,
-    ) { genres, albums, tracks ->
+    val uiState: StateFlow<GenreDetailsUiState> = local.state.map { snapshot ->
         GenreDetailsUiState(
-            tracks = tracks,
-            allGenres = genres,
-            allAlbums = albums,
+            tracks = snapshot?.tracks.orEmpty(),
+            allGenres = snapshot?.genres.orEmpty(),
+            allAlbums = snapshot?.albums.orEmpty(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GenreDetailsUiState())
 
@@ -59,8 +55,13 @@ internal class GenreDetailsViewModel(
         }
     }
 
-    fun orderedTrackIds(genreId: String): List<String> =
-        genreDetailsUiStateFor(uiState.value, genreId).tracks.map(LibraryTrack::id)
+    fun playTrack(genreId: String, trackId: String) {
+        val page = genreDetailsUiStateFor(uiState.value, genreId)
+        albumGroupRequest(page.tracks, page.albumlessTracks, trackId)?.let(playbackController::play)
+    }
+
+    /** For the browser menus: read when asked, as the detail page may never have loaded. */
+    suspend fun orderedTrackIds(genreId: String): List<String> = local.genreTrackIds(genreId)
 }
 
 internal fun genreDetailsUiStateFor(
@@ -69,33 +70,10 @@ internal fun genreDetailsUiStateFor(
 ): GenreDetailsUiState {
     val genre = state.allGenres.firstOrNull { it.id == genreId }
     val genreTracks = state.tracks.filter { genreId in it.genreIds() }
-    val tracksByAlbumId = genreTracks.groupBy { it.genreAlbumIdentifier() }
-    val albums = state.allAlbums
-        .filter { it.id in tracksByAlbumId }
-        .sortedWith(
-            compareBy<LibraryAlbum, String>(libraryAlphabeticalComparator) { it.sortTitle }
-                .thenBy(libraryAlphabeticalComparator) { it.sortArtist }
-                .thenBy { it.id },
-        )
-    val tracks = albums.flatMap { album ->
-        tracksByAlbumId[album.id].orEmpty().sortedWith(genreAlbumTrackComparator)
-    }
-    return GenreDetailsUiState(genre = genre, albums = albums, tracks = tracks)
+    val albumIds = genreTracks.mapNotNullTo(mutableSetOf()) { it.albumKey() }
+    val page = groupedEntityPage(genreTracks, state.allAlbums.filter { it.id in albumIds })
+    return GenreDetailsUiState(genre = genre, albums = page.albums, tracks = page.tracks, albumlessTracks = page.albumlessTracks)
 }
-
-private val genreAlbumTrackComparator = compareBy<LibraryTrack> {
-    if (it.discNumber > 0) it.discNumber else Int.MAX_VALUE
-}.thenBy {
-    if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE
-}.thenBy { it.syncOrder }
-
-private fun LibraryTrack.genreAlbumIdentifier(): String? = albumId.takeIf(String::isNotBlank)
-    ?: metadataObject()?.get("album")
-        ?.let { it as? JsonObject }
-        ?.get("id")
-        ?.let { it as? JsonPrimitive }
-        ?.content
-        ?.takeIf(String::isNotBlank)
 
 private fun LibraryTrack.genreIds(): Set<String> {
     val root = metadataObject() ?: return emptySet()

@@ -39,11 +39,9 @@ import me.misa198.airmedy.library.metadata.MetadataExtractor
 import me.misa198.airmedy.library.metadata.ScanFile
 import me.misa198.airmedy.library.playlists.FavoritesPlaylistID
 import me.misa198.airmedy.library.playlists.FilePlaylistFiles
-import me.misa198.airmedy.library.playlists.LegacyPlaylistSnapshot
 import me.misa198.airmedy.library.playlists.LocalPlaylistRepository
 import me.misa198.airmedy.library.playlists.M3U8Entry
 import me.misa198.airmedy.library.playlists.M3U8Playlist
-import me.misa198.airmedy.library.playlists.PlaylistLegacyBridge
 import me.misa198.airmedy.library.playlists.PlaylistService
 import me.misa198.airmedy.library.playlists.PlaylistEntryResolver
 import me.misa198.airmedy.library.scan.AccessibleFolder
@@ -57,7 +55,6 @@ import me.misa198.airmedy.library.storage.AirmedyStorage
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackItemResolver
-import me.misa198.airmedy.player.SyncMirrorPlaybackLibrary
 import me.misa198.airmedy.player.PlaybackLibraryEvents
 import me.misa198.airmedy.ui.screens.LibraryPlaylistsViewModel
 import me.misa198.airmedy.ui.screens.PlaylistDetailsViewModel
@@ -193,7 +190,6 @@ class PlaylistScreenParityTest {
     }
 
     private fun viewModel(
-        bridge: PlaylistLegacyBridge? = null,
         resolve: (suspend (List<M3U8Entry>) -> List<String>)? = null,
         playlistService: PlaylistService = service,
     ): LibraryPlaylistsViewModel = LibraryPlaylistsViewModel(
@@ -204,11 +200,10 @@ class PlaylistScreenParityTest {
         libraryService = { null },
         favoriteChanges = favoriteChanges,
         libraryUpdates = libraryUpdates,
-        legacyBridge = bridge,
         resolveEntries = resolve,
     )
 
-    private fun detailsViewModel(bridge: PlaylistLegacyBridge? = null): PlaylistDetailsViewModel =
+    private fun detailsViewModel(): PlaylistDetailsViewModel =
         PlaylistDetailsViewModel(
             service = service,
             library = library,
@@ -216,7 +211,6 @@ class PlaylistScreenParityTest {
             playbackController = PlaybackController(RuntimeEnvironment.getApplication()) { null },
             favoriteChanges = favoriteChanges,
             libraryUpdates = libraryUpdates,
-            legacyBridge = bridge,
         )
 
     private suspend fun await(condition: () -> Boolean) = withTimeout(10_000) {
@@ -638,7 +632,7 @@ class PlaylistScreenParityTest {
     fun G_12_open_picker_follows_committed_membership() = runBlocking {
         insertTrack("local")
         val target = service.create("Target")
-        val model = viewModel(FakeLegacyBridge(LegacyPlaylistSnapshot()))
+        val model = viewModel()
         await { model.uiState.value.allPlaylists.any { it.id == target.id } }
         var offered = emptyList<LibraryPlaylist>()
         val collector = launch(Dispatchers.Unconfined) {
@@ -655,37 +649,34 @@ class PlaylistScreenParityTest {
     }
 
     @Test
-    fun G_12_synced_smart_playlist_is_neither_offered_nor_written() = runBlocking {
+    fun G_12_mirror_playlists_are_neither_offered_nor_written() = runBlocking {
+        insertTrack("local")
+        val localTarget = service.create("Local Target")
+        insertMirrorPlaylists()
+        val model = viewModel()
+        await { model.uiState.value.allPlaylists.any { it.id == localTarget.id } }
+        assertFalse(model.uiState.value.allPlaylists.any { it.id == "smart" || it.id == "manual" })
+        assertEquals(listOf(localTarget.id), model.compatiblePlaylists(listOf("local")).map { it.id })
+        assertTrue(model.compatiblePlaylists(listOf("sync1")).isEmpty())
+        val errors = mutableListOf<String>()
+        val collector = launch(start = CoroutineStart.UNDISPATCHED) { model.actionErrors.collect { errors += it } }
+        model.changePlaylistMembership("smart", listOf("sync1"), true)
+        await { errors.isNotEmpty() }
+        assertTrue(service.trackIDs(localTarget.id).isEmpty())
+        collector.cancel()
+    }
+
+    private suspend fun insertMirrorPlaylists() {
         val dao = storage.database.syncDao()
         dao.insertPlan(me.misa198.airmedy.sync.SyncPlanEntity("plan", "desktop", "{}", "active", true))
         fun document(id: String, smart: Boolean) = me.misa198.airmedy.sync.SyncPlaylistEntity(
             "plan",
             id,
             id,
-            "[]",
+            "[\"sync1\"]",
             """{"id":"$id","name":"$id","is_smart":$smart}""",
         )
         dao.insertPlaylists(listOf(document("smart", true), document("manual", false)))
-        val store = me.misa198.airmedy.sync.AndroidLibrarySyncStore(storage.database, root)
-        val mirrored = store.playlists.first().associateBy { it.id }
-        assertTrue(mirrored.getValue("smart").isSmart)
-        assertFalse(mirrored.getValue("manual").isSmart)
-
-        val legacy = FakeLegacyBridge(
-            LegacyPlaylistSnapshot(
-                playlists = mirrored.values.toList(),
-                tracks = listOf(LibraryTrack(id = "sync1", title = "Sync", artists = "A")),
-            ),
-        )
-        val model = viewModel(legacy)
-        await { model.uiState.value.allPlaylists.any { it.id == "smart" } }
-        assertEquals(listOf("manual"), model.compatiblePlaylists(listOf("sync1")).map { it.id })
-        val errors = mutableListOf<String>()
-        val collector = launch(start = CoroutineStart.UNDISPATCHED) { model.actionErrors.collect { errors += it } }
-        model.changePlaylistMembership("smart", listOf("sync1"), true)
-        await { errors.isNotEmpty() }
-        assertTrue(legacy.memberships.isEmpty())
-        collector.cancel()
     }
 
     @Test
@@ -774,50 +765,11 @@ class PlaylistScreenParityTest {
     }
 
     @Test
-    fun G_13_sync_mirror_playback_item_keeps_the_favorite_flag_for_the_heart() = runBlocking {
-        val audio = File(root, "sync-item.mp3").apply { writeText("x") }
-        val track = LibraryTrack(
-            id = "sync1",
-            title = "Sync",
-            artists = "A",
-            audioPath = audio.absolutePath,
-            metadataJson = """{"is_favorite":true}""",
-        )
-        val playback = SyncMirrorPlaybackLibrary(root, { listOf(track) }) { null }
-        assertTrue(playback.item("sync1")!!.isFavorite)
-
-        val events = mutableListOf<Pair<String, Boolean>>()
-        val collector = CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
-            PlaybackLibraryEvents.events.collect { event ->
-                if (event is me.misa198.airmedy.player.PlaybackLibraryEvent.FavoriteChanged) {
-                    events += event.trackId to event.isFavorite
-                }
-            }
-        }
-        val updates = me.misa198.airmedy.library.playlists.FavoriteUpdates(
-            localTrackIds = { emptySet() },
-            updateLocal = { _, _ -> error("not local") },
-            updateLegacy = { _, _ -> },
-            onLegacyUpdated = { id, favorite -> PlaybackLibraryEvents.favoriteChanged(id, favorite) },
-        )
-        updates.set("sync1", false)
-        await { events.any { it == ("sync1" to false) } }
-        collector.cancel()
-    }
-
-    @Test
-    fun G_12_bridge_only_offers_targets_that_can_write_the_whole_batch() = runBlocking {
+    fun G_12_only_offers_targets_that_can_write_the_whole_batch() = runBlocking {
         insertTrack("local")
         val localTarget = service.create("Local Target")
-        val legacy = FakeLegacyBridge(
-            LegacyPlaylistSnapshot(
-                playlists = listOf(LibraryPlaylist("legacy", "Desktop Mix", listOf("sync1"), "{}")),
-                tracks = listOf(LibraryTrack(id = "sync1", title = "Sync", artists = "A")),
-            ),
-        )
-        val model = viewModel(legacy)
-        await { model.uiState.value.allPlaylists.any { it.id == "legacy" } }
-        assertEquals(listOf("legacy"), model.compatiblePlaylists(listOf("sync1")).map { it.id })
+        val model = viewModel()
+        await { model.uiState.value.allPlaylists.any { it.id == localTarget.id } }
         assertEquals(listOf(localTarget.id), model.compatiblePlaylists(listOf("local")).map { it.id })
         assertTrue(model.compatiblePlaylists(listOf("local", "sync1")).isEmpty())
 
@@ -827,192 +779,52 @@ class PlaylistScreenParityTest {
         await { errors.isNotEmpty() }
         assertTrue(service.trackIDs(localTarget.id).isEmpty())
 
-        model.changePlaylistMembership("legacy", listOf("unknown"), true)
-        await { errors.size == 2 }
-        assertTrue(legacy.memberships.isEmpty())
-
         model.createPlaylist("Mixed", initialTrackIds = listOf("local", "sync1"))
-        await { errors.size == 3 }
+        await { errors.size == 2 }
         assertTrue(service.playlists().none { it.name == "Mixed" })
-        assertTrue(legacy.created.isEmpty())
-
-        model.createPlaylist("Legacy", initialTrackIds = listOf("sync1"))
-        await { legacy.created.isNotEmpty() }
-        assertEquals(listOf("sync1"), legacy.created.single().second)
         collector.cancel()
     }
 
     @Test
-    fun G_12_G_13_screen_bridge_keeps_legacy_playlists_and_favorites_visible_and_uses_old_path() = runBlocking {
-        // A track that exists locally is authoritative even if the legacy
-        // mirror still marks it as a favorite.
-        insertTrack("local", title = "Local", favorite = false)
-        val legacy = FakeLegacyBridge(
-            LegacyPlaylistSnapshot(
-                playlists = listOf(
-                    LibraryPlaylist("legacy", "Desktop Mix", listOf("local", "sync1"), "{}"),
-                    LibraryPlaylist(
-                        "favorites",
-                        "Favorites",
-                        emptyList(),
-                        """{"playlist":{"artwork_key":"legacy-cover"}}""",
-                    ),
-                ),
-                tracks = listOf(
-                    LibraryTrack(
-                        id = "sync1",
-                        title = "Sync",
-                        artists = "A",
-                        artworkKey = "sync-cover",
-                        artworkPath = "sync-thumb.jpg",
-                        metadataJson = """{"is_favorite":true}""",
-                    ),
-                    LibraryTrack(
-                        id = "local",
-                        title = "Local",
-                        artists = "A",
-                        metadataJson = """{"is_favorite":true}""",
-                    ),
-                ),
-                artworkPaths = mapOf("legacy-cover" to "legacy-favorites.jpg", "sync-cover" to "sync-thumb.jpg"),
-            ),
+    fun G_12_G_13_screen_shows_only_local_playlists_and_favorites() = runBlocking {
+        insertTrack("local", title = "Local", favorite = true)
+        val mine = service.create("Mine")
+        insertMirrorPlaylists()
+        val model = viewModel()
+        await { model.uiState.value.playlists.any { it.id == mine.id } }
+        await { model.uiState.value.playlists.first { it.isFavorite }.trackIds == listOf("local") }
+        assertFalse(model.uiState.value.playlists.any { it.id == "smart" || it.id == "manual" })
+
+        val details = detailsViewModel()
+        await { details.uiState.value.playlists.any { it.id == mine.id } }
+        assertFalse(details.uiState.value.playlists.any { it.id == "smart" || it.id == "manual" })
+        assertEquals(
+            listOf("local"),
+            playlistDetailsUiStateFor(details.uiState.value, FavoritesPlaylistID).tracks.map { it.id },
         )
-        val model = viewModel(legacy)
-        await { model.uiState.value.playlists.any { it.id == "legacy" } }
-        val favorites = model.uiState.value.playlists.first { it.isFavorite }
-        assertEquals(listOf("sync1"), favorites.trackIds)
-        assertEquals("legacy-favorites.jpg", favorites.customArtworkPath)
-        assertEquals("the row draws the custom cover", listOf("legacy-favorites.jpg"), favorites.artworkPaths)
-        val legacyItem = model.uiState.value.playlists.first { it.id == "legacy" }
-        assertTrue(legacyItem.isLegacySync)
-        assertEquals(listOf("local", "sync1"), legacyItem.trackIds)
-        assertTrue("sync items keep their mirror thumbnail", legacyItem.artworkPaths.contains("sync-thumb.jpg"))
-        assertFalse(playlistSections(model.uiState.value.playlists).pinned.any { it.isLegacySync })
-
-        model.changePlaylistMembership("legacy", listOf("sync1"), true)
-        await { legacy.memberships.isNotEmpty() }
-        assertEquals(listOf("sync1"), legacy.memberships.single().second)
-        assertTrue(legacy.memberships.single().third)
-
-        model.updatePlaylist("legacy", "Renamed", null, false)
-        await { legacy.updates.isNotEmpty() }
-        assertEquals("Renamed", legacy.updates.single())
-
-        model.deletePlaylist("legacy")
-        await { legacy.deleted.isNotEmpty() }
-        assertEquals(listOf("legacy"), legacy.deleted)
-
-        model.createPlaylist("From Desktop", artworkUri = null, initialTrackIds = listOf("sync1"))
-        await { legacy.created.isNotEmpty() }
-        assertEquals("From Desktop", legacy.created.single().first)
-        assertEquals(listOf("sync1"), legacy.created.single().second)
-
-        val details = detailsViewModel(legacy)
-        await { details.uiState.value.playlists.any { it.id == "legacy" } }
-        val detailsLegacy = playlistDetailsUiStateFor(details.uiState.value, "legacy")
-        assertEquals(listOf("local", "sync1"), detailsLegacy.tracks.map { it.id })
-        assertEquals("legacy-favorites.jpg", playlistDetailsUiStateFor(details.uiState.value, FavoritesPlaylistID).customArtworkPath)
-
-        // A local cover wins until the user clears it; clearing also clears the
-        // legacy Favorites cover so it cannot resurface as a fallback.
-        service.setArtwork("favorites", pngBytes(AndroidColor.RED))
-        await { model.uiState.value.playlists.first { it.isFavorite }.customArtworkPath != "legacy-favorites.jpg" }
-        model.uiState.value.playlists.first { it.isFavorite }.let {
-            assertEquals(listOf(it.customArtworkPath), it.artworkPaths)
-        }
-        model.updatePlaylist(FavoritesPlaylistID, "Favorites", clearArtwork = true)
-        await { legacy.artworkRemovals.isNotEmpty() }
-        await { model.uiState.value.playlists.first { it.isFavorite }.customArtworkPath == null }
-        await { playlistDetailsUiStateFor(details.uiState.value, FavoritesPlaylistID).customArtworkPath == null }
-        assertEquals(null, playlistDetailsUiStateFor(details.uiState.value, FavoritesPlaylistID).customArtworkPath)
-        await { model.uiState.value.playlists.first { it.isFavorite }.artworkPaths == listOf("sync-thumb.jpg") }
-
-        details.removeTrack("legacy", "sync1")
-        details.moveTrack("legacy", "sync1", null, null)
-        await { legacy.removed.isNotEmpty() && legacy.moved.isNotEmpty() }
-        assertEquals("legacy" to "sync1", legacy.removed.single())
-        assertEquals("legacy" to "sync1", legacy.moved.single())
-
-        // The read-only bridge never offers a pin command.
-        model.togglePinned("legacy")
-        scheduler.advanceUntilIdle()
-        assertEquals(0, repository.playlists().count { it.name == "Renamed" })
-    }
-
-    private class FakeLegacyBridge(initial: LegacyPlaylistSnapshot) : PlaylistLegacyBridge {
-        private val state = MutableStateFlow(initial)
-        override val snapshot = state
-        val memberships = mutableListOf<Triple<String, List<String>, Boolean>>()
-        val updates = mutableListOf<String>()
-        val deleted = mutableListOf<String>()
-        val created = mutableListOf<Pair<String, List<String>>>()
-        val removed = mutableListOf<Pair<String, String>>()
-        val moved = mutableListOf<Pair<String, String>>()
-        val artworkRemovals = mutableListOf<String>()
-
-        override suspend fun create(name: String, artworkUri: Uri?, trackIds: List<String>): String {
-            created += name to trackIds
-            return "legacy-created"
-        }
-
-        override suspend fun changeMembership(playlistId: String, trackIds: List<String>, add: Boolean) {
-            memberships += Triple(playlistId, trackIds, add)
-        }
-
-        override suspend fun update(playlistId: String, name: String, artworkUri: Uri?, clearArtwork: Boolean) {
-            updates += name
-        }
-
-        override suspend fun removeArtwork(playlistId: String) {
-            artworkRemovals += playlistId
-            val current = state.value
-            state.value = current.copy(
-                playlists = current.playlists.map {
-                    if (it.id == playlistId) it.copy(metadataJson = "{}") else it
-                },
-            )
-        }
-
-        override suspend fun delete(playlistId: String) {
-            deleted += playlistId
-        }
-
-        override suspend fun removeTrack(playlistId: String, trackId: String) {
-            removed += playlistId to trackId
-        }
-
-        override suspend fun moveTrack(playlistId: String, trackId: String, previousTrackId: String?, nextTrackId: String?) {
-            moved += playlistId to trackId
-        }
     }
 
     @Test
-    fun G_13_favorites_route_local_track_ids_to_the_library_and_sync_only_ids_to_the_legacy_path() = runBlocking {
+    fun G_13_favorites_write_local_track_ids_and_leave_unknown_ids_alone() = runBlocking {
         insertTrack("local")
         val scan = libraryService()
         val changes = mutableListOf<FavoriteChange>()
         val collector = CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             scan.favoriteChanges().collect { changes += it }
         }
-        val legacyCalls = mutableListOf<Pair<String, Boolean>>()
         val updates = me.misa198.airmedy.library.playlists.FavoriteUpdates(
             localTrackIds = { ids -> library.availablePlaybackTrackIDs(ids) },
             updateLocal = { id, favorite -> scan.updateFavorite(id, favorite) },
-            updateLegacy = { id, favorite -> legacyCalls += id to favorite },
         )
         updates.set("local", true)
         await { changes.any { it.trackID == "local" && it.isFavorite } }
         assertTrue(library.playbackTracks(listOf("local")).single().isFavorite)
-        assertEquals(emptyList<Pair<String, Boolean>>(), legacyCalls)
-
-        updates.set("sync-only", true)
-        await { legacyCalls.isNotEmpty() }
-        assertEquals(listOf("sync-only" to true), legacyCalls)
+        assertFalse(updates.set("sync-only", true))
 
         updates.setAll(listOf("local", "sync-only"), false)
-        await { legacyCalls.size == 2 }
+        await { changes.any { it.trackID == "local" && !it.isFavorite } }
         assertFalse(library.playbackTracks(listOf("local")).single().isFavorite)
-        assertEquals("sync-only" to false, legacyCalls.last())
+        assertTrue(changes.none { it.trackID == "sync-only" })
         collector.cancel()
     }
 

@@ -9,14 +9,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import me.misa198.airmedy.R
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackRequest
 import me.misa198.airmedy.player.PlaybackLogTag
+import me.misa198.airmedy.player.MaxCommandTracks
 import me.misa198.airmedy.player.MaxPlaybackQueueSize
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.ui.libraryAlphabeticalComparator
@@ -49,8 +50,9 @@ data class LibraryTracksUiState(
     val tracks: List<LibraryTrack> = emptyList(),
     val recentTracks: List<LibraryTrack> = emptyList(),
     val filterQuery: String = "",
-    val sortOption: TrackSortOption = TrackSortOption.Name,
+    val sortOption: TrackSortOption? = null,
     val sortOrder: SortOrder = SortOrder.Ascending,
+    val table: TrackTableOptions = TrackTableOptions(),
 )
 
 data class HomeUiState(
@@ -58,35 +60,37 @@ data class HomeUiState(
     val keepListeningTracks: List<LibraryTrack> = emptyList(),
     val mostPlayedTracks: List<LibraryTrack> = emptyList(),
     val forgottenTracks: List<LibraryTrack> = emptyList(),
+    val failed: Boolean = false,
 )
 
 internal class LibraryTracksViewModel(
-    syncStore: AndroidLibrarySyncStore,
+    private val local: LocalDetailSnapshots,
     private val playbackController: PlaybackController,
     private val displayPreferences: LibraryDisplayPreferences,
 ) : ViewModel() {
     class Factory(
-        private val syncStore: AndroidLibrarySyncStore,
+        private val local: LocalDetailSnapshots,
         private val playbackController: PlaybackController,
         private val displayPreferences: LibraryDisplayPreferences,
     ) : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return LibraryTracksViewModel(syncStore, playbackController, displayPreferences) as T
+            return LibraryTracksViewModel(local, playbackController, displayPreferences) as T
         }
     }
 
     private val filterQueryFlow = MutableStateFlow("")
 
-    val homeUiState: StateFlow<HomeUiState> = combine(syncStore.tracks, syncStore.lastListenedAt) { rawTracks, lastListenedAt ->
+    val homeUiState: StateFlow<HomeUiState> = local.state
+        .map { snapshot ->
             HomeUiState(
-                isLoaded = true,
-                keepListeningTracks = keepListeningTracks(rawTracks, lastListenedAt),
-                mostPlayedTracks = mostPlayedTracks(rawTracks),
-                forgottenTracks = forgottenTracks(rawTracks),
+                isLoaded = snapshot != null,
+                keepListeningTracks = snapshot?.recentlyPlayed.orEmpty(),
+                mostPlayedTracks = snapshot?.mostListened.orEmpty(),
+                forgottenTracks = snapshot?.leastListened.orEmpty(),
+                failed = snapshot?.failed == true,
             )
         }
-        .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -94,24 +98,18 @@ internal class LibraryTracksViewModel(
         )
 
     val uiState: StateFlow<LibraryTracksUiState> = combine(
-        syncStore.tracks,
-        displayPreferences.trackSort.selection,
+        local.state,
+        displayPreferences.trackTable,
         filterQueryFlow,
-    ) { rawTracks, (option, order), query ->
-        val filtered = rawTracks.filter { track ->
-            matchesVisibleTrackTextFilter(query, track)
-        }
-        val sorted = sortTracks(filtered, option, order)
-        val recent = rawTracks
-            .sortedWith(compareByDescending<LibraryTrack> { it.createdAt }.thenBy(libraryAlphabeticalComparator) { it.sortTitle }.thenBy { it.id })
-            .take(50)
+    ) { snapshot, table, query ->
         LibraryTracksUiState(
-            isLoaded = true,
-            tracks = sorted,
-            recentTracks = recent,
+            isLoaded = snapshot != null,
+            tracks = table.display(snapshot?.tracks.orEmpty(), query),
+            recentTracks = snapshot?.recentlyAdded.orEmpty(),
             filterQuery = query,
-            sortOption = option,
-            sortOrder = order,
+            sortOption = table.sort?.sortOption,
+            sortOrder = if (table.descending) SortOrder.Descending else SortOrder.Ascending,
+            table = table,
         )
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
@@ -119,16 +117,24 @@ internal class LibraryTracksViewModel(
         initialValue = LibraryTracksUiState(isLoaded = false),
     )
 
-    fun setSortOption(option: TrackSortOption) {
-        viewModelScope.launch { displayPreferences.trackSort.setOption(option) }
+    fun sortByColumn(column: TrackColumn) = updateTable { it.cycle(column) }
+
+    fun toggleColumn(column: TrackColumn) = updateTable { it.toggleColumn(column) }
+
+    fun resizeColumn(column: TrackColumn, width: Float) = updateTable { it.resize(column, width) }
+
+    fun moveColumn(source: TrackColumn, target: TrackColumn) = updateTable { it.move(source, target) }
+
+    fun toggleCompact() = updateTable { it.copy(compact = !it.compact) }
+
+    fun retry() = local.retry()
+
+    private fun updateTable(change: (TrackTableOptions) -> TrackTableOptions) {
+        viewModelScope.launch { displayPreferences.updateTrackTable(change) }
     }
 
     fun setFilterQuery(query: String) {
         filterQueryFlow.value = query
-    }
-
-    fun toggleSortOrder() {
-        viewModelScope.launch { displayPreferences.trackSort.toggleOrder() }
     }
 
     fun playTrack(trackId: String) {
@@ -139,12 +145,19 @@ internal class LibraryTracksViewModel(
         playFromQueue(trackId, uiState.value.recentTracks, "Recently added track")
     }
 
+    /** Home section header: the whole carousel from its first card. */
+    fun playCarousel(tracks: List<LibraryTrack>) {
+        collectionPlaybackRequestFor(tracks.map { it.id }, shuffle = false)?.let(playbackController::play)
+    }
+
+    /** A Home card plays only that track, as desktop. */
     fun playHomeTrack(tracks: List<LibraryTrack>, trackId: String) {
-        playFromQueue(trackId, tracks, "Home track")
+        if (tracks.any { it.id == trackId }) playbackController.play(PlaybackRequest(listOf(trackId), 0))
     }
 
     fun playAll(shuffle: Boolean) {
-        collectionPlaybackRequestFor(uiState.value.tracks.map { it.id }, shuffle)?.let { request ->
+        // Only the transport limit applies here; the service cuts to the queue setting.
+        collectionPlaybackRequestFor(uiState.value.tracks.map { it.id }, shuffle, maxSize = MaxCommandTracks)?.let { request ->
             if (shuffle) playbackController.shuffle(request) else playbackController.play(request)
         }
     }
@@ -157,26 +170,6 @@ internal class LibraryTracksViewModel(
     }
 }
 
-internal const val HomeTrackLimit = 28
-
-internal fun keepListeningTracks(tracks: List<LibraryTrack>, lastListenedAt: Map<String, Long>): List<LibraryTrack> = tracks
-    .filter { it.id in lastListenedAt }
-    .sortedWith(compareByDescending<LibraryTrack> { lastListenedAt.getValue(it.id) }.thenBy(libraryAlphabeticalComparator) { it.sortTitle }.thenBy { it.id })
-    .take(HomeTrackLimit)
-
-internal fun mostPlayedTracks(tracks: List<LibraryTrack>): List<LibraryTrack> = tracks
-    .filter { it.playCount > 0 }
-    .sortedWith(compareByDescending<LibraryTrack> { it.playCount }.thenBy(libraryAlphabeticalComparator) { it.sortTitle }.thenBy { it.id })
-    .take(HomeTrackLimit)
-
-internal fun forgottenTracks(tracks: List<LibraryTrack>): List<LibraryTrack> = tracks
-    .sortedWith(compareBy<LibraryTrack> { it.playCount }.thenBy { it.updatedAt }.thenBy(libraryAlphabeticalComparator) { it.sortTitle }.thenBy { it.id })
-    .take(HomeTrackLimit)
-
-/** Keeps track search aligned with the title and artist labels rendered in each row. */
-internal fun matchesVisibleTrackTextFilter(query: String, track: LibraryTrack): Boolean =
-    matchesLibraryTextFilter(query, track.title, track.artists)
-
 internal fun playbackRequestFor(tracks: List<LibraryTrack>, trackId: String): PlaybackRequest? {
     val startIndex = tracks.indexOfFirst { it.id == trackId }
     return startIndex.takeIf { it >= 0 }?.let { PlaybackRequest(tracks.map { track -> track.id }, it) }
@@ -187,12 +180,13 @@ internal fun collectionPlaybackRequestFor(
     trackIds: List<String>,
     shuffle: Boolean,
     random: Random = Random.Default,
+    maxSize: Int = MaxPlaybackQueueSize,
 ): PlaybackRequest? {
     val distinctIds = trackIds.distinct()
     val selected = if (shuffle) {
-        distinctIds.shuffled(random).take(MaxPlaybackQueueSize)
+        distinctIds.shuffled(random).take(maxSize)
     } else {
-        distinctIds.take(MaxPlaybackQueueSize)
+        distinctIds.take(maxSize)
     }
     return selected.takeIf(List<String>::isNotEmpty)?.let(::PlaybackRequest)
 }
@@ -203,8 +197,7 @@ internal fun sortTracks(
     order: SortOrder,
 ): List<LibraryTrack> {
     val comparator = when (option) {
-        TrackSortOption.Name -> compareBy<LibraryTrack, String>(libraryAlphabeticalComparator) { it.sortTitle }
-            .thenBy(libraryAlphabeticalComparator) { it.sortArtists }
+        TrackSortOption.Name -> compareBy<LibraryTrack, String>(libraryAlphabeticalComparator) { it.sortTitle.ifBlank { it.title } }
         TrackSortOption.Artist -> compareBy<LibraryTrack, String>(libraryAlphabeticalComparator) { it.sortArtists }
         TrackSortOption.Duration -> compareBy<LibraryTrack> { it.duration }
         TrackSortOption.Album -> compareBy<LibraryTrack, String>(libraryAlphabeticalComparator) {
@@ -220,18 +213,8 @@ internal fun sortTracks(
         TrackSortOption.Composer -> compareBy<LibraryTrack, String>(libraryAlphabeticalComparator) { it.rawComposerNames }
         TrackSortOption.DateAdded -> compareBy<LibraryTrack> { it.createdAt }
     }
-    val withTieBreaks = if (option == TrackSortOption.Name) {
-        comparator
-    } else {
-        comparator.thenBy(libraryAlphabeticalComparator) { it.sortTitle }
-    }.thenBy { it.id }
-
-    val sorted = tracks.sortedWith(withTieBreaks)
-    return if (order == SortOrder.Descending) {
-        sorted.reversed()
-    } else {
-        sorted
-    }
+    // Desktop's sort is stable: equal values keep the library order either way.
+    return tracks.sortedWith(if (order == SortOrder.Descending) comparator.reversed() else comparator)
 }
 
 private fun <T : Comparable<T>> sortTracksByDate(
@@ -240,11 +223,8 @@ private fun <T : Comparable<T>> sortTracksByDate(
     date: (LibraryTrack) -> T?,
 ): List<LibraryTrack> {
     val (known, unknown) = tracks.partition { date(it) != null }
-    val knownSorted = known.sortedWith(
-        compareBy<LibraryTrack> { date(it) }
-            .thenBy(libraryAlphabeticalComparator) { it.sortTitle }
-            .thenBy { it.id },
-    )
+    val byDate = compareBy<LibraryTrack> { date(it) }
+    val knownSorted = known.sortedWith(if (order == SortOrder.Descending) byDate.reversed() else byDate)
     val addedAt = unknown.associate { track ->
         track.id to runCatching { Instant.parse(track.createdAt) }.getOrNull()
     }
@@ -253,5 +233,5 @@ private fun <T : Comparable<T>> sortTracksByDate(
             .thenBy(libraryAlphabeticalComparator) { it.sortTitle.ifBlank { it.title } }
             .thenBy { it.id },
     )
-    return if (order == SortOrder.Descending) knownSorted.asReversed() + unknownSorted else unknownSorted + knownSorted
+    return if (order == SortOrder.Descending) knownSorted + unknownSorted else unknownSorted + knownSorted
 }

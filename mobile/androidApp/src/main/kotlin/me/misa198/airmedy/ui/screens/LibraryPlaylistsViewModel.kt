@@ -33,7 +33,6 @@ import me.misa198.airmedy.artwork.PlaylistCover
 import me.misa198.airmedy.domain.ArtworkSize
 import me.misa198.airmedy.library.metadata.DiskArtworkCache
 import me.misa198.airmedy.library.playlists.FavoritesPlaylistID
-import me.misa198.airmedy.library.playlists.LegacyPlaylistSnapshot
 import me.misa198.airmedy.library.playlists.M3U8Entry
 import me.misa198.airmedy.library.playlists.M3U8Playlist
 import me.misa198.airmedy.library.playlists.PinnedPlaylistOrder
@@ -41,7 +40,6 @@ import me.misa198.airmedy.library.playlists.PinnedPlaylistOrderStore
 import me.misa198.airmedy.library.playlists.Playlist
 import me.misa198.airmedy.library.playlists.PlaylistBrowser
 import me.misa198.airmedy.library.playlists.PlaylistEntryResolver
-import me.misa198.airmedy.library.playlists.PlaylistLegacyBridge
 import me.misa198.airmedy.library.playlists.PlaylistService
 import me.misa198.airmedy.library.scan.FavoriteChange
 import me.misa198.airmedy.library.scan.LibraryService
@@ -65,7 +63,6 @@ internal data class PlaylistListItem(
     /** A live local smart row whose result follows favorite changes. */
     val dependsOnFavorites: Boolean = false,
     /** A pre-T011 playlist that still lives only in the sync mirror. */
-    val isLegacySync: Boolean = false,
 ) {
     val isFavorite: Boolean get() = id == FavoritesPlaylistID
     val isManual: Boolean get() = !isFavorite && !isSmart
@@ -128,7 +125,6 @@ internal class LibraryPlaylistsViewModel(
     private val libraryService: () -> LibraryService?,
     favoriteChanges: SharedFlow<FavoriteChange>,
     libraryUpdates: StateFlow<LibrarySnapshot>,
-    private val legacyBridge: PlaylistLegacyBridge? = null,
     private val resolveEntries: (suspend (List<M3U8Entry>) -> List<String>)? = null,
 ) : ViewModel() {
     class Factory(
@@ -139,12 +135,11 @@ internal class LibraryPlaylistsViewModel(
         private val libraryService: () -> LibraryService?,
         private val favoriteChanges: SharedFlow<FavoriteChange>,
         private val libraryUpdates: StateFlow<LibrarySnapshot>,
-        private val legacyBridge: PlaylistLegacyBridge? = null,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             LibraryPlaylistsViewModel(
-                context, service, library, artwork, libraryService, favoriteChanges, libraryUpdates, legacyBridge,
+                context, service, library, artwork, libraryService, favoriteChanges, libraryUpdates,
             ) as T
     }
 
@@ -167,7 +162,6 @@ internal class LibraryPlaylistsViewModel(
     private var pendingImport: M3U8Playlist? = null
     private var importJob: Job? = null
     private var importToken = 0L
-    private var legacy = LegacyPlaylistSnapshot()
 
     init {
         viewModelScope.launch {
@@ -179,30 +173,16 @@ internal class LibraryPlaylistsViewModel(
         viewModelScope.launch {
             libraryUpdates.collect { if (!it.busy) reload() }
         }
-        legacyBridge?.let { bridge ->
-            viewModelScope.launch {
-                bridge.snapshot.collect { snapshot ->
-                    legacy = snapshot
-                    reload()
-                }
-            }
-        }
         viewModelScope.launch { reload() }
     }
 
     private suspend fun reload() = reloadMutex.withLock {
         try {
             val local = service.playlists()
-            val localByID = local.associateBy(Playlist::id)
-            val localIDs = localByID.keys
-            val legacyModels = legacy.playlists
-                .filter { it.id !in localIDs && !it.isFavorite }
-                .map(::legacyPlaylist)
             val favoritesLabel = context.getString(R.string.library_favorites)
             val playlistLabel = context.getString(R.string.playlist_details_title)
-            val models = local + legacyModels
             val sorted = PlaylistBrowser.apply(
-                models,
+                local,
                 "",
                 Locale.getDefault(),
                 favoritesLabel,
@@ -210,7 +190,7 @@ internal class LibraryPlaylistsViewModel(
             )
             val items = sorted.mapNotNull { playlist ->
                 try {
-                    item(playlist, localByID[playlist.id])
+                    item(playlist)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Throwable) {
@@ -243,11 +223,11 @@ internal class LibraryPlaylistsViewModel(
             val local = service.playlists()
             val favorites = local.firstOrNull { it.isFavorites }
                 ?: return@withLock
-            val item = favoritesItem(favorites, favorites)
+            val item = favoritesItem(favorites)
             var full = state.allPlaylists.map { if (it.isFavorite) item else it }
             // Desktop refreshes only covers/details whose rules depend on favorite
             // status. A frozen smart row keeps its saved membership untouched.
-            for (dependent in full.filter { it.isSmart && !it.isLegacySync && it.dependsOnFavorites }) {
+            for (dependent in full.filter { it.isSmart && it.dependsOnFavorites }) {
                 val playlist = local.firstOrNull { it.id == dependent.id } ?: continue
                 full = full.map { if (it.id == dependent.id) localItem(playlist) else it }
             }
@@ -273,20 +253,16 @@ internal class LibraryPlaylistsViewModel(
     }
 
     /**
-     * Targets the current selection can actually write. Local playlists need
-     * every ID in the local library; legacy playlists need every ID in the sync
-     * mirror. The picker must not offer a target that would reject the batch.
+     * Targets the current selection can actually write: every ID must be in the
+     * local library. The picker must not offer a target that rejects the batch.
      */
     suspend fun compatiblePlaylists(trackIds: List<String>): List<LibraryPlaylist> {
         val ids = trackIds.distinct().filter(String::isNotBlank)
         if (ids.isEmpty()) return emptyList()
         val local = runCatching { library.availablePlaybackTrackIDs(ids) }.getOrDefault(emptySet())
-        val legacyIDs = legacy.trackIds
+        if (!ids.all { it in local }) return emptyList()
         return _uiState.value.allPlaylists
             .filter { !it.isFavorite && !it.isSmart }
-            .filter { target ->
-                if (target.isLegacySync) ids.all { it in legacyIDs } else ids.all { it in local }
-            }
             .map(PlaylistListItem::toLibraryPlaylist)
     }
 
@@ -295,13 +271,6 @@ internal class LibraryPlaylistsViewModel(
         .map { it.allPlaylists }
         .distinctUntilChanged()
         .map { compatiblePlaylists(trackIds) }
-
-    private fun legacyPlaylist(playlist: LibraryPlaylist): Playlist = Playlist(
-        id = playlist.id,
-        name = playlist.name,
-        artworkKey = playlistArtworkKey(playlist.metadataJson),
-        isSmart = playlist.isSmart,
-    )
 
     /** Favorites stays first; pinned rows follow the saved drag order. */
     private fun orderedItems(items: List<PlaylistListItem>): List<PlaylistListItem> {
@@ -314,13 +283,8 @@ internal class LibraryPlaylistsViewModel(
         return favorites + orderedPins + rest
     }
 
-    private suspend fun item(playlist: Playlist, local: Playlist?): PlaylistListItem {
-        if (playlist.isFavorites) return favoritesItem(playlist, local)
-        if (local != null) return localItem(local)
-        val synced = legacy.playlists.firstOrNull { it.id == playlist.id }
-            ?: throw IllegalStateException("Missing playlist ${playlist.id}")
-        return legacyItem(synced)
-    }
+    private suspend fun item(playlist: Playlist): PlaylistListItem =
+        if (playlist.isFavorites) favoritesItem(playlist) else localItem(playlist)
 
     private suspend fun localItem(playlist: Playlist): PlaylistListItem {
         val trackIDs = runCatching { service.trackIDs(playlist.id) }.getOrDefault(emptyList())
@@ -345,57 +309,22 @@ internal class LibraryPlaylistsViewModel(
         )
     }
 
-    private suspend fun favoritesItem(playlist: Playlist, local: Playlist?): PlaylistListItem {
-        val localIDs = runCatching { service.trackIDs(playlist.id) }.getOrDefault(emptyList())
-        val legacyFavorites = legacy.tracks
-            .filter { it.isLegacyFavorite() }
-            .map(LibraryTrack::id)
-            .filterNot { it in localIDs }
-        val localExisting = if (legacyFavorites.isEmpty()) {
-            emptySet()
-        } else {
-            runCatching { library.availablePlaybackTrackIDs(legacyFavorites) }.getOrDefault(emptySet())
-        }
-        val merged = localIDs + legacyFavorites.filterNot { it in localExisting }
-        val coverIDs = merged.take(4)
-        val localCoverIDs = coverIDs.filter { it in localIDs }
-        val localArtwork = runCatching {
-            library.playbackTracks(localCoverIDs).associate { it.id to it.artworkKey }
+    private suspend fun favoritesItem(playlist: Playlist): PlaylistListItem {
+        val trackIDs = runCatching { service.trackIDs(playlist.id) }.getOrDefault(emptyList())
+        val coverIDs = trackIDs.take(4)
+        val coverArtwork = runCatching {
+            library.playbackTracks(coverIDs).associate { it.id to it.artworkKey }
         }.getOrDefault(emptyMap())
-        val legacyArtwork = legacy.tracks.associate { it.id to (it.artworkKey ?: "") }
-        val keys = PlaylistCover.fallbackKeys(
-            coverIDs.map { id -> localArtwork[id].orEmpty().ifEmpty { legacyArtwork[id].orEmpty() } },
-        )
-        val legacyFavoritesPlaylist = legacy.playlists.firstOrNull { it.isFavorite }
-        val legacyCustom = legacyFavoritesPlaylist?.let { playlistArtworkKey(it.metadataJson) }
-        val custom = local?.artworkKey ?: legacyCustom ?: playlist.artworkKey
-        val customPath = custom?.let(::artworkPathWithLegacy)
-        return PlaylistListItem(
-            id = playlist.id,
-            name = playlist.name,
-            trackIds = merged,
-            // The browser row draws artworkPaths only, so a custom cover goes there.
-            artworkPaths = customPath?.let(::listOf) ?: keys.mapNotNull(::artworkPathWithLegacy),
-            customArtworkPath = customPath,
-            description = playlist.description,
-        )
-    }
-
-    private suspend fun legacyItem(playlist: LibraryPlaylist): PlaylistListItem {
-        val available = legacy.trackIds
-        val localExisting = runCatching {
-            library.availablePlaybackTrackIDs(playlist.trackIds)
-        }.getOrDefault(emptySet())
-        val trackIDs = playlist.trackIds.filter { it in available || it in localExisting }
+        val keys = PlaylistCover.fallbackKeys(coverIDs.map { id -> coverArtwork[id].orEmpty() })
+        val customPath = playlist.artworkKey?.let(::artworkPath)
         return PlaylistListItem(
             id = playlist.id,
             name = playlist.name,
             trackIds = trackIDs,
-            artworkPaths = playlistArtworkPaths(playlist, legacy.tracks, legacy.artworkPaths),
-            customArtworkPath = playlistManualArtworkPath(playlist, legacy.artworkPaths),
-            syncFailed = playlist.syncFailed,
-            isSmart = playlist.isSmart,
-            isLegacySync = true,
+            // The browser row draws artworkPaths only, so a custom cover goes there.
+            artworkPaths = customPath?.let(::listOf) ?: artworkPaths(keys),
+            customArtworkPath = customPath,
+            description = playlist.description,
         )
     }
 
@@ -404,16 +333,13 @@ internal class LibraryPlaylistsViewModel(
     private fun artworkPath(key: String): String? =
         artwork.artworkFile(key, ArtworkSize.Medium)?.absolutePath ?: artwork.artworkFile(key)?.absolutePath
 
-    private fun artworkPathWithLegacy(key: String): String? =
-        artworkPath(key) ?: legacy.artworkPaths[key]
-
     fun setFilterQuery(query: String) {
         _uiState.update {
             it.copy(filterQuery = query, playlists = visibleItems(it.allPlaylists, query))
         }
     }
 
-    /** Creates a smart row locally; smart playlists never enter the legacy bridge. */
+    /** Creates a smart row locally. */
     fun createSmartPlaylist(rawName: String, config: SmartPlaylistConfig) {
         val name = rawName.trim()
         if (name.isEmpty()) return
@@ -455,25 +381,13 @@ internal class LibraryPlaylistsViewModel(
         val trackIDs = initialTrackIds.distinct().filter(String::isNotBlank)
         viewModelScope.launch {
             try {
-                val localIDs = runCatching { library.availablePlaybackTrackIDs(trackIDs) }.getOrDefault(emptySet())
-                val legacyIDs = legacy.trackIds
-                val allLocal = trackIDs.all { it in localIDs }
-                val allLegacy = trackIDs.all { it in legacyIDs }
-                val playlistID = when {
-                    trackIDs.isEmpty() || allLocal -> {
-                        val playlist = service.create(name, trackIDs = trackIDs)
-                        if (artworkUri != null) setArtwork(playlist.id, artworkUri)
-                        playlist.id
-                    }
-                    allLegacy -> {
-                        val bridge = legacyBridge ?: error("The playlist is still being converted")
-                        bridge.create(name, artworkUri, trackIDs)
-                    }
-                    else -> {
-                        _actionErrors.emit("This selection mixes tracks from the local library and the sync mirror. Nothing was created.")
-                        return@launch
-                    }
+                if (!trackIDs.all { it in library.availablePlaybackTrackIDs(trackIDs) }) {
+                    _actionErrors.emit("Some tracks are not in the local library yet. Nothing was created; rescan and try again.")
+                    return@launch
                 }
+                val playlist = service.create(name, trackIDs = trackIDs)
+                if (artworkUri != null) setArtwork(playlist.id, artworkUri)
+                val playlistID = playlist.id
                 _createdPlaylistIds.emit(playlistID)
                 reload()
             } catch (error: Throwable) {
@@ -494,32 +408,16 @@ internal class LibraryPlaylistsViewModel(
                     _actionErrors.emit("Smart playlists fill themselves. Nothing was changed.")
                     return@launch
                 }
-                val local = item?.let { !it.isLegacySync } ?: (runCatching { service.playlist(playlistId) }.getOrNull() != null)
-                val targetIDs = if (local) {
-                    runCatching { library.availablePlaybackTrackIDs(ids) }.getOrDefault(emptySet())
-                } else {
-                    legacy.trackIds
-                }
+                val targetIDs = runCatching { library.availablePlaybackTrackIDs(ids) }.getOrDefault(emptySet())
                 if (!ids.all { it in targetIDs }) {
-                    _actionErrors.emit(
-                        if (local) {
-                            "Some tracks are not in the local library yet. Nothing was added; rescan and try again."
-                        } else {
-                            "Some tracks are not in the sync mirror yet. Nothing was changed."
-                        },
-                    )
+                    _actionErrors.emit("Some tracks are not in the local library yet. Nothing was added; rescan and try again.")
                     return@launch
                 }
                 if (!add && item != null && ids.none { it in item.trackIds }) {
                     _actionErrors.emit("The selected tracks are not in this playlist. Nothing was removed.")
                     return@launch
                 }
-                if (local) {
-                    if (add) service.addTracks(playlistId, ids) else service.removeTracks(playlistId, ids)
-                } else {
-                    val bridge = legacyBridge ?: error("The playlist is still being converted")
-                    bridge.changeMembership(playlistId, ids, add)
-                }
+                if (add) service.addTracks(playlistId, ids) else service.removeTracks(playlistId, ids)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Throwable) {
@@ -533,27 +431,14 @@ internal class LibraryPlaylistsViewModel(
         if (playlistId != FavoritesPlaylistID && name.isEmpty()) return
         viewModelScope.launch {
             try {
-                val item = _uiState.value.playlists.firstOrNull { it.id == playlistId }
-                when {
-                    item?.isLegacySync == true -> {
-                        val bridge = legacyBridge ?: error("The playlist is still being converted")
-                        bridge.update(playlistId, name, artworkUri, clearArtwork)
-                    }
-                    playlistId == FavoritesPlaylistID -> {
-                        if (artworkUri != null) setArtwork(playlistId, artworkUri)
-                        if (clearArtwork) {
-                            service.removeArtwork(playlistId)
-                            // Once the user clears the local cover, the legacy
-                            // Favorites cover must not resurface as a fallback.
-                            legacyBridge?.removeArtwork(playlistId)
-                        }
-                    }
-                    else -> {
-                        val current = service.playlist(playlistId)
-                        service.update(playlistId, name, current.description)
-                        if (artworkUri != null) setArtwork(playlistId, artworkUri)
-                        if (clearArtwork) service.removeArtwork(playlistId)
-                    }
+                if (playlistId == FavoritesPlaylistID) {
+                    if (artworkUri != null) setArtwork(playlistId, artworkUri)
+                    if (clearArtwork) service.removeArtwork(playlistId)
+                } else {
+                    val current = service.playlist(playlistId)
+                    service.update(playlistId, name, current.description)
+                    if (artworkUri != null) setArtwork(playlistId, artworkUri)
+                    if (clearArtwork) service.removeArtwork(playlistId)
                 }
                 reload()
             } catch (cancelled: CancellationException) {
@@ -568,13 +453,7 @@ internal class LibraryPlaylistsViewModel(
         if (playlistId == FavoritesPlaylistID) return
         viewModelScope.launch {
             try {
-                val item = _uiState.value.playlists.firstOrNull { it.id == playlistId }
-                if (item?.isLegacySync == true) {
-                    val bridge = legacyBridge ?: error("The playlist is still being converted")
-                    bridge.delete(playlistId)
-                } else {
-                    service.delete(playlistId)
-                }
+                service.delete(playlistId)
                 reload()
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -586,7 +465,6 @@ internal class LibraryPlaylistsViewModel(
 
     fun togglePinned(playlistId: String) {
         if (playlistId == FavoritesPlaylistID) return
-        if (_uiState.value.playlists.firstOrNull { it.id == playlistId }?.isLegacySync == true) return
         viewModelScope.launch {
             try {
                 service.togglePinned(playlistId)
@@ -602,7 +480,7 @@ internal class LibraryPlaylistsViewModel(
     fun movePinned(source: String, target: String) {
         if (source == FavoritesPlaylistID || target == FavoritesPlaylistID) return
         val current = _uiState.value.allPlaylists
-            .filter { it.isPinned && !it.isFavorite && !it.isLegacySync }
+            .filter { it.isPinned && !it.isFavorite }
             .map { Playlist(it.id, it.name) }
         val moved = PinnedPlaylistOrder.moving(source, target, current) ?: return
         pins.save(moved)
@@ -679,7 +557,6 @@ internal class LibraryPlaylistsViewModel(
 
     fun exportPlaylist(playlistId: String, uri: Uri) {
         if (playlistId == FavoritesPlaylistID) return
-        if (_uiState.value.playlists.firstOrNull { it.id == playlistId }?.isLegacySync == true) return
         viewModelScope.launch {
             try {
                 service.exportM3U8(playlistId, uri.toString())

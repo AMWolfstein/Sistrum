@@ -1,6 +1,8 @@
 package me.misa198.airmedy.player
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -21,6 +23,8 @@ import kotlinx.serialization.json.put
 
 private val Context.playbackDataStore by preferencesDataStore(name = "playback_session")
 private val QueueSnapshotKey = stringPreferencesKey("queue_snapshot")
+private val PreservedSnapshotKey = stringPreferencesKey("queue_snapshot_before_local_only")
+private val PreservationCheckedKey = booleanPreferencesKey("queue_snapshot_preservation_checked")
 
 /**
  * Everything needed to reopen the current item without resuming audio
@@ -88,7 +92,10 @@ internal fun encodePlaybackSession(session: PlaybackSession): String = buildJson
 }.toString()
 
 /** Android-private persistence adapter; queue semantics remain in sharedLogic. */
-internal class PlaybackSessionStore(private val context: Context) {
+internal class PlaybackSessionStore(
+    private val context: Context,
+    private val localTrackIds: suspend (Collection<String>) -> Set<String> = AndroidPlaybackRuntime::availableTrackIds,
+) {
     suspend fun load(): PlaybackSession? {
         val encoded = context.playbackDataStore.data.first()[QueueSnapshotKey] ?: return null
         return runCatching { decodePlaybackSession(encoded) }
@@ -102,7 +109,40 @@ internal class PlaybackSessionStore(private val context: Context) {
 
     suspend fun save(session: PlaybackSession) {
         context.playbackDataStore.edit { preferences ->
+            preserveSessionFromBeforeLocalOnly(preferences)
             preferences[QueueSnapshotKey] = encodePlaybackSession(session)
+        }
+    }
+
+    /**
+     * The session saved by a version that also played synced tracks, as it was
+     * before the first local-only save dropped their IDs. T023 converts it.
+     */
+    suspend fun preservedSession(): PlaybackSession? =
+        context.playbackDataStore.data.first()[PreservedSnapshotKey]
+            ?.let { runCatching { decodePlaybackSession(it) }.getOrNull() }
+
+    /**
+     * Runs inside the first write only, so every path that overwrites the old
+     * session (restore, a selection during restore, a reset) keeps it first.
+     */
+    private suspend fun preserveSessionFromBeforeLocalOnly(preferences: MutablePreferences) {
+        if (preferences[PreservationCheckedKey] == true) return
+        preferences[QueueSnapshotKey]?.let { previous ->
+            val ids = runCatching { decodePlaybackSession(previous).queue.originalTrackIds }.getOrNull()
+                ?: return@let
+            // A failed lookup keeps the copy: losing it cannot be undone.
+            val local = runCatching { localTrackIds(ids) }.getOrDefault(emptySet())
+            if (ids.any { it !in local }) preferences[PreservedSnapshotKey] = previous
+        }
+        preferences[PreservationCheckedKey] = true
+    }
+
+    /** Makes the stored session look as a previous version left it. */
+    internal suspend fun forgetPreservationForTest() {
+        context.playbackDataStore.edit { preferences ->
+            preferences.remove(PreservedSnapshotKey)
+            preferences.remove(PreservationCheckedKey)
         }
     }
 

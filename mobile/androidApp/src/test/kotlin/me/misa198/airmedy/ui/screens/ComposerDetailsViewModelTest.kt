@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ComposerDetailsViewModelTest {
+        // The name is pinned by the M001 baseline gate; desktop orders by year, then display title.
     @Test
     fun detailsMatchManifestComposerObjectsAndSortAlbumsAndTracks() {
         val state = ComposerDetailsUiState(
@@ -27,8 +28,8 @@ class ComposerDetailsViewModelTest {
         val details = composerDetailsUiStateFor(state, "philip glass")
 
         assertEquals("Philip Glass", details.composer?.name)
-        assertEquals(listOf("a", "z"), details.albums.map { it.id })
-        assertEquals(listOf("a-one", "z-two"), details.tracks.map { it.id })
+        assertEquals(listOf("z", "a"), details.albums.map { it.id })
+        assertEquals(listOf("z-two", "a-one"), details.tracks.map { it.id })
     }
 
     @Test

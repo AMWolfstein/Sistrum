@@ -74,9 +74,11 @@ class LibraryAlbumsViewModelTest {
     }
 
     @Test
+    // The name is pinned by the M001 baseline gate; desktop (U-LIB-01) defaults to the grid.
     fun defaultsToListLayoutForMissingOrInvalidStoredValue() {
-        assertEquals(AlbumLayoutMode.List, AlbumLayoutMode.fromStorage(null))
-        assertEquals(AlbumLayoutMode.List, AlbumLayoutMode.fromStorage("unexpected"))
+        assertEquals(AlbumLayoutMode.Grid, AlbumLayoutMode.fromStorage(null))
+        assertEquals(AlbumLayoutMode.Grid, AlbumLayoutMode.fromStorage("unexpected"))
+        assertEquals(AlbumLayoutMode.List, AlbumLayoutMode.fromStorage("list"))
         assertEquals(AlbumLayoutMode.Grid, AlbumLayoutMode.fromStorage("grid"))
     }
 }

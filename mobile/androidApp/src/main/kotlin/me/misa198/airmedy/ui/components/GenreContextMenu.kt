@@ -23,6 +23,8 @@ internal fun GenreContextMenu(
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
     playbackQueue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
+    /** Shown instead of the actions while [trackIds] is being read or could not be. */
+    readEntries: List<ContextActionMenuEntry>? = null,
     anchor: @Composable () -> Unit,
 ) {
     val orderedTrackIds = remember(trackIds) { trackIds.toList() }
@@ -38,7 +40,7 @@ internal fun GenreContextMenu(
         hazeState = hazeState,
         anchor = anchor,
     ) {
-        ContextActionMenu(buildList {
+        ContextActionMenu(readEntries ?: buildList {
             add(
                 ContextActionMenuEntry.Action(stringResource(R.string.track_context_play_next), MaterialSymbols.QueuePlayNext) {
                     closeAfter { onPlayNext(orderedTrackIds) }

@@ -636,6 +636,7 @@
     <string name="library_phase_complete">ライブラリの同期が完了しました</string>
     <string name="library_phase_cancelled">ライブラリの同期をキャンセルしました</string>
     <string name="library_phase_failed">ライブラリの操作に失敗しました</string>
+    <string name="library_menu_loading">読み込み中…</string>
     <string name="library_error_busy">ライブラリの操作がすでに実行中です。</string>
     <string name="library_error_duplicate_folder">このフォルダーはすでにライブラリに登録されています。</string>
     <string name="library_error_covered_folder">このフォルダーは、監視中の親フォルダーにすでに含まれています。</string>
@@ -665,4 +666,24 @@
     <string name="metadata_save">保存</string>
     <string name="metadata_retry">再試行</string>
     <string name="settings_save_failed">この設定を保存できませんでした。もう一度お試しください。</string>
+    <string name="track_table_title">タイトル</string>
+    <string name="track_table_genre">ジャンル</string>
+    <string name="track_table_favorite">お気に入り</string>
+    <string name="track_table_actions">曲の操作</string>
+    <string name="track_table_columns">列</string>
+    <string name="track_table_compact">コンパクトモード</string>
+    <string name="home_welcome">おかえりなさい</string>
+    <string name="home_ready">音楽を聴く準備はいいですか？</string>
+    <string name="home_discover">新しい発見をしましょう</string>
+    <string name="home_empty_title">ライブラリが空です</string>
+    <string name="home_empty_description">音楽フォルダを追加して再生を開始しましょう。</string>
+    <string name="home_empty_action">設定へ移動</string>
+    <string name="home_tab_overview">概要</string>
+    <string name="album_unknown_title">不明なアルバム</string>
+    <string name="home_tab_analytics">リスニング統計</string>
+    <string name="track_table_move_left">列を左へ移動</string>
+    <string name="track_table_move_right">列を右へ移動</string>
+    <string name="track_table_widen">列を広げる</string>
+    <string name="track_table_narrow">列を狭める</string>
+    <string name="library_no_tracks">トラックが見つかりません</string>
 </resources>

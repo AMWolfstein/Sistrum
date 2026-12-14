@@ -923,6 +923,7 @@ private class AppHarness(initialState: AppUiState = AppUiState()) {
 }
 
 private fun reduceAppState(state: AppUiState, intent: AppIntent): AppUiState = when (intent) {
+    is AppIntent.ShowHomeAnalytics -> state.copy(homeAnalytics = intent.shown)
     is AppIntent.SelectDestination -> if (intent.destination == state.selectedDestination) {
         state.copy(destinationStacks = state.destinationStacks + (intent.destination to listOf(AppStackPage.Root)))
     } else {

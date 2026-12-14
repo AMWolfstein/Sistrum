@@ -636,6 +636,7 @@
     <string name="library_phase_complete">资料库同步完成</string>
     <string name="library_phase_cancelled">已取消资料库同步</string>
     <string name="library_phase_failed">资料库操作失败</string>
+    <string name="library_menu_loading">正在加载…</string>
     <string name="library_error_busy">已有资料库操作正在进行。</string>
     <string name="library_error_duplicate_folder">此文件夹已在资料库中。</string>
     <string name="library_error_covered_folder">此文件夹已包含在受监控的上级文件夹中。</string>
@@ -665,4 +666,24 @@
     <string name="metadata_save">保存</string>
     <string name="metadata_retry">重试</string>
     <string name="settings_save_failed">无法保存此设置，请重试。</string>
+    <string name="track_table_title">标题</string>
+    <string name="track_table_genre">流派</string>
+    <string name="track_table_favorite">收藏</string>
+    <string name="track_table_actions">曲目操作</string>
+    <string name="track_table_columns">列</string>
+    <string name="track_table_compact">紧凑模式</string>
+    <string name="home_welcome">欢迎回来</string>
+    <string name="home_ready">准备好听音乐了吗？</string>
+    <string name="home_discover">发现新音乐</string>
+    <string name="home_empty_title">您的音乐库为空</string>
+    <string name="home_empty_description">添加音乐文件夹以开始收听。</string>
+    <string name="home_empty_action">前往设置</string>
+    <string name="home_tab_overview">概览</string>
+    <string name="album_unknown_title">未知专辑</string>
+    <string name="home_tab_analytics">收听统计</string>
+    <string name="track_table_move_left">列左移</string>
+    <string name="track_table_move_right">列右移</string>
+    <string name="track_table_widen">加宽列</string>
+    <string name="track_table_narrow">缩窄列</string>
+    <string name="library_no_tracks">未找到曲目</string>
 </resources>

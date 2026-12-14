@@ -644,6 +644,7 @@
     <string name="library_phase_complete">Sincronização da biblioteca concluída</string>
     <string name="library_phase_cancelled">Sincronização da biblioteca cancelada</string>
     <string name="library_phase_failed">Falha na operação da biblioteca</string>
+    <string name="library_menu_loading">Carregando…</string>
     <string name="library_error_busy">Já existe uma operação da biblioteca em andamento.</string>
     <string name="library_error_duplicate_folder">Esta pasta já está na biblioteca.</string>
     <string name="library_error_covered_folder">Esta pasta já está incluída em uma pasta superior monitorada.</string>
@@ -673,4 +674,24 @@
     <string name="metadata_save">Salvar</string>
     <string name="metadata_retry">Tentar novamente</string>
     <string name="settings_save_failed">Não foi possível salvar este ajuste. Tente novamente.</string>
+    <string name="track_table_title">Título</string>
+    <string name="track_table_genre">Gênero</string>
+    <string name="track_table_favorite">Favorito</string>
+    <string name="track_table_actions">Ações da faixa</string>
+    <string name="track_table_columns">Colunas</string>
+    <string name="track_table_compact">Modo compacto</string>
+    <string name="home_welcome">Bem-vindo de volta</string>
+    <string name="home_ready">Pronto para música?</string>
+    <string name="home_discover">Descubra algo novo</string>
+    <string name="home_empty_title">Sua biblioteca está vazia</string>
+    <string name="home_empty_description">Adicione pastas de música para começar a ouvir.</string>
+    <string name="home_empty_action">Ir para Configurações</string>
+    <string name="home_tab_overview">Visão geral</string>
+    <string name="album_unknown_title">Álbum Desconhecido</string>
+    <string name="home_tab_analytics">Estatísticas de audição</string>
+    <string name="track_table_move_left">Mover coluna para a esquerda</string>
+    <string name="track_table_move_right">Mover coluna para a direita</string>
+    <string name="track_table_widen">Alargar coluna</string>
+    <string name="track_table_narrow">Estreitar coluna</string>
+    <string name="library_no_tracks">Nenhuma faixa encontrada</string>
 </resources>

@@ -17,6 +17,8 @@ import androidx.compose.ui.unit.dp
 import me.misa198.airmedy.R
 import me.misa198.airmedy.ui.components.ComposerRow
 import me.misa198.airmedy.ui.components.HeroCard
+import me.misa198.airmedy.ui.components.menuReadEntries
+import me.misa198.airmedy.ui.components.rememberMenuTrackIds
 import me.misa198.airmedy.ui.components.LibraryVirtualList
 import me.misa198.airmedy.ui.components.LibraryTextFilter
 import me.misa198.airmedy.ui.components.MaterialSymbols
@@ -34,7 +36,7 @@ internal fun LibraryComposersContent(
     contentPadding: PaddingValues = PaddingValues(),
     onComposerClick: (LibraryComposer) -> Unit = {},
     onFilterQueryChange: (String) -> Unit = {},
-    orderedTrackIdsForComposer: (String) -> List<String> = { emptyList() },
+    orderedTrackIdsForComposer: suspend (String) -> List<String> = { emptyList() },
     onComposerPlayNext: (List<String>) -> Unit = {},
     onComposerAddToQueue: (List<String>) -> Unit = {},
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
@@ -84,14 +86,12 @@ internal fun LibraryComposersContent(
             }
         },
     ) { composer ->
-        val trackIds = if (contextComposerId == composer.id) {
-            orderedTrackIdsForComposer(composer.id)
-        } else {
-            emptyList()
-        }
+        val menuOpen = contextComposerId == composer.id
+        val tracks = rememberMenuTrackIds(menuOpen) { orderedTrackIdsForComposer(composer.id) }
         ComposerContextMenu(
-            trackIds = trackIds,
-            expanded = contextComposerId == composer.id,
+            trackIds = tracks.ids.orEmpty(),
+            expanded = menuOpen,
+            readEntries = menuReadEntries(tracks),
             onDismiss = { if (contextComposerId == composer.id) contextComposerId = null },
             onPlayNext = onComposerPlayNext,
             onAddToQueue = onComposerAddToQueue,

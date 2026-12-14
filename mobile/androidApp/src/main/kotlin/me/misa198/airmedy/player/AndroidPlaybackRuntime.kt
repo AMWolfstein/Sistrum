@@ -3,13 +3,11 @@ package me.misa198.airmedy.player
 import android.content.Context
 import me.misa198.airmedy.logging.AirmedyLog as Log
 import java.io.File
-import kotlinx.coroutines.flow.first
 import me.misa198.airmedy.AirmedyApplication
 import me.misa198.airmedy.BuildConfig
 import me.misa198.airmedy.library.metadata.DiskArtworkCache
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.library.storage.StoragePaths
-import me.misa198.airmedy.sync.AndroidSyncRuntime
 
 /** Application-scoped composition root for Android playback. */
 internal object AndroidPlaybackRuntime {
@@ -30,19 +28,7 @@ internal object AndroidPlaybackRuntime {
             repository = LocalLibraryRepository(application.storage.database),
             artwork = artwork,
         )
-        // The library browsers still send sync-mirror IDs until T020; resolve
-        // those before the player rejects a track the screen still offers.
-        initialize(
-            appContext,
-            PlaybackLibraryWithFallback(
-                primary = local,
-                fallback = SyncMirrorPlaybackLibrary(
-                    filesDir = appContext.filesDir,
-                    tracks = { AndroidSyncRuntime.syncStore().tracks.first() },
-                    analysis = { trackId -> AndroidSyncRuntime.syncStore().analysis(trackId) },
-                ),
-            ),
-        )
+        initialize(appContext, local)
     }
 
     /** Test and host entry point with an explicit library adapter. */

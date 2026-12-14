@@ -72,7 +72,11 @@ class PlaybackCrossfadeTest {
             wav(file,96000,4096*(i+1),0)
             tracks[id] = PlaybackItem(id,id,id,file.absolutePath)
         }
-        AndroidPlaybackRuntime.initialize(app, object : PlaybackLibrary by SyncMirrorPlaybackLibrary(app.filesDir,{ emptyList() }) {
+        AndroidPlaybackRuntime.initialize(app, object : PlaybackLibrary {
+            override suspend fun libraryItems(offset: Int, limit: Int): List<PlaybackItem> = emptyList()
+            override suspend fun artistItems(artistId: String): List<PlaybackItem> = emptyList()
+            override suspend fun genreItems(genreId: String): List<PlaybackItem> = emptyList()
+            override suspend fun composerItems(composerId: String): List<PlaybackItem> = emptyList()
             override suspend fun albumItems(albumId: String): List<PlaybackItem> {
                 if (albumId == "album") return album.toList()
                 emptyLookup.countDown()

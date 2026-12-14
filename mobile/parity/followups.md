@@ -379,3 +379,14 @@ tests alongside the service tests with supplied library results.
   picker are part of the T022 connected run. The host tests cover the reorder
   index mapping and the first-four artwork inputs, not real touch behavior or
   provider streams.
+
+## T020 follow-ups
+
+- The T008 playback fallback and the T011 playlist bridge are removed. Browse,
+  playlists, Favorites and playback read the local library only. Data that exists
+  only in the sync mirror is not shown until T023 converts it. This replaces the
+  T008 and T011 transition notes above.
+- A play request is cut to `MaxCommandTracks` around the tapped track before it
+  enters the playback Intent.
+- Analytics is shown inside Home; the separate Insight destination still exists.
+- `LibraryScreensDeviceTest` compiles but has not run; the connected run is T022.

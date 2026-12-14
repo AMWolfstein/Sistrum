@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,11 +41,18 @@ data class LibrarySortOption<T>(
     @StringRes val labelRes: Int,
 )
 
+/** A checkable row below the sort options, e.g. a table column. */
+data class LibraryMenuToggle(
+    @StringRes val labelRes: Int,
+    val checked: Boolean,
+    val onToggle: () -> Unit,
+)
+
 @Composable
 fun <T> LibrarySortHeaderButton(
     hazeState: HazeState?,
     options: List<LibrarySortOption<T>>,
-    selectedOption: T,
+    selectedOption: T?,
     sortOrder: SortOrder,
     onSortOptionSelected: (T) -> Unit,
     onToggleSortOrder: () -> Unit,
@@ -52,6 +60,7 @@ fun <T> LibrarySortHeaderButton(
     glassSurfaceColor: Color? = null,
     layoutMode: AlbumLayoutMode? = null,
     onLayoutModeSelected: ((AlbumLayoutMode) -> Unit)? = null,
+    toggles: List<LibraryMenuToggle> = emptyList(),
 ) {
     var expanded by remember { mutableStateOf(false) }
 
@@ -74,6 +83,7 @@ fun <T> LibrarySortHeaderButton(
         },
         menu = {
             LibrarySortMenu(
+                toggles = toggles,
                 options = options,
                 selectedOption = selectedOption,
                 sortOrder = sortOrder,
@@ -99,8 +109,9 @@ fun <T> LibrarySortHeaderButton(
 
 @Composable
 private fun <T> LibrarySortMenu(
+    toggles: List<LibraryMenuToggle>,
     options: List<LibrarySortOption<T>>,
-    selectedOption: T,
+    selectedOption: T?,
     sortOrder: SortOrder,
     onSortOptionSelected: (T) -> Unit,
     onToggleSortOrder: () -> Unit,
@@ -156,6 +167,8 @@ private fun <T> LibrarySortMenu(
             }
         }
 
+        // Order only means something once a column is sorted.
+        if (selectedOption != null) {
         // Divider before Order toggle
         Box(
             modifier = Modifier
@@ -200,6 +213,7 @@ private fun <T> LibrarySortMenu(
                 color = colors.textMain,
             )
         }
+        }
 
         if (layoutMode != null && onLayoutModeSelected != null) {
             Box(
@@ -225,6 +239,38 @@ private fun <T> LibrarySortMenu(
                 selectedMode = layoutMode,
                 onSelected = onLayoutModeSelected,
             )
+        }
+
+        if (toggles.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+                    .heightIn(min = 1.dp)
+                    .background(colors.borderGlass, RectangleShape),
+            )
+            toggles.forEach { toggle ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .toggleable(value = toggle.checked, role = Role.Checkbox, onValueChange = { toggle.onToggle() })
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (toggle.checked) {
+                        MaterialSymbol(MaterialSymbols.Check, contentDescription = null, size = 18.dp, tint = colors.primary)
+                    } else {
+                        Box(modifier = Modifier.size(18.dp))
+                    }
+                    Text(
+                        text = stringResource(toggle.labelRes),
+                        modifier = Modifier.padding(start = 12.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.textMain,
+                    )
+                }
+            }
         }
     }
 }

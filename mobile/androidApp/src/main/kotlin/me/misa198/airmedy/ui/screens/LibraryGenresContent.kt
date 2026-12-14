@@ -18,6 +18,8 @@ import me.misa198.airmedy.R
 import me.misa198.airmedy.sync.LibraryGenre
 import me.misa198.airmedy.ui.components.GenreRow
 import me.misa198.airmedy.ui.components.HeroCard
+import me.misa198.airmedy.ui.components.menuReadEntries
+import me.misa198.airmedy.ui.components.rememberMenuTrackIds
 import me.misa198.airmedy.ui.components.LibraryVirtualList
 import me.misa198.airmedy.ui.components.LibraryTextFilter
 import me.misa198.airmedy.ui.components.MaterialSymbols
@@ -34,7 +36,7 @@ internal fun LibraryGenresContent(
     contentPadding: PaddingValues = PaddingValues(),
     onGenreClick: (LibraryGenre) -> Unit = {},
     onFilterQueryChange: (String) -> Unit = {},
-    orderedTrackIdsForGenre: (String) -> List<String> = { emptyList() },
+    orderedTrackIdsForGenre: suspend (String) -> List<String> = { emptyList() },
     onGenrePlayNext: (List<String>) -> Unit = {},
     onGenreAddToQueue: (List<String>) -> Unit = {},
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
@@ -84,14 +86,12 @@ internal fun LibraryGenresContent(
             }
         },
     ) { genre ->
-        val trackIds = if (contextGenreId == genre.id) {
-            orderedTrackIdsForGenre(genre.id)
-        } else {
-            emptyList()
-        }
+        val menuOpen = contextGenreId == genre.id
+        val tracks = rememberMenuTrackIds(menuOpen) { orderedTrackIdsForGenre(genre.id) }
         GenreContextMenu(
-            trackIds = trackIds,
-            expanded = contextGenreId == genre.id,
+            trackIds = tracks.ids.orEmpty(),
+            expanded = menuOpen,
+            readEntries = menuReadEntries(tracks),
             onDismiss = { if (contextGenreId == genre.id) contextGenreId = null },
             onPlayNext = onGenrePlayNext,
             onAddToQueue = onGenreAddToQueue,

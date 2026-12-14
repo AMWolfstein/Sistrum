@@ -44,7 +44,6 @@ import me.misa198.airmedy.library.search.SearchHit
 import me.misa198.airmedy.library.search.SearchQuery
 import me.misa198.airmedy.library.storage.AirmedyStorage
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
 import me.misa198.airmedy.ui.screens.AlbumDetailsViewModel
 import me.misa198.airmedy.ui.screens.ArtistDetailsViewModel
 import me.misa198.airmedy.ui.screens.ComposerDetailsViewModel
@@ -701,7 +700,6 @@ class SearchParityTest {
         val updates = MutableStateFlow(LibrarySnapshot())
         val favoriteChanges = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 4)
         val snapshots = LocalDetailSnapshots(library, artwork, updates, favoriteChanges)
-        val sync = AndroidLibrarySyncStore(storage.database, root)
         val playback = PlaybackController(RuntimeEnvironment.getApplication()) { null }
 
         assertEquals(3, library.allTracks().size)
@@ -725,9 +723,9 @@ class SearchParityTest {
             directValues.last()?.tracks?.map { it.id },
         )
 
-        val albumVm = AlbumDetailsViewModel(sync, playback, snapshots)
+        val albumVm = AlbumDetailsViewModel(snapshots, playback)
         val albumCollector = launch(Dispatchers.Default) { albumVm.uiState.collect {} }
-        awaitDetails { albumVm.uiState.value.localAlbums.any { album -> album.id == albumId } }
+        awaitDetails { albumVm.uiState.value.albums.any { album -> album.id == albumId } }
         val albumState = albumVm.uiState.value
         val ordered = albumDetailsUiStateFor(albumState, albumId).tracks
         assertEquals(
@@ -748,9 +746,9 @@ class SearchParityTest {
                 .tracks.first { it.id == second.track.id }.isFavorite()
         }
 
-        val artistVm = ArtistDetailsViewModel(sync, playback, snapshots)
+        val artistVm = ArtistDetailsViewModel(snapshots, playback)
         val artistCollector = launch(Dispatchers.Default) { artistVm.uiState.collect {} }
-        awaitDetails { artistVm.uiState.value.localArtists.any { artist -> artist.id == artistId } }
+        awaitDetails { artistVm.uiState.value.allArtists.any { artist -> artist.id == artistId } }
         val artistState = artistVm.uiState.value
         artistCollector.cancel()
         assertEquals(
@@ -758,9 +756,9 @@ class SearchParityTest {
             artistDetailsUiStateFor(artistState, artistId).tracks.map { it.title },
         )
 
-        val composerVm = ComposerDetailsViewModel(sync, playback, snapshots)
+        val composerVm = ComposerDetailsViewModel(snapshots, playback)
         val composerCollector = launch(Dispatchers.Default) { composerVm.uiState.collect {} }
-        awaitDetails { composerVm.uiState.value.localComposers.any { composer -> composer.id == composerId } }
+        awaitDetails { composerVm.uiState.value.allComposers.any { composer -> composer.id == composerId } }
         val composerState = composerVm.uiState.value
         composerCollector.cancel()
         assertEquals(
@@ -782,14 +780,10 @@ class SearchParityTest {
         assertTrue(hits("curator").any { it.type == SearchDocumentType.Artist && it.id == curator })
 
         val snapshots = LocalDetailSnapshots(library, artwork, MutableStateFlow(LibrarySnapshot()))
-        val viewModel = ArtistDetailsViewModel(
-            AndroidLibrarySyncStore(storage.database, root),
-            PlaybackController(RuntimeEnvironment.getApplication()) { null },
-            snapshots,
-        )
+        val viewModel = ArtistDetailsViewModel(snapshots, PlaybackController(RuntimeEnvironment.getApplication()) { null })
         val collector = launch(Dispatchers.Default) { viewModel.uiState.collect {} }
         withTimeout(10_000) {
-            while (viewModel.uiState.value.localArtists.none { it.id == curator }) {
+            while (viewModel.uiState.value.allArtists.none { it.id == curator }) {
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
                 delay(10)
             }
@@ -808,18 +802,17 @@ class SearchParityTest {
         val writer = loose.composers.single().id
 
         val snapshots = LocalDetailSnapshots(library, artwork, MutableStateFlow(LibrarySnapshot()))
-        val store = AndroidLibrarySyncStore(storage.database, root)
         val playback = PlaybackController(RuntimeEnvironment.getApplication()) { null }
-        val artists = ArtistDetailsViewModel(store, playback, snapshots)
-        val composers = ComposerDetailsViewModel(store, playback, snapshots)
+        val artists = ArtistDetailsViewModel(snapshots, playback)
+        val composers = ComposerDetailsViewModel(snapshots, playback)
         val collectors = listOf(
             launch(Dispatchers.Default) { artists.uiState.collect {} },
             launch(Dispatchers.Default) { composers.uiState.collect {} },
         )
         withTimeout(10_000) {
             while (
-                artists.uiState.value.localTracks.size < 2 ||
-                composers.uiState.value.localTracks.size < 2
+                artists.uiState.value.tracks.size < 2 ||
+                composers.uiState.value.tracks.size < 2
             ) {
                 org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
                 delay(10)

@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.player.MaxCommandTracks
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -10,9 +11,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import me.misa198.airmedy.R
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
 import me.misa198.airmedy.sync.LibraryAlbum
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.ui.libraryAlphabeticalComparator
@@ -31,7 +33,7 @@ enum class AlbumLayoutMode(val storageValue: String) {
     ;
 
     companion object {
-        fun fromStorage(value: String?): AlbumLayoutMode = entries.firstOrNull { it.storageValue == value } ?: List
+        fun fromStorage(value: String?): AlbumLayoutMode = entries.firstOrNull { it.storageValue == value } ?: Grid
     }
 }
 
@@ -42,54 +44,82 @@ data class LibraryAlbumsUiState(
     val filterQuery: String = "",
     val sortOption: AlbumSortOption = AlbumSortOption.Name,
     val sortOrder: SortOrder = SortOrder.Ascending,
-    val layoutMode: AlbumLayoutMode = AlbumLayoutMode.List,
+    val layoutMode: AlbumLayoutMode = AlbumLayoutMode.Grid,
+    val table: AlbumTableOptions = AlbumTableOptions(),
+    val failed: Boolean = false,
 )
 
 internal class LibraryAlbumsViewModel(
-    syncStore: AndroidLibrarySyncStore,
+    private val local: LocalDetailSnapshots,
     private val playbackController: PlaybackController,
     private val displayPreferences: LibraryDisplayPreferences,
 ) : ViewModel() {
     class Factory(
-        private val syncStore: AndroidLibrarySyncStore,
+        private val local: LocalDetailSnapshots,
         private val playbackController: PlaybackController,
         private val displayPreferences: LibraryDisplayPreferences,
     ) : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
-            LibraryAlbumsViewModel(syncStore, playbackController, displayPreferences) as T
+            LibraryAlbumsViewModel(local, playbackController, displayPreferences) as T
     }
 
     private val filterQueryFlow = MutableStateFlow("")
 
     private val sortedAlbumsState = combine(
-        syncStore.albums, syncStore.tracks,
+        local.state,
         displayPreferences.albumSort.selection,
         filterQueryFlow,
-    ) { albums, tracks, (option, order), query ->
+        filterQueryFlow.debouncedLibrarySearchQuery(),
+    ) { snapshot, (option, order), query, applied ->
         LibraryAlbumsUiState(
-            isLoaded = true,
-            albums = sortAlbums(albums.filter { matchesLibraryTextFilter(query, it.title, it.artist) }, option, order),
-            tracks = tracks,
+            isLoaded = snapshot != null,
+            albums = sortAlbums(
+                snapshot?.albums.orEmpty().filter { matchesLibraryTextFilter(applied, it.title, it.artist) },
+                option,
+                order,
+            ),
+            tracks = snapshot?.tracks.orEmpty(),
             filterQuery = query,
             sortOption = option,
             sortOrder = order,
+            failed = snapshot?.failed == true,
         )
     }
 
     val uiState: StateFlow<LibraryAlbumsUiState> = combine(
         sortedAlbumsState,
         displayPreferences.layoutMode,
-    ) { state, layoutMode ->
-        state.copy(layoutMode = layoutMode)
+        displayPreferences.albumTable,
+    ) { state, layoutMode, table ->
+        state.copy(layoutMode = layoutMode, table = table)
     }.flowOn(Dispatchers.Default).stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = LibraryAlbumsUiState(isLoaded = false),
     )
 
+    fun retry() = local.retry()
+
     fun setSortOption(option: AlbumSortOption) {
         viewModelScope.launch { displayPreferences.albumSort.setOption(option) }
+    }
+
+    /** List header tap. */
+    fun sortByColumn(column: AlbumColumn) {
+        viewModelScope.launch { displayPreferences.albumSort.select(column.sortOption) }
+    }
+
+    fun toggleColumn(column: AlbumColumn) {
+        viewModelScope.launch { displayPreferences.updateAlbumTable { it.toggleColumn(column) } }
+    }
+
+    fun resizeColumn(column: AlbumColumn, width: Float) {
+        viewModelScope.launch { displayPreferences.updateAlbumTable { it.resize(column, width) } }
+    }
+
+    fun toggleCompact() {
+        viewModelScope.launch { displayPreferences.updateAlbumTable { it.copy(compact = !it.compact) } }
     }
 
     fun setFilterQuery(query: String) {
@@ -104,18 +134,26 @@ internal class LibraryAlbumsViewModel(
         viewModelScope.launch { displayPreferences.setLayoutMode(layoutMode) }
     }
 
+    private var playAllJob: Job? = null
+
     fun playAll(shuffle: Boolean) {
-        collectionPlaybackRequestFor(albumCollectionTrackIdsFor(uiState.value), shuffle)?.let { request ->
+        val state = uiState.value
+        playAllJob?.cancel()
+        playAllJob = viewModelScope.launch {
+            // A large library is grouped and sorted off the UI thread.
+            val request = withContext(Dispatchers.Default) {
+                // Only the transport limit applies here; the service cuts to the queue setting.
+                collectionPlaybackRequestFor(albumCollectionTrackIdsFor(state), shuffle, maxSize = MaxCommandTracks)
+            } ?: return@launch
             if (shuffle) playbackController.shuffle(request) else playbackController.play(request)
         }
     }
 }
 
-internal fun albumCollectionTrackIdsFor(state: LibraryAlbumsUiState): List<String> = state.albums.flatMap { album ->
-    albumDetailsUiStateFor(
-        AlbumDetailsUiState(albums = state.albums, tracks = state.tracks),
-        album.id,
-    ).tracks.map { track -> track.id }
+/** The visible albums in their order, each in album order; one pass over the tracks. */
+internal fun albumCollectionTrackIdsFor(state: LibraryAlbumsUiState): List<String> {
+    val byAlbum = state.tracks.groupBy { it.albumKey() }
+    return state.albums.flatMap { album -> byAlbum[album.id].orEmpty().sortedWith(albumTrackOrder).map { it.id } }
 }
 
 internal fun sortAlbums(
@@ -123,19 +161,16 @@ internal fun sortAlbums(
     option: AlbumSortOption,
     order: SortOrder,
 ): List<LibraryAlbum> {
-    val comparator = when (option) {
+    val primary = when (option) {
         AlbumSortOption.Name -> compareBy<LibraryAlbum, String>(libraryAlphabeticalComparator) { it.sortTitle }
-            .thenBy(libraryAlphabeticalComparator) { it.sortArtist }
-            .thenBy { it.id }
         AlbumSortOption.Artist -> compareBy<LibraryAlbum, String>(libraryAlphabeticalComparator) { it.sortArtist }
-            .thenBy(libraryAlphabeticalComparator) { it.sortTitle }
-            .thenBy { it.id }
         AlbumSortOption.Year -> compareBy<LibraryAlbum> { it.year }
-            .thenBy(libraryAlphabeticalComparator) { it.sortTitle }
-            .thenBy { it.id }
         AlbumSortOption.DateAdded -> compareBy<LibraryAlbum> { it.createdAt }
-            .thenBy(libraryAlphabeticalComparator) { it.sortTitle }
-            .thenBy { it.id }
     }
-    return albums.sortedWith(comparator).let { if (order == SortOrder.Descending) it.reversed() else it }
+    // Desktop: ties stay in title order, also when the column is descending.
+    return albums.sortedWith(
+        (if (order == SortOrder.Descending) primary.reversed() else primary)
+            .thenBy(libraryAlphabeticalComparator) { it.sortTitle }
+            .thenBy { it.id },
+    )
 }

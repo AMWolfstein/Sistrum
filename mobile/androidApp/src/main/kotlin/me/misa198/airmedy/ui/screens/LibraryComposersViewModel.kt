@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
 import me.misa198.airmedy.sync.LibraryComposer
 import me.misa198.airmedy.ui.libraryAlphabeticalComparator
 
@@ -28,16 +27,16 @@ data class LibraryComposersUiState(
 )
 
 internal class LibraryComposersViewModel(
-    syncStore: AndroidLibrarySyncStore,
+    local: LocalDetailSnapshots,
     private val sortPreferences: LibrarySortPreferences<ComposerSortOption>,
 ) : ViewModel() {
     class Factory(
-        private val syncStore: AndroidLibrarySyncStore,
+        private val local: LocalDetailSnapshots,
         private val sortPreferences: LibrarySortPreferences<ComposerSortOption>,
     ) : androidx.lifecycle.ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return LibraryComposersViewModel(syncStore, sortPreferences) as T
+            return LibraryComposersViewModel(local, sortPreferences) as T
         }
     }
 
@@ -45,14 +44,14 @@ internal class LibraryComposersViewModel(
     private val appliedFilterQuery = filterQueryFlow.debouncedLibrarySearchQuery()
 
     val uiState: StateFlow<LibraryComposersUiState> = combine(
-        syncStore.composers,
+        local.state,
         sortPreferences.selection,
         filterQueryFlow,
         appliedFilterQuery,
-    ) { composers, (option, order), query, appliedQuery ->
+    ) { snapshot, (option, order), query, appliedQuery ->
         LibraryComposersUiState(
-            isLoaded = true,
-            composers = sortComposers(composers.filter { matchesLibraryTextFilter(appliedQuery, it.name) }, option, order),
+            isLoaded = snapshot != null,
+            composers = sortComposers(snapshot?.composers.orEmpty().filter { matchesLibraryTextFilter(appliedQuery, it.name) }, option, order),
             filterQuery = query,
             sortOption = option,
             sortOrder = order,

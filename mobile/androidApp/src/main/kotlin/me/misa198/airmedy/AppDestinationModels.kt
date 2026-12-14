@@ -55,10 +55,14 @@ import me.misa198.airmedy.ui.screens.PlaylistDetailsUiState
 import me.misa198.airmedy.ui.screens.TrackSortOption
 import me.misa198.airmedy.domain.LibrarySettings
 import me.misa198.airmedy.domain.WatchedFolder
+import me.misa198.airmedy.ui.screens.AlbumColumn
+import me.misa198.airmedy.ui.screens.TrackColumn
 
 internal data class HomeDestinationModel(
     val state: HomeUiState = HomeUiState(),
     val onTrackClick: (List<LibraryTrack>, String) -> Unit = { _, _ -> },
+    val onPlayCarousel: (List<LibraryTrack>) -> Unit = {},
+    val onRetry: () -> Unit = {},
 )
 
 internal data class InsightDestinationModel(
@@ -72,8 +76,12 @@ internal data class InsightDestinationModel(
 
 internal data class LibraryTracksModel(
     val state: LibraryTracksUiState = LibraryTracksUiState(),
-    val onSortOptionSelected: (TrackSortOption) -> Unit = {},
-    val onToggleSortOrder: () -> Unit = {},
+    val onSortColumn: (TrackColumn) -> Unit = {},
+    val onResizeColumn: (TrackColumn, Float) -> Unit = { _, _ -> },
+    val onMoveColumn: (TrackColumn, TrackColumn) -> Unit = { _, _ -> },
+    val onToggleColumn: (TrackColumn) -> Unit = {},
+    val onToggleCompact: () -> Unit = {},
+    val onRetry: () -> Unit = {},
     val onTrackClick: (String) -> Unit = {},
     val onPlayAll: (Boolean) -> Unit = {},
     val onFilterQueryChange: (String) -> Unit = {},
@@ -89,7 +97,7 @@ internal data class LibraryArtistsModel(
     val onTrackPlay: (String, String) -> Unit = { _, _ -> },
     val onPlayNext: (List<String>) -> Unit = {},
     val onAddToQueue: (List<String>) -> Unit = {},
-    val orderedTrackIds: (String) -> List<String> = { emptyList() },
+    val orderedTrackIds: suspend (String) -> List<String> = { emptyList() },
 )
 
 internal data class LibraryAlbumsModel(
@@ -97,10 +105,15 @@ internal data class LibraryAlbumsModel(
     val onSortOptionSelected: (AlbumSortOption) -> Unit = {},
     val onToggleSortOrder: () -> Unit = {},
     val onLayoutModeSelected: (AlbumLayoutMode) -> Unit = {},
+    val onSortColumn: (AlbumColumn) -> Unit = {},
+    val onResizeColumn: (AlbumColumn, Float) -> Unit = { _, _ -> },
+    val onToggleColumn: (AlbumColumn) -> Unit = {},
+    val onToggleCompact: () -> Unit = {},
     val onPlay: (String, Boolean) -> Unit = { _, _ -> },
     val onPlayAll: (Boolean) -> Unit = {},
     val onFilterQueryChange: (String) -> Unit = {},
     val onTrackPlay: (String, String) -> Unit = { _, _ -> },
+    val onPlayDisplayed: ((List<String>, String?, Boolean) -> Unit)? = null,
     val onPlayNext: (List<String>) -> Unit = {},
     val onAddToQueue: (List<String>) -> Unit = {},
     val onAddToFavorites: (List<String>) -> Unit = {},
@@ -112,9 +125,10 @@ internal data class LibraryGenresModel(
     val onToggleSortOrder: () -> Unit = {},
     val onFilterQueryChange: (String) -> Unit = {},
     val onPlay: (String, Boolean) -> Unit = { _, _ -> },
+    val onTrackPlay: (String, String) -> Unit = { _, _ -> },
     val onPlayNext: (List<String>) -> Unit = {},
     val onAddToQueue: (List<String>) -> Unit = {},
-    val orderedTrackIds: (String) -> List<String> = { emptyList() },
+    val orderedTrackIds: suspend (String) -> List<String> = { emptyList() },
 )
 
 internal data class LibraryComposersModel(
@@ -126,7 +140,7 @@ internal data class LibraryComposersModel(
     val onTrackPlay: (String, String) -> Unit = { _, _ -> },
     val onPlayNext: (List<String>) -> Unit = {},
     val onAddToQueue: (List<String>) -> Unit = {},
-    val orderedTrackIds: (String) -> List<String> = { emptyList() },
+    val orderedTrackIds: suspend (String) -> List<String> = { emptyList() },
 )
 
 internal data class LibraryPlaylistsModel(

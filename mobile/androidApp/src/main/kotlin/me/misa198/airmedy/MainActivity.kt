@@ -130,7 +130,6 @@ import me.misa198.airmedy.library.playlists.FavoriteUpdates
 import me.misa198.airmedy.library.playlists.PlaylistExportPicker
 import me.misa198.airmedy.library.playlists.localFavoritesFlow
 import me.misa198.airmedy.library.playlists.overlayLocalFavorites
-import me.misa198.airmedy.library.playlists.SyncPlaylistBridge
 import me.misa198.airmedy.ui.screens.AlbumDetailsViewModel
 import me.misa198.airmedy.ui.screens.ArtistDetailsViewModel
 import me.misa198.airmedy.ui.screens.GenreDetailsViewModel
@@ -138,9 +137,6 @@ import me.misa198.airmedy.ui.screens.ComposerDetailsViewModel
 import me.misa198.airmedy.ui.screens.InsightViewModel
 
 class MainActivity : ComponentActivity() {
-    private val playlistBridge by lazy {
-        SyncPlaylistBridge(applicationContext, AndroidSyncRuntime.syncStore())
-    }
     private val favoriteUpdates by lazy {
         FavoriteUpdates(
             localTrackIds = { ids -> AndroidPlaylistRuntime.library().availablePlaybackTrackIDs(ids) },
@@ -148,11 +144,6 @@ class MainActivity : ComponentActivity() {
                 val service = (application as LibraryRuntimeHost).libraryRuntime.service
                     ?: error("The local library is still starting")
                 service.updateFavorite(trackId, favorite)
-            },
-            updateLegacy = { trackId, favorite -> AndroidSyncRuntime.syncStore().setFavorite(trackId, favorite) },
-            onLegacyUpdated = { trackId, favorite ->
-                PlaybackLibraryEvents.favoriteChanged(trackId, favorite)
-                lastFm.favoriteChanged(trackId, favorite)
             },
         )
     }
@@ -360,9 +351,18 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val libraryDisplayPreferences by lazy { LibraryDisplayPreferences(applicationContext) }
+    private val localDetailSnapshots: LocalDetailSnapshots by lazy {
+        val runtime = (application as AirmedyApplication).libraryRuntime
+        LocalDetailSnapshots(
+            AndroidPlaylistRuntime.library(),
+            runtime.artworkCache,
+            checkNotNull(runtime.service).snapshot,
+            checkNotNull(runtime.service).favoriteChanges().map { },
+        )
+    }
     private val tracksViewModel: LibraryTracksViewModel by viewModels {
         LibraryTracksViewModel.Factory(
-            AndroidSyncRuntime.syncStore(),
+            localDetailSnapshots,
             AndroidPlaybackRuntime.controller(),
             libraryDisplayPreferences,
         )
@@ -381,26 +381,26 @@ class MainActivity : ComponentActivity() {
     }
     private val artistsViewModel: LibraryArtistsViewModel by viewModels {
         LibraryArtistsViewModel.Factory(
-            AndroidSyncRuntime.syncStore(),
+            localDetailSnapshots,
             libraryDisplayPreferences.artistSort,
         )
     }
     private val albumsViewModel: LibraryAlbumsViewModel by viewModels {
         LibraryAlbumsViewModel.Factory(
-            AndroidSyncRuntime.syncStore(),
+            localDetailSnapshots,
             AndroidPlaybackRuntime.controller(),
             libraryDisplayPreferences,
         )
     }
     private val genresViewModel: LibraryGenresViewModel by viewModels {
         LibraryGenresViewModel.Factory(
-            AndroidSyncRuntime.syncStore(),
+            localDetailSnapshots,
             libraryDisplayPreferences.genreSort,
         )
     }
     private val composersViewModel: LibraryComposersViewModel by viewModels {
         LibraryComposersViewModel.Factory(
-            AndroidSyncRuntime.syncStore(),
+            localDetailSnapshots,
             libraryDisplayPreferences.composerSort,
         )
     }
@@ -415,7 +415,6 @@ class MainActivity : ComponentActivity() {
             { runtime.service },
             checkNotNull(runtime.service).favoriteChanges(),
             checkNotNull(runtime.service).snapshot,
-            playlistBridge,
         )
     }
     private val searchViewModel: LibrarySearchViewModel by viewModels {
@@ -434,17 +433,8 @@ class MainActivity : ComponentActivity() {
             favoriteChanges = checkNotNull(runtime.service).favoriteChanges().map { },
         )
     }
-    private val localDetailSnapshots: LocalDetailSnapshots by lazy {
-        val runtime = (application as AirmedyApplication).libraryRuntime
-        LocalDetailSnapshots(
-            AndroidPlaylistRuntime.library(),
-            runtime.artworkCache,
-            checkNotNull(runtime.service).snapshot,
-            checkNotNull(runtime.service).favoriteChanges().map { },
-        )
-    }
     private val albumDetailsViewModel: AlbumDetailsViewModel by viewModels {
-        AlbumDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller(), localDetailSnapshots)
+        AlbumDetailsViewModel.Factory(localDetailSnapshots, AndroidPlaybackRuntime.controller())
     }
     private val playlistDetailsViewModel: PlaylistDetailsViewModel by viewModels {
         val application = application as AirmedyApplication
@@ -456,17 +446,16 @@ class MainActivity : ComponentActivity() {
             AndroidPlaybackRuntime.controller(),
             checkNotNull(runtime.service).favoriteChanges(),
             checkNotNull(runtime.service).snapshot,
-            playlistBridge,
         )
     }
     private val artistDetailsViewModel: ArtistDetailsViewModel by viewModels {
-        ArtistDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller(), localDetailSnapshots)
+        ArtistDetailsViewModel.Factory(localDetailSnapshots, AndroidPlaybackRuntime.controller())
     }
     private val genreDetailsViewModel: GenreDetailsViewModel by viewModels {
-        GenreDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller())
+        GenreDetailsViewModel.Factory(localDetailSnapshots, AndroidPlaybackRuntime.controller())
     }
     private val composerDetailsViewModel: ComposerDetailsViewModel by viewModels {
-        ComposerDetailsViewModel.Factory(AndroidSyncRuntime.syncStore(), AndroidPlaybackRuntime.controller(), localDetailSnapshots)
+        ComposerDetailsViewModel.Factory(localDetailSnapshots, AndroidPlaybackRuntime.controller())
     }
 
     private val networkChanges by lazy {
@@ -636,12 +625,14 @@ class MainActivity : ComponentActivity() {
                     lyricsPluginSettingsViewModel.dispatch(LyricsPluginSettingsAction.Reload)
                 }
             }
-            val mirrorTracks by AndroidSyncRuntime.syncStore().tracks.collectAsStateWithLifecycle(initialValue = emptyList())
+            val librarySnapshot by localDetailSnapshots.state.collectAsStateWithLifecycle()
             val localFavorites by remember {
                 val runtime = (application as AirmedyApplication).libraryRuntime
                 localFavoritesFlow(AndroidPlaylistRuntime.library(), checkNotNull(runtime.service))
             }.collectAsStateWithLifecycle(initialValue = emptyMap())
-            val allTracks = remember(mirrorTracks, localFavorites) { overlayLocalFavorites(mirrorTracks, localFavorites) }
+            val allTracks = remember(librarySnapshot, localFavorites) {
+                overlayLocalFavorites(librarySnapshot?.tracks.orEmpty(), localFavorites)
+            }
             // Null until the analysis service has loaded; only a true switch
             // offers the action.
             val libraryAnalysisEnabled by remember {
@@ -666,13 +657,16 @@ class MainActivity : ComponentActivity() {
             }
             val tracksUiState by if (
                 activeDestination == AppDestination.Library &&
-                (activePage == AppStackPage.Root || activePage == AppStackPage.LibraryTracks)
+                (activePage == AppStackPage.Root || activePage == AppStackPage.LibraryTracks ||
+                    activePage == AppStackPage.LibraryRecentlyAdded)
             ) {
                 tracksViewModel.uiState.collectAsStateWithLifecycle()
             } else {
                 remember { mutableStateOf(tracksViewModel.uiState.value) }
             }
-            val insightUiState by if (activeDestination == AppDestination.Insight && activePage == AppStackPage.Root) insightViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(insightViewModel.uiState.value) }
+            val analyticsShown = activeDestination == AppDestination.Insight ||
+                (activeDestination == AppDestination.Home && uiState.homeAnalytics)
+            val insightUiState by if (analyticsShown && activePage == AppStackPage.Root) insightViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(insightViewModel.uiState.value) }
             val artistsUiState by if (activePage == AppStackPage.LibraryArtists) artistsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(artistsViewModel.uiState.value) }
             val albumsUiState by if (activePage == AppStackPage.LibraryAlbums) albumsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(albumsViewModel.uiState.value) }
             val genresUiState by if (activePage == AppStackPage.LibraryGenres) genresViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(genresViewModel.uiState.value) }
@@ -825,7 +819,12 @@ class MainActivity : ComponentActivity() {
                 updateSystemBarAppearance(darkTheme, isFullScreenPlayerVisible)
             }
             val destinations = AppDestinationModels(
-                home = HomeDestinationModel(homeUiState, tracksViewModel::playHomeTrack),
+                home = HomeDestinationModel(
+                    homeUiState,
+                    tracksViewModel::playHomeTrack,
+                    tracksViewModel::playCarousel,
+                    tracksViewModel::retry,
+                ),
                 insight = InsightDestinationModel(
                     state = insightUiState,
                     onLibraryPeriodSelected = insightViewModel::setLibraryPeriod,
@@ -837,8 +836,12 @@ class MainActivity : ComponentActivity() {
                 library = LibraryDestinationModel(
                     tracks = LibraryTracksModel(
                         state = tracksUiState,
-                        onSortOptionSelected = tracksViewModel::setSortOption,
-                        onToggleSortOrder = tracksViewModel::toggleSortOrder,
+                        onSortColumn = tracksViewModel::sortByColumn,
+                        onResizeColumn = tracksViewModel::resizeColumn,
+                        onMoveColumn = tracksViewModel::moveColumn,
+                        onToggleColumn = tracksViewModel::toggleColumn,
+                        onToggleCompact = tracksViewModel::toggleCompact,
+                        onRetry = tracksViewModel::retry,
                         onTrackClick = tracksViewModel::playTrack,
                         onPlayAll = tracksViewModel::playAll,
                         onFilterQueryChange = tracksViewModel::setFilterQuery,
@@ -860,10 +863,15 @@ class MainActivity : ComponentActivity() {
                         onSortOptionSelected = albumsViewModel::setSortOption,
                         onToggleSortOrder = albumsViewModel::toggleSortOrder,
                         onLayoutModeSelected = albumsViewModel::setLayoutMode,
+                        onSortColumn = albumsViewModel::sortByColumn,
+                        onResizeColumn = albumsViewModel::resizeColumn,
+                        onToggleColumn = albumsViewModel::toggleColumn,
+                        onToggleCompact = albumsViewModel::toggleCompact,
                         onPlay = albumDetailsViewModel::play,
                         onPlayAll = albumsViewModel::playAll,
                         onFilterQueryChange = albumsViewModel::setFilterQuery,
                         onTrackPlay = albumDetailsViewModel::playTrack,
+                        onPlayDisplayed = albumDetailsViewModel::playDisplayed,
                         onPlayNext = playbackController::playNext,
                         onAddToQueue = playbackController::append,
                         onAddToFavorites = { trackIds ->
@@ -878,6 +886,7 @@ class MainActivity : ComponentActivity() {
                         onToggleSortOrder = genresViewModel::toggleSortOrder,
                         onFilterQueryChange = genresViewModel::setFilterQuery,
                         onPlay = genreDetailsViewModel::play,
+                        onTrackPlay = genreDetailsViewModel::playTrack,
                         onPlayNext = playbackController::playNext,
                         onAddToQueue = playbackController::append,
                         orderedTrackIds = genreDetailsViewModel::orderedTrackIds,

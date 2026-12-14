@@ -1,5 +1,6 @@
 package me.misa198.airmedy.library.listening
 
+import kotlinx.coroutines.flow.MutableSharedFlow
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.withTransaction
@@ -15,6 +16,15 @@ import me.misa198.airmedy.sync.SyncDatabase
  * no track identity changes. Source IDs are kept separate; totals are summed
  * only when the caller asks for all sources.
  */
+/** A local track was counted as played, so rankings built from the library are stale. */
+internal object LocalPlayCountEvents {
+    val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 8)
+
+    fun changed() {
+        changes.tryEmit(Unit)
+    }
+}
+
 internal class LocalListeningRepository(
     private val database: SyncDatabase,
     private val sourceDeviceId: suspend () -> String,
@@ -147,6 +157,7 @@ internal class LocalListeningRepository(
                 "UPDATE tracks SET play_count = play_count + 1, updated_at = ? WHERE id = ?",
                 arrayOf<Any?>(updatedAt, trackId),
             )
+            LocalPlayCountEvents.changed()
             return
         }
         db().execSQL(

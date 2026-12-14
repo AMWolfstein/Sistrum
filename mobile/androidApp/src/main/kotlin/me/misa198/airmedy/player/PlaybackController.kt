@@ -29,11 +29,12 @@ internal class PlaybackController(
     val maxQueueSize: StateFlow<Int> get() = PlaybackService.maxQueueSize
 
     fun play(request: PlaybackRequest) {
-        Log.d(PlaybackLogTag, "Queue play requested size=${request.trackIds.size} startIndex=${request.startIndex} startId=${request.trackIds[request.startIndex]}")
+        val bounded = boundedPlayRequest(request, shuffled = false)
+        Log.d(PlaybackLogTag, "Queue play requested size=${bounded.trackIds.size} startIndex=${bounded.startIndex} startId=${bounded.trackIds[bounded.startIndex]}")
         context.startForegroundService(
             PlaybackService.intent(context, PlaybackService.ActionPlay)
-            .putExtra(PlaybackService.TrackIdsExtra, request.trackIds.toTypedArray())
-            .putExtra(PlaybackService.StartIndexExtra, request.startIndex),
+            .putExtra(PlaybackService.TrackIdsExtra, bounded.trackIds.toTypedArray())
+            .putExtra(PlaybackService.StartIndexExtra, bounded.startIndex),
         )
     }
 
@@ -43,11 +44,14 @@ internal class PlaybackController(
     fun clearQueue() = command(PlaybackService.ActionClearQueue)
     fun next() = command(PlaybackService.ActionNext)
     fun previous() = command(PlaybackService.ActionPrevious)
-    fun shuffle(request: PlaybackRequest) = context.startForegroundService(
-        PlaybackService.intent(context, PlaybackService.ActionShuffle)
-            .putExtra(PlaybackService.TrackIdsExtra, request.trackIds.toTypedArray())
-            .putExtra(PlaybackService.StartIndexExtra, request.startIndex),
-    )
+    fun shuffle(request: PlaybackRequest) {
+        val bounded = boundedPlayRequest(request, shuffled = true)
+        context.startForegroundService(
+            PlaybackService.intent(context, PlaybackService.ActionShuffle)
+                .putExtra(PlaybackService.TrackIdsExtra, bounded.trackIds.toTypedArray())
+                .putExtra(PlaybackService.StartIndexExtra, bounded.startIndex),
+        )
+    }
     fun setShuffle(enabled: Boolean) = context.startForegroundService(
         PlaybackService.intent(context, PlaybackService.ActionSetShuffle).putExtra(PlaybackService.EnabledExtra, enabled),
     )
@@ -133,6 +137,7 @@ internal class PlaybackController(
 
     private fun command(action: String) = context.startForegroundService(PlaybackService.intent(context, action))
     private fun tracksCommand(action: String, trackIds: List<String>) = context.startForegroundService(
-        PlaybackService.intent(context, action).putExtra(PlaybackService.TrackIdsExtra, trackIds.toTypedArray()),
+        PlaybackService.intent(context, action)
+            .putExtra(PlaybackService.TrackIdsExtra, trackIds.take(MaxCommandTracks).toTypedArray()),
     )
 }

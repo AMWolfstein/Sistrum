@@ -644,6 +644,7 @@
     <string name="library_phase_complete">Synchronisation de la bibliothèque terminée</string>
     <string name="library_phase_cancelled">Synchronisation de la bibliothèque annulée</string>
     <string name="library_phase_failed">L’opération sur la bibliothèque a échoué</string>
+    <string name="library_menu_loading">Chargement…</string>
     <string name="library_error_busy">Une opération est déjà en cours dans la bibliothèque.</string>
     <string name="library_error_duplicate_folder">Ce dossier figure déjà dans la bibliothèque.</string>
     <string name="library_error_covered_folder">Ce dossier est déjà inclus dans un dossier parent surveillé.</string>
@@ -673,4 +674,24 @@
     <string name="metadata_save">Enregistrer</string>
     <string name="metadata_retry">Réessayer</string>
     <string name="settings_save_failed">Impossible d\'enregistrer ce réglage. Réessayez.</string>
+    <string name="track_table_title">Titre</string>
+    <string name="track_table_genre">Genre</string>
+    <string name="track_table_favorite">Favori</string>
+    <string name="track_table_actions">Actions du titre</string>
+    <string name="track_table_columns">Colonnes</string>
+    <string name="track_table_compact">Mode compact</string>
+    <string name="home_welcome">Bon retour</string>
+    <string name="home_ready">Prêt pour un peu de musique ?</string>
+    <string name="home_discover">Découvrir de nouvelles choses</string>
+    <string name="home_empty_title">Votre bibliothèque est vide</string>
+    <string name="home_empty_description">Ajoutez des dossiers de musique pour commencer à écouter.</string>
+    <string name="home_empty_action">Aller aux Paramètres</string>
+    <string name="home_tab_overview">Vue d’ensemble</string>
+    <string name="album_unknown_title">Album inconnu</string>
+    <string name="home_tab_analytics">Statistiques d\'écoute</string>
+    <string name="track_table_move_left">Déplacer la colonne à gauche</string>
+    <string name="track_table_move_right">Déplacer la colonne à droite</string>
+    <string name="track_table_widen">Élargir la colonne</string>
+    <string name="track_table_narrow">Rétrécir la colonne</string>
+    <string name="library_no_tracks">Aucune piste trouvée</string>
 </resources>

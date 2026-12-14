@@ -637,6 +637,7 @@
     <string name="library_phase_complete">Đã đồng bộ thư viện</string>
     <string name="library_phase_cancelled">Đã hủy đồng bộ thư viện</string>
     <string name="library_phase_failed">Thao tác thư viện thất bại</string>
+    <string name="library_menu_loading">Đang tải…</string>
     <string name="library_error_busy">Một thao tác thư viện đang chạy.</string>
     <string name="library_error_duplicate_folder">Thư mục này đã có trong thư viện.</string>
     <string name="library_error_covered_folder">Thư mục này đã nằm trong một thư mục cha đang được theo dõi.</string>
@@ -666,4 +667,24 @@
     <string name="metadata_save">Lưu</string>
     <string name="metadata_retry">Thử lại</string>
     <string name="settings_save_failed">Không thể lưu cài đặt này. Hãy thử lại.</string>
+    <string name="track_table_title">Tiêu đề</string>
+    <string name="track_table_genre">Thể loại</string>
+    <string name="track_table_favorite">Yêu thích</string>
+    <string name="track_table_actions">Thao tác với bài hát</string>
+    <string name="track_table_columns">Cột</string>
+    <string name="track_table_compact">Chế độ thu gọn</string>
+    <string name="home_welcome">Chào mừng trở lại</string>
+    <string name="home_ready">Sẵn sàng nghe nhạc chưa?</string>
+    <string name="home_discover">Khám phá điều mới mẻ</string>
+    <string name="home_empty_title">Thư viện trống</string>
+    <string name="home_empty_description">Thêm thư mục nhạc để bắt đầu nghe.</string>
+    <string name="home_empty_action">Đến Cài đặt</string>
+    <string name="home_tab_overview">Tổng quan</string>
+    <string name="album_unknown_title">Album không xác định</string>
+    <string name="home_tab_analytics">Thống kê nghe nhạc</string>
+    <string name="track_table_move_left">Chuyển cột sang trái</string>
+    <string name="track_table_move_right">Chuyển cột sang phải</string>
+    <string name="track_table_widen">Mở rộng cột</string>
+    <string name="track_table_narrow">Thu hẹp cột</string>
+    <string name="library_no_tracks">Không tìm thấy bài hát nào</string>
 </resources>

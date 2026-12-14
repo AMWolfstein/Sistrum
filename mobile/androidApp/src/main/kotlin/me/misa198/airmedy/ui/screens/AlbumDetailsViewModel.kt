@@ -4,14 +4,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.longOrNull
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackRequest
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
 import me.misa198.airmedy.sync.LibraryAlbum
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.sync.metadataObject
@@ -21,44 +18,37 @@ data class AlbumDetailsUiState(
     val album: LibraryAlbum? = null,
     val tracks: List<LibraryTrack> = emptyList(),
     internal val albums: List<LibraryAlbum> = emptyList(),
-    /** Native rows for a local album; when present they replace the mirror copy. */
-    internal val localAlbums: List<LibraryAlbum> = emptyList(),
-    internal val localTracks: List<LibraryTrack> = emptyList(),
 )
 
 internal class AlbumDetailsViewModel(
-    syncStore: AndroidLibrarySyncStore,
+    local: LocalDetailSnapshots,
     private val playbackController: PlaybackController,
-    local: LocalDetailSnapshots? = null,
 ) : ViewModel() {
     class Factory(
-        private val store: AndroidLibrarySyncStore,
+        private val local: LocalDetailSnapshots,
         private val playback: PlaybackController,
-        private val local: LocalDetailSnapshots? = null,
     ) : androidx.lifecycle.ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST") override fun <T : ViewModel> create(modelClass: Class<T>): T = AlbumDetailsViewModel(store, playback, local) as T
+        @Suppress("UNCHECKED_CAST")
+        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+            AlbumDetailsViewModel(local, playback) as T
     }
-    val uiState: StateFlow<AlbumDetailsUiState> = combine(
-        syncStore.albums.onStart { emit(emptyList()) },
-        syncStore.tracks.onStart { emit(emptyList()) },
-        local?.state ?: flowOf(null),
-    ) { albums, tracks, snapshot ->
-        val localTracks = snapshot?.tracks.orEmpty()
-        val localAlbums = snapshot?.albums.orEmpty()
-        AlbumDetailsUiState(
-            tracks = mergeById(localTracks, tracks, LibraryTrack::id),
-            albums = mergeById(localAlbums, albums, LibraryAlbum::id),
-            localTracks = localTracks,
-            localAlbums = localAlbums,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AlbumDetailsUiState())
 
-    fun play(albumId: String, shuffle: Boolean) {
-        val tracks = albumDetailsUiStateFor(uiState.value, albumId).tracks
-        if (tracks.isNotEmpty()) {
-            val request = PlaybackRequest(tracks.map { it.id }, 0)
-            if (shuffle) playbackController.shuffle(request) else playbackController.play(request)
-        }
+    val uiState: StateFlow<AlbumDetailsUiState> = local.state.map { snapshot ->
+        AlbumDetailsUiState(
+            tracks = snapshot?.tracks.orEmpty(),
+            albums = snapshot?.albums.orEmpty(),
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlbumDetailsUiState())
+
+    /** The service reads the album itself, so this works before any page has loaded its rows. */
+    fun play(albumId: String, shuffle: Boolean) = playbackController.playAlbum(albumId, shuffle)
+
+    /** Plays the rows as the detail table shows them (sorted or searched). */
+    fun playDisplayed(trackIds: List<String>, startTrackId: String? = null, shuffle: Boolean = false) {
+        val start = startTrackId?.let(trackIds::indexOf) ?: 0
+        if (trackIds.isEmpty() || start < 0) return
+        val request = PlaybackRequest(trackIds, start)
+        if (shuffle) playbackController.shuffle(request) else playbackController.play(request)
     }
 
     fun playTrack(albumId: String, trackId: String) {
@@ -73,25 +63,16 @@ internal fun albumPlaybackRequestFor(tracks: List<LibraryTrack>, trackId: String
 }
 
 internal fun albumDetailsUiStateFor(state: AlbumDetailsUiState, albumId: String): AlbumDetailsUiState {
-    // Desktop detail pages read the native library only. When the album exists
-    // locally, mirror rows (which may hold the same song under another ID) and
-    // mirror-only tracks are ignored instead of being merged in.
-    val local = state.localAlbums.any { it.id == albumId }
-    val sourceTracks = if (local) state.localTracks else state.tracks
-    val tracks = sourceTracks.filter { track ->
-        track.albumId == albumId || track.metadataObject()
-            ?.get("album")
-            ?.let { it as? kotlinx.serialization.json.JsonObject }
-            ?.get("id")
-            ?.let { it as? kotlinx.serialization.json.JsonPrimitive }
-            ?.content == albumId
-    }.sortedWith(
-        compareBy<LibraryTrack> { if (it.discNumber > 0) it.discNumber else Int.MAX_VALUE }
-            .thenBy { if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE }
-            .thenBy { it.syncOrder },
-    )
+    val tracks = state.tracks.filter { it.albumKey() == albumId }.sortedWith(albumTrackOrder)
     return AlbumDetailsUiState(state.albums.firstOrNull { it.id == albumId }, tracks)
 }
+
+/** Desktop `SQLiteStore.albumTracks`, the order album playback reads: untagged numbers come first. */
+internal val albumTrackOrder: Comparator<LibraryTrack> =
+    compareBy<LibraryTrack> { it.discNumber }
+        .thenBy { it.trackNumber }
+        .thenBy { it.sortTitle }
+        .thenBy { it.id }
 
 internal fun albumTotalDurationSeconds(tracks: List<LibraryTrack>): Long = tracks.sumOf { track ->
     (track.metadataObject()?.get("duration") as? kotlinx.serialization.json.JsonPrimitive)

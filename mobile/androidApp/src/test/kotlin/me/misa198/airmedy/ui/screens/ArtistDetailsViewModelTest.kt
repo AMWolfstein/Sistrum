@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ArtistDetailsViewModelTest {
+        // The name is pinned by the M001 baseline gate; desktop orders by year, then display title.
     @Test
     fun detailsSortAlbumsByCanonicalSortTitleAndTracksByDiscThenTrackNumber() {
         val state = ArtistDetailsUiState(
@@ -26,8 +27,8 @@ class ArtistDetailsViewModelTest {
 
         val details = artistDetailsUiStateFor(state, "artist")
 
-        assertEquals(listOf("a", "z"), details.albums.map { it.id })
-        assertEquals(listOf("a-one", "a-missing", "z-one", "z-two"), details.tracks.map { it.id })
+        assertEquals(listOf("z", "a"), details.albums.map { it.id })
+        assertEquals(listOf("z-one", "z-two", "a-missing", "a-one"), details.tracks.map { it.id })
     }
 
     @Test

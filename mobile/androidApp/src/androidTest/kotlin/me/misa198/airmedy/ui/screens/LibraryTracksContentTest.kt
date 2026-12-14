@@ -34,8 +34,6 @@ class LibraryTracksContentTest {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = emptyList()),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
                 )
             }
         }
@@ -49,8 +47,6 @@ class LibraryTracksContentTest {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(isLoaded = false),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
                 )
             }
         }
@@ -73,8 +69,6 @@ class LibraryTracksContentTest {
                         sortOption = TrackSortOption.Name,
                         sortOrder = SortOrder.Ascending,
                     ),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
                 )
             }
         }
@@ -94,8 +88,6 @@ class LibraryTracksContentTest {
                         tracks = listOf(LibraryTrack(id = "1", title = "Song A", artists = "Artist A")),
                         filterQuery = "song",
                     ),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
                     onFilterQueryChange = { changedQuery = it },
                 )
             }
@@ -111,8 +103,6 @@ class LibraryTracksContentTest {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(filterQuery = "missing"),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
                 )
             }
         }
@@ -132,8 +122,6 @@ class LibraryTracksContentTest {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 LibraryTracksContent(
                     uiState = state,
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
                     onFilterQueryChange = { query ->
                         state = state.copy(
                             tracks = emptyList(),
@@ -160,8 +148,6 @@ class LibraryTracksContentTest {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = listOf(LibraryTrack("track", "Song", "Artist"))),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
                     onPlayAll = { playMode = it },
                 )
             }
@@ -181,8 +167,6 @@ class LibraryTracksContentTest {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = listOf(track)),
-                    onSortOptionSelected = {},
-                    onToggleSortOrder = {},
                     onTrackClick = { selectedId = it.id },
                 )
             }
@@ -200,8 +184,6 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
-                        onSortOptionSelected = {},
-                        onToggleSortOrder = {},
                     )
                 }
             }
@@ -222,8 +204,6 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
-                        onSortOptionSelected = {},
-                        onToggleSortOrder = {},
                     )
                 }
             }
@@ -242,8 +222,6 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
-                        onSortOptionSelected = {},
-                        onToggleSortOrder = {},
                     )
                 }
             }
@@ -264,8 +242,6 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
-                        onSortOptionSelected = {},
-                        onToggleSortOrder = {},
                     )
                 }
             }
@@ -286,8 +262,6 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
-                        onSortOptionSelected = {},
-                        onToggleSortOrder = {},
                         playbackQueue = PlaybackQueueSnapshot(
                             activeTrackIds = listOf(track.id),
                             currentIndex = 0,
@@ -310,8 +284,6 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
-                        onSortOptionSelected = {},
-                        onToggleSortOrder = {},
                         playbackQueue = PlaybackQueueSnapshot(
                             activeTrackIds = listOf("current", track.id),
                             currentIndex = 0,

@@ -356,7 +356,6 @@ class LastFmParityTest {
         )
         withTimeout(5_000) { while (service.status.value.working) delay(10) }
         var localWrites = 0
-        var legacyWrites = 0
         val updates = me.misa198.airmedy.library.playlists.FavoriteUpdates(
             localTrackIds = { ids -> if ("local" in ids) setOf("local") else emptySet() },
             updateLocal = { id, favorite ->
@@ -364,15 +363,14 @@ class LastFmParityTest {
                 service.favoriteChanged(id, favorite)
                 true
             },
-            updateLegacy = { _, _ -> legacyWrites += 1 },
-            onLegacyUpdated = { id, favorite -> service.favoriteChanged(id, favorite) },
         )
         updates.set("local", true)
-        updates.set("sync", false)
-        withTimeout(5_000) { while (api.loved.size < 2) delay(10) }
+        // An ID the local library does not hold is neither written nor scrobbled.
+        assertFalse(updates.set("sync", false))
+        withTimeout(5_000) { while (api.loved.size < 1) delay(10) }
+        delay(100)
         assertEquals(1, localWrites)
-        assertEquals(1, legacyWrites)
-        assertEquals(listOf("love:true", "love:false"), api.loved)
+        assertEquals(listOf("love:true"), api.loved)
         service.shutdown()
     }
 

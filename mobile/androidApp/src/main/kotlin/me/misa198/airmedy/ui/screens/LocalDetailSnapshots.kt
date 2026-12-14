@@ -1,25 +1,31 @@
 package me.misa198.airmedy.ui.screens
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.filterNot
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import me.misa198.airmedy.domain.ArtworkSize
+import me.misa198.airmedy.domain.Track
+import me.misa198.airmedy.logging.AirmedyLog
 import me.misa198.airmedy.library.metadata.DiskArtworkCache
 import me.misa198.airmedy.library.scan.LibrarySnapshot
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.sync.LibraryAlbum
 import me.misa198.airmedy.sync.LibraryArtist
 import me.misa198.airmedy.sync.LibraryComposer
+import me.misa198.airmedy.sync.LibraryGenre
 import me.misa198.airmedy.sync.LibraryTrack
 
 internal data class LocalDetailSnapshot(
@@ -29,14 +35,21 @@ internal data class LocalDetailSnapshot(
     val composers: List<LibraryComposer> = emptyList(),
     /** Desktop `artistDetails`: track, track album-artist and album credits, by artist ID. */
     val artistTrackIds: Map<String, Set<String>> = emptyMap(),
+    val genres: List<LibraryGenre> = emptyList(),
+    /** Desktop `homeOverview()`: the three Home carousels, in ranking order. */
+    val recentlyPlayed: List<LibraryTrack> = emptyList(),
+    val mostListened: List<LibraryTrack> = emptyList(),
+    val leastListened: List<LibraryTrack> = emptyList(),
+    /** Desktop `recentlyAddedTracks`: newest first. */
+    val recentlyAdded: List<LibraryTrack> = emptyList(),
+    /** The last read failed; [tracks] and friends still hold the previous rows. */
+    val failed: Boolean = false,
 )
 
 /**
- * Local rows for the detail screens. Search resolves native IDs, while the
- * existing detail view models still carry the sync mirror; for an ID that
- * exists locally the native snapshot is the single source, exactly like the
- * desktop detail pages. The last snapshot stays visible while the library is
- * busy, and favorites reload it without waiting for a scan.
+ * The one source for Home, the library pages and their details: rows from the
+ * local database. The last snapshot stays visible while the library is busy,
+ * and favorites and counted plays reload it without waiting for a scan.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 internal class LocalDetailSnapshots(
@@ -50,10 +63,12 @@ internal class LocalDetailSnapshots(
         data object Favorites : Change
     }
 
+    private val retries = MutableStateFlow(0)
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
-     * Loads only while a detail screen subscribes. Retained view models keep
+     * Loads only while a screen subscribes. Retained view models keep
      * this instance across Activity recreation, so it is never closed; with no
      * subscriber it collects nothing and keeps the last rows.
      */
@@ -61,34 +76,89 @@ internal class LocalDetailSnapshots(
         if (updates == null) {
             MutableStateFlow(null)
         } else {
+            var current: LocalDetailSnapshot? = null
             merge(
                 updates.map { Change.Snapshot(it) },
                 favoriteChanges.map { Change.Favorites },
                 me.misa198.airmedy.library.artwork.LocalArtworkEvents.changes.map { Change.Favorites },
+                me.misa198.airmedy.library.listening.LocalPlayCountEvents.changes.map { Change.Favorites },
+                retries.drop(1).map { Change.Favorites },
             )
-                // A busy scan or index rebuild must not blank an open detail page.
-                .filterNot { it is Change.Snapshot && it.value.busy }
-                .map { load() }
+                // A busy scan or index rebuild must not blank an open page, but
+                // the first read happens even while one is running.
+                .filterNot { it is Change.Snapshot && it.value.busy && current != null }
+                .map {
+                    val next = try {
+                        load()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        AirmedyLog.w("LocalLibrary", "Reading the library failed: ${error.javaClass.simpleName}")
+                        (current ?: LocalDetailSnapshot()).copy(failed = true)
+                    }
+                    next.also { current = it }
+                }
                 .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
         }
+
+    fun retry() {
+        retries.value++
+    }
+
+    // Playback order straight from the local library, whether or not any screen is loaded.
+    suspend fun artistTrackIds(id: String): List<String> = trackIds { library.artistPlaybackTracks(id) }
+
+    suspend fun genreTrackIds(id: String): List<String> = trackIds { library.genrePlaybackTracks(id) }
+
+    suspend fun composerTrackIds(id: String): List<String> = trackIds { library.composerPlaybackTracks(id) }
+
+    private suspend fun trackIds(read: suspend () -> List<me.misa198.airmedy.domain.Track>): List<String> =
+        withContext(Dispatchers.IO) { read().map { it.id } }
 
     private suspend fun load(): LocalDetailSnapshot {
         val tracks = library.allTracks()
         val albums = library.allAlbums()
         val albumCredits = albums.associate { album -> album.id to album.artists.map { it.id } }
         val artistTrackIds = mutableMapOf<String, MutableSet<String>>()
+        // An artist, genre or composer was added when its first track was.
+        val artistAdded = mutableMapOf<String, Long>()
+        val genreAdded = mutableMapOf<String, Long>()
+        val composerAdded = mutableMapOf<String, Long>()
+        fun MutableMap<String, Long>.earliest(id: String, value: Long?) {
+            if (value != null) merge(id, value, ::minOf)
+        }
         for (track in tracks) {
             val credited = track.artists.map { it.id } + track.albumArtists.map { it.id } +
                 albumCredits[track.albumID].orEmpty()
-            for (artistId in credited) artistTrackIds.getOrPut(artistId) { mutableSetOf() }.add(track.id)
+            for (artistId in credited) {
+                artistTrackIds.getOrPut(artistId) { mutableSetOf() }.add(track.id)
+                artistAdded.earliest(artistId, track.dateAdded)
+            }
+            track.genres.forEach { genreAdded.earliest(it.id, track.dateAdded) }
+            track.composers.forEach { composerAdded.earliest(it.id, track.dateAdded) }
         }
         val artistKeys = library.allArtistArtworks().associate { it.id to it.key }
+        val mapped = tracks.map { it.toLibraryTrack(artworkPath(it.artworkKey)) }
+        val byId = mapped.associateBy { it.id }
+        fun ranked(rows: List<Track>) = rows.map { byId[it.id] ?: it.toLibraryTrack(artworkPath(it.artworkKey)) }
+        val overview = library.homeOverview()
         return LocalDetailSnapshot(
-            tracks = tracks.map { it.toLibraryTrack(artworkPath(it.artworkKey)) },
+            tracks = mapped,
             albums = albums.map { it.toLibraryAlbum(artworkPath(it.artworkKey)) },
-            artists = library.allArtists().map { it.toLibraryArtist(artworkPath(artistKeys[it.id])) },
-            composers = library.allComposers().map { it.toLibraryComposer() },
+            artists = library.allArtists().map {
+                it.toLibraryArtist(artworkPath(artistKeys[it.id])).copy(createdAt = addedAt(artistAdded[it.id]))
+            },
+            composers = library.allComposers().map {
+                it.toLibraryComposer().copy(createdAt = addedAt(composerAdded[it.id]))
+            },
             artistTrackIds = artistTrackIds,
+            genres = library.allGenres().map {
+                LibraryGenre(id = it.id, name = it.name, createdAt = addedAt(genreAdded[it.id]), sortName = it.name)
+            },
+            recentlyPlayed = ranked(overview.recentlyPlayed),
+            mostListened = ranked(overview.mostListened),
+            leastListened = ranked(overview.leastListened),
+            recentlyAdded = ranked(library.recentlyAdded(RecentlyAddedLimit)),
         )
     }
 
@@ -98,8 +168,4 @@ internal class LocalDetailSnapshots(
     }
 }
 
-internal fun <T> mergeById(local: List<T>, synced: List<T>, id: (T) -> String): List<T> {
-    if (local.isEmpty()) return synced
-    val localIds = local.mapTo(mutableSetOf(), id)
-    return local + synced.filter { id(it) !in localIds }
-}
+internal const val RecentlyAddedLimit = 50

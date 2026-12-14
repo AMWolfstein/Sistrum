@@ -1,5 +1,9 @@
 package me.misa198.airmedy.ui.screens
 
+import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -22,6 +26,14 @@ internal fun Track.toLibraryTrack(artworkPath: String?): LibraryTrack {
                 })
             }
         }
+        putJsonArray("genres") {
+            for (genre in genres) {
+                add(buildJsonObject {
+                    put("id", genre.id)
+                    put("name", genre.name)
+                })
+            }
+        }
         putJsonArray("composers") {
             for (composer in composers) {
                 add(buildJsonObject {
@@ -39,7 +51,7 @@ internal fun Track.toLibraryTrack(artworkPath: String?): LibraryTrack {
         albumId = albumID.orEmpty(),
         artworkKey = artworkKey.takeIf { it.isNotEmpty() },
         playCount = playCount,
-        createdAt = "",
+        createdAt = addedAt(dateAdded),
         metadataJson = metadata.toString(),
         artworkPath = artworkPath,
         audioPath = path,
@@ -47,7 +59,7 @@ internal fun Track.toLibraryTrack(artworkPath: String?): LibraryTrack {
         discNumber = discNumber,
         trackNumber = trackNumber,
         duration = duration,
-        sortArtists = artists.joinToString(", ") { it.sortNameOrName() },
+        sortArtists = artists.joinToString(", ") { it.name },
         albumSortTitle = albumSortTitle,
         releaseDate = releaseDate,
         originalDate = originalDate,
@@ -58,7 +70,11 @@ internal fun Track.toLibraryTrack(artworkPath: String?): LibraryTrack {
     )
 }
 
-private fun me.misa198.airmedy.domain.ArtistReference.sortNameOrName(): String = name
+private val AddedAtFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT)
+    .withZone(ZoneOffset.UTC)
+
+/** Fixed width, so the text order of two values is their time order. */
+internal fun addedAt(millis: Long?): String = millis?.let { AddedAtFormat.format(Instant.ofEpochMilli(it)) }.orEmpty()
 
 internal fun me.misa198.airmedy.domain.Album.toLibraryAlbum(artworkPath: String?): me.misa198.airmedy.sync.LibraryAlbum =
     me.misa198.airmedy.sync.LibraryAlbum(
@@ -67,7 +83,11 @@ internal fun me.misa198.airmedy.domain.Album.toLibraryAlbum(artworkPath: String?
         artist = artists.joinToString(", ") { it.name },
         copyright = copyright,
         artworkPath = artworkPath,
-        sortTitle = sortTitle,
+        artistLinks = artists.map { it.id to it.name },
+        // Desktop sorts by the title when the file carries no sort tag.
+        sortTitle = sortTitle.ifBlank { title },
+        sortArtist = artists.firstOrNull()?.let { it.sortName.ifBlank { it.name } }.orEmpty(),
+        createdAt = addedAt(dateAdded),
         releaseDate = releaseDate,
         originalDate = originalDate,
     )
@@ -75,10 +95,10 @@ internal fun me.misa198.airmedy.domain.Album.toLibraryAlbum(artworkPath: String?
 internal fun me.misa198.airmedy.domain.Artist.toLibraryArtist(
     artworkPath: String? = null,
 ): me.misa198.airmedy.sync.LibraryArtist =
-    me.misa198.airmedy.sync.LibraryArtist(id = id, name = name, sortName = sortName, artworkPath = artworkPath)
+    me.misa198.airmedy.sync.LibraryArtist(id = id, name = name, sortName = sortName.ifBlank { name }, artworkPath = artworkPath)
 
 internal fun me.misa198.airmedy.domain.Composer.toLibraryComposer(): me.misa198.airmedy.sync.LibraryComposer =
-    me.misa198.airmedy.sync.LibraryComposer(id = id, name = name)
+    me.misa198.airmedy.sync.LibraryComposer(id = id, name = name, sortName = name)
 
 internal fun me.misa198.airmedy.library.playlists.Playlist.toLibraryPlaylist(
     trackIds: List<String>,

@@ -1,5 +1,12 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.MaterialSymbol
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +48,7 @@ internal fun LibraryContent(
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(),
     recentTracks: List<LibraryTrack> = emptyList(),
+    recentLoaded: Boolean = false,
     listState: LazyListState = rememberLazyListState(),
     onTrackClick: ((String) -> Unit)? = null,
     playbackQueue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
@@ -57,6 +65,9 @@ internal fun LibraryContent(
     onComposersSelected: (() -> Unit)? = null,
     onPlaylistsSelected: (() -> Unit)? = null,
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
+    onRecentlyAddedSelected: (() -> Unit)? = null,
+    /** The standalone Recently Added page: the grid without the library root around it. */
+    recentOnly: Boolean = false,
 ) {
     val colors = LocalAirmedyColors.current
     var contextTrack by remember { mutableStateOf<LibraryTrack?>(null) }
@@ -71,7 +82,7 @@ internal fun LibraryContent(
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
         ) {
-            item {
+            if (!recentOnly) item {
                 ActionList(
                     items = listOf(
                         ActionListItem(
@@ -123,15 +134,39 @@ internal fun LibraryContent(
                 )
             }
     
-            if (recentTracks.isNotEmpty()) {
+            if (recentTracks.isNotEmpty() || recentLoaded) {
                 item {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.library_recently_added),
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = colors.textMain,
-                        modifier = Modifier.padding(vertical = 8.dp),
-                    )
+                    if (!recentOnly) {
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(
+                                    enabled = onRecentlyAddedSelected != null,
+                                    role = Role.Button,
+                                ) { onRecentlyAddedSelected?.invoke() }
+                                .testTag("recently-added-title")
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.library_recently_added),
+                                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.textMain,
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (onRecentlyAddedSelected != null) {
+                                MaterialSymbol(MaterialSymbols.ChevronRight, null, size = 24.dp, tint = colors.textMuted)
+                            }
+                        }
+                    }
+                    if (recentTracks.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.library_no_tracks),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.textMuted,
+                        )
+                    }
                 }
                 discGridItems(
                     columns = columns,

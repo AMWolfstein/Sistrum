@@ -110,6 +110,7 @@ fun DetailHero(
     onMoreClick: () -> Unit = {},
     moreSymbol: String = MaterialSymbols.MoreVert,
     moreAction: @Composable (@Composable () -> Unit) -> Unit = { it() },
+    onSubtitleClick: (() -> Unit)? = null,
 ) {
     val colors = LocalAirmedyColors.current
     val bitmap = rememberArtworkThumbnail(artworkPath, targetPx = 480)
@@ -136,7 +137,7 @@ fun DetailHero(
         ) {
             Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = colors.textMain, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             subtitle?.takeIf(String::isNotBlank)?.let { value ->
-                Text(value, style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                Text(value, style = MaterialTheme.typography.bodyMedium, color = if (onSubtitleClick != null) colors.primary else colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = if (onSubtitleClick != null) Modifier.clickable(onClick = onSubtitleClick) else Modifier)
             }
             metadata?.takeIf(String::isNotBlank)?.let { value ->
                 Text(value, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)

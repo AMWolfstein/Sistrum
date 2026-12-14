@@ -18,6 +18,8 @@ import me.misa198.airmedy.R
 import me.misa198.airmedy.ui.components.ArtistRow
 import me.misa198.airmedy.ui.components.ArtistContextMenu
 import me.misa198.airmedy.ui.components.HeroCard
+import me.misa198.airmedy.ui.components.menuReadEntries
+import me.misa198.airmedy.ui.components.rememberMenuTrackIds
 import me.misa198.airmedy.ui.components.LibraryVirtualList
 import me.misa198.airmedy.ui.components.LibraryTextFilter
 import me.misa198.airmedy.ui.components.MaterialSymbols
@@ -33,7 +35,7 @@ internal fun LibraryArtistsContent(
     contentPadding: PaddingValues = PaddingValues(),
     onArtistClick: ((me.misa198.airmedy.sync.LibraryArtist) -> Unit)? = null,
     onFilterQueryChange: (String) -> Unit = {},
-    orderedTrackIdsForArtist: (String) -> List<String> = { emptyList() },
+    orderedTrackIdsForArtist: suspend (String) -> List<String> = { emptyList() },
     onArtistPlayNext: (List<String>) -> Unit = {},
     onArtistAddToQueue: (List<String>) -> Unit = {},
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
@@ -86,14 +88,12 @@ internal fun LibraryArtistsContent(
         // Track IDs are only needed by the context menu. Avoid rebuilding the
         // artist's full track/album ordering while every row is composed or
         // recomposed during scrolling.
-        val trackIds = if (contextArtistId == artist.id) {
-            orderedTrackIdsForArtist(artist.id)
-        } else {
-            emptyList()
-        }
+        val menuOpen = contextArtistId == artist.id
+        val tracks = rememberMenuTrackIds(menuOpen) { orderedTrackIdsForArtist(artist.id) }
         ArtistContextMenu(
-            trackIds = trackIds,
-            expanded = contextArtistId == artist.id,
+            trackIds = tracks.ids.orEmpty(),
+            expanded = menuOpen,
+            readEntries = menuReadEntries(tracks),
             onDismiss = { if (contextArtistId == artist.id) contextArtistId = null },
             onPlayNext = onArtistPlayNext,
             onAddToQueue = onArtistAddToQueue,

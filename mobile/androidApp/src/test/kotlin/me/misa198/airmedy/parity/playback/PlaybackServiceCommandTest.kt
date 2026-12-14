@@ -33,14 +33,12 @@ import me.misa198.airmedy.player.LocalPlaybackLibrary
 import me.misa198.airmedy.player.PlaybackItem
 import me.misa198.airmedy.player.PlaybackLibrary
 import me.misa198.airmedy.player.PlaybackLibraryEvents
-import me.misa198.airmedy.player.PlaybackLibraryWithFallback
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.player.PlaybackService
 import me.misa198.airmedy.player.PlaybackSession
 import me.misa198.airmedy.player.PlaybackSessionStore
 import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.player.RepeatMode
-import me.misa198.airmedy.player.SyncMirrorPlaybackLibrary
 import me.misa198.airmedy.sync.LibraryTrack
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -824,45 +822,55 @@ class PlaybackServiceCommandTest {
     }
 
     @Test
-    fun D_PLAY_33_a_sync_mirror_track_keeps_resolving_until_t020() {
+    fun D_PLAY_33_production_runtime_resolves_only_local_library_tracks() {
+        AndroidPlaybackRuntime.initialize(app(), app() as me.misa198.airmedy.AirmedyApplication)
+        assertTrue(AndroidPlaybackRuntime.requireLibrary() is me.misa198.airmedy.player.LocalPlaybackLibrary)
+        assertEquals(emptySet<String>(), runBlocking { AndroidPlaybackRuntime.availableTrackIds(listOf("sync-1")) })
+    }
+
+    @Test
+    fun D_PLAY_33_restore_keeps_a_mixed_session_for_conversion_before_the_local_only_save() {
         startApp()
-        val audio = File(app().filesDir, "library-sync/assets/sync-track").apply {
-            parentFile?.mkdirs()
-            writeBytes(byteArrayOf(1, 2, 3))
-        }
-        val synced = LibraryTrack(
-            id = "sync-1",
-            title = "Synced",
-            artists = "Artist",
-            audioPath = "library-sync/assets/sync-track",
-        )
-        AndroidPlaybackRuntime.initialize(
-            app(),
-            PlaybackLibraryWithFallback(
-                primary = FakePlaybackLibrary(emptyMap()),
-                fallback = SyncMirrorPlaybackLibrary(
-                    filesDir = app().filesDir,
-                    tracks = { listOf(synced) },
-                ),
+        useFakeLibrary("a")
+        saveAsPreviousVersion(listOf("sync-1", "a", "sync-2"))
+        startPlayback()
+        awaitCondition { session()?.queue?.originalTrackIds == listOf("a") }
+        assertPreserved(listOf("sync-1", "a", "sync-2"))
+
+        // A later start saves again and must not replace the old session.
+        stopPlayback()
+        startPlayback()
+        awaitCondition { queue().originalTrackIds == listOf("a") }
+        settle()
+        assertPreserved(listOf("sync-1", "a", "sync-2"))
+    }
+
+    @Test
+    fun D_PLAY_33_restore_keeps_an_all_synced_session_for_conversion_before_the_local_only_save() {
+        startApp()
+        useFakeLibrary()
+        saveAsPreviousVersion(listOf("sync-1", "sync-2"))
+        startPlayback()
+        awaitCondition { session()?.queue?.originalTrackIds?.isEmpty() == true }
+        assertPreserved(listOf("sync-1", "sync-2"))
+    }
+
+    private fun saveAsPreviousVersion(ids: List<String>) = runBlocking {
+        store.save(
+            PlaybackSession(
+                queue = PlaybackQueueSnapshot(originalTrackIds = ids, activeTrackIds = ids, currentIndex = 0),
+                positionMs = 7_000L,
+                trackId = ids.first(),
             ),
         )
-        val service = startPlayback()
-        command(service, PlaybackService.ActionPlay) {
-            putExtra(PlaybackService.TrackIdsExtra, arrayOf("sync-1"))
-            putExtra(PlaybackService.StartIndexExtra, 0)
-        }
-        awaitCondition { queue().currentTrackId == "sync-1" }
-        val failed = PlaybackService.state.value as? PlaybackState.Failed
-        assertNotNull(failed)
-        assertNotEquals("Audio asset is not available", failed!!.reason)
-        assertEquals(
-            audio.absolutePath,
-            runBlocking { AndroidPlaybackRuntime.requireLibrary().item("sync-1") }?.audioPath,
-        )
-        assertEquals(
-            setOf("sync-1"),
-            runBlocking { AndroidPlaybackRuntime.requireLibrary().availableTrackIds(listOf("sync-1", "missing")) },
-        )
+        store.forgetPreservationForTest()
+    }
+
+    private fun assertPreserved(ids: List<String>) {
+        val preserved = runBlocking { store.preservedSession() }
+        assertEquals(ids, preserved?.queue?.originalTrackIds)
+        assertEquals(ids.first(), preserved?.trackId)
+        assertEquals(7_000L, preserved?.positionMs)
     }
 
     @Test

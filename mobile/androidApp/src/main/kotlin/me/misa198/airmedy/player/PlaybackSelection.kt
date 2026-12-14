@@ -2,6 +2,33 @@ package me.misa198.airmedy.player
 
 import kotlin.random.Random
 
+/**
+ * An Intent must stay under the Binder transaction limit, and no queue setting
+ * holds more than this.
+ */
+internal val MaxCommandTracks = PlaybackQueueSizeChoices.max()
+
+/**
+ * Cuts a play or shuffle command before it is put into an Intent, keeping what
+ * the service would keep: the window around the start item, or a sample of the
+ * whole list in source order when shuffling.
+ */
+internal fun boundedPlayRequest(
+    request: PlaybackRequest,
+    shuffled: Boolean,
+    maxSize: Int = MaxCommandTracks,
+    random: Random = Random.Default,
+): PlaybackRequest {
+    val ids = request.trackIds
+    if (ids.size <= maxSize) return request
+    if (shuffled) {
+        val indexes = ids.indices.shuffled(random).take(maxSize).toSet()
+        return PlaybackRequest(ids.filterIndexed { index, _ -> index in indexes }, 0)
+    }
+    val offset = (request.startIndex - maxSize + 1).coerceAtLeast(0)
+    return PlaybackRequest(ids.subList(offset, offset + maxSize).toList(), request.startIndex - offset)
+}
+
 /** A queue selected from a library window, with the start position inside it. */
 internal data class PlaybackWindow(
     val trackIds: List<String>,

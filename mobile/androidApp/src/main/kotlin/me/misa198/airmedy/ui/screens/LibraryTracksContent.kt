@@ -2,6 +2,8 @@ package me.misa198.airmedy.ui.screens
 
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,7 +25,9 @@ import me.misa198.airmedy.ui.components.HeroCard
 import me.misa198.airmedy.ui.components.LibraryVirtualList
 import me.misa198.airmedy.ui.components.LibraryPlaybackActions
 import me.misa198.airmedy.ui.components.LibraryTextFilter
-import me.misa198.airmedy.ui.components.TrackRow
+import me.misa198.airmedy.ui.components.TrackTableHeader
+import me.misa198.airmedy.ui.components.TrackTableRow
+import me.misa198.airmedy.ui.components.trackColumnWidths
 import me.misa198.airmedy.ui.components.TrackContextArtist
 import me.misa198.airmedy.ui.components.TrackContextMenu
 import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
@@ -31,8 +35,9 @@ import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
 @Composable
 internal fun LibraryTracksContent(
     uiState: LibraryTracksUiState,
-    onSortOptionSelected: (TrackSortOption) -> Unit,
-    onToggleSortOrder: () -> Unit,
+    onSortColumn: (TrackColumn) -> Unit = {},
+    onResizeColumn: (TrackColumn, Float) -> Unit = { _, _ -> },
+    onMoveColumn: (TrackColumn, TrackColumn) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
     listState: LazyListState = remember(uiState.sortOption, uiState.sortOrder) { LazyListState() },
     contentPadding: PaddingValues = PaddingValues(),
@@ -50,6 +55,8 @@ internal fun LibraryTracksContent(
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
 ) {
     var contextTrack by remember { mutableStateOf<LibraryTrack?>(null) }
+    val horizontalScroll = rememberScrollState()
+    val table = uiState.table
     val listPadding = remember(contentPadding) {
         PaddingValues(
             top = contentPadding.calculateTopPadding(),
@@ -58,6 +65,11 @@ internal fun LibraryTracksContent(
             end = 0.dp,
         )
     }
+    BoxWithConstraints(modifier) {
+    val widths = remember(table, maxWidth) { trackColumnWidths(table, maxWidth.value) }
+    val numbers = remember(uiState.tracks) {
+        uiState.tracks.withIndex().associate { (index, track) -> track.id to index + 1 }
+    }
     LibraryVirtualList(
         items = uiState.tracks,
         isLoaded = uiState.isLoaded,
@@ -65,7 +77,6 @@ internal fun LibraryTracksContent(
         contentType = "track_row",
         listState = listState,
         contentPadding = listPadding,
-        modifier = modifier,
         dividerTestTag = "track-row-divider",
         filterKey = "tracks",
         filterActive = uiState.filterQuery.isNotBlank(),
@@ -77,13 +88,16 @@ internal fun LibraryTracksContent(
             )
         },
         leadingContent = {
-            LibraryPlaybackActions(
-                playLabel = stringResource(R.string.player_play),
-                shuffleLabel = stringResource(R.string.player_shuffle),
-                onPlay = { onPlayAll(false) },
-                onShuffle = { onPlayAll(true) },
-                hazeState = hazeState,
-            )
+            Column {
+                LibraryPlaybackActions(
+                    playLabel = stringResource(R.string.player_play),
+                    shuffleLabel = stringResource(R.string.player_shuffle),
+                    onPlay = { onPlayAll(false) },
+                    onShuffle = { onPlayAll(true) },
+                    hazeState = hazeState,
+                )
+                TrackTableHeader(table, widths, horizontalScroll, onSortColumn, onResizeColumn, onMoveColumn)
+            }
         },
         alphabeticalIndexKey = when (uiState.sortOption) {
             TrackSortOption.Name -> { track -> track.sortTitle.ifBlank { track.title } }
@@ -123,14 +137,19 @@ internal fun LibraryTracksContent(
             onGoToArtist = onTrackArtistClick,
             onBottomSheetRequested = onTrackContextBottomSheet,
         ) {
-            TrackRow(
-                title = track.title,
-                artist = track.artists,
-                artworkPath = track.artworkPath,
+            TrackTableRow(
+                    current = playbackQueue.currentTrackId == track.id,
+                track = track,
+                number = numbers[track.id] ?: 0,
+                widths = widths,
+                compact = table.compact,
+                scrollState = horizontalScroll,
                 onClick = onItemClick,
                 onMoreClick = onItemMoreClick,
                 onLongClick = { contextTrack = track },
+                onFavoriteChange = { onTrackFavoriteToggle(track, it) },
             )
         }
+    }
     }
 }

@@ -1,9 +1,11 @@
 package me.misa198.airmedy.ui.components
 
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,12 +17,16 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +35,7 @@ import me.misa198.airmedy.R
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
+import java.time.LocalTime
 
 @Composable
 internal fun HomeContent(
@@ -47,6 +54,12 @@ internal fun HomeContent(
     listState: LazyListState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    onPlayCarousel: (List<LibraryTrack>) -> Unit = {},
+    failed: Boolean = false,
+    onRetry: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
+    onOpenAnalytics: () -> Unit = {},
+    hour: Int = remember { LocalTime.now().hour },
 ) {
     val layoutDirection = LocalLayoutDirection.current
     val titleHorizontalPadding = contentPadding.calculateStartPadding(layoutDirection)
@@ -59,24 +72,52 @@ internal fun HomeContent(
         ),
         verticalArrangement = Arrangement.spacedBy(36.dp),
     ) {
+        item {
+            HomeTabSwitch(
+                analytics = false,
+                onSelect = { analytics -> if (analytics) onOpenAnalytics() },
+                modifier = Modifier.padding(horizontal = titleHorizontalPadding),
+            )
+        }
+        if (failed) item {
+            HomeNotice(
+                title = stringResource(R.string.storage_recovery),
+                action = stringResource(R.string.insight_retry),
+                onAction = onRetry,
+            )
+        }
         if (!isLoaded && keepListeningTracks.isEmpty() && mostPlayedTracks.isEmpty() && forgottenTracks.isEmpty()) {
             return@LazyColumn
         }
         if (keepListeningTracks.isEmpty() && mostPlayedTracks.isEmpty() && forgottenTracks.isEmpty()) {
-            item {
-                Box(modifier = Modifier.padding(horizontal = 24.dp)) {
+            // A failed read is not an empty library.
+            if (!failed) item {
+                Column(
+                    modifier = Modifier.padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     HeroCard(
                         symbol = MaterialSymbols.MusicNote,
                         iconBackground = LocalAirmedyColors.current.primary,
-                        title = stringResource(R.string.library_empty_title),
-                        description = stringResource(R.string.library_empty_description),
+                        title = stringResource(R.string.home_empty_title),
+                        description = stringResource(R.string.home_empty_description),
                     )
+                    TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.home_empty_action)) }
                 }
             }
         } else {
+            item {
+                Text(
+                    text = stringResource(homeSubtitleRes(hour)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = LocalAirmedyColors.current.textMuted,
+                    modifier = Modifier.padding(horizontal = titleHorizontalPadding),
+                )
+            }
             if (keepListeningTracks.isNotEmpty()) item {
                 HomeTrackSection(
                     titleRes = R.string.home_keep_listening,
+                    onPlay = { onPlayCarousel(keepListeningTracks) },
                     tracks = keepListeningTracks,
                     onTrackClick = onTrackClick,
                     playbackQueue = playbackQueue,
@@ -92,6 +133,7 @@ internal fun HomeContent(
             if (mostPlayedTracks.isNotEmpty()) item {
                 HomeTrackSection(
                     titleRes = R.string.home_most_played,
+                    onPlay = { onPlayCarousel(mostPlayedTracks) },
                     tracks = mostPlayedTracks,
                     onTrackClick = onTrackClick,
                     playbackQueue = playbackQueue,
@@ -107,6 +149,7 @@ internal fun HomeContent(
             if (forgottenTracks.isNotEmpty()) item {
                 HomeTrackSection(
                     titleRes = R.string.home_forgotten,
+                    onPlay = { onPlayCarousel(forgottenTracks) },
                     tracks = forgottenTracks,
                     onTrackClick = onTrackClick,
                     playbackQueue = playbackQueue,
@@ -117,6 +160,24 @@ internal fun HomeContent(
                     onTrackArtistClick = onTrackArtistClick,
                     onTrackContextBottomSheet = onTrackContextBottomSheet,
                     titleHorizontalPadding = titleHorizontalPadding,
+                )
+            }
+        }
+    }
+}
+
+/** Desktop's Overview/Analytics switch at the top of Home. */
+@Composable
+internal fun HomeTabSwitch(analytics: Boolean, onSelect: (Boolean) -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalAirmedyColors.current
+    Row(modifier) {
+        listOf(false to R.string.home_tab_overview, true to R.string.home_tab_analytics).forEach { (tab, label) ->
+            val current = tab == analytics
+            TextButton(onClick = { onSelect(tab) }, modifier = Modifier.semantics { selected = current }) {
+                Text(
+                    stringResource(label),
+                    color = if (current) colors.primary else colors.textMuted,
+                    fontWeight = if (current) FontWeight.SemiBold else null,
                 )
             }
         }
@@ -136,18 +197,29 @@ private fun HomeTrackSection(
     onTrackArtistClick: (TrackContextArtist) -> Unit,
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit,
     titleHorizontalPadding: androidx.compose.ui.unit.Dp,
+    onPlay: () -> Unit,
 ) {
     if (tracks.isEmpty()) return
 
     val colors = LocalAirmedyColors.current
     var contextTrack by remember { mutableStateOf<LibraryTrack?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-        Text(
-            text = stringResource(titleRes),
-            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-            color = colors.textMain,
-            modifier = Modifier.padding(horizontal = titleHorizontalPadding, vertical = 4.dp),
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = titleHorizontalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val title = stringResource(titleRes)
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.textMain,
+                modifier = Modifier.weight(1f).padding(vertical = 4.dp),
+            )
+            val playDescription = "${stringResource(R.string.player_play)} $title"
+            TextButton(onClick = onPlay, modifier = Modifier.semantics { contentDescription = playDescription }) {
+                Text(stringResource(R.string.player_play))
+            }
+        }
         LazyHorizontalGrid(
             rows = GridCells.Fixed(homeTrackSectionRows(tracks.size)),
             modifier = Modifier
@@ -183,6 +255,21 @@ private fun HomeTrackSection(
                 }
             }
         }
+    }
+}
+
+/** Desktop rotates the subtitle with the hour. */
+internal fun homeSubtitleRes(hour: Int): Int = when (hour % 3) {
+    0 -> R.string.home_welcome
+    1 -> R.string.home_ready
+    else -> R.string.home_discover
+}
+
+@Composable
+private fun HomeNotice(title: String, action: String, onAction: () -> Unit) {
+    Column(Modifier.padding(horizontal = 24.dp)) {
+        Text(title, color = LocalAirmedyColors.current.textMain, style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = onAction) { Text(action) }
     }
 }
 

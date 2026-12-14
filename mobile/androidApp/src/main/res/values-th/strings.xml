@@ -636,6 +636,7 @@
     <string name="library_phase_complete">ซิงค์คลังเพลงเสร็จแล้ว</string>
     <string name="library_phase_cancelled">ยกเลิกการซิงค์คลังเพลงแล้ว</string>
     <string name="library_phase_failed">ดำเนินการกับคลังเพลงไม่สำเร็จ</string>
+    <string name="library_menu_loading">กำลังโหลด…</string>
     <string name="library_error_busy">มีการดำเนินการกับคลังเพลงอยู่แล้ว</string>
     <string name="library_error_duplicate_folder">โฟลเดอร์นี้อยู่ในคลังเพลงแล้ว</string>
     <string name="library_error_covered_folder">โฟลเดอร์นี้อยู่ในโฟลเดอร์หลักที่เฝ้าติดตามอยู่แล้ว</string>
@@ -665,4 +666,24 @@
     <string name="metadata_save">บันทึก</string>
     <string name="metadata_retry">ลองอีกครั้ง</string>
     <string name="settings_save_failed">บันทึกการตั้งค่านี้ไม่สำเร็จ ลองอีกครั้ง</string>
+    <string name="track_table_title">ชื่อเพลง</string>
+    <string name="track_table_genre">แนวเพลง</string>
+    <string name="track_table_favorite">รายการโปรด</string>
+    <string name="track_table_actions">การทำงานของเพลง</string>
+    <string name="track_table_columns">คอลัมน์</string>
+    <string name="track_table_compact">โหมดกะทัดรัด</string>
+    <string name="home_welcome">ยินดีต้อนรับกลับ</string>
+    <string name="home_ready">พร้อมสำหรับเสียงดนตรีหรือยัง?</string>
+    <string name="home_discover">ค้นพบสิ่งใหม่ๆ</string>
+    <string name="home_empty_title">คลังเพลงของคุณว่างเปล่า</string>
+    <string name="home_empty_description">เพิ่มโฟลเดอร์เพลงเพื่อเริ่มฟัง</string>
+    <string name="home_empty_action">ไปที่การตั้งค่า</string>
+    <string name="home_tab_overview">ภาพรวม</string>
+    <string name="album_unknown_title">ไม่ทราบอัลบั้ม</string>
+    <string name="home_tab_analytics">สถิติการฟัง</string>
+    <string name="track_table_move_left">ย้ายคอลัมน์ไปทางซ้าย</string>
+    <string name="track_table_move_right">ย้ายคอลัมน์ไปทางขวา</string>
+    <string name="track_table_widen">ขยายคอลัมน์</string>
+    <string name="track_table_narrow">ลดความกว้างคอลัมน์</string>
+    <string name="library_no_tracks">ไม่พบเพลง</string>
 </resources>

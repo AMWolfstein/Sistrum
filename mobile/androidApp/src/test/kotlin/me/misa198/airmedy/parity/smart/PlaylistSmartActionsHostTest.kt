@@ -96,7 +96,7 @@ class PlaylistSmartActionsHostTest {
                         uiState = LibraryPlaylistsUiState(
                             listOf(
                                 PlaylistListItem("smart", "Local Smart", isSmart = true),
-                                PlaylistListItem("legacy", "Synced Smart", isSmart = true, isLegacySync = true),
+                                PlaylistListItem("legacy", "Plain List"),
                             ),
                         ),
                         listState = LazyListState(),
@@ -109,7 +109,7 @@ class PlaylistSmartActionsHostTest {
         compose.onNodeWithText("Edit smart rules").performClick()
         compose.runOnIdle { assert(edited) }
 
-        compose.onNodeWithText("Synced Smart").performTouchInput { longClick() }
+        compose.onNodeWithText("Plain List").performTouchInput { longClick() }
         compose.onNodeWithText("Edit smart rules").assertDoesNotExist()
     }
 

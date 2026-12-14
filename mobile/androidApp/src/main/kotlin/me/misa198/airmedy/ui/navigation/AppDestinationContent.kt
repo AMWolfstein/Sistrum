@@ -48,6 +48,7 @@ import me.misa198.airmedy.StackPageEntry
 import me.misa198.airmedy.SyncUiState
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.ui.components.HomeContent
+import me.misa198.airmedy.ui.components.HomeTabSwitch
 import me.misa198.airmedy.ui.components.StackPageLayout
 import me.misa198.airmedy.ui.screens.AboutContent
 import me.misa198.airmedy.ui.screens.AppearanceContent
@@ -164,6 +165,8 @@ internal fun AppDestinationContent(
     onPlaylistEditSmart: (String) -> Unit = {},
     onSettingsContentScrolled: (Boolean) -> Unit = {},
     onContentScroll: (ContentScrollDelta) -> Unit = {},
+    homeAnalytics: Boolean = false,
+    recentlyAddedListState: LazyListState = androidx.compose.foundation.lazy.rememberLazyListState(),
 ) {
     val focusManager = LocalFocusManager.current
     val homeUiState = destinations.home.state
@@ -209,8 +212,6 @@ internal fun AppDestinationContent(
     val onInsightSourceSelected = destinations.insight.onSourceSelected
     val onInsightTrackClick = destinations.insight.onTrackClick
     val onInsightRetry = destinations.insight.onRetry
-    val onSortOptionSelected = library.tracks.onSortOptionSelected
-    val onToggleSortOrder = library.tracks.onToggleSortOrder
     val onTrackClick = library.tracks.onTrackClick
     val onTracksPlayAll = library.tracks.onPlayAll
     val onTracksFilterQueryChange = library.tracks.onFilterQueryChange
@@ -241,6 +242,7 @@ internal fun AppDestinationContent(
     val onArtistsFilterQueryChange = library.artists.onFilterQueryChange
     val onGenrePlay = library.genres.onPlay
     val onGenrePlayNext = library.genres.onPlayNext
+    val onGenreTrackPlay = library.genres.onTrackPlay
     val onGenreAddToQueue = library.genres.onAddToQueue
     val orderedTrackIdsForGenre = library.genres.orderedTrackIds
     val onGenresFilterQueryChange = library.genres.onFilterQueryChange
@@ -361,7 +363,26 @@ internal fun AppDestinationContent(
                 ) {
                     when (currentPage.destination) {
                         AppDestination.Home -> HomeDestinationContent {
-                            if (currentPage.page == AppStackPage.Root) {
+                            if (currentPage.page == AppStackPage.Root && homeAnalytics) {
+                            InsightContent(
+                                state = insightUiState,
+                                listState = insightListState,
+                                contentPadding = contentPadding,
+                                onLibraryPeriodSelected = onInsightLibraryPeriodSelected,
+                                onListeningPeriodSelected = onInsightListeningPeriodSelected,
+                                onSourceSelected = onInsightSourceSelected,
+                                onArtistClick = { onIntent(AppIntent.OpenArtistDetails(it)) },
+                                onTrackClick = onInsightTrackClick,
+                                onRetry = onInsightRetry,
+                                modifier = Modifier.fillMaxSize(),
+                                header = {
+                                    HomeTabSwitch(
+                                        analytics = true,
+                                        onSelect = { onIntent(AppIntent.ShowHomeAnalytics(it)) },
+                                    )
+                                },
+                            )
+                            } else if (currentPage.page == AppStackPage.Root) {
                             HomeContent(
                                 modifier = Modifier.fillMaxSize(),
                                 listState = homeListState,
@@ -371,6 +392,11 @@ internal fun AppDestinationContent(
                                 mostPlayedTracks = homeUiState.mostPlayedTracks,
                                 forgottenTracks = homeUiState.forgottenTracks,
                                 onTrackClick = onHomeTrackClick,
+                                onPlayCarousel = destinations.home.onPlayCarousel,
+                                failed = homeUiState.failed,
+                                onRetry = destinations.home.onRetry,
+                                onOpenSettings = { onIntent(AppIntent.OpenPage(AppStackPage.SettingsLibrary)) },
+                                onOpenAnalytics = { onIntent(AppIntent.ShowHomeAnalytics(true)) },
                                 playbackQueue = playbackQueue,
                                 onTrackPlayNext = { track -> onTrackPlayNext(track.id) },
                                 onTrackAddToQueue = { track -> onTrackAddToQueue(track.id) },
@@ -634,8 +660,12 @@ internal fun AppDestinationContent(
                                 onPlayNext = onArtistPlayNext,
                                 onAddToQueue = onArtistAddToQueue,
                                 onTrackContextBottomSheet = onArtistTrackContextBottomSheet,
+                                onPlayGroup = { ids, shuffle -> library.albums.onPlayDisplayed?.invoke(ids, null, shuffle) },
+                                onAlbumAddToFavorites = onAlbumAddToFavorites,
                                 onAlbumClick = { album -> onIntent(AppIntent.OpenAlbumDetails(album.id)) },
                                 onEditArtwork = { selectedArtistDetails.artist?.let(library.onEditArtistArtwork) },
+                                onTrackFavoriteToggle = onTrackFavoriteToggle,
+                                onTrackArtistClick = { artist -> onIntent(AppIntent.OpenArtistDetails(artist.id)) },
                                 playbackQueue = playbackQueue,
                             )
                             AppStackPage.GenreDetails -> GenreDetailsContent(
@@ -650,7 +680,12 @@ internal fun AppDestinationContent(
                                 onPlayNext = onGenrePlayNext,
                                 onAddToQueue = onGenreAddToQueue,
                                 onTrackContextBottomSheet = onGenreTrackContextBottomSheet,
+                                onPlayGroup = { ids, shuffle -> library.albums.onPlayDisplayed?.invoke(ids, null, shuffle) },
+                                onAlbumAddToFavorites = onAlbumAddToFavorites,
                                 onAlbumClick = { album -> onIntent(AppIntent.OpenAlbumDetails(album.id)) },
+                                onTrackFavoriteToggle = onTrackFavoriteToggle,
+                                onTrackArtistClick = { artist -> onIntent(AppIntent.OpenArtistDetails(artist.id)) },
+                                onTrackClick = { trackId -> selectedGenreId?.let { onGenreTrackPlay(it, trackId) } },
                                 playbackQueue = playbackQueue,
                             )
                             AppStackPage.ComposerDetails -> ComposerDetailsContent(
@@ -666,7 +701,11 @@ internal fun AppDestinationContent(
                                 onPlayNext = onComposerPlayNext,
                                 onAddToQueue = onComposerAddToQueue,
                                 onTrackContextBottomSheet = onComposerTrackContextBottomSheet,
+                                onPlayGroup = { ids, shuffle -> library.albums.onPlayDisplayed?.invoke(ids, null, shuffle) },
+                                onAlbumAddToFavorites = onAlbumAddToFavorites,
                                 onAlbumClick = { album -> onIntent(AppIntent.OpenAlbumDetails(album.id)) },
+                                onTrackFavoriteToggle = onTrackFavoriteToggle,
+                                onTrackArtistClick = { artist -> onIntent(AppIntent.OpenArtistDetails(artist.id)) },
                                 playbackQueue = playbackQueue,
                             )
                             AppStackPage.LibraryAlbums -> LibraryAlbumsContent(
@@ -684,6 +723,8 @@ internal fun AppDestinationContent(
                                 onAlbumAddToFavorites = onAlbumAddToFavorites,
                                 onTrackContextBottomSheet = onTrackContextBottomSheet,
                                 onFilterQueryChange = onAlbumsFilterQueryChange,
+                                onSortColumn = library.albums.onSortColumn,
+                                onResizeColumn = library.albums.onResizeColumn,
                             )
                             AppStackPage.AlbumDetails -> AlbumDetailsContent(
                                 uiState = selectedAlbumDetails,
@@ -703,6 +744,8 @@ internal fun AppDestinationContent(
                                 onAlbumAddToQueue = onAlbumAddToQueue,
                                 onAlbumAddToFavorites = onAlbumAddToFavorites,
                                 onTrackContextBottomSheet = onTrackContextBottomSheet,
+                                onPlayDisplayed = library.albums.onPlayDisplayed,
+                                compact = tracksUiState.table.compact,
                             )
                             AppStackPage.LibraryGenres -> LibraryGenresContent(
                                 uiState = genresUiState,
@@ -781,8 +824,9 @@ internal fun AppDestinationContent(
                             )
                             AppStackPage.LibraryTracks -> LibraryTracksContent(
                                 uiState = tracksUiState,
-                                onSortOptionSelected = onSortOptionSelected,
-                                onToggleSortOrder = onToggleSortOrder,
+                                onSortColumn = library.tracks.onSortColumn,
+                                onResizeColumn = library.tracks.onResizeColumn,
+                                onMoveColumn = library.tracks.onMoveColumn,
                                 listState = tracksListState,
                                 contentPadding = contentPadding,
                                 modifier = Modifier.fillMaxSize(),
@@ -798,10 +842,27 @@ internal fun AppDestinationContent(
                                 onFilterQueryChange = onTracksFilterQueryChange,
                                 onTrackContextBottomSheet = onTrackContextBottomSheet,
                             )
+                            AppStackPage.LibraryRecentlyAdded -> LibraryContent(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = contentPadding,
+                                recentTracks = tracksUiState.recentTracks,
+                                recentLoaded = tracksUiState.isLoaded,
+                                listState = recentlyAddedListState,
+                                onTrackClick = onRecentTrackClick,
+                                playbackQueue = playbackQueue,
+                                onTrackPlayNext = { track -> onTrackPlayNext(track.id) },
+                                onTrackAddToQueue = { track -> onTrackAddToQueue(track.id) },
+                                onTrackFavoriteToggle = { track, favorite -> onTrackFavoriteToggle(track.id, favorite) },
+                                onTrackAlbumClick = { track -> onIntent(AppIntent.OpenAlbumDetails(track.albumId)) },
+                                onTrackArtistClick = { artist -> onIntent(AppIntent.OpenArtistDetails(artist.id)) },
+                                onTrackContextBottomSheet = onTrackContextBottomSheet,
+                                recentOnly = true,
+                            )
                             else -> LibraryContent(
                                 modifier = Modifier.fillMaxSize(),
                                 contentPadding = contentPadding,
                                 recentTracks = tracksUiState.recentTracks,
+                                recentLoaded = tracksUiState.isLoaded,
                                 listState = libraryListState,
                                 onTrackClick = onRecentTrackClick,
                                 playbackQueue = playbackQueue,
@@ -831,6 +892,9 @@ internal fun AppDestinationContent(
                                 },
                                 onPlaylistsSelected = {
                                     onIntent(AppIntent.OpenPage(AppStackPage.LibraryPlaylists))
+                                },
+                                onRecentlyAddedSelected = {
+                                    onIntent(AppIntent.OpenPage(AppStackPage.LibraryRecentlyAdded))
                                 },
                             )
                             }

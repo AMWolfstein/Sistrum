@@ -14,55 +14,35 @@ import me.misa198.airmedy.sync.metadataObject
 import me.misa198.airmedy.ui.screens.isFavorite
 
 /**
- * Small transition boundary between the local favorite authority and the
- * legacy sync mirror. Local tracks always write through [LibraryService];
- * tracks that only exist in the sync mirror keep using the old desktop
- * mutation path until T020/T023 move those screens and convert the data.
- *
- * Remove this bridge with the sync-mirror fallback when the browse screens
- * read local tracks.
+ * Favorite writes from screens that hold track IDs only. The local library is
+ * the single authority; an ID it does not hold is left alone.
  */
 internal class FavoriteUpdates(
     private val localTrackIds: suspend (Collection<String>) -> Set<String>,
     private val updateLocal: suspend (String, Boolean) -> Boolean,
-    private val updateLegacy: suspend (String, Boolean) -> Unit,
-    private val onLegacyUpdated: suspend (String, Boolean) -> Unit = { _, _ -> },
 ) {
     /** Returns true when the local database held the track. */
     suspend fun set(trackId: String, favorite: Boolean): Boolean {
-        if (trackId.isBlank()) return false
-        val local = trackId in localTrackIds(listOf(trackId))
-        if (local) {
-            updateLocal(trackId, favorite)
-        } else {
-            updateLegacy(trackId, favorite)
-            onLegacyUpdated(trackId, favorite)
-        }
-        return local
+        if (trackId.isBlank() || trackId !in localTrackIds(listOf(trackId))) return false
+        updateLocal(trackId, favorite)
+        return true
     }
 
-    /** Album batch: one lookup and one sync path decision for the whole set. */
+    /** Album batch: one lookup for the whole set. */
     suspend fun setAll(trackIds: Collection<String>, favorite: Boolean) {
         val ids = trackIds.distinct().filter(String::isNotBlank)
         if (ids.isEmpty()) return
         val local = localTrackIds(ids)
-        for (trackId in ids) {
-            if (trackId in local) {
-                updateLocal(trackId, favorite)
-            } else {
-                updateLegacy(trackId, favorite)
-                onLegacyUpdated(trackId, favorite)
-            }
-        }
+        for (trackId in ids) if (trackId in local) updateLocal(trackId, favorite)
     }
 }
 
 /**
- * Mirror tracks as the player should show them: for a track the local library
- * holds, the flag comes from the same place [FavoriteUpdates] writes it.
+ * Track rows as the player should show them: the flag comes from the same place
+ * [FavoriteUpdates] writes it, also before the rows themselves are reread.
  */
-internal fun overlayLocalFavorites(mirror: List<LibraryTrack>, local: Map<String, Boolean>): List<LibraryTrack> =
-    mirror.map { track ->
+internal fun overlayLocalFavorites(rows: List<LibraryTrack>, local: Map<String, Boolean>): List<LibraryTrack> =
+    rows.map { track ->
         val favorite = local[track.id]
         if (favorite == null || favorite == track.isFavorite()) {
             track

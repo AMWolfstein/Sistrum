@@ -792,7 +792,7 @@ internal class LocalLibraryRepository(
         tracks: List<Track>,
         artworkKey: String?,
     ): LibraryEntityDetails {
-        val grouped = GroupedAlbumTracks.prepare(tracks, albums)
+        val grouped = GroupedAlbumTracks.prepare(tracks, albums, java.util.Locale.getDefault())
         val groupedAlbums = grouped.groups.mapNotNull { it.album }
         val groupedIDs = groupedAlbums.map(Album::id).toSet()
         val orderedAlbums = groupedAlbums + albums.filter { it.id !in groupedIDs }

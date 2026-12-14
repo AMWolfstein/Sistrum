@@ -193,7 +193,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/settings`: defaults, persistence keys, log rotation, notices present.
   - Acceptance: Every setting present with the desktop default. Rows owned by T019 are done in the status file.
 
-- [ ] T020 — Library, home and track screens
+- [x] T020 — Library, home and track screens
   - Depends on: T019
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/ui/screens`, view models
   - Reference: `Presentation/Library`, `Presentation/Home`, `TrackTable.swift`

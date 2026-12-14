@@ -59,7 +59,7 @@ class SearchDetailsLifecycleTest {
         AndroidPlaylistRuntime.library().persist(value)
 
         val collector = launch(Dispatchers.Default) { viewModel.uiState.collect {} }
-        await { viewModel.uiState.value.localAlbums.any { it.title == "Turned Album" } }
+        await { viewModel.uiState.value.albums.any { it.title == "Turned Album" } }
         collector.cancel()
         controller.pause().stop().destroy()
         Unit

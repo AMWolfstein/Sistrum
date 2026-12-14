@@ -5,13 +5,10 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import me.misa198.airmedy.domain.ArtistReference
 import me.misa198.airmedy.domain.Track
-import me.misa198.airmedy.sync.LibraryTrack
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -103,38 +100,5 @@ class AndroidPlaybackRuntimeTest {
 
         assertEquals(listOf("kept"), queue.snapshot().activeTrackIds)
         assertEquals("kept", queue.snapshot().currentTrackId)
-    }
-
-    @Test
-    fun D_PLAY_33_production_sync_lookup_excludes_a_known_missing_asset_and_an_unrequested_id() = runBlocking {
-        val root = File(System.getProperty("java.io.tmpdir"), "airmedy-sync-${System.nanoTime()}").apply { mkdirs() }
-        try {
-            for (name in listOf("present", "extra")) {
-                File(root, "assets/$name").apply {
-                    parentFile?.mkdirs()
-                    writeBytes(byteArrayOf(1))
-                }
-            }
-            val tracks = listOf(
-                LibraryTrack(id = "present", title = "Present", artists = "Artist", audioPath = "assets/present"),
-                LibraryTrack(id = "missing", title = "Missing", artists = "Artist", audioPath = "assets/missing"),
-                LibraryTrack(id = "extra", title = "Extra", artists = "Artist", audioPath = "assets/extra"),
-            )
-            val library = SyncMirrorPlaybackLibrary(filesDir = root, tracks = { tracks })
-
-            assertEquals(
-                setOf("present"),
-                library.availableTrackIds(listOf("present", "missing", "unrequested")),
-            )
-            assertEquals(
-                listOf("present"),
-                library.items(listOf("present", "missing", "unrequested")).map(PlaybackItem::trackId),
-            )
-            // A known, playable row that was not requested stays out of the result.
-            assertEquals(listOf("extra"), library.items(listOf("extra")).map(PlaybackItem::trackId))
-            assertNull(library.item("missing"))
-        } finally {
-            root.deleteRecursively()
-        }
     }
 }

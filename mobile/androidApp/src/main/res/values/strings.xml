@@ -676,6 +676,7 @@
     <string name="library_phase_complete">Library sync complete</string>
     <string name="library_phase_cancelled">Library sync cancelled</string>
     <string name="library_phase_failed">Library operation failed</string>
+    <string name="library_menu_loading">Loading…</string>
     <string name="library_error_busy">The library is busy. Try again when the current scan finishes.</string>
     <string name="library_error_duplicate_folder">That folder is already in the library.</string>
     <string name="library_error_covered_folder">That folder is already covered by another library folder.</string>
@@ -718,4 +719,25 @@
     <string name="library_analysis_resume">Resume analysis</string>
     <string name="normalization_target_value">%1$d LUFS</string>
     <string name="settings_save_failed">Couldn\'t save this setting. Try again.</string>
+    <string name="track_table_number" translatable="false">#</string>
+    <string name="track_table_title">Title</string>
+    <string name="track_table_genre">Genre</string>
+    <string name="track_table_favorite">Favorite</string>
+    <string name="track_table_actions">Track Actions</string>
+    <string name="track_table_columns">Columns</string>
+    <string name="track_table_compact">Compact Mode</string>
+    <string name="home_welcome">Welcome back</string>
+    <string name="home_ready">Ready for some music?</string>
+    <string name="home_discover">Discover something new</string>
+    <string name="home_empty_title">Your library is empty</string>
+    <string name="home_empty_description">Add some music folders to start listening.</string>
+    <string name="home_empty_action">Go to Settings</string>
+    <string name="home_tab_overview">Overview</string>
+    <string name="album_unknown_title">Unknown Album</string>
+    <string name="home_tab_analytics">Listening Insights</string>
+    <string name="track_table_move_left">Move column left</string>
+    <string name="track_table_move_right">Move column right</string>
+    <string name="track_table_widen">Widen column</string>
+    <string name="track_table_narrow">Narrow column</string>
+    <string name="library_no_tracks">No tracks found</string>
 </resources>

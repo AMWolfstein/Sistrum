@@ -660,6 +660,7 @@
     <string name="library_phase_complete">Синхронизация медиатеки завершена</string>
     <string name="library_phase_cancelled">Синхронизация медиатеки отменена</string>
     <string name="library_phase_failed">Не удалось выполнить операцию с медиатекой</string>
+    <string name="library_menu_loading">Загрузка…</string>
     <string name="library_error_busy">Операция с медиатекой уже выполняется.</string>
     <string name="library_error_duplicate_folder">Эта папка уже добавлена в медиатеку.</string>
     <string name="library_error_covered_folder">Эта папка уже входит в отслеживаемую родительскую папку.</string>
@@ -689,4 +690,24 @@
     <string name="metadata_save">Сохранить</string>
     <string name="metadata_retry">Повторить</string>
     <string name="settings_save_failed">Не удалось сохранить эту настройку. Повторите попытку.</string>
+    <string name="track_table_title">Название</string>
+    <string name="track_table_genre">Жанр</string>
+    <string name="track_table_favorite">Избранное</string>
+    <string name="track_table_actions">Действия с треком</string>
+    <string name="track_table_columns">Столбцы</string>
+    <string name="track_table_compact">Компактный режим</string>
+    <string name="home_welcome">С возвращением</string>
+    <string name="home_ready">Готовы к музыке?</string>
+    <string name="home_discover">Откройте для себя что-то новое</string>
+    <string name="home_empty_title">Ваша медиатека пуста</string>
+    <string name="home_empty_description">Добавьте папки с музыкой, чтобы начать прослушивание.</string>
+    <string name="home_empty_action">Перейти в Настройки</string>
+    <string name="home_tab_overview">Обзор</string>
+    <string name="album_unknown_title">Неизвестный альбом</string>
+    <string name="home_tab_analytics">Статистика прослушиваний</string>
+    <string name="track_table_move_left">Переместить столбец влево</string>
+    <string name="track_table_move_right">Переместить столбец вправо</string>
+    <string name="track_table_widen">Расширить столбец</string>
+    <string name="track_table_narrow">Сузить столбец</string>
+    <string name="library_no_tracks">Треки не найдены</string>
 </resources>

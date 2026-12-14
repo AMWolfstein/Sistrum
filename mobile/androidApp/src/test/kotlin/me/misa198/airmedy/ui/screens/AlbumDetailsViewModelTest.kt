@@ -25,7 +25,8 @@ class AlbumDetailsViewModelTest {
         val details = albumDetailsUiStateFor(state, "album")
 
         assertEquals("Album", details.album?.title)
-        assertEquals(listOf("first", "second", "missing"), details.tracks.map { it.id })
+        // Desktop order (`SQLiteStore.albumTracks`): an untagged disc and number sort first.
+        assertEquals(listOf("missing", "first", "second"), details.tracks.map { it.id })
     }
 
     @Test

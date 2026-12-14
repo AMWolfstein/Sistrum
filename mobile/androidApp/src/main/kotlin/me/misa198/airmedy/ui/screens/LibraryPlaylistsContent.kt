@@ -146,16 +146,16 @@ internal fun LibraryPlaylistsContent(
                                 playlistId = playlist.id,
                                 trackIds = playlist.trackIds,
                                 expanded = contextPlaylistId == playlist.id,
-                                pinned = if (playlist.isLegacySync) null else playlist.isPinned,
+                                pinned = playlist.isPinned,
                                 onDismiss = { if (contextPlaylistId == playlist.id) contextPlaylistId = null },
                                 onPlayNext = onPlaylistPlayNext,
                                 onAddToQueue = onPlaylistAddToQueue,
                                 onTogglePin = { onPlaylistPin(playlist.id) },
-                                onExport = if (playlist.isFavorite || playlist.isLegacySync) null else {
+                                onExport = if (playlist.isFavorite) null else {
                                     { onPlaylistExport(playlist.id, exportName(playlist)) }
                                 },
                                 onEdit = { editingPlaylist = playlist },
-                                onEditSmart = if (playlist.isSmart && !playlist.isLegacySync) {
+                                onEditSmart = if (playlist.isSmart) {
                                     { onPlaylistEditSmart(playlist.id) }
                                 } else {
                                     null
@@ -193,16 +193,16 @@ internal fun LibraryPlaylistsContent(
                         playlistId = playlist.id,
                         trackIds = playlist.trackIds,
                         expanded = contextPlaylistId == playlist.id,
-                        pinned = if (playlist.isFavorite || playlist.isLegacySync) null else playlist.isPinned,
+                        pinned = if (playlist.isFavorite) null else playlist.isPinned,
                         onDismiss = { if (contextPlaylistId == playlist.id) contextPlaylistId = null },
                         onPlayNext = onPlaylistPlayNext,
                         onAddToQueue = onPlaylistAddToQueue,
                         onTogglePin = { onPlaylistPin(playlist.id) },
-                        onExport = if (playlist.isFavorite || playlist.isLegacySync) null else {
+                        onExport = if (playlist.isFavorite) null else {
                             { onPlaylistExport(playlist.id, exportName(playlist)) }
                         },
                         onEdit = { editingPlaylist = playlist },
-                        onEditSmart = if (playlist.isSmart && !playlist.isLegacySync) {
+                        onEditSmart = if (playlist.isSmart) {
                             { onPlaylistEditSmart(playlist.id) }
                         } else {
                             null

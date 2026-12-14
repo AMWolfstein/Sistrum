@@ -1,12 +1,13 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.TrackContextArtist
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -17,7 +18,6 @@ import dev.chrisbanes.haze.HazeState
 import me.misa198.airmedy.R
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.ui.components.AlbumRow
 import me.misa198.airmedy.ui.components.ArtworkHeroBackdrop
 import me.misa198.airmedy.ui.components.DetailHero
 import me.misa198.airmedy.ui.components.HeroCard
@@ -48,6 +48,11 @@ internal fun GenreDetailsContent(
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
     onAlbumClick: (LibraryAlbum) -> Unit = {},
     playbackQueue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
+    onTrackClick: (String) -> Unit = {},
+    onTrackFavoriteToggle: ((String, Boolean) -> Unit)? = null,
+    onTrackArtistClick: ((TrackContextArtist) -> Unit)? = null,
+    onPlayGroup: (List<String>, Boolean) -> Unit = { _, _ -> },
+    onAlbumAddToFavorites: (List<String>) -> Unit = {},
 ) {
     val genre = uiState.genre
     if (genre == null) {
@@ -60,6 +65,10 @@ internal fun GenreDetailsContent(
         return
     }
     var menuExpanded by remember(genre.id) { mutableStateOf(false) }
+    val tracksByAlbum = remember(uiState.tracks) { uiState.tracks.groupBy { it.albumId } }
+    val groupActions = AlbumGroupActions(
+        playbackQueue, hazeState, onPlayGroup, onPlayNext, onAddToQueue, onAlbumAddToFavorites, onTrackContextBottomSheet,
+    )
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         state = listState,
@@ -84,7 +93,10 @@ internal fun GenreDetailsContent(
                         pluralStringResource(R.plurals.genre_details_album_count, uiState.albums.size, uiState.albums.size),
                         pluralStringResource(R.plurals.genre_details_track_count, uiState.tracks.size, uiState.tracks.size),
                     ),
-                    metadata = null,
+                    metadata = formatAlbumTotalDuration(
+                        albumTotalDurationSeconds(uiState.tracks),
+                        LocalConfiguration.current.locales[0],
+                    ),
                     playLabel = stringResource(R.string.player_play),
                     shuffleLabel = stringResource(R.string.player_shuffle),
                     moreLabel = stringResource(R.string.genre_row_more_options),
@@ -102,15 +114,55 @@ internal fun GenreDetailsContent(
                 }
             }
         }
-        itemsIndexed(uiState.albums, key = { _, album -> album.id }, contentType = { _, _ -> "genre_album_row" }) { index, album ->
-            if (index == 0) InsetListDivider(Modifier.testTag(GenreAlbumDividerTag))
-            AlbumRow(
-                title = album.title,
-                artist = album.artist.ifBlank { stringResource(R.string.album_unknown_artist) },
-                artworkPath = album.artworkPath,
-                onClick = { onAlbumClick(album) },
+        uiState.albums.forEachIndexed { index, album ->
+            item(key = album.id, contentType = "genre_album_row") {
+                if (index == 0) InsetListDivider(Modifier.testTag(GenreAlbumDividerTag))
+                AlbumGroupHeader(
+                    key = album.id,
+                    title = album.title,
+                    artist = album.artist.ifBlank { stringResource(R.string.album_unknown_artist) },
+                    artworkPath = album.artworkPath,
+                    tracks = tracksByAlbum[album.id].orEmpty(),
+                    actions = groupActions,
+                    onClick = { onAlbumClick(album) },
+                )
+                InsetListDivider(Modifier.testTag(GenreAlbumDividerTag))
+            }
+            // Desktop lists each album's tracks under it, in disc and track order.
+            albumlessTrackRows(
+                tracks = tracksByAlbum[album.id].orEmpty(),
+                playbackQueue = playbackQueue,
+                onTrackClick = onTrackClick,
+                onPlayNext = onPlayNext,
+                onAddToQueue = onAddToQueue,
+                onBottomSheetRequested = onTrackContextBottomSheet,
+                onFavoriteChange = onTrackFavoriteToggle,
+                onGoToArtist = onTrackArtistClick,
             )
-            InsetListDivider(Modifier.testTag(GenreAlbumDividerTag))
         }
+        if (uiState.albumlessTracks.isNotEmpty()) {
+            item(key = "albumless-header", contentType = "albumless_header") {
+                AlbumGroupHeader(
+                    key = "albumless",
+                    title = stringResource(R.string.album_unknown_title),
+                    artist = "",
+                    artworkPath = null,
+                    tracks = uiState.albumlessTracks,
+                    actions = groupActions,
+                    onClick = null,
+                )
+                InsetListDivider()
+            }
+        }
+        albumlessTrackRows(
+            tracks = uiState.albumlessTracks,
+            playbackQueue = playbackQueue,
+            onTrackClick = onTrackClick,
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onBottomSheetRequested = onTrackContextBottomSheet,
+            onFavoriteChange = onTrackFavoriteToggle,
+            onGoToArtist = onTrackArtistClick,
+        )
     }
 }

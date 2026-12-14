@@ -644,6 +644,7 @@
     <string name="library_phase_complete">Sincronización de la biblioteca completada</string>
     <string name="library_phase_cancelled">Sincronización de la biblioteca cancelada</string>
     <string name="library_phase_failed">La operación de biblioteca ha fallado</string>
+    <string name="library_menu_loading">Cargando…</string>
     <string name="library_error_busy">Ya hay una operación de biblioteca en curso.</string>
     <string name="library_error_duplicate_folder">Esta carpeta ya está en la biblioteca.</string>
     <string name="library_error_covered_folder">Esta carpeta ya está incluida en una carpeta superior supervisada.</string>
@@ -673,4 +674,24 @@
     <string name="metadata_save">Guardar</string>
     <string name="metadata_retry">Reintentar</string>
     <string name="settings_save_failed">No se pudo guardar este ajuste. Inténtalo de nuevo.</string>
+    <string name="track_table_title">Título</string>
+    <string name="track_table_genre">Género</string>
+    <string name="track_table_favorite">Favorito</string>
+    <string name="track_table_actions">Acciones de pista</string>
+    <string name="track_table_columns">Columnas</string>
+    <string name="track_table_compact">Modo compacto</string>
+    <string name="home_welcome">Bienvenido de nuevo</string>
+    <string name="home_ready">¿Listo para un poco de música?</string>
+    <string name="home_discover">Descubre algo nuevo</string>
+    <string name="home_empty_title">Tu biblioteca está vacía</string>
+    <string name="home_empty_description">Añade carpetas de música para empezar a escuchar.</string>
+    <string name="home_empty_action">Ir a Ajustes</string>
+    <string name="home_tab_overview">Resumen</string>
+    <string name="album_unknown_title">Álbum desconocido</string>
+    <string name="home_tab_analytics">Estadísticas de escucha</string>
+    <string name="track_table_move_left">Mover columna a la izquierda</string>
+    <string name="track_table_move_right">Mover columna a la derecha</string>
+    <string name="track_table_widen">Ensanchar columna</string>
+    <string name="track_table_narrow">Estrechar columna</string>
+    <string name="library_no_tracks">No se encontraron pistas</string>
 </resources>

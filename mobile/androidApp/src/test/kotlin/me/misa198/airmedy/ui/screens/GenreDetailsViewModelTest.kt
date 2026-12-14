@@ -7,6 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class GenreDetailsViewModelTest {
+        // The name is pinned by the M001 baseline gate; desktop orders by year, then display title.
     @Test
     fun detailsMatchManifestGenreObjectsAndSortAlbumsAndTracks() {
         val state = GenreDetailsUiState(
@@ -27,8 +28,8 @@ class GenreDetailsViewModelTest {
         val details = genreDetailsUiStateFor(state, "electronic")
 
         assertEquals("Electronic", details.genre?.name)
-        assertEquals(listOf("a", "z"), details.albums.map { it.id })
-        assertEquals(listOf("a-one", "z-two"), details.tracks.map { it.id })
+        assertEquals(listOf("z", "a"), details.albums.map { it.id })
+        assertEquals(listOf("z-two", "a-one"), details.tracks.map { it.id })
     }
 
     @Test

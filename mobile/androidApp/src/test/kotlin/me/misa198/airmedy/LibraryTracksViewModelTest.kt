@@ -1,17 +1,30 @@
 package me.misa198.airmedy
 
+import org.robolectric.annotation.Config
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.RobolectricTestRunner
+import org.junit.runner.RunWith
+import me.misa198.airmedy.library.storage.LocalLibraryRepository
+import me.misa198.airmedy.library.storage.AirmedyStorage
+import me.misa198.airmedy.library.Md5LibraryIdentity
+import me.misa198.airmedy.domain.Track
+import me.misa198.airmedy.domain.MetadataRead
+import me.misa198.airmedy.domain.LibrarySettings
+import me.misa198.airmedy.domain.LibraryPolicy
+import me.misa198.airmedy.domain.Album
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import java.io.File
+import android.app.Application
 import androidx.compose.ui.unit.dp
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.ui.screens.SortOrder
 import me.misa198.airmedy.ui.screens.TrackSortOption
 import me.misa198.airmedy.ui.screens.HomeUiState
+import me.misa198.airmedy.ui.screens.TrackTableOptions
 import me.misa198.airmedy.ui.screens.sortTracks
 import me.misa198.airmedy.ui.screens.playbackRequestFor
 import me.misa198.airmedy.ui.screens.collectionPlaybackRequestFor
-import me.misa198.airmedy.ui.screens.matchesVisibleTrackTextFilter
-import me.misa198.airmedy.ui.screens.keepListeningTracks
-import me.misa198.airmedy.ui.screens.mostPlayedTracks
-import me.misa198.airmedy.ui.screens.forgottenTracks
 import me.misa198.airmedy.ui.components.homeTrackSectionHeight
 import me.misa198.airmedy.ui.components.homeTrackSectionRows
 import me.misa198.airmedy.player.MaxPlaybackQueueSize
@@ -22,7 +35,47 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class LibraryTracksViewModelTest {
+
+    @Test
+    fun homeSectionsUseListeningHistoryForKeepListeningOrderingAndLimit() = runBlocking {
+        val root = File(System.getProperty("java.io.tmpdir"), "airmedy-home-${System.nanoTime()}").apply { mkdirs() }
+        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, false, Dispatchers.IO)
+        try {
+            storage.start()
+            val library = LocalLibraryRepository(storage.database)
+            val ids = (1..30).map { index ->
+                val value = LibraryPolicy.build(
+                    MetadataRead(
+                        track = Track(path = "/Music/$index.flac", title = "Track $index", rawArtistNames = "Artist", mtime = 1),
+                        album = Album(title = "Album"),
+                    ),
+                    LibrarySettings(),
+                    Md5LibraryIdentity::id,
+                )
+                library.persist(value)
+                storage.database.openHelper.writableDatabase.execSQL(
+                    "UPDATE tracks SET play_count=?, updated_at=? WHERE id=?",
+                    arrayOf<Any>(if (index == 1) 0 else index, "2026-01-%02dT00:00:00Z".format(index), value.track.id),
+                )
+                value.track.id
+            }
+
+            val home = library.homeOverview()
+
+            assertEquals(28, home.recentlyPlayed.size)
+            assertEquals(ids.last(), home.recentlyPlayed.first().id)
+            assertFalse(home.recentlyPlayed.any { it.id == ids.first() })
+            assertEquals(ids.last(), home.mostListened.first().id)
+            assertEquals(ids.first(), home.leastListened.first().id)
+            assertEquals(28, home.leastListened.size)
+        } finally {
+            storage.close()
+            root.deleteRecursively()
+        }
+    }
 
     @Test
     fun homeSectionsUseOnlyTheRowsTheirTracksNeed() {
@@ -45,15 +98,13 @@ class LibraryTracksViewModelTest {
 
     @Test
     fun filtersTracksOnlyByLabelsVisibleInTheRow() {
-        val track = LibraryTrack(
-            id = "1",
-            title = "Title shown",
-            artists = "Artist shown",
-            album = "Hidden album metadata",
-        )
+        val track = LibraryTrack(id = "1", title = "Title shown", artists = "Artist shown", album = "Album shown")
+        val table = TrackTableOptions()
 
-        assertTrue(matchesVisibleTrackTextFilter("artist", track))
-        assertFalse(matchesVisibleTrackTextFilter("hidden", track))
+        assertEquals(listOf(track), table.display(listOf(track), "artist"))
+        assertEquals(listOf(track), table.display(listOf(track), "album"))
+        assertTrue(table.display(listOf(track), "album", includeAlbum = false).isEmpty())
+        assertTrue(table.display(listOf(track), "hidden").isEmpty())
     }
 
     @Test
@@ -134,7 +185,6 @@ class LibraryTracksViewModelTest {
         val expected = mapOf(
             TrackSortOption.Duration to listOf("3", "2", "1"),
             TrackSortOption.Album to listOf("2", "3", "1"),
-            TrackSortOption.Year to listOf("3", "2", "1"),
             TrackSortOption.ReleaseDate to listOf("3", "1", "2"),
             TrackSortOption.OriginalDate to listOf("2", "1", "3"),
             TrackSortOption.DiscNumber to listOf("3", "1", "2"),
@@ -146,6 +196,9 @@ class LibraryTracksViewModelTest {
             assertEquals(option.name, ids, sortTracks(tracks, option, SortOrder.Ascending).map { it.id })
             assertEquals(option.name, ids.reversed(), sortTracks(tracks, option, SortOrder.Descending).map { it.id })
         }
+        // Desktop compares only the year, and equal years keep the library order both ways.
+        assertEquals(listOf("3", "1", "2"), sortTracks(tracks, TrackSortOption.Year, SortOrder.Ascending).map { it.id })
+        assertEquals(listOf("1", "2", "3"), sortTracks(tracks, TrackSortOption.Year, SortOrder.Descending).map { it.id })
     }
 
     @Test
@@ -230,29 +283,6 @@ class LibraryTracksViewModelTest {
             recent.sortedWith(compareByDescending<LibraryTrack> { it.createdAt }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.sortTitle }.thenBy { it.id }),
             recent,
         )
-    }
-
-    @Test
-    fun homeSectionsUseListeningHistoryForKeepListeningOrderingAndLimit() {
-        val tracks = (1..30).map { index ->
-            LibraryTrack(
-                id = "t$index",
-                title = "Track $index",
-                artists = "Artist",
-                playCount = if (index == 1) 0 else index,
-                updatedAt = String.format("2026-01-%02dT00:00:00Z", index),
-                sortTitle = "Track $index",
-            )
-        }
-
-        val lastListenedAt = (2..30).associate { "t$it" to it.toLong() }
-
-        assertEquals(28, keepListeningTracks(tracks, lastListenedAt).size)
-        assertEquals("t30", keepListeningTracks(tracks, lastListenedAt).first().id)
-        assertFalse(keepListeningTracks(tracks, lastListenedAt).any { it.id == "t1" })
-        assertEquals("t30", mostPlayedTracks(tracks).first().id)
-        assertEquals("t1", forgottenTracks(tracks).first().id)
-        assertEquals(28, forgottenTracks(tracks).size)
     }
 
     @Test

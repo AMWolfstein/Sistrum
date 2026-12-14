@@ -48,6 +48,7 @@ internal fun InsightContent(
     onTrackClick: (String) -> Unit,
     onRetry: () -> Unit = {},
     modifier: Modifier = Modifier,
+    header: (@Composable () -> Unit)? = null,
 ) {
     var expandedTracks by rememberSaveable { mutableStateOf(false) }
     val visibleTracks = if (expandedTracks) state.listening.topTracks else state.listening.topTracks.take(5)
@@ -59,6 +60,7 @@ internal fun InsightContent(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        if (header != null) item { header() }
         if (state.failed) item { InsightErrorRow(onRetry) }
         item {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

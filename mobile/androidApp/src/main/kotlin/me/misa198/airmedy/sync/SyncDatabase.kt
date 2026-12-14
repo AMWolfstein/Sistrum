@@ -641,6 +641,8 @@ data class LibraryAlbum(
     val originalDate: String = "",
     val sortTitle: String = "",
     val sortArtist: String = "",
+    /** Album artists as ID to name, for the detail header links. */
+    val artistLinks: List<Pair<String, String>> = emptyList(),
 ) {
     /** The displayed Year derives from the release date. */
     val year: Int get() = releaseYear(releaseDate)
