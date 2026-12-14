@@ -1,0 +1,40 @@
+{
+  "task": "T019",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "127b2fc0de875f239d76c8dfcb89aa62a75db4d2ce3beea5f6903627ff07966d",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T019\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Round 7 read-only review (channel-result-41570721-3be4-414b-8c11-d6dae4ecdee9-revision-0): both round-6 blockers closed, no remaining blocker in restore and queue-limit paths. Non-blocking: library shuffle samples up to 3000; queue snapshot save ordering (existing). 202 shared and 1110 per Android flavor, 0 failed/skipped."
+  },
+  "recovery": [
+    {
+      "task": "T019",
+      "report": {
+        "attempts": "Three review rounds: 7, then 6, then 4 blockers, all fixed case by case by the implementer.",
+        "assumption": "Preference reads always succeed and a locale or queue-limit change may treat every related state as changed.",
+        "probe": "Read AppLocale, ThemePreferences, AppUpdatePreferences and PlaybackService restore/shrink paths against the round 3 findings.",
+        "result": "Preference flows propagate read errors into session restore and startup; shrink cancels preload unconditionally; 31/32 stored language is never migrated to the platform and an empty platform locale is read as English.",
+        "new_strategy": "Fix at the source: preference flows absorb read errors with safe values; cancel a preload only when the next track changes; one-time platform locale initialisation that separates first default from a later system-default choice.",
+        "reason": "Source-level rules close the whole failure class instead of each call site."
+      }
+    },
+    {
+      "task": "T019",
+      "report": {
+        "attempts": "Rounds 4, 5 and 6 each patched one timing window of the queue-size limit (load before restore, re-read before adoption); each review found the next window.",
+        "assumption": "That reading the latest preference at the right moment is enough, while the limit still cuts differently in different places.",
+        "probe": "Listed every place that cuts a queue by the limit (restore adoption, Play/Album/Collection windows, library shuffle, Play on empty queue, Append and Play Next) against PlaybackQueue.swift.",
+        "result": "Restore cuts a plain prefix, unlike the live resize that keeps the current item; selection windows are computed outside the command lock from an older limit.",
+        "new_strategy": "One rule: under the command lock, sync the saved limit before any command adds or replaces items; compute windows inside the lock; restore the saved queue whole and then apply the live current-keeping resize.",
+        "reason": "No cut can then happen with a stale limit or with a rule that drops the current item."
+      }
+    }
+  ]
+}

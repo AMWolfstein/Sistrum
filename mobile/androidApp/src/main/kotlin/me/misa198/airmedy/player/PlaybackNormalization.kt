@@ -1,6 +1,6 @@
 package me.misa198.airmedy.player
 
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import kotlinx.coroutines.CancellationException
 import me.misa198.airmedy.library.storage.LocalAnalysisRepository
 import me.misa198.airmedy.library.analysis.NormalizationPolicy

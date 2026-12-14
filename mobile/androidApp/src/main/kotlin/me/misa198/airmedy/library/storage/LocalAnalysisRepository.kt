@@ -1,7 +1,7 @@
 package me.misa198.airmedy.library.storage
 
 import android.database.Cursor
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.time.Instant

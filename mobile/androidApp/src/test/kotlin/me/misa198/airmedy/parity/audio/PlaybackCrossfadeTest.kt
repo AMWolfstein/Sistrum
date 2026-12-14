@@ -1036,6 +1036,23 @@ class PlaybackCrossfadeTest {
     }
 
     @Test
+    fun U_SET_02_T019_lowering_the_limit_keeps_a_valid_crossfade() {
+        longTrack("a")
+        longTrack("b")
+        longTrack("c")
+        play(seconds = 4)
+        await { playing("a") }
+        command(PlaybackService.ActionSeek) {
+            putExtra(PlaybackService.PositionMsExtra, 26_000L)
+            putExtra(PlaybackService.TrackIdExtra, "a")
+        }
+        await { service!!.get().isCrossfadingForTest() }
+        runBlocking { preferences.setMaxQueueSize(500) }
+        await { PlaybackService.maxQueueSize.value == 500 }
+        assertTrue("a valid crossfade survives a limit change", service!!.get().isCrossfadingForTest())
+    }
+
+    @Test
     fun G_17_mood_radio_does_not_keep_current_while_a_crossfade_is_running() {
         PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true

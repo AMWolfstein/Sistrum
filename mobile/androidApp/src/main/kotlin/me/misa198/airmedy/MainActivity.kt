@@ -12,7 +12,7 @@ import androidx.window.layout.FoldingFeature
 import me.misa198.airmedy.ui.navigation.PlayerFoldingFeature
 import me.misa198.airmedy.ui.navigation.PlayerFoldOrientation
 import android.os.Bundle
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 import android.os.Build
 import android.Manifest
@@ -175,6 +175,9 @@ class MainActivity : ComponentActivity() {
     private val libraryFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) handleLibraryFolderPicked(uri)
     }
+    private val appUpdatePreferences by lazy {
+        me.misa198.airmedy.update.AppUpdatePreferences(applicationContext)
+    }
     private val appUpdateViewModel: AppUpdateViewModel by viewModels {
         AppUpdateViewModel.Factory(
             CheckForAppUpdate(
@@ -183,7 +186,7 @@ class MainActivity : ComponentActivity() {
                 ReleaseChannel.Android,
             ),
             BuildConfig.VERSION_NAME,
-            { error -> android.util.Log.w("AirmedyUpdate", "Update check failed", error) },
+            { error -> me.misa198.airmedy.logging.AirmedyLog.w("AirmedyUpdate", "Update check failed", error) },
         )
     }
     private val lyricsPluginSettingsViewModel: LyricsPluginSettingsViewModel by viewModels {
@@ -546,6 +549,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(me.misa198.airmedy.settings.AppLocale.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -590,8 +597,19 @@ class MainActivity : ComponentActivity() {
             }
             MetadataRecoveryPrompt()
             val appUpdate by appUpdateViewModel.update.collectAsStateWithLifecycle()
+            val automaticUpdateChecks by appUpdatePreferences.automaticChecks
+                .collectAsStateWithLifecycle(initialValue = null)
             LaunchedEffect(Unit) {
-                if (BuildConfig.FLAVOR == "prod") appUpdateViewModel.checkOnce()
+                me.misa198.airmedy.settings.PreferenceStorage.failedSaves.collect {
+                    android.widget.Toast.makeText(this@MainActivity, R.string.settings_save_failed, android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            LaunchedEffect(Unit) {
+                me.misa198.airmedy.update.startupUpdateCheck(
+                    automaticChecks = appUpdatePreferences.automaticChecks,
+                    production = BuildConfig.FLAVOR == "prod",
+                    check = appUpdateViewModel::checkOnce,
+                )
             }
             val windowInfo = remember(this@MainActivity) {
                 WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity)
@@ -739,8 +757,21 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(libraryAnalysisEnabled) {
                 if (libraryAnalysisEnabled == false) normalizationPreferences.disable()
             }
+            LaunchedEffect(uiState.language, uiState.languageLoaded) {
+                // API 33+ recreates the Activity itself when the app locale changes.
+                if (!uiState.languageLoaded || me.misa198.airmedy.settings.AppLocale.usesPlatformLocale) {
+                    return@LaunchedEffect
+                }
+                // Compare before caching: on API 31/32 attach had no cache, so
+                // a persisted language needs one recreate to apply its resources.
+                val matches = me.misa198.airmedy.settings.AppLocale
+                    .currentLocaleMatches(this@MainActivity, uiState.language)
+                me.misa198.airmedy.settings.AppLocale.remember(uiState.language)
+                if (!matches) recreate()
+            }
             val playbackState by playbackController.state.collectAsStateWithLifecycle()
             val playbackQueue by playbackController.queue.collectAsStateWithLifecycle()
+            val playbackMaxQueueSize by playbackController.maxQueueSize.collectAsStateWithLifecycle()
             val moodRadioActive by playbackController.moodRadioActive.collectAsStateWithLifecycle()
             val artworkCrossfade by playbackController.artworkCrossfade.collectAsStateWithLifecycle()
             val playbackLyrics by playbackController.lyrics.collectAsStateWithLifecycle(
@@ -771,6 +802,7 @@ class MainActivity : ComponentActivity() {
                         is AppEffect.OpenExternalUrl -> {
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(effect.url)))
                         }
+                        AppEffect.RecreateForLanguage -> recreate()
                         is AppEffect.ResetPoppedPage -> when (effect.page) {
                             AppStackPage.LibrarySearch -> searchViewModel.clear()
                             AppStackPage.LibraryTracks -> tracksViewModel.setFilterQuery("")
@@ -938,6 +970,17 @@ class MainActivity : ComponentActivity() {
                     },
                 ),
                 settings = SettingsDestinationModel(
+                    accentColor = uiState.accentColor,
+                    language = uiState.language,
+                    onAccentColorChanged = { hex -> viewModel.dispatch(AppIntent.SetAccentColor(hex)) },
+                    onLanguageChanged = { language -> viewModel.dispatch(AppIntent.SetLanguage(language)) },
+                    queueSize = playbackMaxQueueSize,
+                    onQueueSizeChanged = playbackController::setMaxQueueSize,
+                    automaticUpdates = automaticUpdateChecks ?: me.misa198.airmedy.update.AppUpdatePreferences.DefaultAutomaticChecks,
+                    onAutomaticUpdatesChanged = { enabled ->
+                        preferenceScope.launch { appUpdatePreferences.setAutomaticChecks(enabled) }
+                    },
+                    onCheckForUpdates = appUpdateViewModel::checkNow,
                     librarySettings = librarySettingsUiState,
                     onAddLibraryFolder = {
                         clearLibraryRelinkTarget()
@@ -1045,6 +1088,8 @@ class MainActivity : ComponentActivity() {
                 state = playbackState,
                 queue = playbackQueue,
                 queueTracks = allTracks,
+                maxQueueSize = playbackMaxQueueSize,
+                onMaxQueueSizeChange = playbackController::setMaxQueueSize,
                 lyrics = lyrics,
                 lyricsLoading = lyricsLoading,
                 lyricsFailed = lyricsFailed,

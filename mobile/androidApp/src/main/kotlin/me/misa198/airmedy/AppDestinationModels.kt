@@ -19,6 +19,8 @@ import me.misa198.airmedy.player.NormalizationSettings
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.player.RepeatMode
+import me.misa198.airmedy.settings.AppLanguage
+import me.misa198.airmedy.settings.SettingsDefaults
 import me.misa198.airmedy.sync.LibraryPlaylist
 import me.misa198.airmedy.sync.LibraryTrack
 import kotlinx.coroutines.flow.SharedFlow
@@ -192,6 +194,15 @@ internal data class LibraryDestinationModel(
 )
 
 internal data class SettingsDestinationModel(
+    val accentColor: String = SettingsDefaults.AccentHex,
+    val language: AppLanguage = SettingsDefaults.Language,
+    val onAccentColorChanged: (String) -> Unit = {},
+    val onLanguageChanged: (AppLanguage) -> Unit = {},
+    val queueSize: Int = SettingsDefaults.QueueSize,
+    val onQueueSizeChanged: (Int) -> Unit = {},
+    val automaticUpdates: Boolean = true,
+    val onAutomaticUpdatesChanged: (Boolean) -> Unit = {},
+    val onCheckForUpdates: () -> Unit = {},
     val librarySettings: LibrarySettingsUiState = LibrarySettingsUiState(),
     val onAddLibraryFolder: () -> Unit = {},
     val onRemoveLibraryFolder: (WatchedFolder) -> Unit = {},
@@ -303,6 +314,8 @@ internal data class PlaybackModel(
     val moodRadioEligibleTrackIds: Set<String> = emptySet(),
     val onStartMoodRadio: (String) -> Unit = {},
     val moodRadioActive: Boolean = false,
+    val maxQueueSize: Int = SettingsDefaults.QueueSize,
+    val onMaxQueueSizeChange: (Int) -> Unit = {},
     val onEditMetadata: (LibraryTrack) -> Unit = {},
     val onOpenFile: (LibraryTrack) -> Unit = {},
     val onShareFile: (LibraryTrack) -> Unit = {},

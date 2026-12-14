@@ -664,7 +664,7 @@ private class LivingArtworkRenderer(
     }
 
     private fun fail(error: Exception) {
-        android.util.Log.w("LivingArtwork", "Falling back to solid background", error)
+        me.misa198.airmedy.logging.AirmedyLog.w("LivingArtwork", "Falling back to solid background", error)
         failed = true
         release()
         mainHandler.post { if (!closed) onFailure() }

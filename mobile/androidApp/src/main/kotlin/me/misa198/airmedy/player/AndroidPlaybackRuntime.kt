@@ -1,7 +1,7 @@
 package me.misa198.airmedy.player
 
 import android.content.Context
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import java.io.File
 import kotlinx.coroutines.flow.first
 import me.misa198.airmedy.AirmedyApplication
@@ -53,8 +53,8 @@ internal object AndroidPlaybackRuntime {
         this.library = library
         resolver = PlaybackItemResolver { trackId ->
             val item = library.item(trackId)
-            if (item == null) Log.w(PlaybackLogTag, "Resolve failed: track is not in the local library id=$trackId")
-            else Log.d(PlaybackLogTag, "Resolved id=$trackId path=${item.audioPath} uri=${item.audioUri}")
+            if (item == null) Log.w(PlaybackLogTag, "playback_resolve_failed")
+            else Log.d(PlaybackLogTag, "playback_resolved")
             item
         }
     }

@@ -1,7 +1,7 @@
 package me.misa198.airmedy.ui.navigation
 
 import android.provider.Settings
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -200,8 +200,8 @@ internal fun FullScreenPlayerLyricsPanel(
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    // Never log lyric text; the source and format identify the failing document.
-                    Log.w("AirmedyLyrics", "Lyrics parse failed source=${lyric.source} format=${lyric.format}: ${error.message}")
+                    // Never log lyric text, the parse error or its cause.
+                    Log.w("AirmedyLyrics", "lyrics_parse_failed", error)
                     PreparedLyrics.Invalid
                 }
             }

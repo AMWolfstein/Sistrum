@@ -1,7 +1,7 @@
 package me.misa198.airmedy.sync
 
 import android.util.Base64
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URI
@@ -27,53 +27,53 @@ internal class AndroidLibrarySyncPuller(
 ) : LibrarySyncPuller {
     override suspend fun manifest(request: LibrarySyncRequest): PulledManifest = withContext(Dispatchers.IO) {
         val uri = request.manifestUrl.toUriOrThrow()
-        Log.i(LogTag, "Pulling manifest from $uri")
+        Log.i(LogTag, "sync_manifest_request")
         val bytes = get(uri, request.mobileId)
         val hash = bytes.sha256()
-        Log.i(LogTag, "Manifest pulled successfully (size=${bytes.size} bytes, sha256=$hash)")
+        Log.i(LogTag, "sync_manifest_loaded")
         PulledManifest(bytes.decodeToString(), hash)
     }
 
     override suspend fun asset(request: LibrarySyncRequest, asset: LibrarySyncAsset): PulledAsset = withContext(Dispatchers.IO) {
         val uri = "${request.manifestUrl.substringBeforeLast('/')}/assets/${asset.id}".toUriOrThrow()
-        Log.d(LogTag, "Pulling asset ${asset.id} (${asset.size} bytes) from $uri")
+        Log.d(LogTag, "sync_asset_request")
         val destination = File(filesDir, "library-sync/assets/${asset.sha256}")
         destination.parentFile?.mkdirs()
         val temporary = File(destination.parentFile, ".${destination.name}.part")
         val result = getToFile(uri, request.mobileId, temporary)
         if (!result.headerHash.equals(asset.sha256, ignoreCase = true) || !result.sha256.equals(asset.sha256, ignoreCase = true) || result.size != asset.size) {
             temporary.delete()
-            Log.e(LogTag, "Asset verification failed for ${asset.id}: expected sha256=${asset.sha256} size=${asset.size}, got sha256=${result.sha256} size=${result.size}")
+            Log.e(LogTag, "sync_asset_verification_failed")
             throw LibrarySyncPullException(LibrarySyncFailure.HashMismatch)
         }
         if (destination.exists()) destination.delete()
         check(temporary.renameTo(destination)) { "Unable to commit downloaded asset" }
-        Log.d(LogTag, "Committed asset ${asset.id} to ${destination.relativeTo(filesDir).path}")
+        Log.d(LogTag, "sync_asset_committed")
         PulledAsset(destination.relativeTo(filesDir).path, result.sha256, result.size)
     }
 
     private suspend fun get(uri: URI, expectedMobileId: String): ByteArray {
         repeat(2) { attempt ->
-            Log.d(LogTag, "HTTP GET request to $uri (attempt ${attempt + 1})")
+            Log.d(LogTag, "sync_http_request")
             val connection = open(uri, expectedMobileId)
             val cancellation = currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCompletion { connection.disconnect() }
             try {
                 when (val code = connection.responseCode) {
                     in 200..299 -> {
                         val data = connection.inputStream.use { it.readBytes() }
-                        Log.d(LogTag, "HTTP GET $uri -> $code (${data.size} bytes)")
+                        Log.d(LogTag, "sync_http_ok")
                         return data
                     }
                     401 -> {
-                        Log.w(LogTag, "HTTP GET $uri -> 401 Unauthorized (attempt ${attempt + 1})")
+                        Log.w(LogTag, "sync_http_unauthorized")
                         if (attempt == 0) return@repeat else throw LibrarySyncPullException(LibrarySyncFailure.Transport("Desktop rejected sync credentials"))
                     }
                     404 -> {
-                        Log.w(LogTag, "HTTP GET $uri -> 404 Superseded")
+                        Log.w(LogTag, "sync_http_superseded")
                         throw LibrarySyncPullException(LibrarySyncFailure.Superseded)
                     }
                     else -> {
-                        Log.e(LogTag, "HTTP GET $uri failed with status $code")
+                        Log.e(LogTag, "sync_http_failed")
                         throw LibrarySyncPullException(LibrarySyncFailure.Transport("Manifest download failed ($code)"))
                     }
                 }
@@ -88,7 +88,7 @@ internal class AndroidLibrarySyncPuller(
     private suspend fun getToFile(uri: URI, expectedMobileId: String, destination: File): DownloadedFile {
         try {
             repeat(2) { attempt ->
-                Log.d(LogTag, "HTTP GET file to $destination from $uri (attempt ${attempt + 1})")
+                Log.d(LogTag, "sync_file_request")
                 val connection = open(uri, expectedMobileId)
                 val cancellation = currentCoroutineContext()[kotlinx.coroutines.Job]?.invokeOnCompletion { connection.disconnect() }
                 try {
@@ -109,20 +109,20 @@ internal class AndroidLibrarySyncPuller(
                                 output.fd.sync()
                                 val downloadedHash = hex(digest.digest())
                                 val headerHash = connection.getHeaderField("X-Airmedy-SHA256") ?: ""
-                                Log.d(LogTag, "HTTP GET file $uri -> $code ($size bytes, sha256=$downloadedHash)")
+                                Log.d(LogTag, "sync_file_ok")
                                 DownloadedFile(downloadedHash, headerHash, size)
                             }
                         }
                         401 -> {
-                            Log.w(LogTag, "HTTP GET file $uri -> 401 Unauthorized (attempt ${attempt + 1})")
+                            Log.w(LogTag, "sync_file_unauthorized")
                             if (attempt == 0) return@repeat else throw LibrarySyncPullException(LibrarySyncFailure.Transport("Desktop rejected sync credentials"))
                         }
                         404 -> {
-                            Log.w(LogTag, "HTTP GET file $uri -> 404 Superseded")
+                            Log.w(LogTag, "sync_file_superseded")
                             throw LibrarySyncPullException(LibrarySyncFailure.Superseded)
                         }
                         else -> {
-                            Log.e(LogTag, "HTTP GET file $uri failed with status $code")
+                            Log.e(LogTag, "sync_file_failed")
                             throw LibrarySyncPullException(LibrarySyncFailure.Transport("Asset download failed ($code)"))
                         }
                     }

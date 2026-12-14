@@ -1,7 +1,7 @@
 package me.misa198.airmedy.library.listening
 
 import android.content.Context
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,7 +35,7 @@ internal class ListeningRuntime(
     val repository = LocalListeningRepository(database, sourceDeviceId = { sourceReady.await() })
     val recorder = ListeningRecorder(
         repository = repository,
-        report = { Log.w(LogTag, it) },
+        report = { _ -> Log.w(LogTag, "listening_record_failed") },
         scope = scope,
     )
     val analytics = AnalyticsService(
@@ -49,7 +49,7 @@ internal class ListeningRuntime(
             val id = try {
                 withTimeoutOrNull(IdentityTimeoutMs) { PairingPreferences(appContext).identity().id } ?: FallbackSource
             } catch (error: Exception) {
-                Log.w(LogTag, "Unable to read the local listening identity", error)
+                Log.w(LogTag, "listening_identity_failed", error)
                 FallbackSource
             }.ifBlank { FallbackSource }
             _sourceDeviceId.value = id

@@ -103,6 +103,15 @@ class PlaybackQueue(private val random: Random = Random.Default) {
         trimToMax()
     }
 
+    /** Read-only: the item that would follow the current one after [setMaxSize]. */
+    fun peekNextAtMaxSize(size: Int): String? = PlaybackQueue().also { copy ->
+        copy.original = original.toMutableList()
+        copy.active = active.toMutableList()
+        copy.currentIndex = currentIndex
+        copy.repeatMode = repeatMode
+        copy.setMaxSize(size)
+    }.peekNext()
+
     fun restore(snapshot: PlaybackQueueSnapshot) {
         val source = distinct(snapshot.originalTrackIds).take(maxSize)
         val selected = source.toSet()

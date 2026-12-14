@@ -479,4 +479,5 @@
     <string name="normalization_mark_very_loud">Very Loud</string>
     <string name="normalization_prevent_clip">Prevent Clipping</string>
     <string name="normalization_prevent_clip_desc">Reduce gain if it would clip the audio</string>
+    <string name="settings_save_failed">Couldn\'t save this setting. Try again.</string>
 </resources>

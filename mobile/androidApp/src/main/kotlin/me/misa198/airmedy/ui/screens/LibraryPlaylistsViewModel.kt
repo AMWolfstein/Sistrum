@@ -2,7 +2,7 @@ package me.misa198.airmedy.ui.screens
 
 import android.content.Context
 import android.net.Uri
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope

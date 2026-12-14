@@ -9,7 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import kotlin.coroutines.cancellation.CancellationException

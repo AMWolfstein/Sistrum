@@ -106,8 +106,22 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost,
         MusicBrainzService(LocalMusicBrainzCache(storage.database), MusicBrainzHttpClient())
     }
 
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(me.misa198.airmedy.settings.AppLocale.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
+        // Resolve the private directory and start the writer on a worker. No
+        // storage check or directory creation belongs on the main thread.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+            me.misa198.airmedy.logging.AirmedyLog.install(
+                me.misa198.airmedy.logging.RotatingLogFile(java.io.File(filesDir, "logs")),
+            )
+            me.misa198.airmedy.logging.AirmedyLog.i("app", "app_launch")
+            // A failed write leaves the flag unset, so the next launch retries.
+            runCatching { me.misa198.airmedy.settings.ThemePreferences(this@AirmedyApplication).initializePlatformLocale() }
+        }
         // Both runtimes wrap the app-scoped database object. They do no I/O and
         // are available before the first query opens the file on a worker.
         AndroidSyncRuntime.initialize(this)

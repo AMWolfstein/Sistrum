@@ -13,21 +13,41 @@ internal class AppUpdateViewModel(
     private val installedVersion: String,
     private val logFailure: (Exception) -> Unit,
 ) : ViewModel() {
-    private var started = false
+    private var autoStarted = false
+    private var running = false
     private val pending = MutableStateFlow<AppUpdate?>(null)
     val update = pending.asStateFlow()
 
+    /** Launch-time check, skipped when the user turned automatic checks off. */
     fun checkOnce() {
-        if (started) return
-        started = true
+        if (autoStarted) return
+        autoStarted = true
+        launchCheck(showEvenIfAlreadyNoticed = false)
+    }
+
+    /** The explicit Settings action ignores the once-per-version notice marker. */
+    fun checkNow() {
+        launchCheck(showEvenIfAlreadyNoticed = true)
+    }
+
+    private fun launchCheck(showEvenIfAlreadyNoticed: Boolean) {
+        if (running) return
+        running = true
         viewModelScope.launch {
             try {
-                val release = checker.check(installedVersion) ?: return@launch
-                if (checker.markShown(release)) pending.value = release
+                val release = if (showEvenIfAlreadyNoticed) {
+                    checker.checkManually(installedVersion)
+                } else {
+                    checker.check(installedVersion)
+                } ?: return@launch
+                val markShown = checker.markShown(release)
+                if (showEvenIfAlreadyNoticed || markShown) pending.value = release
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
                 logFailure(error)
+            } finally {
+                running = false
             }
         }
     }

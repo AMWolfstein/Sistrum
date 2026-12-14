@@ -36,7 +36,7 @@ import me.misa198.airmedy.sync.PlaylistReconciliationPublisher
 import me.misa198.airmedy.sync.PlaylistSyncProtocol
 import me.misa198.airmedy.sync.LibraryAnalysisProgress
 
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 
 data class SyncUiState(
     val localNetworkAccess: LocalNetworkAccess = LocalNetworkAccess.Granted,
@@ -104,7 +104,7 @@ class SyncViewModel(
         }
         viewModelScope.launch {
             pairing.pairedDesktop.collectLatest { desktop ->
-                Log.d(LogTag, "Paired desktop updated: ${desktop?.desktopId} (${desktop?.displayName})")
+                Log.d(LogTag, "paired_desktop_updated")
                 _uiState.update { it.copy(desktop = desktop, isPairing = false, failure = null) }
                 if (desktop == null) {
                     reconnectJob?.cancel()
@@ -118,7 +118,7 @@ class SyncViewModel(
         viewModelScope.launch {
             mqttSession.syncRequests.collectLatest { request ->
                 if (!hasNetworkAccess()) return@collectLatest
-                Log.i(LogTag, "Handling sync request in ViewModel")
+                Log.i(LogTag, "sync_request_received")
                 mqttSession.connectedEndpoint.value?.let { endpoint -> onSyncRequest(request, endpoint, mqttSession) }
             }
         }
@@ -126,7 +126,7 @@ class SyncViewModel(
             mqttSession.playlistReconciliationRequests.collectLatest { request ->
                 reconciliationJob?.cancelAndJoin()
                 if (!hasNetworkAccess()) return@collectLatest
-                Log.i(LogTag, "Handling playlist reconciliation request")
+                Log.i(LogTag, "playlist_reconciliation_received")
                 val job = viewModelScope.launch { onPlaylistReconciliationRequest(request) }
                 reconciliationJob = job
                 holdChanged()
@@ -136,7 +136,7 @@ class SyncViewModel(
         viewModelScope.launch {
             mqttSession.syncAborts.collectLatest { payload ->
                 if (!hasNetworkAccess()) return@collectLatest
-                Log.i(LogTag, "Desktop stopped preparing a sync plan")
+                Log.i(LogTag, "sync_plan_stopped")
                 onSyncAborted(payload)
             }
         }
@@ -148,7 +148,7 @@ class SyncViewModel(
         }
         viewModelScope.launch {
             AndroidSyncRuntime.state.collectLatest { state ->
-                Log.d(LogTag, "AndroidSyncRuntime state changed to: $state")
+                Log.d(LogTag, "sync_runtime_state_changed")
                 _uiState.update { it.copy(librarySync = state) }
                 if (state is AndroidSyncState.Running) {
                     syncWasRunning = true
@@ -161,13 +161,13 @@ class SyncViewModel(
         }
         viewModelScope.launch {
             mqttSession.incompatibility.collectLatest { incompatibility ->
-                if (incompatibility != null) Log.w(LogTag, "Desktop refused sync: $incompatibility")
+                if (incompatibility != null) Log.w(LogTag, "sync_incompatible")
                 _uiState.update { it.copy(incompatibility = incompatibility) }
             }
         }
         viewModelScope.launch {
             mqttSession.isConnected.collectLatest { connected ->
-                Log.d(LogTag, "MQTT isConnected: $connected")
+                Log.d(LogTag, "sync_mqtt_connected_changed")
                 val wasConnected = _uiState.value.isMqttConnected
                 _uiState.update { it.copy(isMqttConnected = connected) }
                 if (connected) stopDiscovery() else if (wasConnected) requestReconnect()
@@ -183,7 +183,7 @@ class SyncViewModel(
             discovery.endpoints.collectLatest { endpoint ->
                 val desktop = _uiState.value.desktop ?: return@collectLatest
                 if (!canReconnect()) return@collectLatest
-                Log.i(LogTag, "Discovered trusted desktop endpoint via mDNS: $endpoint")
+                Log.i(LogTag, "sync_desktop_discovered")
                 discoverySession = true
                 discoveryEndpoint = endpoint
                 val mobileId = pairing.mobileId()
@@ -193,7 +193,7 @@ class SyncViewModel(
         viewModelScope.launch {
             discovery.unavailableEndpoints.collectLatest { endpoint ->
                 if (discoverySession && endpoint == discoveryEndpoint) {
-                    Log.w(LogTag, "mDNS endpoint became unavailable: $endpoint")
+                    Log.w(LogTag, "sync_desktop_unavailable")
                     mqttSession.stopReconnecting()
                 }
             }
@@ -341,7 +341,7 @@ class SyncViewModel(
         idleDisconnectJob = viewModelScope.launch {
             delay(BackgroundIdleMillis)
             if (appForeground || isHeld()) return@launch
-            Log.i(LogTag, "Closing the idle background sync session")
+            Log.i(LogTag, "sync_idle_session_closed")
             stopDiscovery()
             mqttSession.disconnect()
         }
@@ -357,7 +357,7 @@ class SyncViewModel(
      */
     fun onNetworkLost() {
         if (!_uiState.value.isMqttConnected || isForegroundSyncRunning()) return
-        Log.i(LogTag, "Default network lost; closing the sync session")
+        Log.i(LogTag, "sync_network_lost")
         mqttSession.disconnect()
     }
 

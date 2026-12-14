@@ -12,6 +12,8 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import me.misa198.airmedy.settings.AppLanguage
+import me.misa198.airmedy.settings.SettingsDefaults
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.settings.ThemeModeStore
 
@@ -22,8 +24,11 @@ data class PageStateKey(
 
 data class AppUiState(
     val selectedDestination: AppDestination = AppDestination.Home,
-    val themeMode: ThemeMode = ThemeMode.System,
-    val reduceTransparency: Boolean = false,
+    val themeMode: ThemeMode = SettingsDefaults.Theme,
+    val reduceTransparency: Boolean = SettingsDefaults.ReduceTransparency,
+    val accentColor: String = SettingsDefaults.AccentHex,
+    val language: AppLanguage = SettingsDefaults.Language,
+    val languageLoaded: Boolean = false,
     val selectedAlbumId: String? = null,
     val selectedArtistId: String? = null,
     val selectedGenreId: String? = null,
@@ -57,17 +62,35 @@ class MainViewModel(
 
     val effects = _effects.receiveAsFlow()
 
-    val uiState: StateFlow<AppUiState> = combine(
+    private data class AppearancePreferences(
+        val themeMode: ThemeMode,
+        val reduceTransparency: Boolean,
+        val accentColor: String,
+        val language: AppLanguage,
+    )
+
+    private val appearance = combine(
         themeModeStore.themeMode,
         themeModeStore.reduceTransparency,
+        themeModeStore.accentColor,
+        themeModeStore.language,
+    ) { themeMode, reduceTransparency, accentColor, language ->
+        AppearancePreferences(themeMode, reduceTransparency, accentColor, language)
+    }
+
+    val uiState: StateFlow<AppUiState> = combine(
+        appearance,
         selectedDestination,
         destinationStacks,
         selectedAlbumId,
-    ) { themeMode, reduceTransparency, destination, pages, albumId ->
+    ) { appearance, destination, pages, albumId ->
         AppUiState(
             selectedDestination = destination,
-            themeMode = themeMode,
-            reduceTransparency = reduceTransparency,
+            themeMode = appearance.themeMode,
+            reduceTransparency = appearance.reduceTransparency,
+            accentColor = appearance.accentColor,
+            language = appearance.language,
+            languageLoaded = true,
             selectedAlbumId = albumId,
             destinationStacks = pages,
         )
@@ -100,6 +123,8 @@ class MainViewModel(
             AppIntent.NavigateBack -> navigateBack()
             is AppIntent.SetThemeMode -> setThemeMode(intent.themeMode)
             is AppIntent.SetReduceTransparency -> setReduceTransparency(intent.enabled)
+            is AppIntent.SetAccentColor -> setAccentColor(intent.hex)
+            is AppIntent.SetLanguage -> setLanguage(intent.language)
             is AppIntent.OpenExternalUrl -> _effects.trySend(AppEffect.OpenExternalUrl(intent.url))
         }
     }
@@ -207,6 +232,19 @@ class MainViewModel(
     private fun setReduceTransparency(enabled: Boolean) {
         viewModelScope.launch {
             themeModeStore.setReduceTransparency(enabled)
+        }
+    }
+
+    private fun setAccentColor(hex: String) {
+        viewModelScope.launch {
+            runCatching { themeModeStore.setAccentColor(hex) }
+        }
+    }
+
+    private fun setLanguage(language: AppLanguage) {
+        viewModelScope.launch {
+            runCatching { themeModeStore.setLanguage(language) }
+                .onSuccess { _effects.trySend(AppEffect.RecreateForLanguage) }
         }
     }
 

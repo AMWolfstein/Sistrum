@@ -36,15 +36,20 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class SmartPlaylistEditorHostTest {
+    @Before
+    fun resetLocale() { me.misa198.airmedy.settings.AppLocale.resetForTest(RuntimeEnvironment.getApplication()) }
+
     @get:Rule val compose = createComposeRule()
 
     private val rule = SmartRule(SmartRuleField.Genre, SmartRuleOperator.Is, SmartRuleValue.Text("Jazz"))

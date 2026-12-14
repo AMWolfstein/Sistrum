@@ -51,6 +51,7 @@ import me.misa198.airmedy.ui.components.HomeContent
 import me.misa198.airmedy.ui.components.StackPageLayout
 import me.misa198.airmedy.ui.screens.AboutContent
 import me.misa198.airmedy.ui.screens.AppearanceContent
+import me.misa198.airmedy.ui.screens.GeneralContent
 import me.misa198.airmedy.ui.screens.LibraryContent
 import me.misa198.airmedy.ui.screens.LibrarySearchContent
 import me.misa198.airmedy.ui.screens.LibrarySearchUiState
@@ -416,6 +417,12 @@ internal fun AppDestinationContent(
                                 )
                                 .testTag("settings-page-scroll")
                             when (currentPage.page) {
+                            AppStackPage.SettingsGeneral -> GeneralContent(
+                                modifier = settingsPageModifier,
+                                queueSize = settings.queueSize,
+                                onQueueSizeChanged = settings.onQueueSizeChanged,
+                                hazeState = hazeState,
+                            )
                             AppStackPage.SettingsAppearance -> AppearanceContent(
                                 modifier = settingsPageModifier,
                                 themeMode = themeMode,
@@ -426,6 +433,10 @@ internal fun AppDestinationContent(
                                 onReduceTransparencyChanged = { enabled ->
                                     onIntent(AppIntent.SetReduceTransparency(enabled))
                                 },
+                                language = settings.language,
+                                onLanguageSelected = settings.onLanguageChanged,
+                                accentColor = settings.accentColor,
+                                onAccentColorSelected = settings.onAccentColorChanged,
                                 hazeState = hazeState,
                             )
                             AppStackPage.SettingsSync -> SyncContent(
@@ -549,6 +560,9 @@ internal fun AppDestinationContent(
                             )
                             else -> SettingsContent(
                                 modifier = settingsPageModifier,
+                                onGeneralSelected = {
+                                    onIntent(AppIntent.OpenPage(AppStackPage.SettingsGeneral))
+                                },
                                 onAppearanceSelected = {
                                     onIntent(AppIntent.OpenPage(AppStackPage.SettingsAppearance))
                                 },

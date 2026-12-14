@@ -1,5 +1,6 @@
 package me.misa198.airmedy
 
+import me.misa198.airmedy.settings.AppLanguage
 import me.misa198.airmedy.settings.ThemeMode
 
 /** User-initiated inputs accepted by the app shell. */
@@ -27,6 +28,10 @@ sealed interface AppIntent {
 
     data class SetReduceTransparency(val enabled: Boolean) : AppIntent
 
+    data class SetAccentColor(val hex: String) : AppIntent
+
+    data class SetLanguage(val language: AppLanguage) : AppIntent
+
     data class OpenExternalUrl(val url: String) : AppIntent
 }
 
@@ -35,4 +40,6 @@ sealed interface AppEffect {
     data class OpenExternalUrl(val url: String) : AppEffect
 
     data class ResetPoppedPage(val page: AppStackPage) : AppEffect
+
+    data object RecreateForLanguage : AppEffect
 }

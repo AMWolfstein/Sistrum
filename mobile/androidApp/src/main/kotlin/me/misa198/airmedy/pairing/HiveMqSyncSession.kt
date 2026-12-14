@@ -1,6 +1,6 @@
 package me.misa198.airmedy.pairing
 
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import com.hivemq.client.mqtt.MqttClient
 import com.hivemq.client.mqtt.datatypes.MqttQos
 import com.hivemq.client.mqtt.mqtt3.Mqtt3AsyncClient
@@ -55,13 +55,13 @@ class HiveMqSyncSession(
     override fun connect(desktop: PairedDesktop, endpoint: PairingEndpoint, mobileId: String, reconnect: Boolean) {
         if (this.endpoint == endpoint && sessionJob?.isActive == true) {
             reconnectEnabled = reconnectEnabled || reconnect
-            Log.d(LogTag, "Already connected/connecting to $endpoint")
+            Log.d(LogTag, "mqtt_already_connecting")
             return
         }
         disconnect()
         this.endpoint = endpoint
         reconnectEnabled = reconnect
-        Log.i(LogTag, "Connecting to desktop ${desktop.desktopId} at ${endpoint.host}:${endpoint.port} (reconnect=$reconnect)")
+        Log.i(LogTag, "mqtt_connecting")
         sessionJob = scope.launch {
             // HiveMQ reports every lost or failed connection here, so a connected session waits for
             // this signal instead of polling the client state.
@@ -86,13 +86,13 @@ class HiveMqSyncSession(
                         .send().await()
                 }
                 connectResult.exceptionOrNull()?.let { error ->
-                    Log.w(LogTag, "MQTT connect failed: ${error.message}")
+                    Log.w(LogTag, "mqtt_connect_failed", error)
                     val refusal = generateSequence(error) { it.cause }
                         .filterIsInstance<Mqtt3ConnAckException>().firstOrNull()
                         ?.let { SyncCompatibility.refusal(it.mqttMessage.returnCode.code) }
                     if (refusal != null) {
                         // Retrying cannot succeed until one app updates; the pairing stays intact.
-                        Log.w(LogTag, "Desktop refused an incompatible sync session: $refusal")
+                        Log.w(LogTag, "mqtt_incompatible")
                         _incompatibility.value = refusal
                         return@launch
                     }
@@ -101,7 +101,7 @@ class HiveMqSyncSession(
                 _isConnected.value = mqttClient.state.isConnected
                 _connectedEndpoint.value = if (mqttClient.state.isConnected) endpoint else null
                 if (mqttClient.state.isConnected) {
-                    Log.i(LogTag, "MQTT connected to ${endpoint.host}:${endpoint.port}")
+                    Log.i(LogTag, "mqtt_connected")
                     runCatching {
                         val topic = "airmedy/library-sync/v1/${desktop.desktopId}/$mobileId/request"
                         mqttClient.subscribeWith()
@@ -110,12 +110,13 @@ class HiveMqSyncSession(
                             .callback { publish ->
                                 publish.payload.orElse(null)?.let { payload ->
                                     val json = java.nio.charset.StandardCharsets.UTF_8.decode(payload).toString()
-                                    Log.d(LogTag, "Received sync request on topic $topic: $json")
+                                    // Never put sync bodies, topics or pairing material in a log.
+                                    Log.d(LogTag, "sync_request_received")
                                     _syncRequests.tryEmit(json)
                                 }
                             }
                             .send().await()
-                        Log.d(LogTag, "Subscribed to topic $topic")
+                        Log.d(LogTag, "sync_request_subscribed")
                         val playlistTopic = "airmedy/playlist-sync/v1/${desktop.desktopId}/$mobileId/request"
                         mqttClient.subscribeWith()
                             .topicFilter(playlistTopic)
@@ -136,11 +137,11 @@ class HiveMqSyncSession(
                             }
                             .send().await()
                     }.onFailure { err ->
-                        Log.e(LogTag, "Failed to subscribe to sync request topic", err)
+                        Log.e(LogTag, "sync_subscribe_failed", err)
                     }
                 }
                 if (mqttClient.state.isConnected) disconnects.receive()
-                Log.w(LogTag, "MQTT session disconnected")
+                Log.w(LogTag, "mqtt_disconnected")
                 _isConnected.value = false
                 _connectedEndpoint.value = null
                 if (!reconnectEnabled) return@launch
@@ -150,25 +151,26 @@ class HiveMqSyncSession(
     }
 
     override fun stopReconnecting() {
-        Log.d(LogTag, "Stopping MQTT reconnection")
+        Log.d(LogTag, "mqtt_stop_reconnect")
         reconnectEnabled = false
     }
 
     override suspend fun publish(topic: String, payload: String) {
-        Log.d(LogTag, "Publishing to topic $topic: $payload")
+        val bytes = payload.toByteArray(Charsets.UTF_8)
+        Log.d(LogTag, "mqtt_publish")
         val mqttClient = client ?: error("Sync MQTT is not connected")
         mqttClient.publishWith()
             .topic(topic)
             .qos(MqttQos.AT_LEAST_ONCE)
             .retain(false)
-            .payload(payload.toByteArray(Charsets.UTF_8))
+            .payload(bytes)
             .send()
             .await()
     }
 
     override fun disconnect() {
         if (client != null || sessionJob != null) {
-            Log.i(LogTag, "Disconnecting MQTT session")
+            Log.i(LogTag, "mqtt_disconnect")
         }
         sessionJob?.cancel()
         sessionJob = null

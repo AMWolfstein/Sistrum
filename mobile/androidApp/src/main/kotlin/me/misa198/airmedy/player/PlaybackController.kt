@@ -2,7 +2,7 @@ package me.misa198.airmedy.player
 
 import android.content.Context
 import android.content.Intent
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +26,7 @@ internal class PlaybackController(
     val artworkCrossfade: StateFlow<ArtworkCrossfadeTransition?> get() = PlaybackService.artworkCrossfade
     val moodRadioActive: StateFlow<Boolean> get() = PlaybackService.moodRadioActive
     val crossfadeSeconds: Flow<Int> get() = PlaybackService.crossfadeSeconds
+    val maxQueueSize: StateFlow<Int> get() = PlaybackService.maxQueueSize
 
     fun play(request: PlaybackRequest) {
         Log.d(PlaybackLogTag, "Queue play requested size=${request.trackIds.size} startIndex=${request.startIndex} startId=${request.trackIds[request.startIndex]}")
@@ -118,6 +119,13 @@ internal class PlaybackController(
     fun setBlendArtworkDuringCrossfade(enabled: Boolean) {
         CoroutineScope(Dispatchers.IO).launch {
             PlaybackPreferences(context).setBlendArtworkDuringCrossfade(enabled)
+        }
+    }
+
+    /** Persisted like the desktop session; a running service applies it without a foreground start. */
+    fun setMaxQueueSize(size: Int) {
+        CoroutineScope(Dispatchers.IO).launch {
+            PlaybackPreferences(context).setMaxQueueSize(size)
         }
     }
 

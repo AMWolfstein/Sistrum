@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.isSystemInDarkTheme
+import me.misa198.airmedy.settings.AccentColor
+import me.misa198.airmedy.settings.SettingsDefaults
 import me.misa198.airmedy.settings.ThemeMode
 
 data class AirmedyColors(
@@ -98,6 +100,7 @@ val LocalAirmedyColors = staticCompositionLocalOf { LightColors }
 
 internal object SettingsIconTint {
     // sRGB equivalents of the iOS Settings palette.
+    val General = Color(0xFF8E8E93)
     val Appearance = Color(0xFF6458F9)
     val Library = Color(0xFFF59E0B)
     val Sync = Color(0xFF0089FC)
@@ -110,6 +113,7 @@ internal object SettingsIconTint {
 @Composable
 fun AirmedyTheme(
     themeMode: ThemeMode,
+    accentHex: String = SettingsDefaults.AccentHex,
     content: @Composable () -> Unit,
 ) {
     val darkTheme = when (themeMode) {
@@ -117,11 +121,12 @@ fun AirmedyTheme(
         ThemeMode.Light -> false
         ThemeMode.Dark, ThemeMode.Oled -> true
     }
+    val accent = AccentColor.parse(accentHex) ?: AccentColor.parse(SettingsDefaults.AccentHex)!!
     val colors = when {
         themeMode == ThemeMode.Oled -> OledColors
         darkTheme -> DarkColors
         else -> LightColors
-    }
+    }.copy(primary = accent.color, onPrimary = accent.onColor)
     val colorScheme = if (darkTheme) {
         darkColorScheme(
             primary = colors.primary,

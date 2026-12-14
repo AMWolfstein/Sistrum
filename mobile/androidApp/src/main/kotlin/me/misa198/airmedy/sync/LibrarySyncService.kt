@@ -13,7 +13,7 @@ import android.net.wifi.WifiManager
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.storage.StorageManager
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import java.io.File
 import java.util.UUID
 import kotlin.math.round
@@ -211,7 +211,7 @@ class LibrarySyncService : Service() {
         if (port !in 1..65535) {
             return promoteAndStop(getString(R.string.sync_error_transport), startId)
         }
-        Log.i(LogTag, "Starting foreground library sync service (host=$host, port=$port)")
+        Log.i(LogTag, "sync_service_start")
         AndroidSyncRuntime.initialize(applicationContext)
         showForeground(getString(R.string.sync_notification_connecting))
         val generation = checkNotNull(ownership.begin(SyncServiceWork.Sync, startId))
@@ -252,7 +252,7 @@ class LibrarySyncService : Service() {
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
                 if (error is kotlinx.coroutines.CancellationException) throw error
-                Log.e(LogTag, "Library sync crashed", error)
+                Log.e(LogTag, "library_sync_crashed", error)
                 AndroidSyncRuntime.failed(error.message ?: getString(R.string.sync_error_transport))
                 notifyTerminal(getString(R.string.sync_notification_failed))
             } finally {
@@ -280,7 +280,7 @@ class LibrarySyncService : Service() {
             finish(generation)
             return
         }
-        Log.i(LogTag, "Keeping sync alive while the desktop prepares a plan")
+        Log.i(LogTag, "sync_await_plan")
         holdWakeLock(AwaitPlanTimeoutMs)
         AndroidSyncRuntime.waitingService = this
         val previous = syncJob
@@ -294,7 +294,7 @@ class LibrarySyncService : Service() {
                         session.isConnected.filter { !it }.map { "session disconnected" },
                     ).first()
                 } ?: "timed out"
-                Log.i(LogTag, "Stopped waiting for a desktop plan: $ended")
+                Log.i(LogTag, "sync_await_plan_ended")
             } finally {
                 finish(generation)
             }
@@ -304,7 +304,7 @@ class LibrarySyncService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onTimeout(startId: Int, fgsType: Int) {
-        Log.e(LogTag, "Background data sync timed out")
+        Log.e(LogTag, "background_sync_timeout")
         if (ownership.abandon() == SyncServiceWork.Sync) {
             AndroidSyncRuntime.failed(getString(R.string.sync_error_background_timeout))
         }
@@ -317,7 +317,7 @@ class LibrarySyncService : Service() {
     }
 
     override fun onDestroy() {
-        Log.i(LogTag, "LibrarySyncService destroyed")
+        Log.i(LogTag, "sync_service_destroyed")
         ownership.abandon()
         scope.cancel()
         session?.disconnect()
@@ -330,12 +330,12 @@ class LibrarySyncService : Service() {
     private suspend fun runSync(payload: String, endpoint: PairingEndpoint, handedOffSession: SyncSession?) {
         val preferences = PairingPreferences(applicationContext)
         val desktop = preferences.current() ?: run {
-            Log.e(LogTag, "No paired desktop found in preferences")
+            Log.e(LogTag, "sync_no_paired_desktop")
             AndroidSyncRuntime.failed(getString(R.string.sync_error_transport))
             return
         }
         val mobileId = preferences.identity().id
-        Log.i(LogTag, "Running library sync for desktop=${desktop.desktopId} mobile=$mobileId endpoint=${endpoint.host}:${endpoint.port}")
+        Log.i(LogTag, "library_sync_start")
         // A request normally arrives on the UI's already-connected session. Keep
         // that session alive after the foreground transfer stops so the desktop
         // can announce a later plan while the app remains open. A service-created
@@ -343,13 +343,13 @@ class LibrarySyncService : Service() {
         val mqtt = (handedOffSession ?: HiveMqSyncSession()).also { session = it }
         try {
             if (!mqtt.isConnected.value) {
-                Log.d(LogTag, "Connecting MQTT session for sync...")
+                Log.d(LogTag, "sync_mqtt_connecting")
                 mqtt.connect(desktop, endpoint, mobileId, reconnect = true)
             }
             check(withTimeoutOrNull(15_000) { mqtt.isConnected.first { it } } == true) {
                 getString(R.string.sync_error_transport)
             }
-            Log.i(LogTag, "MQTT session ready. Starting coordinator.handle...")
+            Log.i(LogTag, "sync_mqtt_ready")
             val coordinator = LibrarySyncCoordinator(
                 identityProvider = preferences,
                 clock = object : LibrarySyncClock { override fun nowMillis(): Long = System.currentTimeMillis() },
@@ -358,7 +358,7 @@ class LibrarySyncService : Service() {
                 capacity = AndroidLibrarySyncCapacity(applicationContext),
                 receipts = LibrarySyncReceiptPublisher { receipt -> mqtt.publish(LibrarySyncProtocol.receiptTopic(desktop.desktopId, mobileId), receipt) },
                 progress = LibrarySyncProgressReporter { completed, total ->
-                    Log.d(LogTag, "Sync progress: $completed/$total assets")
+                    Log.d(LogTag, "sync_progress")
                     AndroidSyncRuntime.running(completed = completed, total = total)
                     val percent = syncProgressPercent(completed, total)
                     updateProgressNotification(getString(R.string.sync_notification_progress, percent), percent)
@@ -367,21 +367,21 @@ class LibrarySyncService : Service() {
             )
             when (val result = coordinator.handle(payload, desktop)) {
                 is LibrarySyncResult.Completed -> {
-                    Log.i(LogTag, "Library sync completed successfully! Plan ID=${result.planId}")
+                    Log.i(LogTag, "library_sync_completed")
                     preferences.markSyncCompleted(System.currentTimeMillis())
                     AndroidSyncRuntime.completed(result.planId)
                     notifyTerminal(getString(R.string.sync_notification_complete))
                 }
                 is LibrarySyncResult.Failed -> {
                     val message = "Library sync failed: ${result.failure}"
-                    Log.e(LogTag, message)
+                    Log.e(LogTag, "library_sync_failed")
                     val storage = result.failure as? LibrarySyncFailure.InsufficientStorage
                     AndroidSyncRuntime.failed(message, storage?.requiredBytes, storage?.availableBytes)
                     notifyTerminal(getString(R.string.sync_notification_failed))
                 }
             }
         } finally {
-            Log.d(LogTag, "Cleaning up sync MQTT session & stopping service")
+            Log.d(LogTag, "sync_cleanup")
             releaseMqttSession(mqtt, wasHandedOff = handedOffSession != null)
             session = null
         }

@@ -324,9 +324,9 @@ D-DB-29	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_D
 D-DB-30	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_30_typed_accessors_keep_raw_settings_sql_in_storage note: playback/listening/analysis/lyrics/plugin preferences keep their existing typed DataStore stores until their owning tasks move them into app_settings
 D-DB-31	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_31_bound_text_preserves_quotes_unicode_and_null
 D-DB-32	Verified	unit:me.misa198.airmedy.parity.storage.StorageMigrationTest#D_DB_32_foreign_keys_and_unique_constraints_are_enforced
-D-DB-33	Unverified	
-D-DB-34	Unverified	
-D-DB-35	Unverified	
+D-DB-33	Verified	unit:me.misa198.airmedy.parity.settings.RotatingLogFileParityTest#D_DB_33_D_TST_12_D_DEP_12_lines_rotate_into_compressed_archives_and_keep_seven;unit:me.misa198.airmedy.parity.settings.RotatingLogFileParityTest#D_DB_33_archives_older_than_seven_days_are_deleted;unit:me.misa198.airmedy.parity.settings.RotatingLogFileParityTest#D_DB_33_reopening_an_active_log_older_than_seven_days_rotates_and_retains_correctly
+D-DB-34	Verified	unit:me.misa198.airmedy.parity.settings.RotatingLogFileParityTest#D_DB_34_secret_values_and_payloads_are_redacted;unit:me.misa198.airmedy.parity.settings.RotatingLogFileParityTest#D_DB_34_throwable_text_causes_payloads_and_urls_never_reach_the_file;unit:me.misa198.airmedy.parity.settings.LogPrivacyPathsParityTest#D_DB_34_a_real_lyrics_provider_error_never_logs_its_text;unit:me.misa198.airmedy.parity.settings.LogPrivacyPathsParityTest#D_DB_34_a_real_sync_url_query_never_reaches_the_log
+D-DB-35	Verified	unit:me.misa198.airmedy.parity.settings.RotatingLogFileParityTest#D_DB_35_a_logging_failure_is_non_fatal
 D-SYN-01	Unverified	
 D-SYN-02	Unverified	
 D-SYN-03	Unverified	
@@ -381,7 +381,7 @@ D-APP-15	Unverified
 D-APP-16	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_APP_16_callback_needs_a_pending_connect_and_stores_the_session;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_APP_16_exchange_runs_on_service_scope_survives_recreation_and_reports_bad_token;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_APP_16_disconnect_is_failure_safe_and_partial_session_is_not_half_connected;unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_APP_16_truncated_body_and_bad_json_resume_with_an_error
 D-APP-17	Unverified	
 D-APP-18	Unverified	
-D-APP-19	Unverified	
+D-APP-19	Verified	unit:me.misa198.airmedy.update.AppUpdateViewModelTest#D_APP_19_D_08_U_SET_19_the_update_notice_opens_the_release_page_for_manual_download;unit:me.misa198.airmedy.update.AppUpdateViewModelTest#D_APP_19_U_SET_19_manual_check_shows_an_already_noticed_release;note: launch check and manual release-page download
 D-APP-20	Dropped	
 D-APP-21	Unverified	
 D-NTV-01	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_NTV_01_D_NTV_02_D_NTV_03_D_DEP_02_lua_pin_bridge_host_table_and_limits
@@ -396,7 +396,7 @@ D-NTV-09	Device-pending	device:me.misa198.airmedy.parity.analysis.AnalysisDevice
 D-NTV-10	Device-pending	device:me.misa198.airmedy.parity.analysis.AnalysisDeviceTest#D_NTV_08_D_NTV_09_D_NTV_10_fixture_outputs_match_the_host_reference_on_device;device:me.misa198.airmedy.parity.analysis.AnalysisDeviceTest#D_ANL_04_D_NTV_10_analyzer_reads_the_desktop_supported_formats_on_device;unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_NTV_10_D_ANL_02_G_14_fixture_outputs_match_the_host_reference;unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_NTV_10_D_ANL_02_G_14_signal_outputs_match_the_host_reference;unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_NTV_10_D_DEP_05_D_DEP_06_D_DEP_07_unchanged_sources_pinned_versions_and_static_links note: host build checked against the T001 goldens at 1e-6; phone run pending
 D-NTV-11	Verified	unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_ANL_03_D_NTV_11_timeout_cancels_the_native_run_and_reports_a_failure;unit:me.misa198.airmedy.parity.analysis.NativeAnalysisParityTest#D_ANL_03_D_NTV_11_task_cancellation_stops_the_native_run_with_code_minus_5
 D-NTV-12	Reference	
-D-NTV-13	Unverified	
+D-NTV-13	Verified	unit:me.misa198.airmedy.parity.settings.LicenseAssetsParityTest#D_NTV_13_T019_app_notices_and_engine_licenses_ship_in_the_apk;unit:me.misa198.airmedy.parity.settings.LicenseAssetsParityTest#D_NTV_13_T019_license_texts_name_the_shipped_components
 D-NTV-14	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_LPL_01_D_LPL_02_D_LPL_03_D_NTV_14_archive_limits_and_hostile_content
 D-NTV-15	Verified	unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_NTV_15_dependencyDownloadsArePinnedAndVerified
 D-TST-01	Reference	
@@ -410,7 +410,7 @@ D-TST-08	Unverified
 D-TST-09	Verified	unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_09_libraryFixturesMatchThePinnedBaseline;unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_09_vectorsNameExistingOriginalTests;unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_09_goldenOutputsCoverEveryFixtureAndSignal
 D-TST-10	Verified	unit:me.misa198.airmedy.parity.harness.ReferenceHarnessTest#D_TST_10_taglibFixturesKeepProvenanceAndLicenses
 D-TST-11	Reference	
-D-TST-12	Unverified	
+D-TST-12	Verified	unit:me.misa198.airmedy.parity.settings.RotatingLogFileParityTest#D_DB_33_D_TST_12_D_DEP_12_lines_rotate_into_compressed_archives_and_keep_seven
 D-TST-13	Verified	unit:me.misa198.airmedy.parity.listening.ListeningParityTest#D_TST_13_listening_tests_use_a_deterministic_clock_and_never_sleep
 D-TST-14	Verified	unit:me.misa198.airmedy.parity.smart.SmartPlaylistParityTest#D_PLN_20_D_TST_14_smart_export_writes_current_evaluated_results_in_order
 D-TST-15	Unverified	
@@ -437,7 +437,7 @@ D-DEP-08	Unverified
 D-DEP-09	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_DEP_09_D_DEP_11_D_DEP_19_D_TST_05_D_TST_06_android_transport_zip_and_test_inventory;note: Android uses OkHttp for HTTPS and plain HTTP; the pinned desktop uses URLSession plus a custom NWConnection client
 D-DEP-10	Unverified	
 D-DEP-11	Verified	unit:me.misa198.airmedy.parity.plugins.LyricsPluginsParityTest#D_DEP_09_D_DEP_11_D_DEP_19_D_TST_05_D_TST_06_android_transport_zip_and_test_inventory;note: Android extracts ZIP archives with its own validated reader; the macOS app uses the system zip tools in tests
-D-DEP-12	Unverified	
+D-DEP-12	Verified	unit:me.misa198.airmedy.parity.settings.RotatingLogFileParityTest#D_DB_33_D_TST_12_D_DEP_12_lines_rotate_into_compressed_archives_and_keep_seven;note: Android system log plus the in-repo rotating writer; no third-party logger
 D-DEP-13	Unverified	
 D-DEP-14	Reference	
 D-DEP-15	Verified	unit:me.misa198.airmedy.parity.integrations.LastFmParityTest#D_DEP_15_signed_post_escapes_unicode_and_never_logs_the_session
@@ -529,9 +529,9 @@ U-PLAY-09	Device-pending	device:me.misa198.airmedy.parity.lyrics.LyricsDeviceTes
 U-PLAY-10	Device-pending	device:me.misa198.airmedy.parity.edit.MetadataDeviceTest#U_PLAY_10_metadata_editor_shows_info_and_lyrics_and_saves
 U-PLAY-11	Device-pending	device:me.misa198.airmedy.parity.audio.AudioSettingsDeviceTest#U_PLAY_11_D_25_U_DLG_05_open_equalizer_set_width_preamp_and_rename note: connected checks pending T022, see T009 followups
 U-PLAY-12	Device-pending	device:me.misa198.airmedy.parity.playlists.PlaylistEditorDeviceTest#U_PLAY_12_mood_radio_action_is_offered_for_analyzed_tracks
-U-SET-01	Unverified	
-U-SET-02	Unverified	
-U-SET-03	Unverified	
+U-SET-01	Device-pending	unit:me.misa198.airmedy.parity.settings.SettingsHostTest#U_SET_01_T019_settings_shell_lists_general_and_the_existing_categories;unit:me.misa198.airmedy.parity.settings.PlaybackQueueSettingParityTest#U_SET_01_T019_queue_size_setting_changes_and_persists_live_playback;unit:me.misa198.airmedy.parity.settings.PlaybackQueueSettingParityTest#U_SET_01_T019_shrinking_a_wrapping_queue_replaces_the_stale_preload;device:me.misa198.airmedy.parity.settings.SettingsDeviceTest#U_SET_01_T019_settings_shell_lists_general_and_the_existing_categories;note: connected settings shell run pending T022
+U-SET-02	Device-pending	unit:me.misa198.airmedy.parity.settings.SettingsHostTest#U_SET_02_T019_general_exposes_the_queue_size_choice;unit:me.misa198.airmedy.parity.settings.AppUpdatePreferencesParityTest#U_SET_02_U_SET_19_automatic_update_checks_default_on_and_persist;device:me.misa198.airmedy.parity.settings.SettingsDeviceTest#U_SET_02_T019_general_behavior_offers_every_queue_size;unit:me.misa198.airmedy.parity.settings.PlaybackQueueSettingParityTest#U_SET_02_T019_a_size_preference_cannot_publish_or_persist_before_restore_finishes;unit:me.misa198.airmedy.parity.settings.AppUpdatePreferencesParityTest#U_SET_02_U_SET_19_a_saved_disabled_preference_never_triggers_the_startup_check;unit:me.misa198.airmedy.parity.settings.AppUpdatePreferencesParityTest#U_SET_02_U_SET_19_startup_check_waits_for_the_loaded_preference;unit:me.misa198.airmedy.parity.settings.PlaybackQueueSettingParityTest#U_SET_02_T019_a_saved_session_is_not_replaced_by_the_queue_size_preference;unit:me.misa198.airmedy.parity.settings.PlaybackQueueSettingParityTest#U_SET_02_T019_a_size_preference_arriving_after_create_keeps_the_restoring_queue;unit:me.misa198.airmedy.parity.settings.PlaybackQueueSettingParityTest#U_SET_02_T019_a_promotion_between_the_check_and_cancel_is_still_consumed;unit:me.misa198.airmedy.parity.audio.PlaybackCrossfadeTest#U_SET_02_T019_lowering_the_limit_keeps_a_valid_crossfade;note: behavior, queue-size effect and automatic-update default verified on host; connected run pending
+U-SET-03	Device-pending	unit:me.misa198.airmedy.parity.settings.SettingsHostTest#U_SET_03_D_09_D_10_T019_appearance_exposes_language_theme_and_accent;unit:me.misa198.airmedy.parity.settings.SettingsTranslationParityTest#U_SET_03_D_09_T019_new_settings_have_all_eleven_translations;device:me.misa198.airmedy.parity.settings.SettingsDeviceTest#U_SET_03_D_09_D_10_appearance_changes_language_and_accent;unit:me.misa198.airmedy.parity.settings.SettingsTranslationParityTest#U_SET_03_D_09_T019_distinct_actions_have_distinct_labels_in_every_language;note: connected appearance/locale recreation pending
 U-SET-04	Unverified	
 U-SET-05	Device-pending	device:me.misa198.airmedy.parity.browse.LibrarySettingsDeviceTest#U_SET_05_library_folders_actions_progress_and_failures;unit:me.misa198.airmedy.parity.browse.LibrarySettingsStateTest#U_SET_05_library_controls_lock_busy_and_optimize_search_is_enabled;unit:me.misa198.airmedy.parity.browse.LibrarySettingsStateTest#U_SET_05_scan_progress_dialog_disables_back_and_outside_dismissal;unit:me.misa198.airmedy.parity.browse.LibraryRelinkLifecycleTest#U_SET_05_relink_target_survives_activity_recreation;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_relink_result_waits_for_the_service_to_open;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_relink_result_waits_for_a_busy_scan;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_relink_result_survives_process_recreation;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_activity_picker_result_waits_for_the_service_to_open;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_activity_picker_result_waits_for_a_busy_scan;unit:me.misa198.airmedy.parity.browse.LibraryRelinkRetryTest#U_SET_05_activity_picker_result_survives_recreation note: T013 now enables Optimize Search over the local folded-token index; its D-SRC-*, D-DB-18 and G-09 rows have host coverage, and U-LIB-17 is the connected search run in T022.
 U-SET-06	Device-pending	device:me.misa198.airmedy.parity.analysis.AnalysisSettingsDeviceTest#U_SET_06_D_16_library_analysis_toggle_progress_failures_workers_and_resume note: settings model verified on host; Compose UI run pending
@@ -546,8 +546,8 @@ U-SET-14	Device-pending	device:me.misa198.airmedy.ui.screens.IntegrationContentT
 U-SET-15	Device-pending	device:me.misa198.airmedy.parity.lyrics.LyricsDeviceTest#U_SET_15_artist_artwork_plugins_show_automatic_fetch_and_install
 U-SET-16	Unverified	
 U-SET-17	Unverified	
-U-SET-18	Unverified	
-U-SET-19	Unverified	
+U-SET-18	Device-pending	unit:me.misa198.airmedy.parity.settings.SettingsHostTest#U_SET_18_T019_about_lists_every_bundled_license;unit:me.misa198.airmedy.parity.settings.AppDataUsageParityTest#D_26_U_SET_18_app_data_size_is_computed_off_the_ui_and_storage_settings_open;device:me.misa198.airmedy.parity.settings.SettingsDeviceTest#U_SET_18_D_26_T019_about_shows_bundled_licenses_instead_of_finder;note: bundled texts, data size and storage action verified on host; license dialog/connected run pending
+U-SET-19	Device-pending	unit:me.misa198.airmedy.update.AppUpdateViewModelTest#D_APP_19_D_08_U_SET_19_the_update_notice_opens_the_release_page_for_manual_download;unit:me.misa198.airmedy.update.AppUpdateViewModelTest#D_APP_19_U_SET_19_manual_check_shows_an_already_noticed_release;unit:me.misa198.airmedy.parity.settings.AppUpdatePreferencesParityTest#U_SET_02_U_SET_19_automatic_update_checks_default_on_and_persist;device:me.misa198.airmedy.parity.settings.SettingsDeviceTest#D_08_U_SET_19_T019_update_notice_downloads_manually;unit:me.misa198.airmedy.parity.settings.AppUpdatePreferencesParityTest#U_SET_02_U_SET_19_a_saved_disabled_preference_never_triggers_the_startup_check;note: notice and manual check verified on host; connected dialog run pending
 U-TRAY-01	Dropped	
 U-TRAY-02	Unverified	
 U-TRAY-03	Unverified	
@@ -595,9 +595,9 @@ D-04	Dropped
 D-05	Unverified	
 D-06	Dropped	
 D-07	Dropped	
-D-08	Unverified	
-D-09	Unverified	
-D-10	Unverified	
+D-08	Device-pending	unit:me.misa198.airmedy.update.AppUpdateViewModelTest#D_APP_19_D_08_U_SET_19_the_update_notice_opens_the_release_page_for_manual_download;device:me.misa198.airmedy.parity.settings.SettingsDeviceTest#D_08_U_SET_19_T019_update_notice_downloads_manually;note: Android checks GitHub at launch when enabled and opens the release page manually, no Sparkle/auto-install
+D-09	Device-pending	unit:me.misa198.airmedy.parity.settings.AppLanguageParityTest#D_09_every_picker_language_applies_its_android_locale;unit:me.misa198.airmedy.parity.settings.AppLanguageParityTest#D_09_D_10_T019_new_settings_strings_are_translated_after_a_language_change;unit:me.misa198.airmedy.parity.settings.SettingsTranslationParityTest#U_SET_03_D_09_T019_new_settings_have_all_eleven_translations;device:me.misa198.airmedy.parity.settings.SettingsDeviceTest#U_SET_03_D_09_D_10_appearance_changes_language_and_accent;unit:me.misa198.airmedy.parity.settings.AppLocalePlatformParityTest#D_09_T019_the_default_platform_locale_matches_english_without_recreating;unit:me.misa198.airmedy.parity.settings.AppLocalePlatformParityTest#D_09_T019_an_in_app_language_write_becomes_the_platform_locale;unit:me.misa198.airmedy.parity.settings.AppLocalePlatformParityTest#D_09_T019_platform_locale_is_the_source_and_external_changes_are_seen;unit:me.misa198.airmedy.parity.settings.SettingsTranslationParityTest#U_SET_03_D_09_T019_distinct_actions_have_distinct_labels_in_every_language;unit:me.misa198.airmedy.parity.settings.AppLanguageParityTest#D_09_T019_a_cold_start_with_a_persisted_language_needs_one_recreate;note: 12 locales, new T019 strings and in-app recreation verified on host; connected run pending
+D-10	Device-pending	unit:me.misa198.airmedy.parity.settings.SettingsDefaultsParityTest#D_10_accent_presets_validate_hex_and_pick_a_contrasting_foreground;unit:me.misa198.airmedy.parity.settings.SettingsPersistenceParityTest#D_09_D_10_T019_settings_persist_under_the_desktop_keys;device:me.misa198.airmedy.parity.settings.SettingsDeviceTest#U_SET_03_D_09_D_10_appearance_changes_language_and_accent;note: presets/custom hex and theme application verified on host; connected picker run pending
 D-11	Device-pending	device:me.misa198.airmedy.parity.edit.MetadataDeviceTest#D_11_D_17_track_info_shows_the_path_and_open_share_actions;note: Android uses the document provider open/share intents instead of Finder; SAF document URI is granted read access
 D-12	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#D_12_add_and_remove_watched_folders_has_scoped_side_effects
 D-13	Device-pending	device:me.misa198.airmedy.parity.scan.LibraryScanDeviceTest#D_13_scan_interval_work_policy_matches_the_approved_choices;unit:me.misa198.airmedy.parity.scan.LibrarySchedulerTest#D_13_scan_interval_work_policy_matches_the_approved_choices;unit:me.misa198.airmedy.parity.scan.LibrarySchedulerTest#D_13_cold_worker_wake_waits_a_full_interval_after_a_slow_scan;unit:me.misa198.airmedy.parity.scan.LibraryTimerOwnerTest#D_13_timer_scans_use_the_foreground_owner_and_reserve_before_the_request;unit:me.misa198.airmedy.parity.scan.LibraryWorkerTest#D_13_worker_stop_during_foreground_setup_cancels_its_scan;unit:me.misa198.airmedy.parity.scan.LibraryWorkerTest#D_13_worker_completion_starts_the_timer_after_the_whole_scan;unit:me.misa198.airmedy.parity.scan.LibraryScanNotificationsTest#D_13_worker_notification_shows_progress_and_a_cancel_action
@@ -613,4 +613,4 @@ D-22	Unverified
 D-23	Device-pending	device:me.misa198.airmedy.parity.playlists.PlaylistEditorDeviceTest#D_23_pinned_playlists_drag_reorders_and_favorites_has_no_handle
 D-24	Unverified	
 D-25	Device-pending	device:me.misa198.airmedy.parity.audio.AudioSettingsDeviceTest#U_PLAY_11_D_25_U_DLG_05_open_equalizer_set_width_preamp_and_rename note: connected checks pending T022, see T009 followups
-D-26	Unverified	
+D-26	Device-pending	unit:me.misa198.airmedy.parity.settings.AppDataUsageParityTest#D_26_U_SET_18_app_data_size_is_computed_off_the_ui_and_storage_settings_open;device:me.misa198.airmedy.parity.settings.SettingsDeviceTest#U_SET_18_D_26_T019_about_shows_bundled_licenses_instead_of_finder;note: Android shows off-main app data size and system storage settings; Finder-specific folder opener dropped

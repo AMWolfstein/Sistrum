@@ -23,6 +23,7 @@ class AppUpdateViewModelTest {
         model.checkOnce()
         advanceUntilIdle()
         assertTrue(store.shown.contains(model.update.value!!.version))
+        assertEquals("the notice opens the release page for manual download", "https://github.com/release", model.update.value!!.releaseUrl)
         model.dismiss()
         model.checkOnce()
         advanceUntilIdle()
@@ -47,6 +48,25 @@ class AppUpdateViewModelTest {
         retry.checkOnce()
         advanceUntilIdle()
         assertNotNull(retry.update.value)
+    }
+
+    @Test fun D_APP_19_D_08_U_SET_19_the_update_notice_opens_the_release_page_for_manual_download() = runTest {
+        val model = AppUpdateViewModel(checker(Notices()), "1.0.0") { throw AssertionError(it) }
+        model.checkOnce()
+        advanceUntilIdle()
+        val update = model.update.value!!
+        assertEquals("2.0.0", update.version)
+        assertEquals("https://github.com/release", update.releaseUrl)
+        model.dismiss()
+        assertNull(model.update.value)
+    }
+
+    @Test fun D_APP_19_U_SET_19_manual_check_shows_an_already_noticed_release() = runTest {
+        val store = Notices().apply { shown += "2.0.0" }
+        val model = AppUpdateViewModel(checker(store), "1.0.0") { throw AssertionError(it) }
+        model.checkNow()
+        advanceUntilIdle()
+        assertEquals("2.0.0", model.update.value?.version)
     }
 
     @Test fun persistenceFailureSkipsDialogAndCancellationIsNotLogged() = runTest {

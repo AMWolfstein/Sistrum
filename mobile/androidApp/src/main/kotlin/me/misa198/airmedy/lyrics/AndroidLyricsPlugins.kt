@@ -32,8 +32,13 @@ internal fun createLyricsPluginService(context: Context): LyricsPluginService {
     return LyricsPluginService(
         AndroidLyricsPluginStore(root, { path -> context.assets.open("lyrics-plugins/$path") }, LuaPluginRuntime()),
         AndroidLyricsPluginSettings(context, repository),
-        report = { message, detail -> android.util.Log.w("AirmedyLyricsPlugin", "$message $detail") },
+        report = { message, _ -> logLyricsPluginFailure(message) },
     )
+}
+
+/** Shared with the parity test: provider error text is deliberately dropped. */
+internal fun logLyricsPluginFailure(message: String) {
+    me.misa198.airmedy.logging.AirmedyLog.w("AirmedyLyricsPlugin", message)
 }
 
 internal suspend fun readLyricsPluginArchive(context: Context, uri: Uri): ByteArray = withContext(Dispatchers.IO) {

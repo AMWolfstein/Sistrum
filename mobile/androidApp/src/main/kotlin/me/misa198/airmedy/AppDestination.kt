@@ -22,6 +22,7 @@ enum class AppStackPage {
     ComposerDetails,
     LibraryPlaylists,
     PlaylistDetails,
+    SettingsGeneral,
     SettingsAppearance,
     SettingsLibrary,
     SettingsPlayback,
@@ -60,6 +61,7 @@ val AppStackPage.destination: AppDestination
         AppStackPage.LibraryPlaylists,
         AppStackPage.PlaylistDetails,
         -> AppDestination.Library
+        AppStackPage.SettingsGeneral,
         AppStackPage.SettingsAppearance,
         AppStackPage.SettingsLibrary,
         AppStackPage.SettingsPlayback,

@@ -16,6 +16,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.test.resetMain
 import me.misa198.airmedy.settings.ThemeMode
+import me.misa198.airmedy.settings.AppLanguage
+import me.misa198.airmedy.settings.SettingsDefaults
 import me.misa198.airmedy.settings.ThemeModeStore
 import org.junit.After
 import org.junit.Before
@@ -210,6 +212,34 @@ class MainViewModelTest {
     }
 
     @Test
+    fun `setting the accent persists it and updates ui state`() = runTest {
+        val store = FakeThemeModeStore()
+        val viewModel = MainViewModel(store)
+        activateState(viewModel)
+
+        viewModel.dispatch(AppIntent.SetAccentColor("#2563EB"))
+        advanceUntilIdle()
+
+        assertEquals(listOf("#2563EB"), store.savedAccents)
+        assertEquals("#2563EB", viewModel.uiState.value.accentColor)
+    }
+
+    @Test
+    fun `setting the language persists it and recreates the activity`() = runTest {
+        val store = FakeThemeModeStore()
+        val viewModel = MainViewModel(store)
+        activateState(viewModel)
+        val effect = async { viewModel.effects.first() }
+
+        viewModel.dispatch(AppIntent.SetLanguage(AppLanguage.German))
+        advanceUntilIdle()
+
+        assertEquals(listOf(AppLanguage.German), store.savedLanguages)
+        assertEquals(AppLanguage.German, viewModel.uiState.value.language)
+        assertEquals(AppEffect.RecreateForLanguage, effect.await())
+    }
+
+    @Test
     fun `opening an external url emits one host effect`() = runTest {
         val viewModel = MainViewModel(FakeThemeModeStore())
         val expected = AppEffect.OpenExternalUrl("https://example.com")
@@ -240,13 +270,19 @@ class MainViewModelTest {
     }
 }
 
-private class FakeThemeModeStore(initialThemeMode: ThemeMode = ThemeMode.System) : ThemeModeStore {
+private class FakeThemeModeStore(initialThemeMode: ThemeMode = SettingsDefaults.Theme) : ThemeModeStore {
     private val mutableThemeMode = MutableStateFlow(initialThemeMode)
-    private val mutableReduceTransparency = MutableStateFlow(false)
+    private val mutableReduceTransparency = MutableStateFlow(SettingsDefaults.ReduceTransparency)
+    private val mutableAccent = MutableStateFlow(SettingsDefaults.AccentHex)
+    private val mutableLanguage = MutableStateFlow(SettingsDefaults.Language)
     override val themeMode: Flow<ThemeMode> = mutableThemeMode
     override val reduceTransparency: Flow<Boolean> = mutableReduceTransparency
+    override val accentColor: Flow<String> = mutableAccent
+    override val language: Flow<AppLanguage> = mutableLanguage
     val savedModes = mutableListOf<ThemeMode>()
     val savedReduceTransparencyValues = mutableListOf<Boolean>()
+    val savedAccents = mutableListOf<String>()
+    val savedLanguages = mutableListOf<AppLanguage>()
 
     override suspend fun setThemeMode(themeMode: ThemeMode) {
         savedModes += themeMode
@@ -258,4 +294,13 @@ private class FakeThemeModeStore(initialThemeMode: ThemeMode = ThemeMode.System)
         mutableReduceTransparency.value = enabled
     }
 
+    override suspend fun setAccentColor(hex: String) {
+        savedAccents += hex
+        mutableAccent.value = hex
+    }
+
+    override suspend fun setLanguage(language: AppLanguage) {
+        savedLanguages += language
+        mutableLanguage.value = language
+    }
 }

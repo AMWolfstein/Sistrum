@@ -64,6 +64,17 @@ class CheckForAppUpdate(
         return releases.publishedRelease(tag)?.takeIf { it.version == version }
     }
 
+    /** Explicit user action: the once-per-version notice marker does not hide it. */
+    @Throws(Exception::class)
+    suspend fun checkManually(installedVersion: String): AppUpdate? {
+        val installed = AppVersion.parse(installedVersion) ?: return null
+        val tag = releases.latestTag()
+        val version = channel.versionOf(tag) ?: return null
+        val latest = AppVersion.parse(version) ?: return null
+        if (latest <= installed) return null
+        return releases.publishedRelease(tag)?.takeIf { it.version == version }
+    }
+
     @Throws(Exception::class)
     suspend fun markShown(update: AppUpdate): Boolean = notices.markShown(update.version)
 }

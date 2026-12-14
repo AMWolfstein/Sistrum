@@ -998,5 +998,7 @@ private fun reduceAppState(state: AppUiState, intent: AppIntent): AppUiState = w
     }
     is AppIntent.SetThemeMode -> state.copy(themeMode = intent.themeMode)
     is AppIntent.SetReduceTransparency -> state.copy(reduceTransparency = intent.enabled)
+    is AppIntent.SetAccentColor -> state.copy(accentColor = intent.hex)
+    is AppIntent.SetLanguage -> state.copy(language = intent.language)
     is AppIntent.OpenExternalUrl -> state
 }

@@ -23,7 +23,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
-import android.util.Log
+import me.misa198.airmedy.logging.AirmedyLog as Log
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -123,6 +124,11 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
     private var recoveryRefusedTrackId: String? = null
     private var recoveryWait: Job? = null
     internal var beforePreloadReleaseForTest: () -> Unit = {}
+    internal var beforeQueueResizePreloadReleaseForTest: () -> Unit = {}
+    internal var beforeSessionLoadForTest: suspend () -> Unit = {}
+    internal var beforeRestoredQueueAdoptForTest: suspend () -> Unit = {}
+    internal var beforeSelectionCommitForTest: suspend () -> Unit = {}
+    internal var preferencesStoreForTest: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>? = null
     /** Every preload still running, including cancelled ones that may hold a file open. */
     private val preloadJobs = java.util.concurrent.ConcurrentHashMap.newKeySet<Job>()
     private lateinit var sessionStore: PlaybackSessionStore
@@ -252,7 +258,8 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                     }
                 }
         }
-        playbackPreferences = PlaybackPreferences(applicationContext)
+        playbackPreferences = preferencesStoreForTest?.let { PlaybackPreferences(applicationContext, it) }
+            ?: PlaybackPreferences(applicationContext)
         equalizerPreferences = EqualizerPreferences(applicationContext)
         normalizationPreferences = NormalizationPreferences(applicationContext)
         playbackNormalization = PlaybackNormalization(
@@ -318,6 +325,14 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                     applyTransitionSettings(playbackPreferences.settings.first())
                     preloadNext()
                 }
+            }
+        }
+        scope.launch {
+            // An emission only signals a change; the value is read again under
+            // the lock, so a late one can never trim with an older limit.
+            settingsRestored.await()
+            playbackPreferences.maxQueueSize.filterNotNull().distinctUntilChanged().collect {
+                commandMutex.withLock { applySavedQueueLimit() }
             }
         }
         scope.launch {
@@ -406,6 +421,10 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
             try {
                 // Waits through a failed open, so Retry restores the session.
                 awaitStorageReady()
+                beforeSessionLoadForTest()
+                // The saved limit applies with or without a session, before
+                // any selection waiting on settingsRestored builds its queue.
+                commandMutex.withLock { useSavedQueueLimit() }
                 sessionStore.load()?.let { session ->
                     val saved = session.queue
                     // Settings belong to the session, not to its tracks. Apply
@@ -413,9 +432,12 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                     // still survives restore, and so a selection that replaces
                     // the saved queue keeps them.
                     commandMutex.withLock {
-                        queue.setMaxSize(
-                            session.maxQueueSize.takeIf { it in PlaybackQueueSizeChoices } ?: MaxPlaybackQueueSize,
-                        )
+                        if (!useSavedQueueLimit()) {
+                            useQueueLimit(
+                                session.maxQueueSize.takeIf { it in PlaybackQueueSizeChoices }
+                                    ?: MaxPlaybackQueueSize,
+                            )
+                        }
                         queue.setRepeatMode(saved.repeatMode)
                         queue.setShuffle(saved.shuffle)
                         volume = session.volume.coerceIn(0f, 1f)
@@ -426,8 +448,12 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                     // Validate without the lock so a selection can commit
                     // meanwhile; it then cancels this restore.
                     val availableTrackIds = AndroidPlaybackRuntime.availableTrackIds(saved.originalTrackIds)
+                    beforeRestoredQueueAdoptForTest()
                     commandMutex.withLock {
                         ensureActive()
+                        // The limit can change during validation; adopt with
+                        // the latest one, before anything is trimmed or saved.
+                        useSavedQueueLimit()
                         val remainingIds = saved.originalTrackIds.filter(availableTrackIds::contains)
                         if (remainingIds.isEmpty()) {
                             queue.restore(
@@ -440,7 +466,12 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                             restoreCurrent(0L)
                             return@withLock
                         }
+                        // Adopt the whole saved queue, then cut it with the
+                        // live rule, which never drops the current track.
+                        val limit = queue.maxSize
+                        queue.setMaxSize(maxOf(limit, remainingIds.size))
                         queue.restore(saved.copy(originalTrackIds = remainingIds))
+                        queue.setMaxSize(limit)
                         applyOutputGain()
                         // A position is only meaningful for the track it was saved with.
                         val positionMs = if (session.trackId == null || session.trackId == queue.snapshot().currentTrackId) {
@@ -713,6 +744,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                 settingsRestored.await()
                 selection = resolveSelection(action, trackIds, startIndex, enabled, collectionKind, selectedTrackId)
                     ?: return@launch
+                beforeSelectionCommitForTest()
                 if (request != requestGeneration.get()) return@launch
             } else {
                 restored.await()
@@ -732,6 +764,9 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                     // give up the saved one.
                     abandonRestore()
                 }
+                // The limit may have changed since the observer last ran, and
+                // nothing is added or replaced under an older one.
+                if (action in QueueFillingActions) applySavedQueueLimit()
                 Log.d(PlaybackLogTag, "Handling action=$action queueSize=${queue.snapshot().activeTrackIds.size}")
                 if (action in MoodRadioStoppingActions) endMoodRadio()
                 when (action) {
@@ -886,10 +921,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         val available = AndroidPlaybackRuntime.availableTrackIds(before.originalTrackIds)
         val transition = queue.retainAvailable(available)
         if (queue.snapshot() == before) return
-        Log.d(
-            PlaybackLogTag,
-            "Removed unavailable queue entries removed=${before.originalTrackIds.size - queue.snapshot().originalTrackIds.size} transition=$transition",
-        )
+        Log.d(PlaybackLogTag, "queue_unavailable_removed")
         val stateBefore = state.value
         when (transition) {
             is QueueTransition.Play -> {
@@ -1321,7 +1353,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
     private suspend fun skipFailedTrack(trackId: String, reason: String, startPaused: Boolean, backwards: Boolean) {
         listeningSeekedToEnd = false
         failedSkipTrackIds += trackId
-        Log.e(PlaybackLogTag, "Playback load failed id=$trackId reason=$reason")
+        Log.e(PlaybackLogTag, "playback_load_failed")
         if (moodRadioStartInFlight) return fail(trackId, reason)
         finishListeningCrossfade()
         clearArtworkCrossfade()
@@ -1543,16 +1575,26 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         if (albumId.isNullOrEmpty()) return null
         val library = AndroidPlaybackRuntime.requireLibrary()
         val items = library.albumItems(albumId)
-        val window = if (items.isEmpty() && selectedTrackId != null) {
-            library.item(selectedTrackId)?.let { PlaybackWindow(listOf(it.trackId), 0) }
-        } else {
-            albumPlaybackWindow(items, selectedTrackId, queue.maxSize, shuffled)
-        } ?: return null
+        val candidates = items.ifEmpty { listOfNotNull(selectedTrackId?.let { library.item(it) }) }
+        return playWindow(candidates, selectedTrackId, shuffled)
+    }
+
+    /**
+     * The returned command runs under [commandMutex] and cuts the window there,
+     * so a limit changed during the library lookup still keeps the tapped track.
+     */
+    private fun playWindow(
+        items: List<PlaybackItem>,
+        selectedTrackId: String?,
+        shuffled: Boolean,
+    ): (() -> QueueTransition)? {
+        if (items.isEmpty()) return null
         return {
-            if (shuffled) {
-                queue.playShuffled(PlaybackRequest(window.trackIds, 0))
-            } else {
-                queue.play(PlaybackRequest(window.trackIds, window.startIndex))
+            val window = albumPlaybackWindow(items, selectedTrackId, queue.maxSize, shuffled)
+            when {
+                window == null -> QueueTransition.Unchanged
+                shuffled -> queue.playShuffled(PlaybackRequest(window.trackIds, 0))
+                else -> queue.play(PlaybackRequest(window.trackIds, window.startIndex))
             }
         }
     }
@@ -1571,15 +1613,16 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
             PlaybackCollectionKind.Composer.raw -> library.composerItems(collectionId)
             else -> return null
         }
-        val window = playbackWindow(items, selectedTrackId, queue.maxSize) ?: return null
-        return { queue.play(PlaybackRequest(window.trackIds, window.startIndex)) }
+        return playWindow(items, selectedTrackId, shuffled = false)
     }
 
-    /** Desktop library-wide shuffle samples up to the queue capacity. */
+    /**
+     * Desktop library-wide shuffle samples up to the queue capacity. The largest
+     * capacity is read so the sample can be cut to the limit in force at commit.
+     */
     private suspend fun resolveLibraryShuffle(): (() -> QueueTransition)? {
-        val items = AndroidPlaybackRuntime.requireLibrary().sampleItems(queue.maxSize)
-        if (items.isEmpty()) return null
-        return { queue.playShuffled(PlaybackRequest(items.map(PlaybackItem::trackId), 0)) }
+        val items = AndroidPlaybackRuntime.requireLibrary().sampleItems(PlaybackQueueSizeChoices.max())
+        return playWindow(items, selectedTrackId = null, shuffled = true)
     }
 
     /**
@@ -1600,18 +1643,12 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
             Log.w(PlaybackLogTag, "Rejected play request: selected track is no longer available id=$selectedId")
             return null
         }
-        val window = albumPlaybackWindow(items, selectedId, queue.maxSize, shuffled) ?: return null
-        return {
-            if (shuffled) {
-                queue.playShuffled(PlaybackRequest(window.trackIds, 0))
-            } else {
-                queue.play(PlaybackRequest(window.trackIds, window.startIndex))
-            }
-        }
+        return playWindow(items, selectedId, shuffled)
     }
 
     /** Desktop Play on an empty queue selects the library pages in order. */
     private suspend fun playLibrary() {
+        applySavedQueueLimit()
         val library = AndroidPlaybackRuntime.requireLibrary()
         val values = mutableListOf<PlaybackItem>()
         while (values.size < queue.maxSize) {
@@ -1755,7 +1792,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
 
     private fun fail(trackId: String?, reason: String) {
         listeningSeekedToEnd = false
-        Log.e(PlaybackLogTag, "Playback failed id=$trackId reason=$reason")
+        Log.e(PlaybackLogTag, "playback_failed")
         finishListeningCrossfade()
         enqueueListening(listeningTracker?.finish(ListeningEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
         clearArtworkCrossfade()
@@ -1768,8 +1805,73 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         foreground.remove()
     }
 
+    /** The caller holds [commandMutex]. Applies the limit that is saved now. */
+    private suspend fun applySavedQueueLimit() {
+        val preferred = playbackPreferences.maxQueueSize.first() ?: return
+        if (queue.maxSize == preferred) return
+        // With nothing queued there is nothing to trim, and publishing could
+        // save an empty queue over a session that is still being restored.
+        if (queue.snapshot().originalTrackIds.isEmpty()) useQueueLimit(preferred) else applyMaxQueueSize(preferred)
+    }
+
+    /** The caller holds [commandMutex]. Only for a queue that is empty or about to be adopted. */
+    private fun useQueueLimit(size: Int) {
+        queue.setMaxSize(size)
+        maxQueueSize.value = size
+    }
+
+    /** [useQueueLimit] with the saved preference; false when none is saved or readable. */
+    private suspend fun useSavedQueueLimit(): Boolean {
+        useQueueLimit(playbackPreferences.maxQueueSize.first() ?: return false)
+        return true
+    }
+
+    /**
+     * A queue-size edit keeps the prepared next deck unless it changes which
+     * item follows the current one. A pending native hand-off is settled first,
+     * so its identity is never dropped.
+     */
+    private suspend fun applyMaxQueueSize(size: Int) {
+        val output = decoder
+        if (output != null && size < queue.maxSize && !output.isCrossfading()) {
+            beforeQueueResizePreloadReleaseForTest()
+        }
+        consumeNativeTransition()
+        val target = preloadTarget
+        if (target != null && target.first != queue.peekNextAtMaxSize(size)) {
+            // The native guard is the authority: if it refuses, a promotion
+            // won after the settle above and still needs its identity.
+            val deckId = decoder?.preloadedDeckId ?: 0L
+            if (deckId != 0L && decoder?.clearPreloaded(deckId) == false) consumeNativeTransition()
+            cancelPreload()
+        }
+        queue.setMaxSize(size)
+        maxQueueSize.value = size
+        publishQueue()
+        // If trimming removed the outgoing side, a still-running fade has no
+        // valid partner and must be snapped; otherwise leave it alone.
+        val outgoing = listeningFadeOutgoing
+        if (outgoing != null && outgoing !in queue.snapshot().activeTrackIds) {
+            finishListeningCrossfade()
+            clearArtworkCrossfade()
+            decoder?.snapCrossfade()
+        }
+        // The same next item with a new neighbour keeps its deck; only the
+        // neighbour-dependent gain is recalculated.
+        val next = queue.peekNext()
+        if (next != null && preloadedItem != null && preloadTarget?.first == next) {
+            val resized = next to followingId()
+            if (resized != preloadTarget) {
+                preloadTarget = resized
+                playbackDeckGains.refresh()
+            }
+        }
+        preloadNext()
+    }
+
     private fun publishQueue() {
         val snapshot = queue.snapshot()
+        maxQueueSize.value = queue.maxSize
         queueState.value = snapshot
         publishSessionQueue(snapshot)
         updateNowPlayingTransportState()
@@ -2256,7 +2358,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
             })
         }.getOrNull()
         if (artwork != null) nowPlayingArtworkCache.put(path, artwork)
-        else Log.w(PlaybackLogTag, "Unable to decode Now Playing artwork path=$path")
+        else Log.w(PlaybackLogTag, "now_playing_artwork_decode_failed")
         return artwork
     }
 
@@ -2490,6 +2592,11 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
 
     internal fun decoderPositionForTest(): Long? = decoder?.positionMs()
 
+    internal fun preloadedTrackIdForTest(): String? = preloadedItem?.trackId
+
+    internal fun isCrossfadingForTest(): Boolean =
+        decoder?.isCrossfading() == true || listeningFadeOutgoing != null
+
     companion object {
         /** Host tests replace the local analysis query without touching the app database. */
         @Volatile internal var metadataPlayback: me.misa198.airmedy.library.metadata.MetadataPlayback? = null
@@ -2536,6 +2643,11 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         private const val ChannelId = "playback"
         private const val NotificationId = 2002
         private const val NowPlayingArtworkSizePx = 512
+        /** Commands that add to or replace the queue. */
+        private val QueueFillingActions = setOf(
+            ActionPlay, ActionShuffle, ActionPlayAlbum, ActionPlayCollection, ActionShuffleLibrary,
+            ActionPlayNext, ActionAppend, ActionStartMoodRadio,
+        )
         private val PreloadResyncActions = setOf(
             ActionSetShuffle, ActionSetRepeat, ActionPlayNext, ActionAppend, ActionRemove, ActionReorder, ActionStartMoodRadio,
         )
@@ -2553,6 +2665,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         private val nowPlayingArtworkCache = LruCache<String, Bitmap>(20)
         internal val state = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
         internal val queueState = MutableStateFlow(PlaybackQueueSnapshot())
+        internal val maxQueueSize = MutableStateFlow(MaxPlaybackQueueSize)
         internal val lyricsState = MutableStateFlow(PlaybackLyricsState())
         /** Bumped for every new play, so a restart of the same track reads its lyrics again. */
         internal val lyricsPlay = MutableStateFlow(0)

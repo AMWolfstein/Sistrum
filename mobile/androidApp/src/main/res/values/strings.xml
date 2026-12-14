@@ -68,8 +68,25 @@
     <string name="track_info_quality_unknown">Unknown</string>
     <string name="placeholder_settings">Customize how Airmedy looks.</string>
     <string name="appearance_title">Appearance</string>
+    <string name="appearance_language_title">Language</string>
+    <string name="appearance_language_desc">Choose the language used by the app.</string>
     <string name="appearance_theme_title">Theme</string>
+    <string name="appearance_theme_desc">Select application theme.</string>
     <string name="appearance_reduce_transparency">Reduce transparency</string>
+    <string name="appearance_accent_title">Accent color</string>
+    <string name="appearance_accent_desc">Choose one of the presets or enter a custom #RRGGBB color.</string>
+    <string name="appearance_accent_custom">#RRGGBB</string>
+    <string name="appearance_accent_apply">Apply</string>
+    <string name="appearance_accent_invalid">Enter a color like #E11D48</string>
+    <string name="settings_general">General</string>
+    <string name="general_title">General</string>
+    <string name="general_behavior_title">Behavior</string>
+    <string name="playback_max_queue_size">Max queue size</string>
+    <string name="playback_max_queue_size_desc">Caps how many tracks the play queue can hold, including the current track. Oldest tracks are dropped first once the limit is reached.</string>
+    <string name="general_updates_title">Updates</string>
+    <string name="general_auto_updates">Check for updates automatically</string>
+    <string name="general_check_updates">Check for updates now</string>
+    <string name="general_updates_manual">Update checks happen when Airmedy starts. When an update is available, the notice opens its GitHub release page so you can download it manually.</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_sync">Sync</string>
     <string name="sync_title">Sync</string>
@@ -378,6 +395,13 @@
     <string name="about_sponsor">Sponsor</string>
     <string name="about_license">License</string>
     <string name="about_third_party_licenses">Third-Party Licenses</string>
+    <string name="about_taglib_license">TagLib License</string>
+    <string name="about_lua_license">Lua License</string>
+    <string name="about_license_load_failed">Could not open the bundled license text.</string>
+    <string name="about_open_data_folder">Open application data folder</string>
+    <string name="about_data_usage">App data size</string>
+    <string name="about_storage_settings">Storage settings</string>
+    <string name="about_data_folder_unavailable">This Android build keeps app data private. Use the system share or backup tools to copy it.</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
@@ -468,7 +492,7 @@
     <string name="metadata_loading">Loading tags…</string>
     <string name="metadata_load_failed">Could not load the file tags</string>
     <string name="metadata_retry">Retry</string>
-    <string name="metadata_export_failed">Could not export the file</string>
+    <string name="metadata_export_failed">Could not export artwork.</string>
     <string name="metadata_title">Title</string>
     <string name="metadata_artist">Artist</string>
     <string name="metadata_album">Album</string>
@@ -488,7 +512,7 @@
     <string name="metadata_lyrics">Lyrics</string>
     <string name="metadata_change_artwork">Change artwork</string>
     <string name="metadata_remove_artwork">Remove artwork</string>
-    <string name="metadata_export_artwork">Export artwork</string>
+    <string name="metadata_export_artwork">Download artwork</string>
     <string name="metadata_save">Save</string>
     <string name="metadata_saving">Saving…</string>
     <string name="metadata_invalid_date">Enter a valid date (YYYY, YYYY-MM or YYYY-MM-DD)</string>
@@ -601,7 +625,7 @@
     <string name="sync_local_network_description">Allow local network access to find, pair with, and sync your desktop. Offline playback remains available.</string>
     <string name="sync_local_network_allow">Allow access</string>
     <string name="sync_local_network_settings">Open app settings</string>
-    <string name="lyrics_plugin_homepage">Homepage</string>
+    <string name="lyrics_plugin_homepage">Open plugin homepage</string>
     <string name="lyrics_plugin_open_homepage">Open %1$s homepage</string>
     <string name="storage_loading">Starting library…</string>
     <string name="storage_failed_title">Storage could not open</string>
@@ -614,9 +638,9 @@
     <string name="library_folders_title">Folders</string>
     <string name="library_folders_description">Choose the folders that hold your music. Removing a folder removes its tracks from this device library.</string>
     <string name="library_add_folder">Add folder</string>
-    <string name="library_remove_folder">Remove</string>
+    <string name="library_remove_folder">Remove folder</string>
     <string name="library_relink_folder">Relink</string>
-    <string name="library_remove_folder_title">Remove folder?</string>
+    <string name="library_remove_folder_title">Remove folder</string>
     <string name="library_remove_folder_description">All tracks under %1$s will be removed from this library.</string>
     <string name="library_no_folders">No folders yet. Add a music folder to start your library.</string>
     <string name="library_sync_library">Sync library</string>
@@ -649,9 +673,9 @@
     <string name="library_phase_splitting">Splitting tags</string>
     <string name="library_phase_removing">Removing tracks</string>
     <string name="library_phase_indexing">Optimizing search</string>
-    <string name="library_phase_complete">Library scan complete</string>
-    <string name="library_phase_cancelled">Library scan cancelled</string>
-    <string name="library_phase_failed">Library scan needs attention</string>
+    <string name="library_phase_complete">Library sync complete</string>
+    <string name="library_phase_cancelled">Library sync cancelled</string>
+    <string name="library_phase_failed">Library operation failed</string>
     <string name="library_error_busy">The library is busy. Try again when the current scan finishes.</string>
     <string name="library_error_duplicate_folder">That folder is already in the library.</string>
     <string name="library_error_covered_folder">That folder is already covered by another library folder.</string>
@@ -693,4 +717,5 @@
     <string name="library_analysis_throttled">Analysis waits while battery saver is on or the phone is too warm</string>
     <string name="library_analysis_resume">Resume analysis</string>
     <string name="normalization_target_value">%1$d LUFS</string>
+    <string name="settings_save_failed">Couldn\'t save this setting. Try again.</string>
 </resources>

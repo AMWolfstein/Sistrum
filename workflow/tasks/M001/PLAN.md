@@ -185,7 +185,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/edit`: port of `MetadataEditTests`, including failure injection.
   - Acceptance: A failed write leaves original bytes intact. Rows owned by T018 are done in the status file.
 
-- [ ] T019 — Settings, appearance, languages, logging and updates
+- [x] T019 — Settings, appearance, languages, logging and updates
   - Depends on: T018
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/settings`, theme, resources
   - Reference: `Presentation/Settings`, `Localizable.xcstrings`, logging sources named in `D-DB-33..35`

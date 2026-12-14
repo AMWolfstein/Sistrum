@@ -158,7 +158,7 @@ internal fun App(
     val playlistsUiState = library.playlists.state
     val playbackState = playback.state
     val playbackQueue = playback.queue
-    AirmedyTheme(themeMode = uiState.themeMode) {
+    AirmedyTheme(themeMode = uiState.themeMode, accentHex = uiState.accentColor) {
         appUpdate?.let { update ->
             AppUpdateDialog(
                 update = update,
