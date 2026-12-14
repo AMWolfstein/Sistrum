@@ -303,4 +303,7 @@ internal data class PlaybackModel(
     val moodRadioEligibleTrackIds: Set<String> = emptySet(),
     val onStartMoodRadio: (String) -> Unit = {},
     val moodRadioActive: Boolean = false,
+    val onEditMetadata: (LibraryTrack) -> Unit = {},
+    val onOpenFile: (LibraryTrack) -> Unit = {},
+    val onShareFile: (LibraryTrack) -> Unit = {},
 )

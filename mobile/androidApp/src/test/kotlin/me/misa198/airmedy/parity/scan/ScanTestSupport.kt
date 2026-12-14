@@ -92,7 +92,7 @@ internal class FakeLibraryFiles : LibraryFiles {
     }
 }
 
-internal class FakeExtractor : MetadataExtractor {
+internal open class FakeExtractor : MetadataExtractor {
     val calls = AtomicInteger()
     val active = AtomicInteger()
     val maximum = AtomicInteger()

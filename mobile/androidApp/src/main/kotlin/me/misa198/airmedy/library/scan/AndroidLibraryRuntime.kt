@@ -18,6 +18,7 @@ import me.misa198.airmedy.library.Md5LibraryIdentity
 import me.misa198.airmedy.library.analysis.AnalysisForeground
 import me.misa198.airmedy.library.analysis.AnalysisPowerMonitor
 import me.misa198.airmedy.library.analysis.AnalysisService
+import me.misa198.airmedy.library.metadata.MetadataRecoveryGate
 import me.misa198.airmedy.library.storage.LocalAnalysisRepository
 import me.misa198.airmedy.library.analysis.NativeAudioAnalyzer
 import me.misa198.airmedy.library.artwork.ArtworkPalettePublisher
@@ -67,6 +68,11 @@ internal open class AndroidLibraryRuntime(
 
     open val service: LibraryService? get() = instance
 
+    /** Publishes a metadata edit made outside a folder scan. */
+    internal suspend fun notifyMetadataChanged() {
+        instance?.notifyExternalEdit()
+    }
+
     /** The one on-device analysis service (desktop `AppBootstrap.analysis`). */
     open val analysis: AnalysisService? get() = analysisInstance
 
@@ -105,7 +111,8 @@ internal open class AndroidLibraryRuntime(
             if (!ready.isCompleted) ready.complete(existing)
             return
         }
-        val files = SafFolderFiles(appContext)
+        val gate = appContext as? MetadataRecoveryGate
+        val files = RecoveryGatedFiles(SafFolderFiles(appContext)) { gate?.awaitRecovery(it) }
         val analysis = AnalysisService(
             repository = LocalAnalysisRepository(
                 database = graph.database,

@@ -204,8 +204,26 @@ internal class LocalLibraryRepository(
 
     suspend fun trackID(path: String): String? = dao.trackID(path)
 
+    suspend fun trackArtworkKey(trackId: String): String? = dao.trackArtworkKey(trackId)?.takeIf(String::isNotBlank)
+
+    suspend fun albumTrackPathsWithArtwork(albumId: String, exceptId: String, key: String): List<String> =
+        dao.albumTrackPathsWithArtwork(albumId, exceptId, key)
+
+    /** The watched folder grant that owns [path], longest path first. */
+    suspend fun folderForPath(path: String): me.misa198.airmedy.library.scan.AccessibleFolder? =
+        folderGrants()
+            .filter { LibraryPolicy.contains(it.path, path) }
+            .maxByOrNull { it.path.length }
+            ?.let {
+                me.misa198.airmedy.library.scan.AccessibleFolder(it.id, it.path, it.bookmark)
+            }
+
     suspend fun trackStamps(root: String): List<LocalTrackStampRow> =
         dao.trackStamps(root, prefix(root))
+
+    /** Applies the current delimiters and identity to a freshly read metadata edit. */
+    suspend fun importForEdit(metadata: MetadataRead): TrackImport =
+        LibraryPolicy.build(metadata, settings = settings(), identity = identity)
 
     /** Full stored metadata under [root], or the whole library when null. */
     suspend fun tracks(root: String?): List<MetadataRead> {
@@ -218,7 +236,21 @@ internal class LocalLibraryRepository(
      * commit together. A conflict on the path keeps the existing track ID,
      * play count, favorite flag and creation date.
      */
-    suspend fun persist(value: TrackImport) {
+    suspend fun persist(value: TrackImport) = persist(value, editing = false)
+
+    /** A metadata edit clears embedded lyrics even when the tag is now empty and prunes old entities. */
+    suspend fun persistMetadataEdit(
+        value: TrackImport,
+        artworkRemoved: Boolean = false,
+        coverStillEmbedded: Boolean = false,
+    ) = persist(value, editing = true, artworkRemoved = artworkRemoved, coverStillEmbedded = coverStillEmbedded)
+
+    private suspend fun persist(
+        value: TrackImport,
+        editing: Boolean,
+        artworkRemoved: Boolean = false,
+        coverStillEmbedded: Boolean = false,
+    ) {
         val now = timestamp()
         var before = emptyMap<String, String?>()
         var after = emptyMap<String, String?>()
@@ -237,13 +269,40 @@ internal class LocalLibraryRepository(
 
             var track = value.track
             val albumID = track.albumID
+            val previousTrackArtwork = dao.trackArtworkKey(track.id).orEmpty()
             if (albumID != null) {
                 var album = value.album
                 if (track.artworkKey.isEmpty()) {
-                    val existing = dao.albumArtworkKey(albumID)
-                    if (existing != null) {
-                        album = album.copy(artworkKey = existing)
-                        track = track.copy(artworkKey = existing)
+                    if (editing && artworkRemoved) {
+                        // The edited track no longer supplies a cover. Another track's inherited
+                        // copy of the removed album key is not an independent cover, so only a
+                        // different embedded key may replace it.
+                        val replacement = if (previousTrackArtwork.isEmpty()) {
+                            ""
+                        } else if (coverStillEmbedded) {
+                            previousTrackArtwork
+                        } else {
+                            dao.otherTrackArtworkKey(
+                                albumID,
+                                track.id,
+                                previousTrackArtwork,
+                            ).orEmpty()
+                        }
+                        album = album.copy(artworkKey = replacement)
+                        if (previousTrackArtwork.isNotEmpty()) {
+                            dao.replaceInheritedTrackArtwork(
+                                albumID,
+                                track.id,
+                                previousTrackArtwork,
+                                replacement,
+                            )
+                        }
+                    } else {
+                        val existing = dao.albumArtworkKey(albumID)
+                        if (existing != null) {
+                            album = album.copy(artworkKey = existing)
+                            track = track.copy(artworkKey = existing)
+                        }
                     }
                 }
                 dao.upsertAlbum(
@@ -324,8 +383,9 @@ internal class LocalLibraryRepository(
             // Desktop metadata edits clear the cached provider lyric; the embedded tag text survives
             // because upsertLyrics only replaces meta_content below.
             if (metadataChanged) invalidateProviderLyrics(track.id)
-            if (value.lyrics.isNotEmpty()) dao.upsertLyrics(track.id, value.lyrics, now)
+            if (editing || value.lyrics.isNotEmpty()) dao.upsertLyrics(track.id, value.lyrics, now)
             search.indexImport(database.openHelper.writableDatabase, value, track)
+            if (editing) cleanupEntities()
             currentCoroutineContext().ensureActive()
             after = effectiveAlbumCovers(affectedAlbums)
         }

@@ -17,7 +17,10 @@ data class MetadataUpdate(
     var label: String = "",
     var isrc: String = "",
     var lyrics: String = "",
+    /** nil preserves existing pictures; a value replaces embedded pictures. */
     var artwork: ByteArray? = null,
+    /** Removes every embedded picture. Distinct from nil artwork (preserve). */
+    var removeArtwork: Boolean = false,
 ) {
     constructor(metadata: MetadataRead) : this(
         title = metadata.track.title,
@@ -56,6 +59,9 @@ data class MetadataUpdate(
         ) {
             throw LibraryException(LibraryError.InvalidMetadata)
         }
+        if (removeArtwork && artwork != null) {
+            throw MetadataEditException(MetadataEditError.InvalidArtwork)
+        }
     }
 }
 
@@ -67,6 +73,8 @@ enum class MetadataEditError(val raw: String) {
     InvalidArtwork("invalidArtwork"),
     UnsupportedWrite("unsupportedWrite"),
     FileChanged("fileChanged"),
+    InsufficientSpace("insufficientSpace"),
+    RecoveryConflict("recoveryConflict"),
 }
 
 object PartialMetadataDate {

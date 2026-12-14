@@ -3,17 +3,26 @@ package me.misa198.airmedy.parity.scan
 import android.app.Application
 import java.io.File
 import java.util.Collections
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import me.misa198.airmedy.domain.Album
 import me.misa198.airmedy.domain.LibraryError
 import me.misa198.airmedy.domain.LibraryException
 import me.misa198.airmedy.domain.LibrarySettings
+import me.misa198.airmedy.domain.MetadataRead
+import me.misa198.airmedy.domain.MetadataUpdate
+import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.domain.WatchedFolder
 import me.misa198.airmedy.library.Md5LibraryIdentity
+import me.misa198.airmedy.library.metadata.MetadataEditService
+import me.misa198.airmedy.library.metadata.MetadataWriteStamp
+import me.misa198.airmedy.library.metadata.MetadataWriter
+import me.misa198.airmedy.library.scan.AccessibleFolder
 import me.misa198.airmedy.library.scan.FavoriteChange
 import me.misa198.airmedy.library.scan.LibraryPhase
 import me.misa198.airmedy.library.scan.LibraryService
@@ -859,6 +868,42 @@ class LibraryServiceScanTest {
     }
 
     @Test
+    fun D_LIB_27_a_scan_read_cannot_publish_after_a_metadata_edit_commits() = runBlocking {
+        val gate = GatedExtractor()
+        val f = fixture(extractor = gate)
+        val music = "/Music/Edit"
+        val path = "$music/one.mp3"
+        f.files.set(music, listOf(scanFile(path, size = 1, mtime = 1)))
+        f.service.addFolder(music)
+        f.service.waitForSync()
+        val id = repository.trackID(path)!!
+        assertEquals("Song", repository.playbackTracks(listOf(id)).single().title)
+
+        // A rescan starts and reads the old tags, then waits before publishing.
+        f.files.set(music, listOf(scanFile(path, size = 2, mtime = 2)))
+        gate.blockNext = true
+        val scanning = launch { f.service.sync() }
+        withTimeout(5_000) { gate.entered.await() }
+
+        // The editor commit lands while the scan result is still waiting.
+        val edit = MetadataEditService(
+            repository = repository,
+            files = f.files,
+            artwork = me.misa198.airmedy.library.metadata.DiskArtworkCache(File(root, "edit-artwork")),
+            writer = StaticEditWriter("Edited title"),
+        )
+        edit.saveMetadata(id, me.misa198.airmedy.domain.MetadataUpdate().apply { title = "Edited title" })
+
+        gate.release.complete(Unit)
+        scanning.join()
+        assertEquals(
+            "the older scan read must not replace the committed edit",
+            "Edited title",
+            repository.playbackTracks(listOf(id)).single().title,
+        )
+    }
+
+    @Test
     fun G_20_missing_files_are_removed_but_unavailable_folders_are_kept() = runBlocking {
         val f = fixture()
         val music = "/Music"
@@ -896,5 +941,42 @@ class LibraryServiceScanTest {
         f.service.sync()
         f.service.waitForSync()
         assertEquals(0, state().trackCount)
+    }
+
+    private class GatedExtractor : FakeExtractor() {
+        @Volatile var blockNext = false
+        val entered = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+
+        override suspend fun extract(file: me.misa198.airmedy.library.metadata.ScanFile): MetadataRead {
+            val value = super.extract(file)
+            if (blockNext) {
+                blockNext = false
+                entered.complete(Unit)
+                release.await()
+            }
+            return value
+        }
+    }
+
+    private class StaticEditWriter(private val title: String) : MetadataWriter {
+        override suspend fun read(folder: AccessibleFolder, path: String): MetadataRead = MetadataRead(
+            track = Track(
+                path = path,
+                title = title,
+                rawArtistNames = "Artist A|Artist B",
+                fileSize = 2,
+                mtime = 2,
+                format = path.substringAfterLast('.', ""),
+            ),
+            album = Album(title = ""),
+        )
+
+        override suspend fun write(
+            folder: AccessibleFolder,
+            path: String,
+            fields: MetadataUpdate,
+            baseline: MetadataUpdate?,
+        ): MetadataWriteStamp = MetadataWriteStamp("scan-edit", 2)
     }
 }

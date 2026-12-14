@@ -289,6 +289,28 @@ class PlaybackLyricsParityTest {
     }
 
     @Test
+    fun D_LIB_27_metadata_edit_reloads_the_current_track_lyrics() {
+        val file = File(app.filesDir, "edit-lyrics.flac")
+        runBlocking {
+            LocalLibraryRepository(app.storage.database)
+                .persist(track("edit-lyrics", file, "Old embedded lyric"))
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        PlaybackService.state.value = PlaybackState.Playing(
+            PlaybackItem("edit-lyrics", "Edit", "Artist", file.path),
+            0L,
+            10_000L,
+        )
+        await { PlaybackService.lyricsState.value.lyric?.content == "Old embedded lyric" }
+        runBlocking {
+            LocalLibraryRepository(app.storage.database)
+                .persist(track("edit-lyrics", file, "New embedded lyric"))
+        }
+        service!!.get().reloadCurrentLyrics()
+        await { PlaybackService.lyricsState.value.lyric?.content == "New embedded lyric" }
+    }
+
+    @Test
     fun D_LYR_07_surfaces_share_the_playback_position_and_hold_small_backsteps() {
         val clock = LyricsPresentationClock()
         assertEquals(10_020.0, clock.milliseconds(10_020.0), 0.0001)

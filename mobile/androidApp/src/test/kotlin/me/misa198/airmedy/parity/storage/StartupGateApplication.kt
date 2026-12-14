@@ -19,6 +19,15 @@ internal class StartupGateApplication : AirmedyApplication() {
         LibraryBootstrap(GatedStorage(storage, gate))
     }
 
+    /** Stands in for journal recovery, to hold back one file's decoder. */
+    var recoveryGate: suspend (String) -> Unit = {}
+
+    var pendingRecovery: (String) -> Boolean = { false }
+
+    override fun needsRecovery(path: String): Boolean = pendingRecovery(path)
+
+    override suspend fun awaitRecovery(path: String) = recoveryGate(path)
+
     fun releaseStartup() {
         gate.complete(Unit)
     }

@@ -779,6 +779,9 @@ internal fun App(
                     },
                     onSearchLyrics = playback.onSearchLyrics,
                     onLyricsSelected = playback.onLyricsSelected,
+                    onEditMetadata = { track -> trackContextSheet = null; playback.onEditMetadata(track) },
+                    onOpenFile = playback.onOpenFile,
+                    onShareFile = playback.onShareFile,
                     playlists = playlistTargets,
                     onPlaylistMembershipChange = library.playlists.onMembershipChange,
                     onCreatePlaylistRequested = { trackIds ->

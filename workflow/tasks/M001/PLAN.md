@@ -177,7 +177,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/plugins`: hostile archives, limits, redirects, 429, installation ID.
   - Acceptance: Same accept and reject decisions as the original tests. Rows owned by T017 are done in the status file.
 
-- [ ] T018 — Tag editing and track info
+- [x] T018 — Tag editing and track info
   - Depends on: T012, T013, T016
   - Files: `library/metadata`, editor and info screens
   - Reference: `TagLibMetadataWriter.swift`, `Domain/Library/MetadataUpdate.swift`, `MetadataEditTests`

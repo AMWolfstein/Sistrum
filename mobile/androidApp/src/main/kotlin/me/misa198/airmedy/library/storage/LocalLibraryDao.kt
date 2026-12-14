@@ -792,6 +792,35 @@ internal interface LocalLibraryDao {
     @Query("SELECT id FROM tracks WHERE path = :path LIMIT 1")
     suspend fun trackID(path: String): String?
 
+    @Query("SELECT path FROM tracks WHERE album_id = :albumId AND id <> :exceptId AND artwork_key = :key")
+    suspend fun albumTrackPathsWithArtwork(albumId: String, exceptId: String, key: String): List<String>
+
+    @Query("SELECT artwork_key FROM tracks WHERE id = :id LIMIT 1")
+    suspend fun trackArtworkKey(id: String): String?
+
+    @Query(
+        """
+        SELECT artwork_key FROM tracks
+        WHERE album_id = :albumId AND id <> :exceptId AND artwork_key <> ''
+          AND artwork_key <> :inheritedKey
+        ORDER BY disc_number, track_number, id LIMIT 1
+        """,
+    )
+    suspend fun otherTrackArtworkKey(albumId: String, exceptId: String, inheritedKey: String): String?
+
+    @Query(
+        """
+        UPDATE tracks SET artwork_key = :replacementKey
+        WHERE album_id = :albumId AND id <> :exceptId AND artwork_key = :inheritedKey
+        """,
+    )
+    suspend fun replaceInheritedTrackArtwork(
+        albumId: String,
+        exceptId: String,
+        inheritedKey: String,
+        replacementKey: String,
+    )
+
     /** Desktop `SQLiteStore.persist`: the stamp read before the upsert. */
     @Query("SELECT file_size AS fileSize, mtime AS mtime FROM tracks WHERE path = :path")
     suspend fun previousStamp(path: String): LocalFileStampRow?

@@ -194,6 +194,9 @@ class MainActivity : ComponentActivity() {
     private val artistArtworkEditorViewModel: ArtistArtworkEditorViewModel by viewModels {
         ArtistArtworkEditorViewModel.Factory(application as AirmedyApplication)
     }
+    private val metadataEditViewModel: me.misa198.airmedy.ui.screens.MetadataEditViewModel by viewModels {
+        me.misa198.airmedy.ui.screens.MetadataEditViewModel.Factory(application as AirmedyApplication)
+    }
     private var artistArtworkEditing: LibraryArtist? = null
     private var artistArtworkLocalPickToken: Int? = null
     private val lyricsFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -211,6 +214,40 @@ class MainActivity : ComponentActivity() {
                 return@launch
             }
             artistArtworkSettingsViewModel.install(bytes)
+        }
+    }
+    private val metadataArtworkPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) {
+            metadataEditViewModel.cancelArtworkPick()
+            return@registerForActivityResult
+        }
+        val resolver = applicationContext.contentResolver
+        metadataEditViewModel.completeArtworkPick {
+            resolver.openInputStream(uri)?.use { input -> input.readBounded(32 shl 20) }
+        }
+    }
+    private val metadataArtworkExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data
+        if (uri == null) {
+            metadataEditViewModel.cancelArtworkExport()
+        } else {
+            metadataEditViewModel.completeArtworkExport(exportDocument(uri))
+        }
+    }
+    private val metadataOriginalExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data
+        if (uri == null) {
+            metadataEditViewModel.cancelOriginalExport()
+        } else {
+            metadataEditViewModel.completeOriginalExport(exportDocument(uri))
+        }
+    }
+    private val metadataRecoveredExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val uri = result.data?.data
+        if (uri == null) {
+            metadataEditViewModel.cancelRecoveryExport()
+        } else {
+            metadataEditViewModel.completeRecoveryExport(exportDocument(uri))
         }
     }
     private val artistArtworkImagePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -551,6 +588,7 @@ class MainActivity : ComponentActivity() {
                 }
                 return@setContent
             }
+            MetadataRecoveryPrompt()
             val appUpdate by appUpdateViewModel.update.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) {
                 if (BuildConfig.FLAVOR == "prod") appUpdateViewModel.checkOnce()
@@ -679,6 +717,12 @@ class MainActivity : ComponentActivity() {
             val localLyricsSettings by lyricsLibraryViewModel.uiState.collectAsStateWithLifecycle()
             val artistArtworkSettings by artistArtworkSettingsViewModel.uiState.collectAsStateWithLifecycle()
             val artistArtworkEditorState by artistArtworkEditorViewModel.uiState.collectAsStateWithLifecycle()
+            val metadataEditState by metadataEditViewModel.uiState.collectAsStateWithLifecycle()
+            LaunchedEffect(metadataEditState.saved) {
+                if (metadataEditState.saved) {
+                    metadataEditViewModel.reset()
+                }
+            }
             var artistArtworkEditorVisible by remember { mutableStateOf(false) }
             LaunchedEffect(artistArtworkEditorState.saved) {
                 if (artistArtworkEditorState.saved) {
@@ -1057,6 +1101,11 @@ class MainActivity : ComponentActivity() {
                 },
                 onMiniPlayerDismiss = playbackController::clearQueue,
                 onOpenMediaOutputSwitcher = ::openMediaOutputSwitcher,
+                onEditMetadata = { track ->
+                    metadataEditViewModel.load(track.id, track.artworkPath)
+                },
+                onOpenFile = { track -> openLocalTrack(track, share = false) },
+                onShareFile = { track -> openLocalTrack(track, share = true) },
             )
             App(
                 uiState = uiState,
@@ -1101,6 +1150,117 @@ class MainActivity : ComponentActivity() {
                         artistArtworkEditorViewModel.reset()
                     },
                 )
+            }
+            if (metadataEditState.trackId != null) {
+                me.misa198.airmedy.ui.screens.MetadataEditContent(
+                    state = metadataEditState,
+                    onUpdate = metadataEditViewModel::update,
+                    onNumber = metadataEditViewModel::setNumber,
+                    onChooseArtwork = {
+                        metadataEditViewModel.beginArtworkPick()
+                        metadataArtworkPicker.launch(arrayOf("image/png", "image/jpeg"))
+                    },
+                    onRemoveArtwork = metadataEditViewModel::removeArtwork,
+                    onExportArtwork = ::exportMetadataArtwork,
+                    onSaveOriginal = { exportMetadataOriginal(metadataEditViewModel.originalFileName()) },
+                    onSave = metadataEditViewModel::save,
+                    onRetry = { metadataEditState.trackId?.let { id -> metadataEditViewModel.load(id) } },
+                    onDismiss = {
+                        if (!metadataEditState.saving) {
+                            metadataEditViewModel.reset()
+                        }
+                    },
+                )
+            }
+        }
+    }
+
+    private fun openLocalTrack(track: me.misa198.airmedy.sync.LibraryTrack, share: Boolean) {
+        val path = track.audioPath ?: return
+        lifecycleScope.launch {
+            val app = application as AirmedyApplication
+            val repository = me.misa198.airmedy.library.storage.LocalLibraryRepository(app.storage.database)
+            val folder = repository.folderForPath(path)
+            val uri = folder?.let { app.libraryFiles.fileUri(it, path) }
+            if (uri == null) {
+                android.widget.Toast.makeText(this@MainActivity, R.string.metadata_open_failed, android.widget.Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val extension = (track.audioPath ?: path).substringAfterLast('.', "")
+            val mime = android.webkit.MimeTypeMap.getSingleton()
+                .getMimeTypeFromExtension(extension) ?: "audio/*"
+            try {
+                if (share) {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = mime
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(send, getString(R.string.track_info_share_file)))
+                } else {
+                    startActivity(Intent(Intent.ACTION_VIEW).apply {
+                        setDataAndType(uri, mime)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    })
+                }
+            } catch (_: Exception) {
+                android.widget.Toast.makeText(this@MainActivity, R.string.metadata_open_failed, android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun exportMetadataArtwork() {
+        val data = metadataEditViewModel.beginArtworkExport() ?: return
+        val mime = runCatching { me.misa198.airmedy.library.metadata.MetadataArtworkValidator.mime(data) }
+            .getOrDefault("image/jpeg")
+        val extension = if (mime == "image/png") "png" else "jpg"
+        metadataArtworkExporter.launch(
+            Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .setType(mime)
+                .putExtra(Intent.EXTRA_TITLE, "Artwork.$extension"),
+        )
+    }
+
+    private fun exportMetadataOriginal(name: String) {
+        if (!metadataEditViewModel.beginOriginalExport()) return
+        metadataOriginalExporter.launch(originalDocumentIntent(name))
+    }
+
+    @androidx.compose.runtime.Composable
+    private fun MetadataRecoveryPrompt() {
+        val problems by (application as AirmedyApplication).metadataEditTransaction.recoveryProblems
+            .collectAsStateWithLifecycle()
+        val exportFailed by metadataEditViewModel.recoveryExportFailed.collectAsStateWithLifecycle()
+        var dismissed by androidx.compose.runtime.saveable.rememberSaveable {
+            androidx.compose.runtime.mutableStateOf(listOf<String>())
+        }
+        val paths = problems.mapNotNull { it.path }.distinct().filterNot { it in dismissed }
+        if (paths.isEmpty()) return
+        AirmedyTheme(themeMode = ThemeMode.System) {
+            me.misa198.airmedy.ui.screens.MetadataRecoveryDialog(
+                paths = paths,
+                exportFailed = exportFailed,
+                onSaveOriginal = { path ->
+                    metadataEditViewModel.beginRecoveryExport(path)
+                    metadataRecoveredExporter.launch(originalDocumentIntent(path.substringAfterLast('/')))
+                },
+                onDismiss = { dismissed = dismissed + paths },
+            )
+        }
+    }
+
+    private fun originalDocumentIntent(name: String) = Intent(Intent.ACTION_CREATE_DOCUMENT)
+        .setType("audio/*")
+        .putExtra(Intent.EXTRA_TITLE, name)
+
+    /** Holds only the application resolver, so an export can finish after this Activity is gone. */
+    private fun exportDocument(uri: android.net.Uri): me.misa198.airmedy.library.metadata.ExportTarget {
+        val resolver = applicationContext.contentResolver
+        return object : me.misa198.airmedy.library.metadata.ExportTarget {
+            override fun output() = resolver.openOutputStream(uri, "wt") ?: error("No output stream")
+            override fun input() = resolver.openInputStream(uri) ?: error("No input stream")
+            override fun delete() {
+                android.provider.DocumentsContract.deleteDocument(resolver, uri)
             }
         }
     }

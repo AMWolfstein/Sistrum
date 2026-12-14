@@ -42,6 +42,7 @@ internal fun Track.toLibraryTrack(artworkPath: String?): LibraryTrack {
         createdAt = "",
         metadataJson = metadata.toString(),
         artworkPath = artworkPath,
+        audioPath = path,
         sortTitle = sortTitle,
         discNumber = discNumber,
         trackNumber = trackNumber,

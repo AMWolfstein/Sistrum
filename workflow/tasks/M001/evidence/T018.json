@@ -1,0 +1,40 @@
+{
+  "task": "T018",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "bf4780b00c08271514f702cf7b979e11bebbf96df0f71d414041c4429e1e42e9",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T018\"]": 0
+  },
+  "review": {
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "Anubis round 7 PASS: lock failure refuses the write on save and restore (LibraryFiles.kt:30-48); regression test passes on both flavors; 202 shared, 1043 per Android flavor, 0 failed/skipped. Known platform limit: a writer ignoring file locks between the last check and truncate."
+  },
+  "recovery": [
+    {
+      "task": "T018",
+      "report": {
+        "attempts": "Three fix passes by the implementer; each closed the reported cases but left new ones in recovery, playback reservation, artwork fallback and Activity-bound results.",
+        "assumption": "A shadow playback intent, hash-then-reopen recovery and a fingerprint-based artwork heuristic were enough.",
+        "probe": "Read the transaction, service, writer, ViewModel and playback diff against the round 3 findings.",
+        "result": "Each class comes from a second source of truth: shadow intent beside player state, check and write on different handles, inherited art guessed from bytes, work owned by the Activity.",
+        "new_strategy": "Verify and rewrite through one open descriptor under one transaction mutex; player state is the only intent while the file is reserved; read sibling files for their own cover; ViewModel owns picker and export work; offer a keep-both action for conflicts.",
+        "reason": "Removing the duplicate state removes the failure classes instead of patching cases."
+      }
+    },
+    {
+      "task": "T018",
+      "report": {
+        "attempts": "Six review rounds on T018; rounds 4, 5 and 6 failed in a row since the last recovery. Round 6 leaves one blocker: lock failure by IOException still truncates.",
+        "assumption": "Treating an IOException from tryLock as 'locking unsupported' was assumed safe. It removes the protection exactly when its state is unknown.",
+        "probe": "Read LibraryFiles.kt replaceIf: the IOException branch sets lock to null and continues to truncate. Restore and save both call it.",
+        "result": "Confirmed by reading; no other write path bypasses replaceIf in restore or commit.",
+        "new_strategy": "Fail closed: any failure to obtain the lock refuses the replace, so restore keeps journal and backup and save reports a changed file. Add a test seam on lock acquisition and cover both save and restore.",
+        "reason": "A single rule (no lock, no write) removes the whole class instead of enumerating exception types."
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package me.misa198.airmedy
 
 import android.app.Application
+import kotlinx.coroutines.launch
 import me.misa198.airmedy.lastfm.AndroidLastFmRuntime
 import me.misa198.airmedy.library.listening.ListeningRuntime
 import me.misa198.airmedy.musicbrainz.LocalMusicBrainzCache
@@ -16,10 +17,52 @@ import me.misa198.airmedy.player.AndroidPlaybackRuntime
 import me.misa198.airmedy.player.PlaybackLibraryEvents
 import me.misa198.airmedy.sync.AndroidSyncRuntime
 
-internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
+internal open class AirmedyApplication : Application(), LibraryRuntimeHost,
+    me.misa198.airmedy.library.metadata.MetadataRecoveryGate {
+    open override fun needsRecovery(path: String): Boolean = metadataEditTransaction.needsRecovery(path)
+
+    open override suspend fun awaitRecovery(path: String) = metadataEditTransaction.awaitRecovery(path)
+
     internal val lyricsPlugins by lazy { createLyricsPluginService(this) }
     internal val artistArtworkPlugins by lazy {
         me.misa198.airmedy.artistartwork.createArtistArtworkPluginService(this)
+    }
+
+    internal val libraryFiles by lazy { me.misa198.airmedy.library.scan.SafFolderFiles(this) }
+
+    /** One metadata edit path shared by the track-info editor, playback and startup recovery. */
+    internal val metadataEditTransaction by lazy {
+        me.misa198.airmedy.library.metadata.MetadataEditTransaction(
+            libraryFiles,
+            java.io.File(filesDir, "metadata-edits"),
+        )
+    }
+
+    internal val metadataEdits by lazy {
+        val repository = me.misa198.airmedy.library.storage.LocalLibraryRepository(storage.database)
+        val files = libraryFiles
+        me.misa198.airmedy.library.metadata.MetadataEditService(
+            repository = repository,
+            files = files,
+            artwork = libraryRuntime.artworkCache,
+            writer = me.misa198.airmedy.library.metadata.TagLibMetadataWriter(files, metadataEditTransaction),
+            playback = object : me.misa198.airmedy.library.metadata.MetadataPlayback {
+                override suspend fun prepareMetadataEdit(trackId: String): Any =
+                    me.misa198.airmedy.player.PlaybackService.metadataPlayback()
+                        ?.prepareMetadataEdit(trackId) ?: Unit
+
+                override suspend fun finishMetadataEdit(trackId: String, session: Any) {
+                    me.misa198.airmedy.player.PlaybackService.metadataPlayback()
+                        ?.finishMetadataEdit(trackId, session)
+                }
+
+                override suspend fun refreshMetadataEdit(trackId: String) {
+                    me.misa198.airmedy.player.PlaybackService.metadataPlayback()
+                        ?.refreshMetadataEdit(trackId)
+                }
+            },
+            onChanged = { libraryRuntime.notifyMetadataChanged() },
+        )
     }
 
     /** The one app-scoped database and the graph rooted at it. */
@@ -71,5 +114,11 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost {
         AndroidPlaybackRuntime.initialize(this, this)
         AndroidPlaylistRuntime.initialize(this, this)
         bootstrap.start()
+        // A process death during a metadata replace must restore the durable backup. The same
+        // transaction instance serializes this recovery with the editor and blocks only a
+        // document whose bytes cannot be proven to be our own torn write.
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+            metadataEditTransaction.recover()
+        }
     }
 }

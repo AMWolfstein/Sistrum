@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -38,6 +39,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import me.misa198.airmedy.R
 import me.misa198.airmedy.domain.AudioQuality
+import me.misa198.airmedy.ui.components.AirmedyPillButton
+import me.misa198.airmedy.ui.components.AirmedyPillButtonVariant
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.sync.metadataObject
 import me.misa198.airmedy.sync.releaseYear
@@ -139,6 +142,7 @@ internal fun trackInfoValues(track: LibraryTrack): List<TrackInfoValue> {
         TrackInfoValue(R.string.track_info_codec, text("codec").uppercase()),
         TrackInfoValue(R.string.track_info_bpm, numericText("bpm")),
         TrackInfoValue(R.string.track_info_file_size, fileSize?.takeIf { it > 0 }?.let(::formatFileSize).orEmpty()),
+        TrackInfoValue(R.string.track_info_file_path, track.audioPath.orEmpty()),
     ).filter { it.value.isNotBlank() }
 }
 
@@ -176,7 +180,13 @@ private fun formatSampleRate(hertz: Long): String = if (hertz % 1000 == 0L) {
 }
 
 @Composable
-internal fun TrackInfoContent(track: LibraryTrack, modifier: Modifier = Modifier) {
+internal fun TrackInfoContent(
+    track: LibraryTrack,
+    modifier: Modifier = Modifier,
+    onEditMetadata: (() -> Unit)? = null,
+    onOpenFile: (() -> Unit)? = null,
+    onShareFile: (() -> Unit)? = null,
+) {
     val colors = LocalAirmedyColors.current
     val details = remember(track) { trackInfoValues(track) }
     val quality = remember(track) { trackAudioQuality(track) }
@@ -206,6 +216,39 @@ internal fun TrackInfoContent(track: LibraryTrack, modifier: Modifier = Modifier
                 Text(track.title, modifier = Modifier.padding(top = 20.dp), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold), color = colors.textMain, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (subtitle.isNotBlank()) Text(subtitle, modifier = Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 TrackQualityBadge(quality, Modifier.padding(top = 12.dp))
+            }
+        }
+        if (onEditMetadata != null || onOpenFile != null || onShareFile != null) {
+            item {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                ) {
+                    onEditMetadata?.let {
+                        AirmedyPillButton(
+                            label = stringResource(R.string.track_info_edit_metadata),
+                            onClick = it,
+                            variant = AirmedyPillButtonVariant.Secondary,
+                            modifier = Modifier.testTag("trackInfo.editMetadata"),
+                        )
+                    }
+                    onOpenFile?.let {
+                        AirmedyPillButton(
+                            label = stringResource(R.string.track_info_open_file),
+                            onClick = it,
+                            variant = AirmedyPillButtonVariant.Secondary,
+                            modifier = Modifier.testTag("trackInfo.openFile"),
+                        )
+                    }
+                    onShareFile?.let {
+                        AirmedyPillButton(
+                            label = stringResource(R.string.track_info_share_file),
+                            onClick = it,
+                            variant = AirmedyPillButtonVariant.Secondary,
+                            modifier = Modifier.testTag("trackInfo.shareFile"),
+                        )
+                    }
+                }
             }
         }
         if (details.isNotEmpty()) {

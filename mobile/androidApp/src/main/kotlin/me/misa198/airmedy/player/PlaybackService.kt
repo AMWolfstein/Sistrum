@@ -34,6 +34,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -49,6 +50,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.sync.Mutex
@@ -57,6 +59,7 @@ import me.misa198.airmedy.MainActivity
 import me.misa198.airmedy.AirmedyApplication
 import me.misa198.airmedy.R
 import me.misa198.airmedy.library.listening.ListeningEffect
+import me.misa198.airmedy.library.metadata.MetadataRecoveryGate
 import me.misa198.airmedy.library.listening.PlaybackEndReason as ListeningEndReason
 import me.misa198.airmedy.library.listening.PlaybackListeningTracker
 import me.misa198.airmedy.library.storage.LocalAnalysisRepository
@@ -77,7 +80,8 @@ import me.misa198.airmedy.mood.MoodRadioTrack
 import me.misa198.airmedy.mood.selectMoodRadioCandidates
 
 /** Owns Android transport; queue semantics are delegated to sharedLogic. */
-class PlaybackService : Service() {
+class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataPlayback {
+    private data class MetadataSession(val trackId: String)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val localLibrary by lazy {
         LocalLibraryRepository((application as AirmedyApplication).storage.database)
@@ -105,6 +109,22 @@ class PlaybackService : Service() {
     private var preloadTicket = -1
     private var preloadTarget: Pair<String, String?>? = null
     private var preloadedItem: PlaybackItem? = null
+    @Volatile private var metadataEditTrackId: String? = null
+    /**
+     * The edit reservation closed or withheld the engine. The published [state] stays the user's
+     * latest intent: every transport command keeps changing it, and release reloads from it.
+     */
+    private var metadataEditHeld = false
+    private var metadataEditNewAttempt = false
+    /** Direction of the command whose load is held, for skipping it if it then fails. */
+    private var heldSkipBackwards = false
+    /** A torn file being restored outside the command lock; held like a reserved one meanwhile. */
+    private var recoveringTrackId: String? = null
+    private var recoveryRefusedTrackId: String? = null
+    private var recoveryWait: Job? = null
+    internal var beforePreloadReleaseForTest: () -> Unit = {}
+    /** Every preload still running, including cancelled ones that may hold a file open. */
+    private val preloadJobs = java.util.concurrent.ConcurrentHashMap.newKeySet<Job>()
     private lateinit var sessionStore: PlaybackSessionStore
     private lateinit var playbackPreferences: PlaybackPreferences
     private lateinit var equalizerPreferences: EqualizerPreferences
@@ -138,8 +158,6 @@ class PlaybackService : Service() {
     private var queueMetadataJob: Job? = null
     private var queueMetadataTicket = 0
     private val queueMetadataLock = Any()
-    /** Bumped for every new play, so a restart of the same track reads its lyrics again. */
-    private val lyricsPlay = MutableStateFlow(0)
 
     /** Set when the queue ends: resuming the retained track is then a new play. */
     private var currentPlayEnded = false
@@ -213,6 +231,7 @@ class PlaybackService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        metadataPlayback = this
         AndroidPlaybackRuntime.initialize(applicationContext, application as AirmedyApplication)
         lastFm = (application as AirmedyApplication).lastFm
         listeningTracker = listeningRuntime.tracker
@@ -626,6 +645,7 @@ class PlaybackService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        if (metadataPlayback === this) metadataPlayback = null
         requestGeneration.incrementAndGet()
         preloadJob?.cancel()
         runBlocking {
@@ -744,7 +764,7 @@ class PlaybackService : Service() {
                         // Desktop Previous: restart beyond three seconds, stop at
                         // the first entry with repeat off, otherwise walk the queue.
                         when {
-                            (decoder?.positionMs() ?: 0L) > PreviousRestartThresholdMs -> seekCurrent(0L)
+                            (decoder?.positionMs() ?: heldPositionMs()) > PreviousRestartThresholdMs -> seekCurrent(0L)
                             queue.snapshot().repeatMode == RepeatMode.Off && queue.snapshot().currentIndex == 0 ->
                                 stopPlayback()
                             else -> {
@@ -1186,11 +1206,20 @@ class PlaybackService : Service() {
         preserveSeekedToEnd: Boolean = false,
         skipBackwards: Boolean = false,
         newLastFmAttempt: Boolean = true,
+        requestFocus: Boolean = true,
     ) {
         if (!preserveSeekedToEnd) listeningSeekedToEnd = false
         finishListeningCrossfade()
         clearArtworkCrossfade()
         val trackId = queue.snapshot().currentTrackId ?: return stopPlayback()
+        if (trackId == metadataEditTrackId) {
+            // The file is reserved for an edit: publish the selection and transport intent
+            // without opening it. finishMetadataEdit loads it.
+            val item = AndroidPlaybackRuntime.controller().resolve(trackId)
+                ?: return if (skipOnFailure) skipFailedTrack(trackId, "Audio asset is not available", startPaused, skipBackwards)
+                else fail(trackId, "Audio asset is not available")
+            return holdCurrent(item, startPositionMs, startPaused, newLastFmAttempt, skipBackwards)
+        }
         Log.d(PlaybackLogTag, "Preparing current queue track id=$trackId")
         val item = AndroidPlaybackRuntime.controller().resolve(trackId)
             ?: return if (skipOnFailure) {
@@ -1200,15 +1229,19 @@ class PlaybackService : Service() {
                 recordFailedAttempt(trackId)
                 fail(trackId, "Audio asset is not available")
             }
+        if (holdForRecovery(item)) return holdCurrent(item, startPositionMs, startPaused, newLastFmAttempt, skipBackwards)
         if (newLastFmAttempt || currentPlayEnded) lyricsPlay.value++
         currentPlayEnded = false
         state.value = PlaybackState.Preparing(item, startPaused = startPaused)
         publishNowPlaying(item, AndroidMediaPlaybackState.STATE_BUFFERING, positionMs = 0L, durationMs = 0L)
         // Promote before audio APIs so a user-started session can continue after the UI leaves.
         showForeground(item)
-        if (audioManager.requestAudioFocus(focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return fail(trackId, "Audio focus was not granted")
+        if (requestFocus && audioManager.requestAudioFocus(focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            return fail(trackId, "Audio focus was not granted")
+        }
         restoreFocusGain()
         try {
+            if (trackId == recoveryRefusedTrackId) error("The interrupted edit of this file could not be undone")
             cancelPreload()
             if (decoder?.isOutputDisconnected() == true) {
                 decoder?.close()
@@ -1231,6 +1264,8 @@ class PlaybackService : Service() {
                     publishNowPlaying(item, AndroidMediaPlaybackState.STATE_PLAYING, preparedDecoder.positionMs(), preparedDecoder.durationMs())
                 }
                 decoder = preparedDecoder
+                metadataEditHeld = false
+                metadataEditNewAttempt = false
                 failedSkipTrackIds.clear()
                 // Desktop `load` applies gain again after the deck opens, so a
                 // change that landed during the open is not lost.
@@ -1328,6 +1363,14 @@ class PlaybackService : Service() {
         }
         // Publish the retained item before FFmpeg opens it, so Compose can mount the mini player.
         state.value = PlaybackState.Paused(item, savedPositionMs.coerceAtLeast(0L), durationMs = 0L)
+        if (trackId == metadataEditTrackId || holdForRecovery(item)) {
+            metadataEditHeld = true
+            heldSkipBackwards = false
+            publishHeld(item, savedPositionMs.coerceAtLeast(0L), item.durationMs, playing = false)
+            showForeground(item)
+            publishQueue()
+            return
+        }
         try {
             decoder?.close()
             decoder = FfmpegDecoder(applicationContext.contentResolver)
@@ -1395,6 +1438,16 @@ class PlaybackService : Service() {
     private suspend fun resumeCurrent() {
         val paused = state.value as? PlaybackState.Paused
         val selectedId = queue.snapshot().currentTrackId
+        if (selectedId != null && (selectedId == metadataEditTrackId || selectedId == recoveringTrackId) && decoder == null) {
+            // Play on the reserved file only records the intent.
+            val current = state.value
+            if (current is PlaybackState.Playing && current.item.trackId == selectedId) return
+            if (paused != null && paused.item.trackId == selectedId) {
+                metadataEditHeld = true
+                publishHeld(paused.item, paused.positionMs, paused.durationMs, playing = true)
+                return
+            }
+        }
         if (selectedId == null) {
             // Swift `play()` with an empty order loads the whole library. A
             // non-empty queue with no current item (Append or Play Next before
@@ -1629,7 +1682,14 @@ class PlaybackService : Service() {
         listeningSeekedToEnd = durationMs > 0L && targetPositionMs >= durationMs - 1L
         finishListeningCrossfade()
         clearArtworkCrossfade()
-        decoder?.seekTo(targetPositionMs) ?: return
+        val output = decoder
+        if (output != null) {
+            output.seekTo(targetPositionMs)
+        } else {
+            // Without an engine only an edit reservation keeps a seek.
+            if (metadataEditTrackId == null && recoveringTrackId == null) return
+            metadataEditHeld = true
+        }
         lastFm.seek(targetPositionMs)
         listeningTracker?.seeked(targetPositionMs, System.currentTimeMillis())
         if (playing) {
@@ -1851,6 +1911,7 @@ class PlaybackService : Service() {
         val output = decoder ?: return
         if (output.isCrossfading() || listeningFadeOutgoing != null) return
         val next = queue.peekNext() ?: return cancelPreload()
+        if (next == metadataEditTrackId) return cancelPreload()
         val target = next to followingId()
         // A rejected preload is retried on a new request, never on every tick.
         if (preloadTarget == target && (preloadTicket == requestGeneration.get() || preloadedItem != null)) return
@@ -1858,9 +1919,10 @@ class PlaybackService : Service() {
         val ticket = requestGeneration.get()
         preloadTarget = target
         preloadTicket = ticket
-        preloadJob = scope.launch {
+        val job = scope.launch {
             try {
                 val item = AndroidPlaybackRuntime.controller().resolve(next) ?: return@launch
+                awaitFileRecovery(item)
                 val gain = normalizationGain(item, target.second)
                 ensureActive()
                 if (ticket != requestGeneration.get()) return@launch
@@ -1880,6 +1942,9 @@ class PlaybackService : Service() {
                 Log.w(PlaybackLogTag, "Unable to preload next id=$next", error)
             }
         }
+        preloadJob = job
+        preloadJobs += job
+        job.invokeOnCompletion { preloadJobs -= job }
     }
 
     private suspend fun consumeNativeTransition() {
@@ -2221,8 +2286,214 @@ class PlaybackService : Service() {
         )
     }
 
+    override suspend fun prepareMetadataEdit(trackId: String): Any {
+        commandMutex.withLock {
+            consumeNativeTransition()
+            metadataEditTrackId = trackId
+            if (preloadTarget?.first == trackId) {
+                beforePreloadReleaseForTest()
+                // The render thread may promote the deck at any moment. Once cleared it
+                // cannot; if it already did, the transition is visible here.
+                decoder?.let { it.clearPreloaded(it.preloadedDeckId) }
+                consumeNativeTransition()
+                if (preloadTarget?.first == trackId) cancelPreload()
+            }
+            // Current, preloaded and outgoing crossfade decks share one native engine.
+            val holdsFile = state.value.trackIdOrNull() == trackId || listeningFadeOutgoing == trackId
+            if (holdsFile && decoder != null) {
+                refreshPlaybackPosition()
+                if (state.value is PlaybackState.Playing) {
+                    listeningTracker?.suspendForInterruption(SystemClock.elapsedRealtime())
+                }
+                finishListeningCrossfade()
+                clearArtworkCrossfade()
+                cancelPreload()
+                decoder?.close()
+                decoder = null
+                metadataEditHeld = true
+                updateWakeLock()
+                updateNotification()
+            }
+        }
+        // A cancelled preload can still be reading the file. Wait outside the lock,
+        // because the job may itself be queued for it.
+        val session = MetadataSession(trackId)
+        try {
+            preloadJobs.toList().forEach { it.join() }
+        } catch (cancelled: CancellationException) {
+            withContext(NonCancellable) { finishMetadataEdit(trackId, session) }
+            throw cancelled
+        }
+        return session
+    }
+
+    override suspend fun finishMetadataEdit(trackId: String, session: Any) = commandMutex.withLock {
+        if ((session as? MetadataSession)?.trackId != trackId || metadataEditTrackId != trackId) return@withLock
+        metadataEditTrackId = null
+        releaseHeld()
+    }
+
+    /** Loads what was held back, following the transport intent the visible state carries. */
+    private suspend fun releaseHeld() {
+        val held = metadataEditHeld
+        val newAttempt = metadataEditNewAttempt
+        val skipBackwards = heldSkipBackwards
+        metadataEditHeld = false
+        metadataEditNewAttempt = false
+        val current = state.value
+        val positionMs = when (current) {
+            is PlaybackState.Playing -> current.positionMs
+            is PlaybackState.Paused -> current.positionMs
+            else -> null
+        }
+        // Stopped, untouched, or already reloaded by a later command: nothing to restore.
+        if (!held || positionMs == null || decoder != null) {
+            preloadNext()
+            return
+        }
+        playCurrent(
+            startPositionMs = positionMs,
+            startPaused = true,
+            preserveSeekedToEnd = true,
+            skipOnFailure = true,
+            skipBackwards = skipBackwards,
+            newLastFmAttempt = newAttempt,
+            requestFocus = false,
+        )
+        if (current is PlaybackState.Playing && state.value is PlaybackState.Paused) resumeCurrent()
+        reloadCurrentLyrics()
+        publishQueue()
+    }
+
+    private fun holdCurrent(
+        item: PlaybackItem,
+        positionMs: Long,
+        paused: Boolean,
+        newAttempt: Boolean,
+        skipBackwards: Boolean,
+    ) {
+        cancelPreload()
+        decoder?.close()
+        decoder = null
+        metadataEditHeld = true
+        heldSkipBackwards = skipBackwards
+        if (newAttempt) metadataEditNewAttempt = true
+        publishHeld(item, positionMs, maxOf(item.durationMs, positionMs), playing = !paused)
+        showForeground(item)
+    }
+
+    /**
+     * True when no decoder may open [item] yet. Recovery runs without the command lock, so other
+     * commands and service teardown never wait for slow storage.
+     */
+    private fun holdForRecovery(item: PlaybackItem): Boolean {
+        if (item.trackId == recoveringTrackId) return true
+        val gate = application as? MetadataRecoveryGate ?: return false
+        if (item.trackId == recoveryRefusedTrackId || !gate.needsRecovery(item.audioPath)) return false
+        recoveringTrackId = item.trackId
+        recoveryWait?.cancel()
+        recoveryWait = scope.launch {
+            val restored = try {
+                gate.awaitRecovery(item.audioPath)
+                true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(PlaybackLogTag, "Unable to recover id=${item.trackId}", error)
+                false
+            }
+            commandMutex.withLock {
+                if (recoveringTrackId != item.trackId) return@withLock
+                recoveringTrackId = null
+                if (!restored) recoveryRefusedTrackId = item.trackId
+                releaseHeld()
+                recoveryRefusedTrackId = null
+            }
+        }
+        return true
+    }
+
+    private fun heldPositionMs(): Long {
+        if (metadataEditTrackId == null && recoveringTrackId == null) return 0L
+        return when (val current = state.value) {
+            is PlaybackState.Playing -> current.positionMs
+            is PlaybackState.Paused -> current.positionMs
+            else -> 0L
+        }
+    }
+
+    private fun publishHeld(item: PlaybackItem, positionMs: Long, durationMs: Long, playing: Boolean) {
+        state.value = if (playing) PlaybackState.Playing(item, positionMs, durationMs)
+        else PlaybackState.Paused(item, positionMs, durationMs)
+        publishNowPlaying(
+            item,
+            if (playing) AndroidMediaPlaybackState.STATE_PLAYING else AndroidMediaPlaybackState.STATE_PAUSED,
+            positionMs,
+            durationMs,
+        )
+        updateWakeLock()
+        updateNotification()
+    }
+
+    /** A file left torn by an interrupted edit is restored before any decoder opens it. */
+    private suspend fun awaitFileRecovery(item: PlaybackItem) {
+        (application as? MetadataRecoveryGate)?.awaitRecovery(item.audioPath)
+    }
+
+    /** A database retry keeps the file and decoder; only the displayed item and lyrics refresh. */
+    override suspend fun refreshMetadataEdit(trackId: String) = commandMutex.withLock {
+        val current = state.value
+        if (current.trackIdOrNull() != trackId) {
+            if (preloadTarget?.first == trackId) preloadNext()
+            return@withLock
+        }
+        val item = AndroidPlaybackRuntime.controller().resolve(trackId) ?: return@withLock
+        val positionMs: Long
+        val durationMs: Long
+        when (current) {
+            is PlaybackState.Playing -> {
+                positionMs = current.positionMs
+                durationMs = current.durationMs
+                state.value = current.copy(item = item)
+            }
+            is PlaybackState.Paused -> {
+                positionMs = current.positionMs
+                durationMs = current.durationMs
+                state.value = current.copy(item = item)
+            }
+            is PlaybackState.Preparing -> {
+                positionMs = 0L
+                durationMs = 0L
+                state.value = current.copy(item = item)
+            }
+            else -> return@withLock
+        }
+        val mediaState = if (current is PlaybackState.Playing) {
+            AndroidMediaPlaybackState.STATE_PLAYING
+        } else {
+            AndroidMediaPlaybackState.STATE_PAUSED
+        }
+        publishNowPlaying(item, mediaState, positionMs, durationMs)
+        updateNotification()
+        reloadCurrentLyrics()
+    }
+
+    /** Desktop reloads the current track's lyrics after a successful tag edit. */
+    internal fun reloadCurrentLyrics() {
+        lyricsPlay.value++
+    }
+
+    /** Host-test seam: proves the replaced file was reopened, not just republished in state. */
+    internal fun hasOpenDecoderForTest(): Boolean = decoder != null
+
+    internal fun decoderForTest(): FfmpegDecoder? = decoder
+
+    internal fun decoderPositionForTest(): Long? = decoder?.positionMs()
+
     companion object {
         /** Host tests replace the local analysis query without touching the app database. */
+        @Volatile internal var metadataPlayback: me.misa198.airmedy.library.metadata.MetadataPlayback? = null
+        internal fun metadataPlayback(): me.misa198.airmedy.library.metadata.MetadataPlayback? = metadataPlayback
         internal var moodRadioBackendOverride: MoodRadioBackend? = null
         internal const val ActionPlay = "me.misa198.airmedy.player.PLAY"
         internal const val ActionShuffle = "me.misa198.airmedy.player.SHUFFLE"
@@ -2283,6 +2554,8 @@ class PlaybackService : Service() {
         internal val state = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
         internal val queueState = MutableStateFlow(PlaybackQueueSnapshot())
         internal val lyricsState = MutableStateFlow(PlaybackLyricsState())
+        /** Bumped for every new play, so a restart of the same track reads its lyrics again. */
+        internal val lyricsPlay = MutableStateFlow(0)
         internal val lyricsGeneration = AtomicInteger()
         internal val crossfadeSeconds = MutableStateFlow(CrossfadeDisabledSeconds)
         internal val blendArtworkDuringCrossfade = MutableStateFlow(true)

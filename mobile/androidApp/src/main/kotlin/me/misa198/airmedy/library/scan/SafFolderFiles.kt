@@ -26,6 +26,9 @@ internal class SafFolderFiles(
     context: Context,
     private val primaryRoot: String = SafPaths.externalStorageRoot(),
     private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
+    private val temporaryDirectory: java.io.File = context.applicationContext.cacheDir,
+    /** Host tests register a provider without the platform's persisted grant. */
+    private val requirePersistedGrant: Boolean = true,
 ) : LibraryFiles {
     private val resolver: ContentResolver = context.applicationContext.contentResolver
 
@@ -123,6 +126,33 @@ internal class SafFolderFiles(
         return descriptor.use { operation("/proc/self/fd/${it.fd}") }
     }
 
+    override suspend fun fileUri(folder: AccessibleFolder, path: String): android.net.Uri? =
+        withContext(ioDispatcher) { runCatching { documentUri(folder, path) }.getOrNull() }
+
+    override suspend fun <T> readStream(
+        folder: AccessibleFolder,
+        path: String,
+        block: (java.io.InputStream) -> T,
+    ): T = withContext(ioDispatcher) {
+        val uri = documentUri(folder, path)
+        val stream = resolver.openInputStream(uri) ?: throw IOException("Cannot read $path")
+        stream.use(block)
+    }
+
+    override suspend fun <T> editInPlace(
+        folder: AccessibleFolder,
+        path: String,
+        block: (DocumentHandle) -> T,
+    ): T = withContext(ioDispatcher) {
+        val uri = documentUri(folder, path)
+        val descriptor = resolver.openFileDescriptor(uri, "rw") ?: throw IOException("Cannot write $path")
+        descriptor.use {
+            val input = java.io.FileInputStream(it.fileDescriptor)
+            val output = java.io.FileOutputStream(it.fileDescriptor)
+            block(DocumentHandle(input.channel, output.channel))
+        }
+    }
+
     override suspend fun audioFile(folder: AccessibleFolder, path: String): ScanFile? =
         withContext(ioDispatcher) {
             if (!path.startsWith("/") || path.contains('\u0000')) return@withContext null
@@ -202,7 +232,11 @@ internal class SafFolderFiles(
         resolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }
 
     private fun requireGrant(uri: Uri) {
-        if (uri.authority != SafPaths.ExternalStorageAuthority || !hasGrant(uri)) unavailableFolder()
+        if (uri.authority != SafPaths.ExternalStorageAuthority ||
+            (requirePersistedGrant && !hasGrant(uri))
+        ) {
+            unavailableFolder()
+        }
     }
 
     private fun takeGrant(uri: Uri) {

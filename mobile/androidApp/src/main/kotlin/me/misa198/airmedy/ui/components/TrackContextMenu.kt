@@ -265,6 +265,9 @@ internal fun TrackContextBottomSheet(
     onArtistSelected: (TrackContextArtist) -> Unit,
     onSearchLyrics: suspend (LibraryTrack, String, String) -> List<me.misa198.airmedy.lyrics.LyricsSearchResult> = { _, _, _ -> emptyList() },
     onLyricsSelected: suspend (String, me.misa198.airmedy.lyrics.LyricsSearchResult, Boolean) -> Boolean = { _, _, _ -> false },
+    onEditMetadata: ((LibraryTrack) -> Unit)? = null,
+    onOpenFile: ((LibraryTrack) -> Unit)? = null,
+    onShareFile: ((LibraryTrack) -> Unit)? = null,
     modifier: Modifier = Modifier,
     playlists: List<LibraryPlaylist> = emptyList(),
     onPlaylistMembershipChange: (playlistId: String, trackIds: List<String>, add: Boolean) -> Unit = { _, _, _ -> },
@@ -292,7 +295,14 @@ internal fun TrackContextBottomSheet(
         content = { sheet ->
             when (sheet) {
                 is TrackContextSheet.Root -> when (val rootRequest = sheet.request) {
-                    is TrackContextBottomSheetRequest.Info -> TrackInfoContent(rootRequest.track)
+                    is TrackContextBottomSheetRequest.Info -> TrackInfoContent(
+                        track = rootRequest.track,
+                        onEditMetadata = onEditMetadata?.let { callback ->
+                            { callback(rootRequest.track) }
+                        },
+                        onOpenFile = onOpenFile?.let { callback -> { callback(rootRequest.track) } },
+                        onShareFile = onShareFile?.let { callback -> { callback(rootRequest.track) } },
+                    )
                     is TrackContextBottomSheetRequest.FindLyrics -> FindLyricsContent(
                         track = rootRequest.track,
                         state = requireNotNull(sheet.lyricsState),

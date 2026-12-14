@@ -54,6 +54,21 @@ internal object NativeTagLib {
      */
     external fun nativeReadTyped(path: ByteArray, type: Int): Array<Any?>?
 
+    /**
+     * Writes canonical tags to [path]. Empty values remove their property. `artwork` replaces the
+     * first embedded picture; `removeArtwork` removes all pictures. Returns false on a TagLib save
+     * failure; JNI throws IOException when the file cannot be opened or a picture cannot be set.
+     */
+    external fun nativeWrite(
+        path: ByteArray,
+        type: Int,
+        keys: Array<ByteArray>,
+        values: Array<ByteArray>,
+        artwork: ByteArray?,
+        mime: String?,
+        removeArtwork: Boolean,
+    ): Boolean
+
     /** Values from the pinned TagLib 2.3.2 `TagLib_File_Type` enum. */
     fun fileType(path: String): Int = when (path.substringAfterLast('.', "").lowercase()) {
         "mp3" -> 0 // TagLib_File_MPEG

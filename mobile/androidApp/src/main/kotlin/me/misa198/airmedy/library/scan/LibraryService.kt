@@ -815,7 +815,7 @@ internal class LibraryService(
     }
 
     private sealed interface Parsed {
-        data class Metadata(val value: MetadataRead) : Parsed
+        data class Metadata(val value: MetadataRead, val epoch: Long) : Parsed
         data class Failure(val path: String, val message: String) : Parsed
     }
 
@@ -865,8 +865,9 @@ internal class LibraryService(
                     repeat(this@LibraryService.workers) {
                         launch {
                             for (file in queue) {
+                                val epoch = me.misa198.airmedy.library.metadata.MetadataEditRegistry.beginRead(file.path)
                                 val parsed = try {
-                                    Parsed.Metadata(files.open(file) { importer.read(it) })
+                                    Parsed.Metadata(files.open(file) { importer.read(it) }, epoch)
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (error: Throwable) {
@@ -905,7 +906,14 @@ internal class LibraryService(
                         _snapshot.update { it.copy(path = metadata.track.path, revision = it.revision + 1) }
                         try {
                             currentCoroutineContext().ensureActive()
-                            repository.persist(LibraryPolicy.build(metadata, settings, identity))
+                            // The epoch check and the database write share one critical section,
+                            // so a read taken before an edit can never commit after that edit.
+                            me.misa198.airmedy.library.metadata.MetadataEditRegistry.publish(
+                                metadata.track.path,
+                                parsed.epoch,
+                            ) {
+                                repository.persist(LibraryPolicy.build(metadata, settings, identity))
+                            }
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (error: Throwable) {
@@ -990,6 +998,11 @@ internal class LibraryService(
                 report(error, "")
             }
         }
+    }
+
+    /** A metadata edit changed the database without a folder scan. */
+    internal suspend fun notifyExternalEdit() {
+        refresh()
     }
 
     private suspend fun refresh() {

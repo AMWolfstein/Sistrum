@@ -218,6 +218,116 @@ jobjectArray readTags(JNIEnv *env, jbyteArray pathBytes, jint fileType) {
     return result;
 }
 
+bool openTagFile(TagLibFile &file, JNIEnv *env, jbyteArray pathBytes, jint fileType) {
+    if (!pathBytes) {
+        throwIo(env, "A file path is required");
+        return false;
+    }
+    const jsize pathLength = env->GetArrayLength(pathBytes);
+    std::vector<char> path(static_cast<std::size_t>(pathLength) + 1);
+    env->GetByteArrayRegion(pathBytes, 0, pathLength, reinterpret_cast<jbyte *>(path.data()));
+    if (env->ExceptionCheck()) return false;
+    path[static_cast<std::size_t>(pathLength)] = '\0';
+    if (fileType >= 0) {
+        file.value = taglib_file_new_type(path.data(), static_cast<TagLib_File_Type>(fileType));
+    } else {
+        file.value = taglib_file_new(path.data());
+    }
+    if (!file.value) {
+        throwIo(env, "TagLib cannot open the audio file");
+        return false;
+    }
+    if (taglib_file_is_valid(file.value) == 0) {
+        throwIo(env, "The audio file is not valid");
+        return false;
+    }
+    return true;
+}
+
+std::string javaString(JNIEnv *env, jstring value) {
+    if (!value) return {};
+    const char *chars = env->GetStringUTFChars(value, nullptr);
+    if (!chars) return {};
+    std::string result(chars);
+    env->ReleaseStringUTFChars(value, chars);
+    return result;
+}
+
+std::string javaBytes(JNIEnv *env, jbyteArray value) {
+    if (!value) return {};
+    const jsize size = env->GetArrayLength(value);
+    std::string result(static_cast<std::size_t>(size), '\0');
+    if (size > 0) {
+        env->GetByteArrayRegion(value, 0, size, reinterpret_cast<jbyte *>(&result[0]));
+    }
+    return result;
+}
+
+jboolean writeTags(
+    JNIEnv *env,
+    jbyteArray pathBytes,
+    jint fileType,
+    jobjectArray keys,
+    jobjectArray values,
+    jbyteArray artworkBytes,
+    jstring mimeValue,
+    jboolean removeArtwork) {
+    if (!keys || !values) {
+        throwIo(env, "Tag keys and values are required");
+        return JNI_FALSE;
+    }
+    const jsize count = env->GetArrayLength(keys);
+    if (env->GetArrayLength(values) != count) {
+        throwIo(env, "Tag keys and values must have the same length");
+        return JNI_FALSE;
+    }
+    TagLibFile file;
+    if (!openTagFile(file, env, pathBytes, fileType)) return JNI_FALSE;
+    for (jsize index = 0; index < count; ++index) {
+        auto key = static_cast<jbyteArray>(env->GetObjectArrayElement(keys, index));
+        auto value = static_cast<jbyteArray>(env->GetObjectArrayElement(values, index));
+        if (env->ExceptionCheck()) return JNI_FALSE;
+        const std::string keyText = javaBytes(env, key);
+        const std::string valueText = javaBytes(env, value);
+        if (key) env->DeleteLocalRef(key);
+        if (value) env->DeleteLocalRef(value);
+        if (keyText.empty()) {
+            throwIo(env, "A tag key must not be empty");
+            return JNI_FALSE;
+        }
+        taglib_property_set(
+            file.value, keyText.c_str(), valueText.empty() ? nullptr : valueText.c_str());
+    }
+    if (removeArtwork) {
+        if (!taglib_complex_property_set(file.value, "PICTURE", nullptr)) {
+            throwIo(env, "TagLib could not remove the embedded picture");
+            return JNI_FALSE;
+        }
+    } else if (artworkBytes) {
+        const jsize size = env->GetArrayLength(artworkBytes);
+        std::vector<char> artwork(static_cast<std::size_t>(size));
+        env->GetByteArrayRegion(
+            artworkBytes, 0, size, reinterpret_cast<jbyte *>(artwork.data()));
+        if (env->ExceptionCheck()) return JNI_FALSE;
+        if (size <= 0) {
+            throwIo(env, "Artwork data is empty");
+            return JNI_FALSE;
+        }
+        const std::string mime = javaString(env, mimeValue);
+        if (airmedy_set_picture(
+                file.value, artwork.data(), static_cast<unsigned int>(size),
+                mime.empty() ? "image/jpeg" : mime.c_str()) == 0) {
+            throwIo(env, "TagLib could not replace the embedded picture");
+            return JNI_FALSE;
+        }
+    }
+    if (taglib_file_save(file.value) == 0) {
+        throwIo(env, "TagLib could not save the tags");
+        return JNI_FALSE;
+    }
+    return JNI_TRUE;
+}
+
 }  // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
@@ -248,4 +358,21 @@ Java_me_misa198_airmedy_library_metadata_NativeTagLib_nativeReadTyped(
         throwIo(env, "Unknown native tag reader failure");
     }
     return nullptr;
+}
+
+extern "C" JNIEXPORT jboolean JNICALL
+Java_me_misa198_airmedy_library_metadata_NativeTagLib_nativeWrite(
+    JNIEnv *env, jobject /* receiver */, jbyteArray pathBytes, jint fileType,
+    jobjectArray keys, jobjectArray values, jbyteArray artworkBytes,
+    jstring mimeValue, jboolean removeArtwork) {
+    try {
+        return writeTags(env, pathBytes, fileType, keys, values, artworkBytes, mimeValue, removeArtwork);
+    } catch (const std::bad_alloc &) {
+        throwJava(env, "java/lang/OutOfMemoryError", "Not enough memory to write the tags");
+    } catch (const std::exception &error) {
+        throwIo(env, error.what());
+    } catch (...) {
+        throwIo(env, "Unknown native tag writer failure");
+    }
+    return JNI_FALSE;
 }

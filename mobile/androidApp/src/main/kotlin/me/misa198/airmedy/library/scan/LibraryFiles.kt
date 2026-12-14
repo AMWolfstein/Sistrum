@@ -8,6 +8,55 @@ import me.misa198.airmedy.library.metadata.ScanFile
  * Port of desktop `LibraryFiles`. [locator] is a tree URI on Android and a
  * filesystem path in host tests.
  */
+/** An open audio file. [reader] and [writer] share one file descriptor. */
+internal open class DocumentHandle(
+    private val reader: java.nio.channels.FileChannel,
+    private val writer: java.nio.channels.FileChannel,
+) {
+    /** The current bytes from the start, to their real end. Closing it keeps the handle open. */
+    open fun input(): java.io.InputStream {
+        reader.position(0)
+        return object : java.io.FilterInputStream(java.nio.channels.Channels.newInputStream(reader)) {
+            override fun close() = Unit
+        }
+    }
+
+    /**
+     * Replaces the content only if [unchanged] still holds under an exclusive file lock, checked
+     * immediately before truncating. Writers that honor locks are shut out. The storage framework
+     * offers no conditional replace, so one that ignores them keeps the instant between the check
+     * and the truncate.
+     */
+    fun replaceIf(source: java.io.InputStream, unchanged: () -> Boolean): Boolean {
+        // No lock, no write: held elsewhere (null), held here, or unobtainable for any other reason.
+        val lock = try {
+            tryLock() ?: return false
+        } catch (held: java.nio.channels.OverlappingFileLockException) {
+            return false
+        } catch (failed: java.io.IOException) {
+            return false
+        }
+        try {
+            if (!unchanged()) return false
+            replace(source)
+            return true
+        } finally {
+            lock.release()
+        }
+    }
+
+    open fun tryLock(): java.nio.channels.FileLock? = writer.tryLock()
+
+    /** Truncates, writes [source] through the same descriptor and syncs. */
+    open fun replace(source: java.io.InputStream) {
+        writer.truncate(0)
+        writer.position(0)
+        val output = java.nio.channels.Channels.newOutputStream(writer)
+        source.copyTo(output, 64 * 1024)
+        writer.force(true)
+    }
+}
+
 internal interface LibraryFiles {
     suspend fun select(locator: String): AccessibleFolder
 
@@ -36,6 +85,30 @@ internal interface LibraryFiles {
      */
     suspend fun <T> openTrack(folder: AccessibleFolder, path: String, operation: suspend (String) -> T): T =
         withAccess(folder) { operation(path) }
+
+    /** A shareable document URI for [path], or null on a filesystem-only host. */
+    suspend fun fileUri(folder: AccessibleFolder, path: String): android.net.Uri? = null
+
+    /** Streams the current bytes, never materialising the whole file. */
+    suspend fun <T> readStream(
+        folder: AccessibleFolder,
+        path: String,
+        block: (java.io.InputStream) -> T,
+    ): T = withAccess(folder) {
+        java.io.File(path).inputStream().use(block)
+    }
+
+    /**
+     * Opens [path] once for reading and writing. Every call on the handle acts on that same file,
+     * so a replacement that takes over its name after the open is never touched.
+     */
+    suspend fun <T> editInPlace(
+        folder: AccessibleFolder,
+        path: String,
+        block: (DocumentHandle) -> T,
+    ): T = withAccess(folder) {
+        java.io.RandomAccessFile(path, "rw").use { block(DocumentHandle(it.channel, it.channel)) }
+    }
 
     suspend fun refreshedBookmark(folder: AccessibleFolder): ByteArray? = null
 

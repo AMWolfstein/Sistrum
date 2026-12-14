@@ -45,7 +45,11 @@ internal class TagLibMetadataExtractor(
         } catch (failure: java.io.IOException) {
             throw MetadataReadException("Unable to read tags for ${file.path}", failure)
         } ?: throw MetadataReadException("Unable to read tags for ${file.path}")
+        decode(payload, file)
+    }
 
+    /** Decodes a native `[json, artwork?, mime?]` payload for [file]. */
+    internal fun decode(payload: Array<Any?>, file: ScanFile): MetadataRead {
         val json = Json.parseToJsonElement((payload[0] as ByteArray).decodeToString()).jsonObject
         val tags: Map<String, List<String>> = json.getValue("properties").jsonObject.mapValues { (_, value) ->
             value.jsonArray.map { it.jsonPrimitive.content }
@@ -125,7 +129,7 @@ internal class TagLibMetadataExtractor(
         }
 
         val artwork = (payload.getOrNull(1) as? ByteArray)?.takeIf { MetadataArtworkValidator.isAccepted(it) }
-        MetadataRead(track = track, album = album, artwork = artwork, lyrics = first("LYRICS"))
+        return MetadataRead(track = track, album = album, artwork = artwork, lyrics = first("LYRICS"))
     }
 
     private fun encodeProperties(tags: Map<String, List<String>>): String =
