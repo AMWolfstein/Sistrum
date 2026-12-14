@@ -64,6 +64,9 @@ internal fun FullScreenPlayerBackground(
     livingArtworkBackground: Boolean = true,
     livingArtworkStyle: LivingArtworkStyle = LivingArtworkStyle.Mesh,
     crossfade: ArtworkCrossfadeTransition? = null,
+    vinyl: Boolean = false,
+    isPlaying: Boolean = false,
+    progress: Float = 0f,
 ) {
     val colors = LocalAirmedyColors.current
     val dominantColor by animateColorAsState(
@@ -97,7 +100,17 @@ internal fun FullScreenPlayerBackground(
         }
         if (artworkAlpha > 0f || showArtwork) {
             Box(Modifier.fillMaxSize().alpha(artworkAlpha).semantics { testTag = "square_player_artwork_background" }) {
-                if (isArtworkCrossfading) {
+                if (vinyl) {
+                    VinylArtwork(isPlaying, progress, Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().background(colors.glassElevated))
+                        if (isArtworkCrossfading) {
+                            ArtworkLayer(outgoingArtwork, equalPowerOutgoing(crossfadeProgress))
+                            ArtworkLayer(incomingArtwork, equalPowerIncoming(crossfadeProgress))
+                        } else {
+                            ArtworkLayer(artwork, 1f)
+                        }
+                    }
+                } else if (isArtworkCrossfading) {
                     ArtworkLayer(outgoingArtwork, equalPowerOutgoing(crossfadeProgress))
                     ArtworkLayer(incomingArtwork, equalPowerIncoming(crossfadeProgress))
                 } else if (artwork != null) {
@@ -123,8 +136,25 @@ internal fun FullScreenPlayerArtwork(
     isArtworkCrossfading: Boolean,
     modifier: Modifier,
     livingArtworkBackground: Boolean,
+    vinyl: Boolean = false,
+    isPlaying: Boolean = false,
+    progress: Float = 0f,
 ) {
     val colors = LocalAirmedyColors.current
+    if (vinyl) {
+        Box(modifier, contentAlignment = Alignment.Center) {
+            VinylArtwork(isPlaying, progress, Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().background(colors.glassElevated))
+                if (isArtworkCrossfading) {
+                    ArtworkLayer(outgoingArtwork, equalPowerOutgoing(crossfadeProgress))
+                    ArtworkLayer(incomingArtwork, equalPowerIncoming(crossfadeProgress))
+                } else {
+                    ArtworkLayer(artwork, 1f)
+                }
+            }
+        }
+        return
+    }
     Box(
         modifier.shadow(
             elevation = if (livingArtworkBackground) 24.dp else 0.dp,

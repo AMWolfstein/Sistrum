@@ -505,6 +505,15 @@ internal fun AppDestinationContent(
                                 },
                                 autoAdvanceNotifications = settings.autoAdvanceNotifications,
                                 onAutoAdvanceNotifications = settings.onAutoAdvanceNotifications,
+                                preventSleep = settings.preventSleep,
+                                onPreventSleep = settings.onPreventSleep,
+                                vinylArtwork = settings.vinylArtwork,
+                                onVinylArtwork = settings.onVinylArtwork,
+                                livingLyricsBackground = settings.livingLyricsBackground,
+                                onLivingLyricsBackground = settings.onLivingLyricsBackground,
+                                widget = settings.widget,
+                                onWidgetEnabled = settings.onWidgetEnabled,
+                                onWidgetTheme = settings.onWidgetTheme,
                                 onEqualizerSelected = {
                                     onIntent(AppIntent.OpenPage(AppStackPage.SettingsEqualizer))
                                 },

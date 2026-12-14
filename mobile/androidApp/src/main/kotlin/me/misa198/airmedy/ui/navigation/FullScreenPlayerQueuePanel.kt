@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.navigation
 
+import me.misa198.airmedy.ui.components.SelectableTrackList
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -98,6 +99,8 @@ internal fun FullScreenQueuePanel(
     onTrackGoToAlbum: (String) -> Unit = {},
     onTrackGoToArtist: (String) -> Unit = {},
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
+    onRefreshLyrics: (String) -> Unit = {},
+    canRefreshLyrics: Boolean = true,
     onCloseFullscreenThen: ((() -> Unit) -> Unit) = { action -> action() },
     hazeState: HazeState? = null,
     /** Space kept after the last row while the panel grows over the hidden controls during a reorder. */
@@ -162,11 +165,20 @@ internal fun FullScreenQueuePanel(
                 .semantics { testTag = QueuePanelHeaderTestTag },
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(R.string.player_queue),
-                color = colors.onPrimary,
-                style = MaterialTheme.typography.titleMedium,
-            )
+            Column(Modifier.weight(1f, fill = false)) {
+                Text(
+                    text = stringResource(R.string.player_queue),
+                    color = colors.onPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                )
+                Text(
+                    text = stringResource(R.string.player_queue_count, orderedIds.size),
+                    color = colors.foregroundSubtle,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                )
+            }
             if (moodRadioActive) {
                 Spacer(Modifier.width(6.dp))
                 MaterialSymbol(
@@ -178,6 +190,22 @@ internal fun FullScreenQueuePanel(
                 )
             }
             Spacer(Modifier.weight(1f))
+            val currentIndex = orderedIds.indexOf(currentTrackId)
+            val scrollLabel = stringResource(R.string.player_queue_scroll_to_current)
+            Box(
+                Modifier.size(48.dp).semantics { contentDescription = scrollLabel }
+                    .clickable(enabled = currentIndex >= 0, role = Role.Button) {
+                        scope.launch { listState.animateScrollToItem(currentIndex) }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                MaterialSymbol(
+                    MaterialSymbols.MyLocation,
+                    tint = if (currentIndex >= 0) colors.onPrimary else colors.foregroundSubtle,
+                    size = 22.dp,
+                )
+            }
+            Spacer(Modifier.width(4.dp))
             PlayerModeButton(
                 MaterialSymbols.Shuffle,
                 stringResource(if (queue.shuffle) R.string.player_shuffle_on else R.string.player_shuffle),
@@ -195,62 +223,26 @@ internal fun FullScreenQueuePanel(
             }
         }
         Spacer(Modifier.height(8.dp))
-        LazyColumn(
-            state = listState,
-            contentPadding = PaddingValues(bottom = reservedBottom),
-            modifier = Modifier.fillMaxSize().semantics { testTag = "full_screen_queue_list" },
-        ) {
-            items(orderedIds, key = { it }, contentType = { "queue-track" }) { trackId ->
-                ReorderableItem(reorderableState, key = trackId) { isDragging ->
-                    val track = tracksById[trackId]
-                    if (track == null) {
-                        FullScreenQueueTrackRow(
-                            track = null,
-                            trackId = trackId,
-                            isCurrent = trackId == currentTrackId,
-                            isPlaying = isPlaying,
-                            isDragged = isDragging,
-                            modifier = Modifier,
-                            dragHandleModifier = queueDragHandleModifier(
-                                haptics,
-                                onReorderDragStateChange,
-                                onReorder = {
-                                    commitQueueReorder(
-                                        latestOrderedIds,
-                                        latestOnReorder
-                                    )
-                                    revealDroppedTrack(trackId)
-                                },
-                            ),
-                            onClick = {
-                                onTrackSelected(trackId)
-                            },
-                        )
-                    } else {
-                        TrackContextMenu(
-                            track = track,
-                            expanded = contextTrackId == trackId,
-                            onDismiss = { contextTrackId = null },
-                            actions = queueTrackContextMenuActions(isCurrent = trackId == currentTrackId),
-                            hazeState = hazeState,
-                            playbackQueue = queue,
-                            onRemoveFromQueue = { onTrackRemoved(it.id) },
-                            onPlayNext = { onTrackPlayNext(it.id) },
-                            onFavoriteChange = { contextTrack, favorite ->
-                                onFavoriteChange(
-                                    contextTrack.id,
-                                    favorite
-                                )
-                            },
-                            onGoToAlbum = { onTrackGoToAlbum(it.albumId) },
-                            onGoToArtist = { artist: TrackContextArtist -> onTrackGoToArtist(artist.id) },
-                            onBottomSheetRequested = { request ->
-                                onCloseFullscreenThen { onTrackContextBottomSheet(request) }
-                            },
-                            onCloseFullscreenThen = onCloseFullscreenThen,
-                        ) {
+        if (orderedIds.isEmpty()) {
+            Text(
+                text = stringResource(R.string.player_queue_empty),
+                color = colors.foregroundSubtle,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = QueuePanelRowHorizontalPadding, vertical = 16.dp),
+            )
+        }
+        SelectableTrackList("queue", orderedIds.mapNotNull(tracksById::get)) {
+            LazyColumn(
+                state = listState,
+                contentPadding = PaddingValues(bottom = reservedBottom),
+                modifier = Modifier.fillMaxSize().semantics { testTag = "full_screen_queue_list" },
+            ) {
+                items(orderedIds, key = { it }, contentType = { "queue-track" }) { trackId ->
+                    ReorderableItem(reorderableState, key = trackId) { isDragging ->
+                        val track = tracksById[trackId]
+                        if (track == null) {
                             FullScreenQueueTrackRow(
-                                track = track,
+                                track = null,
                                 trackId = trackId,
                                 isCurrent = trackId == currentTrackId,
                                 isPlaying = isPlaying,
@@ -270,11 +262,59 @@ internal fun FullScreenQueuePanel(
                                 onClick = {
                                     onTrackSelected(trackId)
                                 },
-                                onLongClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                                    contextTrackId = trackId
-                                },
                             )
+                        } else {
+                            TrackContextMenu(
+                                track = track,
+                                expanded = contextTrackId == trackId,
+                                onDismiss = { contextTrackId = null },
+                                actions = queueTrackContextMenuActions(isCurrent = trackId == currentTrackId),
+                                hazeState = hazeState,
+                                playbackQueue = queue,
+                                onRemoveFromQueue = { onTrackRemoved(it.id) },
+                                onPlayNext = { onTrackPlayNext(it.id) },
+                                onFavoriteChange = { contextTrack, favorite ->
+                                    onFavoriteChange(
+                                        contextTrack.id,
+                                        favorite
+                                    )
+                                },
+                                onGoToAlbum = { onTrackGoToAlbum(it.albumId) },
+                                onGoToArtist = { artist: TrackContextArtist -> onTrackGoToArtist(artist.id) },
+                                onBottomSheetRequested = { request ->
+                                    onCloseFullscreenThen { onTrackContextBottomSheet(request) }
+                                },
+                                onRefreshLyrics = { onRefreshLyrics(it.id) },
+                                canRefreshLyrics = canRefreshLyrics,
+                                onCloseFullscreenThen = onCloseFullscreenThen,
+                            ) {
+                                FullScreenQueueTrackRow(
+                                    track = track,
+                                    trackId = trackId,
+                                    isCurrent = trackId == currentTrackId,
+                                    isPlaying = isPlaying,
+                                    isDragged = isDragging,
+                                    modifier = Modifier,
+                                    dragHandleModifier = queueDragHandleModifier(
+                                        haptics,
+                                        onReorderDragStateChange,
+                                        onReorder = {
+                                            commitQueueReorder(
+                                                latestOrderedIds,
+                                                latestOnReorder
+                                            )
+                                            revealDroppedTrack(trackId)
+                                        },
+                                    ),
+                                    onClick = {
+                                        onTrackSelected(trackId)
+                                    },
+                                    onLongClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                        contextTrackId = trackId
+                                    },
+                                )
+                            }
                         }
                     }
                 }
@@ -506,6 +546,7 @@ private const val QueuePanelRowContentTestTag = "full_screen_queue_row_content"
 internal fun queueTrackContextMenuActions(isCurrent: Boolean) = TrackContextMenuActions(
     removeFromQueue = !isCurrent,
     addToQueue = false,
+    refreshLyrics = true,
 )
 
 internal fun shouldOpenQueueTrackContextMenu(

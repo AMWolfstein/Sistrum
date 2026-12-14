@@ -1,13 +1,21 @@
 package me.misa198.airmedy.player
 
+import me.misa198.airmedy.widget.playerWidgetSnapshot
+import me.misa198.airmedy.widget.PlayerWidgetSnapshot
+import me.misa198.airmedy.widget.PlayerWidget
+import me.misa198.airmedy.library.playlists.FavoriteUpdates
+import me.misa198.airmedy.library.playlists.AndroidPlaylistRuntime
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.Notification
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.drawable.Icon
+import android.net.Uri
 import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -26,6 +34,7 @@ import android.os.SystemClock
 import me.misa198.airmedy.logging.AirmedyLog as Log
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import android.util.LruCache
 import kotlinx.coroutines.CancellationException
@@ -98,6 +107,8 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         )
     }
     private val commandMutex = Mutex()
+    /** Set by Refresh Lyrics so the next resolver pass bypasses its cached copy. */
+    private val lyricsForceRefresh = AtomicBoolean(false)
     private val restored = CompletableDeferred<Unit>()
     /** Saved controls are applied; queue validation may still be running. */
     private val settingsRestored = CompletableDeferred<Unit>()
@@ -126,6 +137,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
     internal var beforePreloadReleaseForTest: () -> Unit = {}
     internal var beforeQueueResizePreloadReleaseForTest: () -> Unit = {}
     internal var beforeSessionLoadForTest: suspend () -> Unit = {}
+    internal var beforeRestorePrepareForTest: suspend () -> Unit = {}
     internal var beforeRestoredQueueAdoptForTest: suspend () -> Unit = {}
     internal var beforeSelectionCommitForTest: suspend () -> Unit = {}
     internal var preferencesStoreForTest: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>? = null
@@ -237,6 +249,8 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
 
     override fun onCreate() {
         super.onCreate()
+        // The player is running, so the offer left by a refused resume is stale.
+        getSystemService(NotificationManager::class.java).cancel(MediaResumptionService.ResumeNotificationId)
         metadataPlayback = this
         AndroidPlaybackRuntime.initialize(applicationContext, application as AirmedyApplication)
         lastFm = (application as AirmedyApplication).lastFm
@@ -254,7 +268,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                     lyricsLibrary.updates(trackId).collectLatest {
                         val current = generation ?: lyricsGeneration.get()
                         generation = null
-                        loadLyrics(trackId, current)
+                        loadLyrics(trackId, current, force = lyricsForceRefresh.getAndSet(false))
                     }
                 }
         }
@@ -336,6 +350,20 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
             }
         }
         scope.launch {
+            settingsRestored.await()
+            playbackPreferences.preventSleep.filterNotNull().distinctUntilChanged().collect {
+                commandMutex.withLock {
+                    val preferred = playbackPreferences.preventSleep.first() ?: return@withLock
+                    if (preferred == preventSleep) return@withLock
+                    preventSleep = preferred
+                    updateWakeLock()
+                    // An empty queue may still be restoring; it must not overwrite the saved session.
+                    if (storageReady() && restored.isCompleted) sessionStore.save(currentSession())
+                }
+            }
+        }
+        observeWidget()
+        scope.launch {
             equalizerPreferences.settings.distinctUntilChanged().collect {
                 commandMutex.withLock {
                     equalizerSettings = equalizerPreferences.settings.first()
@@ -400,6 +428,10 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                     .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
                     .build(),
             )
+            // Register the receiver component itself (API 31). An immutable
+            // PendingIntent would drop the key event the system fills in when
+            // a headset resumes playback after process death.
+            setMediaButtonBroadcastReceiver(ComponentName(this@PlaybackService, PlaybackMediaButtonReceiver::class.java))
             isActive = false
         }
         AndroidPlaybackSession.publish(mediaSession.sessionToken)
@@ -442,7 +474,8 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                         queue.setShuffle(saved.shuffle)
                         volume = session.volume.coerceIn(0f, 1f)
                         muted = session.muted
-                        preventSleep = session.preventSleep
+                        mutedState.value = muted
+                        preventSleep = playbackPreferences.preventSleep.first() ?: session.preventSleep
                     }
                     settingsRestored.complete(Unit)
                     // Validate without the lock so a selection can commit
@@ -595,14 +628,20 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         if (!playbackPreferences.settings.first().autoAdvanceNotifications) return
         val manager = getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return
-        val channel = "track-advance"
-        manager.createNotificationChannel(
-            NotificationChannel(channel, getString(R.string.track_advance), NotificationManager.IMPORTANCE_DEFAULT),
-        )
+        // Desktop asks only for an alert, so the notice never makes a sound over
+        // the music. Android freezes a channel's sound once created, so an
+        // install carrying the old sounding channel moves to a fresh silent one.
+        val channel = trackAdvanceChannel(manager) ?: return
         val notice = Notification.Builder(this, channel)
             .setSmallIcon(R.drawable.ic_launcher_monochrome)
-            .setContentTitle(item.title.ifBlank { File(item.audioPath).nameWithoutExtension })
-            .setContentText(listOf(item.artist, item.album).filter(String::isNotBlank).joinToString(" • "))
+            .setContentTitle(
+                item.title.ifBlank { File(item.audioPath).nameWithoutExtension }
+                    .ifBlank { getString(R.string.widget_unknown_track) },
+            )
+            .setContentText(
+                item.artist.ifBlank { getString(R.string.widget_unknown_artist) } + " • " +
+                    item.album.ifBlank { getString(R.string.album_unknown_title) },
+            )
             .setLargeIcon(loadNowPlayingArtwork(item.artworkPath))
             .setContentIntent(nowPlayingContentIntent())
             .setAutoCancel(true)
@@ -611,17 +650,62 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
             .onFailure { Log.w(PlaybackLogTag, "Track notification unavailable", it) }
     }
 
+    /** Null when the user disabled the channel: that choice must not be bypassed. */
+    private fun trackAdvanceChannel(manager: NotificationManager): String? {
+        val current = manager.getNotificationChannel(TrackAdvanceSilentChannelId)
+        if (current != null) {
+            return current.takeUnless { it.importance == NotificationManager.IMPORTANCE_NONE }?.id
+        }
+        val legacy = manager.getNotificationChannel(LegacyTrackAdvanceChannelId)
+        if (legacy != null) {
+            if (legacy.importance == NotificationManager.IMPORTANCE_NONE) return null
+            // An old install created this channel with sound/vibration, and
+            // Android ignores attempts to change those flags in place.
+            if (legacy.sound != null || legacy.shouldVibrate()) {
+                val importance = legacy.importance.takeIf {
+                    it != NotificationManager.IMPORTANCE_NONE && it != NotificationManager.IMPORTANCE_UNSPECIFIED
+                } ?: NotificationManager.IMPORTANCE_DEFAULT
+                createSilentTrackAdvanceChannel(manager, TrackAdvanceSilentChannelId, importance)
+                manager.deleteNotificationChannel(LegacyTrackAdvanceChannelId)
+                return TrackAdvanceSilentChannelId
+            }
+            return legacy.id
+        }
+        createSilentTrackAdvanceChannel(manager, LegacyTrackAdvanceChannelId, NotificationManager.IMPORTANCE_DEFAULT)
+        return LegacyTrackAdvanceChannelId
+    }
+
+    private fun createSilentTrackAdvanceChannel(manager: NotificationManager, id: String, importance: Int) {
+        manager.createNotificationChannel(
+            NotificationChannel(id, getString(R.string.track_advance), importance)
+                .apply {
+                    setSound(null, null)
+                    enableVibration(false)
+                },
+        )
+    }
+
+    /**
+     * Whether this command must show the temporary foreground notification.
+     * The decision uses the real promotion state, never a published `Paused`
+     * state from a restore whose decoder has not opened yet.
+     */
+    private fun needsForegroundPlaceholder(action: String, intent: Intent): Boolean {
+        if (action !in ForegroundCommandActions) return false
+        if (foreground.isForegroundShown()) return false
+        if (intent.getBooleanExtra(RemoteExtra, false)) return true
+        if (!storageReady()) return true
+        if (state.value !is PlaybackState.Idle) return true
+        return action !in BackgroundPreferenceActions
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val action = intent?.action ?: return START_NOT_STICKY
         // An earlier command that is finishing cannot release the placeholder
         // between its promotion and this command being counted.
         foreground.admitting {
             latestStartId = startId
-            // Meets Android's foreground deadline while storage is opening or
-            // failed. With storage ready, playback promotes itself as before.
-            if (action in ForegroundCommandActions && !storageReady() && !hasPlaybackPresentation()) {
-                foreground.showPlaceholder()
-            }
+            if (needsForegroundPlaceholder(action, intent)) foreground.showPlaceholder()
             when (action) {
                 ActionPlay, ActionShuffle -> dispatch(
                     action = action,
@@ -631,6 +715,19 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                 ActionSeek -> dispatch(
                     ActionSeek,
                     positionMs = intent.getLongExtra(PositionMsExtra, 0L),
+                    trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)),
+                )
+                ActionSeekBy -> dispatch(ActionSeekBy, positionMs = intent.getLongExtra(PositionMsExtra, 0L))
+                // Relative commands stay relative until the command lock has
+                // passed restore, so pending presses cancel instead of
+                // resolving to the same action twice.
+                ActionTogglePlayPause -> dispatch(ActionTogglePlayPause)
+                ActionToggleFavorite -> dispatch(
+                    ActionToggleFavorite,
+                    trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)),
+                )
+                ActionRefreshLyrics -> dispatch(
+                    ActionRefreshLyrics,
                     trackIds = listOfNotNull(intent.getStringExtra(TrackIdExtra)),
                 )
                 ActionSetShuffle -> dispatch(ActionSetShuffle, enabled = intent.getBooleanExtra(EnabledExtra, false))
@@ -673,6 +770,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         return START_NOT_STICKY
     }
 
+    /** Commands arrive only as intents from this app; system resumption uses [MediaResumptionService]. */
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
@@ -699,6 +797,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         playbackPalette = null
         unregisterReceiver(noisyAudioReceiver)
         state.value = PlaybackState.Idle
+        PlayerWidget.publishStopped(applicationContext)
         clearLyrics()
         updateWakeLock()
         wakeLock = null
@@ -779,6 +878,15 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                         restoreFocusGain()
                         pauseCurrent()
                     }
+                    ActionTogglePlayPause -> {
+                        resumeOnFocusGain = false
+                        if (playsNow(state.value)) {
+                            restoreFocusGain()
+                            pauseCurrent()
+                        } else {
+                            resumeCurrent()
+                        }
+                    }
                     ActionPauseForTransientFocusLoss -> pauseForTransientFocusLoss()
                     ActionDuck -> duckForFocusLoss()
                     ActionRestoreFocus -> restoreAfterFocusGain()
@@ -786,15 +894,14 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                         resumeOnFocusGain = false
                         resumeCurrent()
                     }
+                    ActionRefreshLyrics -> trackIds.firstOrNull()?.let(::refreshCurrentLyrics)
                     ActionStop -> stopPlayback()
                     ActionClearQueue -> handleTransition(queue.clear())
-                    ActionNext -> {
-                        failedSkipTrackIds.clear()
-                        val previous = queue.snapshot().currentTrackId
-                        val transition = queue.next()
-                        if (transition == QueueTransition.StopAtCurrent && previous != null) queue.select(previous)
-                        handleTransition(transition, PlaybackEndReason.SKIPPED, preservePlaybackState = true, skipOnFailure = true)
-                    }
+                    ActionNext -> skipToNext()
+                    ActionSeekBy -> seekBy(positionMs)
+                    ActionToggleShuffle -> handleTransition(queue.setShuffle(!queue.snapshot().shuffle))
+                    ActionCycleRepeat -> queue.setRepeatMode(queue.snapshot().repeatMode.next())
+                    ActionToggleFavorite -> trackIds.firstOrNull()?.let(::toggleFavorite)
                     ActionPrevious -> {
                         // Desktop Previous: restart beyond three seconds, stop at
                         // the first entry with repeat off, otherwise walk the queue.
@@ -836,10 +943,8 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                     }
                     ActionReorder -> queue.reorderQueue(trackIds)
                     ActionSetVolume -> setVolume(volume)
-                    ActionSetMuted -> {
-                        muted = enabled
-                        applyOutputGain()
-                    }
+                    ActionSetMuted -> useMuted(enabled)
+                    ActionToggleMute -> useMuted(!muted)
                 }
                 if (action in PreloadResyncActions) {
                     if (action == ActionRemove && listeningFadeOutgoing == trackIds.firstOrNull()) {
@@ -858,6 +963,72 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         } finally {
             settleCommand()
         }
+        }
+    }
+
+    private fun useMuted(value: Boolean) {
+        muted = value
+        mutedState.value = value
+        applyOutputGain()
+    }
+
+    private suspend fun skipToNext() {
+        failedSkipTrackIds.clear()
+        val previous = queue.snapshot().currentTrackId
+        val transition = queue.next()
+        if (transition == QueueTransition.StopAtCurrent && previous != null) queue.select(previous)
+        handleTransition(transition, PlaybackEndReason.SKIPPED, preservePlaybackState = true, skipOnFailure = true)
+    }
+
+    /** Desktop fast-forward and rewind: past the end skips on, before the start clamps to it. */
+    private suspend fun seekBy(offsetMs: Long) {
+        val durationMs = when (val current = state.value) {
+            is PlaybackState.Playing -> current.durationMs
+            is PlaybackState.Paused -> current.durationMs
+            else -> return
+        }
+        val target = (decoder?.positionMs() ?: heldPositionMs()) + offsetMs
+        if (durationMs > 0L && target > durationMs) skipToNext() else seekCurrent(target)
+    }
+
+    /**
+     * A track-targeted favorite tap changes only the track the caller saw.
+     * The library owns the flag; the change event patches the player like any
+     * other favorite edit.
+     */
+    private fun toggleFavorite(trackId: String) {
+        if (trackId.isBlank()) return
+        scope.launch {
+            try {
+                val favorite = localLibrary.playbackTracks(listOf(trackId))
+                    .firstOrNull()?.isFavorite ?: return@launch
+                FavoriteUpdates(
+                    localTrackIds = { ids -> AndroidPlaylistRuntime.library().availablePlaybackTrackIDs(ids) },
+                    updateLocal = { id, value ->
+                        val service = (application as LibraryRuntimeHost).libraryRuntime.service
+                            ?: error("The local library is still starting")
+                        service.updateFavorite(id, value)
+                    },
+                ).set(trackId, !favorite)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(PlaybackLogTag, "Unable to change the favorite flag", error)
+            }
+        }
+    }
+
+    private fun observeWidget() {
+        scope.launch {
+            // An unrestored service knows less than the saved widget does.
+            restored.await()
+            var last: PlayerWidgetSnapshot? = null
+            combine(state, queueState) { playback, queue -> playback to queue }.collect { (playback, queue) ->
+                val next = playerWidgetSnapshot(playback, queue, last) ?: return@collect
+                if (last?.rendersLike(next) == true) return@collect
+                last = next
+                PlayerWidget.publish(applicationContext, next)
+            }
         }
     }
 
@@ -958,11 +1129,11 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
      * Desktop `PlaybackService.requestLyrics`: one app-owned lyric per current track, cancelled when
      * the track changes. Every lyric surface reads this flow instead of resolving on its own.
      */
-    private suspend fun loadLyrics(trackId: String, generation: Int) {
+    private suspend fun loadLyrics(trackId: String, generation: Int, force: Boolean = false) {
         val previous = lyricsState.value.takeIf { it.trackId == trackId }?.lyric
         if (!publishLoadedLyrics(generation, PlaybackLyricsState(trackId, previous, loading = true))) return
         try {
-            val lyric = lyricsLibrary.resolve(trackId) {
+            val lyric = lyricsLibrary.resolve(trackId, force = force) {
                 lyricsGeneration.get() == generation && state.value.trackIdOrNull() == trackId
             }
             publishLoadedLyrics(generation, PlaybackLyricsState(trackId, lyric))
@@ -1403,6 +1574,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
             publishQueue()
             return
         }
+        beforeRestorePrepareForTest()
         try {
             decoder?.close()
             decoder = FfmpegDecoder(applicationContext.contentResolver)
@@ -1426,6 +1598,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
             decoder?.close()
             decoder = null
             state.value = PlaybackState.Idle
+            foreground.remove()
             publishQueue()
         }
     }
@@ -1971,6 +2144,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         if (!value.isFinite()) return
         volume = value.coerceIn(0f, 1f)
         muted = false
+        mutedState.value = false
         applyOutputGain()
     }
 
@@ -2362,16 +2536,54 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         return artwork
     }
 
-    private fun notification(item: PlaybackItem): Notification = Notification.Builder(this, ChannelId)
-        .setSmallIcon(R.drawable.ic_launcher_monochrome)
-        .setContentTitle(item.title)
-        .setContentText(item.artist)
-        .setContentIntent(nowPlayingContentIntent())
-        .setVisibility(Notification.VISIBILITY_PUBLIC)
-        .setOnlyAlertOnce(true)
-        .setOngoing(true)
-        .setStyle(Notification.MediaStyle().setMediaSession(mediaSession.sessionToken))
-        .build()
+    private fun notification(item: PlaybackItem): Notification {
+        val playing = playsNow(state.value)
+        val previous = Notification.Action.Builder(
+            Icon.createWithResource(this, R.drawable.ic_widget_previous),
+            getString(R.string.player_previous),
+            commandPendingIntent(ActionPrevious, 201),
+        ).build()
+        val toggle = Notification.Action.Builder(
+            Icon.createWithResource(this, if (playing) R.drawable.ic_widget_pause else R.drawable.ic_widget_play),
+            getString(if (playing) R.string.player_pause else R.string.player_play),
+            commandPendingIntent(ActionTogglePlayPause, 202),
+        ).build()
+        val next = Notification.Action.Builder(
+            Icon.createWithResource(this, R.drawable.ic_widget_next),
+            getString(R.string.player_next),
+            commandPendingIntent(ActionNext, 203),
+        ).build()
+        return Notification.Builder(this, ChannelId)
+            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setContentTitle(item.title)
+            .setContentText(item.artist)
+            .setContentIntent(nowPlayingContentIntent())
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            // Android 12/12L takes the notification buttons from the
+            // notification itself; newer versions also mirror the session.
+            .addAction(previous)
+            .addAction(toggle)
+            .addAction(next)
+            .setStyle(
+                Notification.MediaStyle()
+                    .setMediaSession(mediaSession.sessionToken)
+                    .setShowActionsInCompactView(0, 1, 2),
+            )
+            .build()
+    }
+
+    /** Notification actions target the same service, even after process death. */
+    private fun commandPendingIntent(action: String, requestCode: Int): PendingIntent =
+        PendingIntent.getForegroundService(
+            this,
+            requestCode,
+            intent(this, action)
+                .putExtra(RemoteExtra, true)
+                .setData(Uri.parse("airmedy-notification:$action")),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
 
     private fun nowPlayingContentIntent(): PendingIntent = PendingIntent.getActivity(
         this,
@@ -2581,8 +2793,16 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
     }
 
     /** Desktop reloads the current track's lyrics after a successful tag edit. */
-    internal fun reloadCurrentLyrics() {
+    internal fun reloadCurrentLyrics(force: Boolean = false) {
+        if (force) lyricsForceRefresh.set(true)
         lyricsPlay.value++
+    }
+
+    /** Desktop `PlaybackService.refreshLyrics(trackID:)`: only the current track reloads, bypassing its cache. */
+    private fun refreshCurrentLyrics(trackId: String) {
+        if (state.value.trackIdOrNull() != trackId) return
+        synchronized(lyricsLock) { lyricsGeneration.incrementAndGet() }
+        reloadCurrentLyrics(force = true)
     }
 
     /** Host-test seam: proves the replaced file was reopened, not just republished in state. */
@@ -2624,6 +2844,14 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         internal const val ActionStartMoodRadio = "me.misa198.airmedy.player.START_MOOD_RADIO"
         internal const val ActionSetVolume = "me.misa198.airmedy.player.SET_VOLUME"
         internal const val ActionSetMuted = "me.misa198.airmedy.player.SET_MUTED"
+        internal const val ActionTogglePlayPause = "me.misa198.airmedy.player.TOGGLE_PLAY_PAUSE"
+        internal const val ActionToggleShuffle = "me.misa198.airmedy.player.TOGGLE_SHUFFLE"
+        internal const val ActionCycleRepeat = "me.misa198.airmedy.player.CYCLE_REPEAT"
+        internal const val ActionToggleMute = "me.misa198.airmedy.player.TOGGLE_MUTE"
+        internal const val ActionToggleFavorite = "me.misa198.airmedy.player.TOGGLE_FAVORITE"
+        internal const val ActionSeekBy = "me.misa198.airmedy.player.SEEK_BY"
+        internal const val ActionRefreshLyrics = "me.misa198.airmedy.player.REFRESH_LYRICS"
+        internal const val RemoteExtra = "remote"
         internal const val ActionPlayAlbum = "me.misa198.airmedy.player.PLAY_ALBUM"
         internal const val ActionPlayCollection = "me.misa198.airmedy.player.PLAY_COLLECTION"
         internal const val ActionShuffleLibrary = "me.misa198.airmedy.player.SHUFFLE_LIBRARY"
@@ -2640,7 +2868,9 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         internal const val RepeatModeExtra = "repeat_mode"
         private const val PreviousRestartThresholdMs = 3_000L
         private const val DuckedFocusGain = 0.2f
-        private const val ChannelId = "playback"
+        internal const val ChannelId = "playback"
+        private const val LegacyTrackAdvanceChannelId = "track-advance"
+        private const val TrackAdvanceSilentChannelId = "track-advance-silent"
         private const val NotificationId = 2002
         private const val NowPlayingArtworkSizePx = 512
         /** Commands that add to or replace the queue. */
@@ -2650,22 +2880,35 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         )
         private val PreloadResyncActions = setOf(
             ActionSetShuffle, ActionSetRepeat, ActionPlayNext, ActionAppend, ActionRemove, ActionReorder, ActionStartMoodRadio,
+            ActionToggleShuffle, ActionCycleRepeat,
         )
         private val MoodRadioStoppingActions = setOf(
             ActionPlay, ActionShuffle, ActionStop, ActionClearQueue,
             ActionPlayAlbum, ActionPlayCollection, ActionShuffleLibrary,
         )
-        /** Every action [PlaybackController] sends through `startForegroundService`. */
+        /**
+         * UI edits that run from a foreground Activity and never open playback,
+         * so they use `startService` and do not need a foreground placeholder.
+         * The same actions from the widget/notification carry [RemoteExtra].
+         */
+        private val BackgroundPreferenceActions = setOf(
+            ActionPause, ActionStop, ActionClearQueue, ActionSetShuffle, ActionSetRepeat,
+            ActionSetVolume, ActionSetMuted, ActionPlayNext, ActionAppend, ActionReorder,
+            ActionToggleShuffle, ActionCycleRepeat, ActionToggleMute, ActionToggleFavorite, ActionSeek,
+        )
+        /** Every action that may be sent to the service through `startForegroundService`. */
         private val ForegroundCommandActions = setOf(
             ActionPlay, ActionShuffle, ActionPause, ActionResume, ActionStop, ActionClearQueue,
             ActionNext, ActionPrevious, ActionSeek, ActionSetShuffle, ActionSetRepeat,
             ActionPlayNext, ActionAppend, ActionSelect, ActionRemove, ActionReorder, ActionStartMoodRadio,
             ActionSetVolume, ActionSetMuted, ActionPlayAlbum, ActionPlayCollection, ActionShuffleLibrary,
+            ActionToggleMute, ActionTogglePlayPause, ActionToggleShuffle, ActionCycleRepeat, ActionToggleFavorite, ActionSeekBy,
         )
         private val nowPlayingArtworkCache = LruCache<String, Bitmap>(20)
         internal val state = MutableStateFlow<PlaybackState>(PlaybackState.Idle)
         internal val queueState = MutableStateFlow(PlaybackQueueSnapshot())
         internal val maxQueueSize = MutableStateFlow(MaxPlaybackQueueSize)
+        internal val mutedState = MutableStateFlow(false)
         internal val lyricsState = MutableStateFlow(PlaybackLyricsState())
         /** Bumped for every new play, so a restart of the same track reads its lyrics again. */
         internal val lyricsPlay = MutableStateFlow(0)

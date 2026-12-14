@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -84,6 +85,11 @@ import me.misa198.airmedy.ui.screens.CreateEqualizerProfileBottomSheet
 import me.misa198.airmedy.ui.screens.EqualizerProfileMenuBottomSheet
 import me.misa198.airmedy.ui.components.TrackContextBottomSheet
 import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
+import me.misa198.airmedy.ui.components.LocalTrackSelectionHost
+import me.misa198.airmedy.ui.components.TrackSelection
+import me.misa198.airmedy.ui.components.TrackSelectionBar
+import me.misa198.airmedy.ui.components.TrackSelectionHost
+import me.misa198.airmedy.ui.components.TrackSelectionSaver
 import me.misa198.airmedy.ui.theme.AirmedyTheme
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 import me.misa198.airmedy.player.PlaybackState
@@ -93,6 +99,21 @@ import me.misa198.airmedy.sync.AndroidSyncState
 import me.misa198.airmedy.sync.LibraryPlaylist
 
 private enum class EqualizerProfileSheet { Menu, Create, Rename, DeleteConfirmation }
+
+/** One create-playlist request: the open sheet and, for a selection, the tracks it will contain. */
+internal data class CreatePlaylistSheetRequest(val trackIds: List<String>? = null)
+
+internal val CreatePlaylistSheetRequestSaver: Saver<CreatePlaylistSheetRequest?, Any> = Saver(
+    save = { request ->
+        request?.let { listOf<Any>(it.trackIds != null) + it.trackIds.orEmpty() }
+    },
+    restore = { saved ->
+        val values = saved as? List<*> ?: return@Saver null
+        val fromSelection = values.firstOrNull() as? Boolean ?: false
+        val ids = values.drop(1).filterIsInstance<String>()
+        CreatePlaylistSheetRequest(trackIds = if (fromSelection) ids else null)
+    },
+)
 
 internal fun shouldShowHeaderBlur(
     isContentScrolled: Boolean,
@@ -150,6 +171,7 @@ internal fun App(
     moodAnalysisEnabled: Boolean = false,
     loadMoodGrid: suspend () -> MoodDensityGrid? = { null },
     recheckMoodAnalysis: suspend () -> Boolean = { moodAnalysisEnabled },
+    searchRequest: Int = 0,
 ) {
     val library = destinations.library
     val settings = destinations.settings
@@ -169,7 +191,14 @@ internal fun App(
                 onUpdate = { onIntent(AppIntent.OpenExternalUrl(it)) },
             )
         }
+        var searchFocusPending by remember { mutableStateOf(false) }
+        val trackSelectionState = rememberSaveable(stateSaver = TrackSelectionSaver) { mutableStateOf(TrackSelection()) }
+        val trackSelection = remember(trackSelectionState) { TrackSelectionHost(trackSelectionState) }
         CompositionLocalProvider(
+            LocalTrackSelectionHost provides trackSelection,
+            me.misa198.airmedy.ui.shell.LocalSearchFocus provides me.misa198.airmedy.ui.shell.SearchFocus(searchFocusPending) {
+                searchFocusPending = false
+            },
             me.misa198.airmedy.ui.components.LocalMoodRadioMenuActions provides me.misa198.airmedy.ui.components.MoodRadioMenuActions(
                 playback.moodRadioEligibleTrackIds, playback.onStartMoodRadio,
             ),
@@ -307,7 +336,16 @@ internal fun App(
             currentPage == AppStackPage.LibraryArtists || currentPage == AppStackPage.LibraryAlbums ||
             currentPage == AppStackPage.LibraryGenres || currentPage == AppStackPage.LibraryComposers
         val showPlaylistAddAction = currentPage == AppStackPage.LibraryPlaylists
-        var showCreatePlaylistSheet by rememberSaveable { mutableStateOf(false) }
+        // The search shortcut: leave fullscreen, open Search and let its field take focus.
+        LaunchedEffect(searchRequest) {
+            if (searchRequest > 0) {
+                searchFocusPending = true
+                closeFullScreenPlayerThen { onIntent(AppIntent.OpenPage(AppStackPage.LibrarySearch)) }
+            }
+        }
+        var createPlaylistSheet by rememberSaveable(stateSaver = CreatePlaylistSheetRequestSaver) {
+            mutableStateOf<CreatePlaylistSheetRequest?>(null)
+        }
         var showSmartPlaylistSheet by rememberSaveable { mutableStateOf(false) }
         var smartEditorPlaylistId by rememberSaveable { mutableStateOf<String?>(null) }
         val importPlaylistLauncher = rememberLauncherForActivityResult(
@@ -316,7 +354,6 @@ internal fun App(
             if (uri != null) library.playlists.onImport(uri)
         }
         var showLyricsInfoSheet by rememberSaveable { mutableStateOf(false) }
-        var createPlaylistForTracks by remember { mutableStateOf<List<String>?>(null) }
         BackHandler(enabled = showBack) { onIntent(AppIntent.NavigateBack) }
 
         val isContentScrolled by remember(uiState.selectedDestination, uiState.homeAnalytics, currentPage, homeListState, insightListState, libraryListState, tracksListState, artistsListState, albumsListState, artistDetailsListState, genreDetailsListState, composerDetailsListState, genresListState, composersListState, playlistsListState, recentlyAddedListState) {
@@ -468,7 +505,7 @@ internal fun App(
                             hazeState = hazeState,
                             symbol = MaterialSymbols.Add,
                             label = stringResource(R.string.playlist_create),
-                            onClick = { showCreatePlaylistSheet = true },
+                            onClick = { createPlaylistSheet = CreatePlaylistSheetRequest() },
                         )
                         AirmedyGlassIconButton(
                             hazeState = hazeState,
@@ -565,14 +602,13 @@ internal fun App(
                     )
                 }
             }
-            if (showCreatePlaylistSheet) {
+            createPlaylistSheet?.let { request ->
                 CreatePlaylistBottomSheet(
-                    onDismiss = { showCreatePlaylistSheet = false; createPlaylistForTracks = null },
+                    onDismiss = { createPlaylistSheet = null },
                     onCreate = { name, artworkUri ->
-                        showCreatePlaylistSheet = false
-                        createPlaylistForTracks?.let { library.playlists.onCreateWithTracks(name, artworkUri, it) }
+                        createPlaylistSheet = null
+                        request.trackIds?.let { library.playlists.onCreateWithTracks(name, artworkUri, it) }
                             ?: library.playlists.onCreate(name, artworkUri)
-                        createPlaylistForTracks = null
                     },
                 )
             }
@@ -741,6 +777,8 @@ internal fun App(
                 onStartMoodRadio = playback.onStartMoodRadio,
                 onTrackGoToAlbum = { albumId -> onIntent(AppIntent.OpenAlbumDetails(albumId)) },
                 onTrackGoToArtist = { artistId -> onIntent(AppIntent.OpenArtistDetails(artistId)) },
+                onRefreshLyrics = playback.onRefreshLyrics,
+                canRefreshLyrics = playback.canFindLyrics,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
@@ -786,6 +824,8 @@ internal fun App(
                 onTrackGoToAlbum = { albumId -> onIntent(AppIntent.OpenAlbumDetails(albumId)) },
                 onTrackGoToArtist = { artistId -> onIntent(AppIntent.OpenArtistDetails(artistId)) },
                 onTrackContextBottomSheet = { request -> trackContextSheet = request },
+                onRefreshLyrics = playback.onRefreshLyrics,
+                canRefreshLyrics = playback.canFindLyrics,
                 onCloseFullscreenThen = ::closeFullScreenPlayerThen,
                 onOpenMediaOutputSwitcher = playback.onOpenMediaOutputSwitcher,
                 onDismiss = {
@@ -799,6 +839,40 @@ internal fun App(
                     }
                 },
                 hazeState = hazeState,
+                muted = playback.muted,
+                onToggleMute = playback.onToggleMute,
+                vinylArtwork = playback.vinylArtwork,
+                livingLyricsBackground = playback.livingLyricsBackground,
+            )
+            // Fullscreen and mini player disappear on failure, so the reason is shown over whatever is up.
+            val playbackFailure = playbackState as? PlaybackState.Failed
+            var dismissedFailure by rememberSaveable { mutableStateOf<String?>(null) }
+            if (playbackFailure != null && "${playbackFailure.trackId}:${playbackFailure.reason}" != dismissedFailure) {
+                val dismiss = { dismissedFailure = "${playbackFailure.trackId}:${playbackFailure.reason}" }
+                AirmedyDialog(
+                    title = stringResource(R.string.playback_error_title),
+                    description = playbackFailure.reason,
+                    dismissLabel = stringResource(R.string.ok),
+                    onDismiss = dismiss,
+                    confirmLabel = stringResource(R.string.ok),
+                    onConfirm = dismiss,
+                    showDismissButton = false,
+                )
+            } else if (playbackFailure == null) {
+                SideEffect { dismissedFailure = null }
+            }
+            TrackSelectionBar(
+                host = trackSelection,
+                queue = playbackQueue,
+                onPlayNext = playback.onTracksPlayNext,
+                onAddToQueue = playback.onTracksAddToQueue,
+                onFavorite = playback.onFavoriteToggle,
+                onAddToPlaylist = { ids -> trackContextSheet = TrackContextBottomSheetRequest.Playlist(ids, addOnly = true) },
+                onRemoveFromPlaylist = { playlistId, ids -> library.playlists.onMembershipChange(playlistId, ids, false) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(start = 20.dp, end = 20.dp, bottom = FloatingNavigationBottomMargin),
             )
             trackContextSheet?.let { request ->
                 TrackContextBottomSheet(
@@ -817,8 +891,7 @@ internal fun App(
                     onPlaylistMembershipChange = library.playlists.onMembershipChange,
                     onCreatePlaylistRequested = { trackIds ->
                         trackContextSheet = null
-                        createPlaylistForTracks = trackIds
-                        showCreatePlaylistSheet = true
+                        createPlaylistSheet = CreatePlaylistSheetRequest(trackIds = trackIds)
                     },
                 )
             }

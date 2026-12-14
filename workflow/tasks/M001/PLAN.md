@@ -202,7 +202,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/browse` view-model tests and instrumented screen tests.
   - Acceptance: Every listed screen action is reachable on local data. Rows owned by T020 are done in the status file.
 
-- [ ] T021 — Player surfaces, shell, shortcuts, multi-select, widget and notifications
+- [x] T021 — Player surfaces, shell, shortcuts, multi-select, widget and notifications
   - Depends on: T020
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/ui`, widget provider, notification
   - Reference: `Presentation/{Layout,Playback,MiniPlayer,Tray,Shared}`

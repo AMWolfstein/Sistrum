@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.SelectableTrackList
 import me.misa198.airmedy.ui.components.TrackContextArtist
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.PaddingValues
@@ -69,68 +70,95 @@ internal fun GenreDetailsContent(
     val groupActions = AlbumGroupActions(
         playbackQueue, hazeState, onPlayGroup, onPlayNext, onAddToQueue, onAlbumAddToFavorites, onTrackContextBottomSheet,
     )
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        state = listState,
-        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
-    ) {
-        item("hero") {
-            ArtworkHeroBackdrop(null, Modifier.fillMaxWidth(), onHeroColorChanged) {
-                GenreContextMenu(
-                    trackIds = uiState.tracks.map { it.id },
-                    expanded = menuExpanded,
-                    onDismiss = { menuExpanded = false },
+    // Selection covers every row that offers Select: album tracks and the albumless section.
+    SelectableTrackList("genre:${genre.id}", uiState.tracks) {
+        LazyColumn(
+            modifier = modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+        ) {
+            item("hero") {
+                ArtworkHeroBackdrop(null, Modifier.fillMaxWidth(), onHeroColorChanged) {
+                    GenreContextMenu(
+                        trackIds = uiState.tracks.map { it.id },
+                        expanded = menuExpanded,
+                        onDismiss = { menuExpanded = false },
+                        onPlayNext = onPlayNext,
+                        onAddToQueue = onAddToQueue,
+                        onBottomSheetRequested = onTrackContextBottomSheet,
+                        hazeState = hazeState,
+                        playbackQueue = playbackQueue,
+                    ) {
+                        DetailHero(
+                        title = genre.name,
+                        subtitle = stringResource(
+                            R.string.genre_details_summary,
+                            pluralStringResource(R.plurals.genre_details_album_count, uiState.albums.size, uiState.albums.size),
+                            pluralStringResource(R.plurals.genre_details_track_count, uiState.tracks.size, uiState.tracks.size),
+                        ),
+                        metadata = formatAlbumTotalDuration(
+                            albumTotalDurationSeconds(uiState.tracks),
+                            LocalConfiguration.current.locales[0],
+                        ),
+                        playLabel = stringResource(R.string.player_play),
+                        shuffleLabel = stringResource(R.string.player_shuffle),
+                        moreLabel = stringResource(R.string.genre_row_more_options),
+                        modifier = Modifier.fillMaxWidth().padding(
+                            start = 24.dp,
+                            top = contentPadding.calculateTopPadding() - 8.dp,
+                            end = 24.dp,
+                            bottom = 20.dp,
+                        ),
+                        showArtwork = false,
+                        onPlayClick = onPlay,
+                        onShuffleClick = onShuffle,
+                        onMoreClick = { menuExpanded = true },
+                        )
+                    }
+                }
+            }
+            uiState.albums.forEachIndexed { index, album ->
+                item(key = album.id, contentType = "genre_album_row") {
+                    if (index == 0) InsetListDivider(Modifier.testTag(GenreAlbumDividerTag))
+                    AlbumGroupHeader(
+                        key = album.id,
+                        title = album.title,
+                        artist = album.artist.ifBlank { stringResource(R.string.album_unknown_artist) },
+                        artworkPath = album.artworkPath,
+                        tracks = tracksByAlbum[album.id].orEmpty(),
+                        actions = groupActions,
+                        onClick = { onAlbumClick(album) },
+                    )
+                    InsetListDivider(Modifier.testTag(GenreAlbumDividerTag))
+                }
+                // Desktop lists each album's tracks under it, in disc and track order.
+                albumlessTrackRows(
+                    tracks = tracksByAlbum[album.id].orEmpty(),
+                    playbackQueue = playbackQueue,
+                    onTrackClick = onTrackClick,
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,
                     onBottomSheetRequested = onTrackContextBottomSheet,
-                    hazeState = hazeState,
-                    playbackQueue = playbackQueue,
-                ) {
-                    DetailHero(
-                    title = genre.name,
-                    subtitle = stringResource(
-                        R.string.genre_details_summary,
-                        pluralStringResource(R.plurals.genre_details_album_count, uiState.albums.size, uiState.albums.size),
-                        pluralStringResource(R.plurals.genre_details_track_count, uiState.tracks.size, uiState.tracks.size),
-                    ),
-                    metadata = formatAlbumTotalDuration(
-                        albumTotalDurationSeconds(uiState.tracks),
-                        LocalConfiguration.current.locales[0],
-                    ),
-                    playLabel = stringResource(R.string.player_play),
-                    shuffleLabel = stringResource(R.string.player_shuffle),
-                    moreLabel = stringResource(R.string.genre_row_more_options),
-                    modifier = Modifier.fillMaxWidth().padding(
-                        start = 24.dp,
-                        top = contentPadding.calculateTopPadding() - 8.dp,
-                        end = 24.dp,
-                        bottom = 20.dp,
-                    ),
-                    showArtwork = false,
-                    onPlayClick = onPlay,
-                    onShuffleClick = onShuffle,
-                    onMoreClick = { menuExpanded = true },
+                    onFavoriteChange = onTrackFavoriteToggle,
+                    onGoToArtist = onTrackArtistClick,
+                )
+            }
+            if (uiState.albumlessTracks.isNotEmpty()) {
+                item(key = "albumless-header", contentType = "albumless_header") {
+                    AlbumGroupHeader(
+                        key = "albumless",
+                        title = stringResource(R.string.album_unknown_title),
+                        artist = "",
+                        artworkPath = null,
+                        tracks = uiState.albumlessTracks,
+                        actions = groupActions,
+                        onClick = null,
                     )
+                    InsetListDivider()
                 }
             }
-        }
-        uiState.albums.forEachIndexed { index, album ->
-            item(key = album.id, contentType = "genre_album_row") {
-                if (index == 0) InsetListDivider(Modifier.testTag(GenreAlbumDividerTag))
-                AlbumGroupHeader(
-                    key = album.id,
-                    title = album.title,
-                    artist = album.artist.ifBlank { stringResource(R.string.album_unknown_artist) },
-                    artworkPath = album.artworkPath,
-                    tracks = tracksByAlbum[album.id].orEmpty(),
-                    actions = groupActions,
-                    onClick = { onAlbumClick(album) },
-                )
-                InsetListDivider(Modifier.testTag(GenreAlbumDividerTag))
-            }
-            // Desktop lists each album's tracks under it, in disc and track order.
             albumlessTrackRows(
-                tracks = tracksByAlbum[album.id].orEmpty(),
+                tracks = uiState.albumlessTracks,
                 playbackQueue = playbackQueue,
                 onTrackClick = onTrackClick,
                 onPlayNext = onPlayNext,
@@ -140,29 +168,5 @@ internal fun GenreDetailsContent(
                 onGoToArtist = onTrackArtistClick,
             )
         }
-        if (uiState.albumlessTracks.isNotEmpty()) {
-            item(key = "albumless-header", contentType = "albumless_header") {
-                AlbumGroupHeader(
-                    key = "albumless",
-                    title = stringResource(R.string.album_unknown_title),
-                    artist = "",
-                    artworkPath = null,
-                    tracks = uiState.albumlessTracks,
-                    actions = groupActions,
-                    onClick = null,
-                )
-                InsetListDivider()
-            }
-        }
-        albumlessTrackRows(
-            tracks = uiState.albumlessTracks,
-            playbackQueue = playbackQueue,
-            onTrackClick = onTrackClick,
-            onPlayNext = onPlayNext,
-            onAddToQueue = onAddToQueue,
-            onBottomSheetRequested = onTrackContextBottomSheet,
-            onFavoriteChange = onTrackFavoriteToggle,
-            onGoToArtist = onTrackArtistClick,
-        )
     }
 }

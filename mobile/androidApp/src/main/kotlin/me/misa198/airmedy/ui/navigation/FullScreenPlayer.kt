@@ -112,6 +112,8 @@ internal fun FullScreenPlayer(
     onTrackGoToAlbum: (String) -> Unit = {},
     onTrackGoToArtist: (String) -> Unit = {},
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
+    onRefreshLyrics: (String) -> Unit = {},
+    canRefreshLyrics: Boolean = true,
     onCloseFullscreenThen: ((() -> Unit) -> Unit) = { action -> action() },
     onOpenMediaOutputSwitcher: () -> Unit,
     onDismiss: () -> Unit,
@@ -119,6 +121,10 @@ internal fun FullScreenPlayer(
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
     foldingFeatures: List<PlayerFoldingFeature> = emptyList(),
+    muted: Boolean = false,
+    onToggleMute: () -> Unit = {},
+    vinylArtwork: Boolean = false,
+    livingLyricsBackground: Boolean = livingArtworkBackground,
 ) {
     val item = playbackState.fullScreenItemOrNull() ?: return
     // The fullscreen panel moves independently from the persistent chrome. Its
@@ -264,12 +270,15 @@ internal fun FullScreenPlayer(
         }
         val panelHeightPx = with(density) { maxHeight.toPx() }
         val panelOffsetPx = panelHeightPx * (1f - expansionProgress.value)
+        val lyricsPanelVisible = displayedPanel == FullScreenPlayerPanel.Lyrics
+        val livingBackground = if (lyricsPanelVisible) livingLyricsBackground else livingArtworkBackground
         Box(
             modifier = Modifier
             .fillMaxSize()
             .offset { IntOffset(0, (panelOffsetPx + dragOffset.value).roundToInt()) }
             .alpha((expansionProgress.value * 8f).coerceIn(0f, 1f))
             .semantics { contentDescription = playerDescription }
+            .testTag(if (livingBackground) PlayerBackgroundLivingTag else PlayerBackgroundSolidTag)
             .pointerInput(closeThresholdPx, layoutMode) {
                 detectVerticalDragGestures(
                     onVerticalDrag = { change, dragAmount ->
@@ -297,9 +306,15 @@ internal fun FullScreenPlayer(
                 crossfadeProgress = crossfadeProgress,
                 isArtworkCrossfading = isArtworkCrossfading,
                 crossfade = activeArtworkCrossfade,
-                livingArtworkBackground = livingArtworkBackground,
+                // Wherever the lyrics panel is the visible surface, including
+                // the wide layout where it is part of the player, use its own
+                // background choice.
+                livingArtworkBackground = livingBackground,
                 livingArtworkStyle = livingArtworkStyle,
                 showArtwork = layoutMode == PlayerLayoutMode.Square && selectedPanel == null,
+                vinyl = vinylArtwork,
+                isPlaying = isPlaying,
+                progress = if (durationMs > 0L) currentPositionMs.toFloat() / durationMs else 0f,
                 modifier = Modifier
                     .fillMaxSize()
                     .then(if (glassHazeState == null) Modifier else Modifier.hazeSource(glassHazeState)),
@@ -326,6 +341,8 @@ internal fun FullScreenPlayer(
                     onTrackGoToAlbum = onTrackGoToAlbum,
                     onTrackGoToArtist = onTrackGoToArtist,
                     onTrackContextBottomSheet = onTrackContextBottomSheet,
+                    onRefreshLyrics = onRefreshLyrics,
+                    canRefreshLyrics = canRefreshLyrics,
                     onCloseFullscreenThen = onCloseFullscreenThen,
                 )
             }
@@ -350,6 +367,8 @@ internal fun FullScreenPlayer(
                         onTrackGoToAlbum = onTrackGoToAlbum,
                         onTrackGoToArtist = onTrackGoToArtist,
                         onTrackContextBottomSheet = onTrackContextBottomSheet,
+                        onRefreshLyrics = { id -> onRefreshLyrics(id) },
+                        canRefreshLyrics = canRefreshLyrics,
                         onCloseFullscreenThen = onCloseFullscreenThen,
                         hazeState = glassHazeState,
                         reservedBottom = queueReservedBottom,
@@ -404,6 +423,8 @@ internal fun FullScreenPlayer(
                                 incomingArtwork = incomingArtwork, crossfadeProgress = crossfadeProgress,
                                 isArtworkCrossfading = isArtworkCrossfading, modifier = artworkModifier,
                                 livingArtworkBackground = livingArtworkBackground,
+                                vinyl = vinylArtwork, isPlaying = isPlaying,
+                                progress = if (durationMs > 0L) currentPositionMs.toFloat() / durationMs else 0f,
                             )
                         },
                         metadata = { metadataContent(false) },
@@ -428,6 +449,7 @@ internal fun FullScreenPlayer(
                                 onVolumeChange = onVolumeChange,
                                 onPrevious = onPrevious, onPlayPause = onPlayPause, onNext = onNext,
                                 onOpenMediaOutputSwitcher = onOpenMediaOutputSwitcher,
+                                muted = muted, onToggleMute = onToggleMute,
                             )
                         },
                         panelContent = { width -> panelContent(displayedPanel, width, 0.dp) },
@@ -465,9 +487,10 @@ internal fun FullScreenPlayer(
                             },
                             panelContent = { width -> panelContent(selectedPanel, width, 0.dp) },
                             footer = {
+                                // This layout has no volume row, so mute sits with the panel buttons.
                                 FullScreenPanelButtons(
                                     selectedPanel, queue, { selectedPanel = it },
-                                )
+                                ) { FullScreenMuteButton(muted, onToggleMute) }
                             },
                         )
                     }
@@ -492,6 +515,8 @@ internal fun FullScreenPlayer(
                                 incomingArtwork = incomingArtwork, crossfadeProgress = crossfadeProgress,
                                 isArtworkCrossfading = isArtworkCrossfading, modifier = artworkModifier,
                                 livingArtworkBackground = livingArtworkBackground,
+                                vinyl = vinylArtwork, isPlaying = isPlaying,
+                                progress = if (durationMs > 0L) currentPositionMs.toFloat() / durationMs else 0f,
                             )
                         },
                         metadata = metadataContent,
@@ -540,6 +565,8 @@ internal fun FullScreenPlayer(
                                 onPlayPause = onPlayPause,
                                 onNext = onNext,
                                 onOpenMediaOutputSwitcher = onOpenMediaOutputSwitcher,
+                                muted = muted,
+                                onToggleMute = onToggleMute,
                                 modifier = controlsModifier.lyricsControlsInteraction(lyricsControlsAutoHide),
                             )
                         },
@@ -561,6 +588,9 @@ internal fun FullScreenPlayer(
         }
     }
 }
+
+private const val PlayerBackgroundLivingTag = "player_background_living"
+private const val PlayerBackgroundSolidTag = "player_background_solid"
 
 private fun PlaybackState.fullScreenItemOrNull(): PlaybackItem? = when (this) {
     PlaybackState.Idle, is PlaybackState.Failed -> null

@@ -46,6 +46,23 @@
             android:name=".player.PlaybackService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+        <!-- Read-only entry for system media resumption. The permission belongs to the
+             system, so an ordinary app can neither start nor bind it. -->
+        <service
+            android:name=".player.MediaResumptionService"
+            android:exported="true"
+            android:permission="android.permission.MEDIA_CONTENT_CONTROL">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".player.PlaybackMediaButtonReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON" />
+            </intent-filter>
+        </receiver>
         <activity
             android:exported="true"
             android:launchMode="singleTop"
@@ -89,6 +106,20 @@
                     android:scheme="airmedy" />
             </intent-filter>
         </activity>
+        <receiver
+            android:name=".widget.PlayerWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/player_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.PlayerWidgetReconcileReceiver"
+            android:exported="false" />
     </application>
 
 </manifest>

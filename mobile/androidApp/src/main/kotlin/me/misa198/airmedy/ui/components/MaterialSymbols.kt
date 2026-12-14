@@ -94,6 +94,8 @@ object MaterialSymbols {
     const val Airplay = "airplay"
     const val VolumeDown = "volume_down"
     const val VolumeUp = "volume_up"
+    const val VolumeOff = "volume_off"
+    const val MyLocation = "my_location"
     const val People = "group"
     const val Person = "person"
     const val Album = "album"

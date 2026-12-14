@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.SelectableTrackList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -113,134 +114,96 @@ internal fun AlbumDetailsContent(
         start = 0.dp,
         end = 0.dp,
     )
-    BoxWithConstraints(modifier.fillMaxSize()) {
-    val widths = trackColumnWidths(table, maxWidth.value - 44f)
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
-        item("hero") {
-            ArtworkHeroBackdrop(album.artworkPath, Modifier.fillMaxWidth(), onHeroColorChanged) {
-                DetailHero(
-                    album.title,
-                    album.artist.ifBlank { stringResource(R.string.album_unknown_artist) },
-                    metadata,
-                    stringResource(R.string.player_play),
-                    stringResource(R.string.player_shuffle),
-                    stringResource(R.string.album_row_more_options),
-                    Modifier.fillMaxWidth().padding(
-                        start = 24.dp,
-                        top = contentPadding.calculateTopPadding(),
-                        end = 24.dp,
-                        bottom = 20.dp,
-                    ),
-                    album.artworkPath,
-                    artworkSize = trackInfoArtworkSize,
-                    onPlayClick = { playRows(false) },
-                    onShuffleClick = { playRows(true) },
-                    onMoreClick = { albumMenuExpanded = true },
-                    // Desktop links each album artist; several open the picker sheet.
-                    onSubtitleClick = album.artistLinks.map { (id, name) -> TrackContextArtist(id, name) }
-                        .takeIf { it.isNotEmpty() }
-                        ?.let { artists ->
-                            {
-                                artists.singleOrNull()?.let(onTrackArtistClick)
-                                    ?: onTrackContextBottomSheet(TrackContextBottomSheetRequest.Artists(artists))
-                            }
+    SelectableTrackList("album:${album.id}", rows) {
+        BoxWithConstraints(modifier.fillMaxSize()) {
+        val widths = trackColumnWidths(table, maxWidth.value - 44f)
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = listPadding) {
+            item("hero") {
+                ArtworkHeroBackdrop(album.artworkPath, Modifier.fillMaxWidth(), onHeroColorChanged) {
+                    DetailHero(
+                        album.title,
+                        album.artist.ifBlank { stringResource(R.string.album_unknown_artist) },
+                        metadata,
+                        stringResource(R.string.player_play),
+                        stringResource(R.string.player_shuffle),
+                        stringResource(R.string.album_row_more_options),
+                        Modifier.fillMaxWidth().padding(
+                            start = 24.dp,
+                            top = contentPadding.calculateTopPadding(),
+                            end = 24.dp,
+                            bottom = 20.dp,
+                        ),
+                        album.artworkPath,
+                        artworkSize = trackInfoArtworkSize,
+                        onPlayClick = { playRows(false) },
+                        onShuffleClick = { playRows(true) },
+                        onMoreClick = { albumMenuExpanded = true },
+                        // Desktop links each album artist; several open the picker sheet.
+                        onSubtitleClick = album.artistLinks.map { (id, name) -> TrackContextArtist(id, name) }
+                            .takeIf { it.isNotEmpty() }
+                            ?.let { artists ->
+                                {
+                                    artists.singleOrNull()?.let(onTrackArtistClick)
+                                        ?: onTrackContextBottomSheet(TrackContextBottomSheetRequest.Artists(artists))
+                                }
+                            },
+                        moreAction = { moreButton ->
+                            AlbumContextMenu(
+                                tracks = uiState.tracks,
+                                expanded = albumMenuExpanded,
+                                onDismiss = { albumMenuExpanded = false },
+                                hazeState = hazeState,
+                                playbackQueue = playbackQueue,
+                                onPlay = { playAlbum(false) },
+                                onShuffle = { playAlbum(true) },
+                                onPlayNext = onAlbumPlayNext,
+                                onAddToQueue = onAlbumAddToQueue,
+                                onAddToFavorites = onAlbumAddToFavorites,
+                                onBottomSheetRequested = onTrackContextBottomSheet,
+                                anchor = moreButton,
+                            )
                         },
-                    moreAction = { moreButton ->
-                        AlbumContextMenu(
-                            tracks = uiState.tracks,
-                            expanded = albumMenuExpanded,
-                            onDismiss = { albumMenuExpanded = false },
-                            hazeState = hazeState,
-                            playbackQueue = playbackQueue,
-                            onPlay = { playAlbum(false) },
-                            onShuffle = { playAlbum(true) },
-                            onPlayNext = onAlbumPlayNext,
-                            onAddToQueue = onAlbumAddToQueue,
-                            onAddToFavorites = onAlbumAddToFavorites,
-                            onBottomSheetRequested = onTrackContextBottomSheet,
-                            anchor = moreButton,
-                        )
-                    },
-                )
-            }
-        }
-        item("table-header") {
-            Column(Modifier.padding(horizontal = 22.dp)) {
-                listOf(
-                    R.string.metadata_release_date to album.releaseDate,
-                    R.string.metadata_original_date to album.originalDate,
-                ).filter { it.second.isNotBlank() }.forEach { (label, date) ->
-                    Text(
-                        text = "${stringResource(label)}: $date",
-                        color = colors.textMuted,
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
                     )
                 }
-                LibraryTextFilter(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = stringResource(R.string.filter_placeholder_search),
-                )
-                TrackTableHeader(
-                    table = table,
-                    widths = widths,
-                    scrollState = horizontalScroll,
-                    onSort = { savedTable = table.cycle(it).encode() },
-                    onResize = { column, width -> savedTable = table.resize(column, width).encode() },
-                    onMove = { source, target -> savedTable = table.move(source, target).encode() },
-                )
             }
-        }
-        itemsIndexed(rows, key = { _, track -> track.id }) { index, track ->
-            val disc = albumDisc(track.discNumber)
-            if (showDiscs && (index == 0 || albumDisc(rows[index - 1].discNumber) != disc)) {
-                Text(
-                    text = "${stringResource(R.string.track_info_disc)} $disc",
-                    color = colors.textMuted,
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 6.dp),
-                )
+            item("table-header") {
+                Column(Modifier.padding(horizontal = 22.dp)) {
+                    listOf(
+                        R.string.metadata_release_date to album.releaseDate,
+                        R.string.metadata_original_date to album.originalDate,
+                    ).filter { it.second.isNotBlank() }.forEach { (label, date) ->
+                        Text(
+                            text = "${stringResource(label)}: $date",
+                            color = colors.textMuted,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(horizontal = 2.dp, vertical = 2.dp),
+                        )
+                    }
+                    LibraryTextFilter(
+                        value = query,
+                        onValueChange = { query = it },
+                        placeholder = stringResource(R.string.filter_placeholder_search),
+                    )
+                    TrackTableHeader(
+                        table = table,
+                        widths = widths,
+                        scrollState = horizontalScroll,
+                        onSort = { savedTable = table.cycle(it).encode() },
+                        onResize = { column, width -> savedTable = table.resize(column, width).encode() },
+                        onMove = { source, target -> savedTable = table.move(source, target).encode() },
+                    )
+                }
             }
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp)
-                    .height(1.dp)
-                    .background(colors.borderGlass)
-                    .testTag(AlbumTrackDividerTag),
-            )
-            TrackContextMenu(
-                track = track,
-                expanded = contextTrack == track.id,
-                onDismiss = { if (contextTrack == track.id) contextTrack = null },
-                actions = TrackContextMenuActions(goToAlbum = false),
-                playbackQueue = playbackQueue,
-                onPlayNext = { onTrackPlayNext(it.id) },
-                onAddToQueue = { onTrackAddToQueue(it.id) },
-                onFavoriteChange = { item, favorite -> onTrackFavoriteToggle(item.id, favorite) },
-                onGoToArtist = onTrackArtistClick,
-                onBottomSheetRequested = onTrackContextBottomSheet,
-            ) {
-                TrackTableRow(
-                    current = playbackQueue.currentTrackId == track.id,
-                    track = track,
-                    number = track.trackNumber.takeIf { it > 0 } ?: index + 1,
-                    widths = widths,
-                    compact = table.compact,
-                    scrollState = horizontalScroll,
-                    onClick = {
-                        if (onPlayDisplayed != null) onPlayDisplayed(rowIds, track.id, false) else onTrackClick(track.id)
-                    },
-                    onMoreClick = { contextTrack = track.id },
-                    onLongClick = { contextTrack = track.id },
-                    onFavoriteChange = { onTrackFavoriteToggle(track.id, it) },
-                    modifier = Modifier.padding(horizontal = 22.dp),
-                    onArtistClick = trackContextArtists(track).firstOrNull()?.let { artist -> { onTrackArtistClick(artist) } },
-                    moreDescription = R.string.album_track_row_more_options,
-                )
-            }
-            if (index == rows.lastIndex) {
+            itemsIndexed(rows, key = { _, track -> track.id }) { index, track ->
+                val disc = albumDisc(track.discNumber)
+                if (showDiscs && (index == 0 || albumDisc(rows[index - 1].discNumber) != disc)) {
+                    Text(
+                        text = "${stringResource(R.string.track_info_disc)} $disc",
+                        color = colors.textMuted,
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 6.dp),
+                    )
+                }
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -249,19 +212,59 @@ internal fun AlbumDetailsContent(
                         .background(colors.borderGlass)
                         .testTag(AlbumTrackDividerTag),
                 )
+                TrackContextMenu(
+                    track = track,
+                    expanded = contextTrack == track.id,
+                    onDismiss = { if (contextTrack == track.id) contextTrack = null },
+                    actions = TrackContextMenuActions(goToAlbum = false),
+                    playbackQueue = playbackQueue,
+                    onPlayNext = { onTrackPlayNext(it.id) },
+                    onAddToQueue = { onTrackAddToQueue(it.id) },
+                    onFavoriteChange = { item, favorite -> onTrackFavoriteToggle(item.id, favorite) },
+                    onGoToArtist = onTrackArtistClick,
+                    onBottomSheetRequested = onTrackContextBottomSheet,
+                ) {
+                    TrackTableRow(
+                        current = playbackQueue.currentTrackId == track.id,
+                        track = track,
+                        number = track.trackNumber.takeIf { it > 0 } ?: index + 1,
+                        widths = widths,
+                        compact = table.compact,
+                        scrollState = horizontalScroll,
+                        onClick = {
+                            if (onPlayDisplayed != null) onPlayDisplayed(rowIds, track.id, false) else onTrackClick(track.id)
+                        },
+                        onMoreClick = { contextTrack = track.id },
+                        onLongClick = { contextTrack = track.id },
+                        onFavoriteChange = { onTrackFavoriteToggle(track.id, it) },
+                        modifier = Modifier.padding(horizontal = 22.dp),
+                        onArtistClick = trackContextArtists(track).firstOrNull()?.let { artist -> { onTrackArtistClick(artist) } },
+                        moreDescription = R.string.album_track_row_more_options,
+                    )
+                }
+                if (index == rows.lastIndex) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 22.dp)
+                            .height(1.dp)
+                            .background(colors.borderGlass)
+                            .testTag(AlbumTrackDividerTag),
+                    )
+                }
+            }
+            album.copyright.takeIf(String::isNotBlank)?.let { copyright ->
+                item("copyright") {
+                    Text(
+                        text = copyright,
+                        color = colors.textMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 12.dp),
+                    )
+                }
             }
         }
-        album.copyright.takeIf(String::isNotBlank)?.let { copyright ->
-            item("copyright") {
-                Text(
-                    text = copyright,
-                    color = colors.textMuted,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 12.dp),
-                )
-            }
         }
-    }
     }
 }
 

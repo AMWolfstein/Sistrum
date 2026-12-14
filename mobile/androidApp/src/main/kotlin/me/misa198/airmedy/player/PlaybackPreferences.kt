@@ -24,6 +24,9 @@ private val LivingArtworkBackgroundKey = booleanPreferencesKey("living_artwork_b
 private val LivingArtworkStyleKey = stringPreferencesKey("living_artwork_style")
 private val KeepScreenOnForLyricsKey = booleanPreferencesKey("keep_screen_on_for_lyrics")
 private val MaxQueueSizeKey = intPreferencesKey("max_queue_size")
+private val PreventSleepKey = booleanPreferencesKey("prevent_sleep")
+private val VinylArtworkKey = booleanPreferencesKey("fullscreen_vinyl_artwork")
+private val LivingLyricsBackgroundKey = booleanPreferencesKey("living_lyrics_background")
 
 /** Animation drawn where the background is set to Living artwork; values match the macOS setting. */
 internal enum class LivingArtworkStyle(val storageValue: String) {
@@ -88,6 +91,21 @@ internal class PlaybackPreferences(
     val maxQueueSize: Flow<Int?> = data.map {
         it[MaxQueueSizeKey]?.takeIf { size -> size in PlaybackQueueSizeChoices }
     }
+
+    /** Null means the legacy session file still owns the value. */
+    val preventSleep: Flow<Boolean?> = data.map { it[PreventSleepKey] }
+
+    suspend fun setPreventSleep(enabled: Boolean): Boolean = save { it[PreventSleepKey] = enabled }
+
+    /** Full-screen artwork drawn as a spinning record instead of a square cover. */
+    val vinylArtwork: Flow<Boolean> = data.map { it[VinylArtworkKey] ?: false }
+
+    suspend fun setVinylArtwork(enabled: Boolean): Boolean = save { it[VinylArtworkKey] = enabled }
+
+    /** The lyrics panel background: living artwork, or the plain surface. */
+    val livingLyricsBackground: Flow<Boolean> = data.map { it[LivingLyricsBackgroundKey] ?: true }
+
+    suspend fun setLivingLyricsBackground(enabled: Boolean): Boolean = save { it[LivingLyricsBackgroundKey] = enabled }
 
     suspend fun setAutoAdvanceNotifications(enabled: Boolean): Boolean = save { it[AutoAdvanceKey] = enabled }
 

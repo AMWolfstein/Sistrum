@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.navigation
 
+import androidx.compose.ui.platform.testTag
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -130,6 +131,8 @@ internal fun FullScreenPlayerControls(
     onNext: () -> Unit,
     onOpenMediaOutputSwitcher: () -> Unit,
     modifier: Modifier = Modifier,
+    muted: Boolean = false,
+    onToggleMute: () -> Unit = {},
 ) {
     val colors = LocalAirmedyColors.current
     val volumeLabel = stringResource(R.string.player_volume)
@@ -158,7 +161,13 @@ internal fun FullScreenPlayerControls(
             FullScreenPlaybackButtons(isPreparing, isPlaying, canNavigatePrevious, canNavigateNext, onPrevious, onPlayPause, onNext)
             Column {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    MaterialSymbol(MaterialSymbols.VolumeDown, null, tint = volumeColor, size = 20.dp, filled = true, modifier = Modifier.offset(x = -volumeOffset))
+                    MaterialSymbol(
+                        if (muted) MaterialSymbols.VolumeOff else MaterialSymbols.VolumeDown,
+                        stringResource(if (muted) R.string.player_unmute else R.string.player_mute),
+                        tint = volumeColor, size = 20.dp, filled = true,
+                        modifier = Modifier.offset(x = -volumeOffset).testTag(FullScreenPlayerMuteTestTag)
+                            .clickable(role = Role.Button, onClick = onToggleMute),
+                    )
                     Spacer(Modifier.width(10.dp))
                     AirmedyTrackSlider(volume, onVolumeChange, onInteractionChange = { volumeInteracting = it }, trackHeight = 7.dp,
                         modifier = Modifier.weight(1f).semantics { contentDescription = volumeLabel })
@@ -384,4 +393,16 @@ internal fun FullScreenTransportButton(
 private fun formatPlaybackTime(timeMs: Long): String {
     val seconds = (timeMs.coerceAtLeast(0L) / 1000).toInt()
     return "%d:%02d".format(seconds / 60, seconds % 60)
+}
+
+internal const val FullScreenPlayerMuteTestTag = "full_screen_player_mute"
+
+@Composable
+internal fun FullScreenMuteButton(muted: Boolean, onToggleMute: () -> Unit) {
+    val colors = LocalAirmedyColors.current
+    FullScreenTransportButton(
+        if (muted) MaterialSymbols.VolumeOff else MaterialSymbols.VolumeUp,
+        stringResource(if (muted) R.string.player_unmute else R.string.player_mute),
+        onToggleMute, iconSize = 24.dp, tint = colors.foregroundSubtle, filled = false,
+    )
 }

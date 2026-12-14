@@ -15,6 +15,9 @@ internal data class TrackContextMenuLabels(
     val goToArtist: String,
     val goToArtists: String,
     val removeFromPlaylist: String,
+    val alreadyInQueue: String = "",
+    val select: String = "",
+    val refreshLyrics: String = "",
 )
 
 internal data class TrackContextMenuCallbacks(
@@ -30,6 +33,8 @@ internal data class TrackContextMenuCallbacks(
     val goToArtist: () -> Unit,
     val goToArtists: () -> Unit,
     val removeFromPlaylist: () -> Unit,
+    val select: () -> Unit = {},
+    val refreshLyrics: () -> Unit = {},
 )
 
 /**
@@ -49,19 +54,45 @@ internal fun trackContextMenuEntries(
     artistCount: Int,
     labels: TrackContextMenuLabels,
     callbacks: TrackContextMenuCallbacks,
+    addToQueueEnabled: Boolean = true,
+    showSelect: Boolean = false,
+    refreshLyricsEnabled: Boolean = false,
 ): List<ContextActionMenuEntry> = buildList {
+    if (showSelect) add(ContextActionMenuEntry.Action(labels.select, MaterialSymbols.Check, onClick = callbacks.select))
     if (actions.removeFromQueue) {
         add(ContextActionMenuEntry.Action(labels.removeFromQueue, MaterialSymbols.RemoveFromQueue, destructive = true, onClick = callbacks.removeFromQueue))
         add(ContextActionMenuEntry.Divider)
     }
     if (showPlayNext) add(ContextActionMenuEntry.Action(labels.playNext, MaterialSymbols.QueuePlayNext, onClick = callbacks.playNext))
-    if (showAddToQueue) add(ContextActionMenuEntry.Action(labels.addToQueue, MaterialSymbols.AddToQueue, onClick = callbacks.addToQueue))
+    if (showAddToQueue) {
+        add(
+            ContextActionMenuEntry.Action(
+                if (addToQueueEnabled) labels.addToQueue else labels.alreadyInQueue,
+                MaterialSymbols.AddToQueue,
+                enabled = addToQueueEnabled,
+                onClick = callbacks.addToQueue,
+            ),
+        )
+    }
     if (actions.trackInfo) add(ContextActionMenuEntry.Action(labels.trackInfo, MaterialSymbols.Info, onClick = callbacks.trackInfo))
+    // Desktop shows Refresh Lyrics for the current track (and, disabled for
+    // other rows, throughout the queue menu).
+    if (actions.refreshLyrics) {
+        add(
+            ContextActionMenuEntry.Action(
+                labels.refreshLyrics,
+                MaterialSymbols.Refresh,
+                enabled = refreshLyricsEnabled,
+                onClick = callbacks.refreshLyrics,
+            ),
+        )
+    }
     if (actions.findLyrics) add(ContextActionMenuEntry.Action(labels.findLyrics, MaterialSymbols.Search, onClick = callbacks.findLyrics))
-    if (showMoodRadio && (showPlayNext || showAddToQueue || actions.trackInfo || actions.findLyrics)) add(ContextActionMenuEntry.Divider)
+    val hasInfoOrLyrics = actions.trackInfo || actions.refreshLyrics || actions.findLyrics
+    if (showMoodRadio && (showPlayNext || showAddToQueue || hasInfoOrLyrics)) add(ContextActionMenuEntry.Divider)
     if (showMoodRadio) add(ContextActionMenuEntry.Action(labels.startMoodRadio, MaterialSymbols.Sensors, onClick = callbacks.startMoodRadio))
     if (showMoodRadio && (actions.favorite || actions.addToPlaylist || hasNavigationActions || actions.removeFromPlaylist)) add(ContextActionMenuEntry.Divider)
-    if (!showMoodRadio && (showPlayNext || showAddToQueue || actions.trackInfo || actions.findLyrics)) add(ContextActionMenuEntry.Divider)
+    if (!showMoodRadio && (showPlayNext || showAddToQueue || hasInfoOrLyrics)) add(ContextActionMenuEntry.Divider)
     if (actions.favorite) {
         add(
             ContextActionMenuEntry.Action(

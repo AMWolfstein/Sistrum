@@ -25,6 +25,7 @@ internal class PlaybackController(
         combine(PlaybackService.state, PlaybackService.lyricsState, ::visiblePlaybackLyrics).distinctUntilChanged()
     val artworkCrossfade: StateFlow<ArtworkCrossfadeTransition?> get() = PlaybackService.artworkCrossfade
     val moodRadioActive: StateFlow<Boolean> get() = PlaybackService.moodRadioActive
+    val muted: StateFlow<Boolean> get() = PlaybackService.mutedState
     val crossfadeSeconds: Flow<Int> get() = PlaybackService.crossfadeSeconds
     val maxQueueSize: StateFlow<Int> get() = PlaybackService.maxQueueSize
 
@@ -38,10 +39,12 @@ internal class PlaybackController(
         )
     }
 
-    fun pause() = command(PlaybackService.ActionPause)
+    // Commands that can start or open playback go through startForegroundService;
+    // the service shows a placeholder until its real notification is promoted.
+    fun pause() = backgroundCommand(PlaybackService.ActionPause)
     fun resume() = command(PlaybackService.ActionResume)
-    fun stop() = command(PlaybackService.ActionStop)
-    fun clearQueue() = command(PlaybackService.ActionClearQueue)
+    fun stop() = backgroundCommand(PlaybackService.ActionStop)
+    fun clearQueue() = backgroundCommand(PlaybackService.ActionClearQueue)
     fun next() = command(PlaybackService.ActionNext)
     fun previous() = command(PlaybackService.ActionPrevious)
     fun shuffle(request: PlaybackRequest) {
@@ -52,15 +55,26 @@ internal class PlaybackController(
                 .putExtra(PlaybackService.StartIndexExtra, bounded.startIndex),
         )
     }
-    fun setShuffle(enabled: Boolean) = context.startForegroundService(
+    // Commands that can reach an idle service and start playback: it has to meet
+    // the foreground deadline itself.
+    fun togglePlayPause() = remote(PlaybackService.ActionTogglePlayPause)
+    fun toggleShuffle() = backgroundCommand(PlaybackService.ActionToggleShuffle)
+    fun cycleRepeat() = backgroundCommand(PlaybackService.ActionCycleRepeat)
+    fun toggleMute() = backgroundCommand(PlaybackService.ActionToggleMute)
+    fun seekBy(offsetMs: Long) = context.startForegroundService(
+        PlaybackService.intent(context, PlaybackService.ActionSeekBy)
+            .putExtra(PlaybackService.RemoteExtra, true)
+            .putExtra(PlaybackService.PositionMsExtra, offsetMs),
+    )
+    fun setShuffle(enabled: Boolean) = backgroundIntent(
         PlaybackService.intent(context, PlaybackService.ActionSetShuffle).putExtra(PlaybackService.EnabledExtra, enabled),
     )
-    fun setRepeatMode(mode: RepeatMode) = context.startForegroundService(
+    fun setRepeatMode(mode: RepeatMode) = backgroundIntent(
         PlaybackService.intent(context, PlaybackService.ActionSetRepeat).putExtra(PlaybackService.RepeatModeExtra, mode.name),
     )
     fun playNext(trackId: String) = playNext(listOf(trackId))
-    fun playNext(trackIds: List<String>) = tracksCommand(PlaybackService.ActionPlayNext, trackIds)
-    fun append(trackIds: List<String>) = tracksCommand(PlaybackService.ActionAppend, trackIds)
+    fun playNext(trackIds: List<String>) = backgroundTracksCommand(PlaybackService.ActionPlayNext, trackIds)
+    fun append(trackIds: List<String>) = backgroundTracksCommand(PlaybackService.ActionAppend, trackIds)
     fun startMoodRadio(seedTrackId: String) = context.startForegroundService(
         PlaybackService.intent(context, PlaybackService.ActionStartMoodRadio).putExtra(PlaybackService.TrackIdExtra, seedTrackId),
     )
@@ -70,11 +84,11 @@ internal class PlaybackController(
     fun removeFromQueue(trackId: String) = context.startForegroundService(
         PlaybackService.intent(context, PlaybackService.ActionRemove).putExtra(PlaybackService.TrackIdExtra, trackId),
     )
-    fun setVolume(volume: Float) = context.startForegroundService(
+    fun setVolume(volume: Float) = backgroundIntent(
         PlaybackService.intent(context, PlaybackService.ActionSetVolume)
             .putExtra(PlaybackService.VolumeExtra, volume.coerceIn(0f, 1f)),
     )
-    fun setMuted(muted: Boolean) = context.startForegroundService(
+    fun setMuted(muted: Boolean) = backgroundIntent(
         PlaybackService.intent(context, PlaybackService.ActionSetMuted).putExtra(PlaybackService.EnabledExtra, muted),
     )
     fun playAlbum(albumId: String, shuffled: Boolean, selectedTrackId: String? = null) {
@@ -100,13 +114,18 @@ internal class PlaybackController(
         selectedTrackId?.let { intent.putExtra(PlaybackService.TrackIdExtra, it) }
         context.startForegroundService(intent)
     }
-    fun reorderQueue(trackIds: List<String>) = tracksCommand(PlaybackService.ActionReorder, trackIds)
+    fun reorderQueue(trackIds: List<String>) = backgroundTracksCommand(PlaybackService.ActionReorder, trackIds)
     fun seekTo(positionMs: Long) {
         val intent = PlaybackService.intent(context, PlaybackService.ActionSeek)
             .putExtra(PlaybackService.PositionMsExtra, positionMs)
         state.value.trackIdOrNull()?.let { intent.putExtra(PlaybackService.TrackIdExtra, it) }
-        context.startForegroundService(intent)
+        backgroundIntent(intent)
     }
+    /** Reloads the current track's lyrics even when a cached copy exists. */
+    fun refreshLyrics(trackId: String) = backgroundIntent(
+        PlaybackService.intent(context, PlaybackService.ActionRefreshLyrics)
+            .putExtra(PlaybackService.TrackIdExtra, trackId),
+    )
     /**
      * A preference edit must not start the media foreground service: when no
      * track is playing it has no notification to promote within Android's
@@ -135,8 +154,16 @@ internal class PlaybackController(
 
     internal suspend fun resolve(trackId: String): PlaybackItem? = resolver.resolve(trackId)
 
+    private fun remote(action: String) = context.startForegroundService(
+        PlaybackService.intent(context, action).putExtra(PlaybackService.RemoteExtra, true),
+    )
     private fun command(action: String) = context.startForegroundService(PlaybackService.intent(context, action))
-    private fun tracksCommand(action: String, trackIds: List<String>) = context.startForegroundService(
+    private fun backgroundCommand(action: String) = backgroundIntent(PlaybackService.intent(context, action))
+    // UI-initiated edits that never open playback while the app is in the
+    // foreground; widget/notification commands use their own foreground
+    // PendingIntents and still get a placeholder from the service.
+    private fun backgroundIntent(intent: Intent) = context.startService(intent)
+    private fun backgroundTracksCommand(action: String, trackIds: List<String>) = backgroundIntent(
         PlaybackService.intent(context, action)
             .putExtra(PlaybackService.TrackIdsExtra, trackIds.take(MaxCommandTracks).toTypedArray()),
     )

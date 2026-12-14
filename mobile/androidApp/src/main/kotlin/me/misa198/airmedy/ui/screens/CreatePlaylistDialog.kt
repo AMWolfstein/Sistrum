@@ -107,7 +107,7 @@ private fun PlaylistEditorBottomSheet(
 ) {
     val colors = LocalAirmedyColors.current
     val context = LocalContext.current
-    var name by remember(initialName) { mutableStateOf(initialName) }
+    var name by androidx.compose.runtime.saveable.rememberSaveable(initialName) { mutableStateOf(initialName) }
     var artworkUri by remember { mutableStateOf<Uri?>(null) }
     var clearArtwork by remember { mutableStateOf(false) }
     val imageLauncher = rememberLauncherForActivityResult(

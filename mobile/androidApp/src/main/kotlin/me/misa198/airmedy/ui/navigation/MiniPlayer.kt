@@ -116,6 +116,8 @@ internal fun MiniPlayer(
     onStartMoodRadio: (String) -> Unit = {},
     onTrackGoToAlbum: (String) -> Unit = {},
     onTrackGoToArtist: (String) -> Unit = {},
+    onRefreshLyrics: (String) -> Unit = {},
+    canRefreshLyrics: Boolean = true,
     stableGlassWidth: Dp? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -471,7 +473,10 @@ internal fun MiniPlayer(
             onDismiss = { isTrackContextMenuExpanded = false },
             hazeState = hazeState,
             playbackQueue = playbackQueue,
-            actions = TrackContextMenuActions(moodRadio = contextTrack.id in moodRadioEligibleTrackIds),
+            actions = TrackContextMenuActions(
+                moodRadio = contextTrack.id in moodRadioEligibleTrackIds,
+                refreshLyrics = true,
+            ),
             onPlayNext = { onTrackPlayNext(it.id) },
             onAddToQueue = { onTrackAddToQueue(it.id) },
             onStartMoodRadio = { onStartMoodRadio(it.id) },
@@ -479,6 +484,8 @@ internal fun MiniPlayer(
             onGoToAlbum = { onTrackGoToAlbum(it.albumId) },
             onGoToArtist = { onTrackGoToArtist(it.id) },
             onBottomSheetRequested = onTrackContextBottomSheet,
+            onRefreshLyrics = { onRefreshLyrics(it.id) },
+            canRefreshLyrics = canRefreshLyrics,
         ) { MiniPlayerSurface() }
     }
 }

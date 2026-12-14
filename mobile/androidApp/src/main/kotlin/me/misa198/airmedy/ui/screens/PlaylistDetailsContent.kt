@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.SelectableTrackList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -170,148 +171,150 @@ internal fun PlaylistDetailsContent(
     androidx.compose.runtime.LaunchedEffect(uiState.tracks, isReordering) {
         if (!isReordering) orderedTrackIds = uiState.tracks.map { it.id }
     }
-    LazyColumn(
-        modifier.fillMaxSize().onGloballyPositioned { listTopInWindow = it.positionInWindow().y },
-        state = listState,
-        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
-        // While a row is held only reorder auto-scroll moves the list.
-        userScrollEnabled = !isDraggingTrack,
-    ) {
-        item("hero") {
-            ArtworkHeroBackdrop(uiState.artworkPaths.firstOrNull(), Modifier.fillMaxWidth(), onHeroColorChanged) {
-                DetailHero(
-                    title = name,
-                    metadata = stringResource(R.string.playlist_details_metadata, count, duration),
-                    playLabel = stringResource(R.string.player_play),
-                    shuffleLabel = stringResource(R.string.player_shuffle),
-                    moreLabel = stringResource(if (isReordering) R.string.playlist_reorder_done else R.string.album_row_more_options),
-                    moreSymbol = if (isReordering) MaterialSymbols.Check else MaterialSymbols.MoreVert,
-                    modifier = Modifier.fillMaxWidth().padding(
-                        start = 24.dp,
-                        top = contentPadding.calculateTopPadding(),
-                        end = 24.dp,
-                        bottom = 20.dp,
-                    ),
-                    artworkSize = trackInfoArtworkSize,
-                    fallbackSymbol = if (playlist.id == FavoritesPlaylistId) MaterialSymbols.Star else MaterialSymbols.QueueMusic,
-                    artworkContent = {
-                        PlaylistArtwork(playlist.id, uiState.artworkPaths, size = trackInfoArtworkSize)
-                    },
-                    onPlayClick = onPlay,
-                    onShuffleClick = onShuffle,
-                    onMoreClick = { if (isReordering) isReordering = false else playlistMenuExpanded = true },
-                    moreAction = { action ->
-                        if (isReordering) action()
-                        else PlaylistContextMenu(
-                            playlistId = playlist.id,
-                            trackIds = trackIds,
-                            expanded = playlistMenuExpanded,
-                            onDismiss = { playlistMenuExpanded = false },
-                            hazeState = hazeState,
-                            onPlayNext = onPlaylistPlayNext,
-                            onAddToQueue = onPlaylistAddToQueue,
-                            onReorder = if (canReorder) { { isReordering = true } } else null,
-                            onEdit = { showPlaylistEditor = true },
-                            onEditSmart = onPlaylistEditSmart.takeIf {
-                                playlist.isSmart && playlist.id in uiState.localPlaylistIds
-                            },
-                            onDelete = { showDeleteConfirmation = true },
-                            anchor = action,
-                        )
-                    },
-                )
-            }
-        }
-        items(orderedTrackIds, key = { it }) { trackId ->
-            val track = tracksById[trackId] ?: return@items
-            val isLast = trackId == orderedTrackIds.lastOrNull()
-            if (isReordering) {
-                // ReorderableItem must be the item's only root so drag offsets match the measured item.
-                ReorderableItem(reorderableState, key = trackId) { isDragging ->
-                    // The reorder library lets the held row follow the finger anywhere; keep it between the
-                    // hero and the end of the list, measured outside this correction so it cannot feed back.
-                    val clamped = isDragging || settlingTrackId == trackId
-                    var rowTop by remember { mutableFloatStateOf(Float.NaN) }
-                    Column(
-                        Modifier
-                            .fillMaxWidth()
-                            .onGloballyPositioned {
-                                if (clamped) rowTop = it.positionInWindow().y
-                                if (isDragging) draggedRowTop = rowTop
-                            }
-                            .graphicsLayer {
-                                translationY = if (clamped && !rowTop.isNaN()) {
-                                    playlistDragCorrection(listState, listTopInWindow, rowTop, size.height, orderedTrackIds.lastOrNull())
-                                } else 0f
-                            },
-                    ) {
-                        // The held row draws its own full-width border, so its inset dividers stay hidden
-                        // (keeping their height so the row does not shift).
-                        PlaylistTrackDivider(visible = !isDragging)
-                        TrackRow(
-                            title = track.title,
-                            artist = track.artists,
-                            artworkPath = track.artworkPath,
-                            modifier = Modifier.fillMaxWidth().then(
-                                if (isDragging) Modifier.liquidGlassBackground(
-                                    hazeState, colors, hazeBlurRadius = 30.dp, glassTint = colors.glassElevated,
-                                ).border(1.dp, colors.borderGlass) else Modifier,
-                            ),
-                            trailingContent = if (canReorder) {
-                                {
-                                    PlaylistDragHandle(
-                                        isDragged = isDragging,
-                                        modifier = playlistDragHandleModifier(
-                                            onStart = {
-                                                settlingTrackId = trackId
-                                                draggedTrackId = trackId
-                                                draggedTrackInitialIndex = orderedTrackIds.indexOf(trackId)
-                                            },
-                                            onStop = {
-                                                draggedTrackId?.let { movedTrackId ->
-                                                    if (latestOrderedTrackIds.value.indexOf(movedTrackId) != draggedTrackInitialIndex) {
-                                                        val (previous, next) = playlistMoveAnchors(latestOrderedTrackIds.value, movedTrackId)
-                                                        latestOnTrackMove.value(movedTrackId, previous, next)
-                                                    }
-                                                }
-                                                draggedTrackId = null
-                                                draggedTrackInitialIndex = -1
-                                                draggedRowTop = Float.NaN
-                                            },
-                                        ),
-                                    )
-                                }
-                            } else {
-                                {}
-                            },
-                        )
-                        if (isLast) PlaylistTrackDivider(visible = !isDragging)
-                    }
+    SelectableTrackList("playlist:${playlist.id}", uiState.tracks, playlist) {
+        LazyColumn(
+            modifier.fillMaxSize().onGloballyPositioned { listTopInWindow = it.positionInWindow().y },
+            state = listState,
+            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+            // While a row is held only reorder auto-scroll moves the list.
+            userScrollEnabled = !isDraggingTrack,
+        ) {
+            item("hero") {
+                ArtworkHeroBackdrop(uiState.artworkPaths.firstOrNull(), Modifier.fillMaxWidth(), onHeroColorChanged) {
+                    DetailHero(
+                        title = name,
+                        metadata = stringResource(R.string.playlist_details_metadata, count, duration),
+                        playLabel = stringResource(R.string.player_play),
+                        shuffleLabel = stringResource(R.string.player_shuffle),
+                        moreLabel = stringResource(if (isReordering) R.string.playlist_reorder_done else R.string.album_row_more_options),
+                        moreSymbol = if (isReordering) MaterialSymbols.Check else MaterialSymbols.MoreVert,
+                        modifier = Modifier.fillMaxWidth().padding(
+                            start = 24.dp,
+                            top = contentPadding.calculateTopPadding(),
+                            end = 24.dp,
+                            bottom = 20.dp,
+                        ),
+                        artworkSize = trackInfoArtworkSize,
+                        fallbackSymbol = if (playlist.id == FavoritesPlaylistId) MaterialSymbols.Star else MaterialSymbols.QueueMusic,
+                        artworkContent = {
+                            PlaylistArtwork(playlist.id, uiState.artworkPaths, size = trackInfoArtworkSize)
+                        },
+                        onPlayClick = onPlay,
+                        onShuffleClick = onShuffle,
+                        onMoreClick = { if (isReordering) isReordering = false else playlistMenuExpanded = true },
+                        moreAction = { action ->
+                            if (isReordering) action()
+                            else PlaylistContextMenu(
+                                playlistId = playlist.id,
+                                trackIds = trackIds,
+                                expanded = playlistMenuExpanded,
+                                onDismiss = { playlistMenuExpanded = false },
+                                hazeState = hazeState,
+                                onPlayNext = onPlaylistPlayNext,
+                                onAddToQueue = onPlaylistAddToQueue,
+                                onReorder = if (canReorder) { { isReordering = true } } else null,
+                                onEdit = { showPlaylistEditor = true },
+                                onEditSmart = onPlaylistEditSmart.takeIf {
+                                    playlist.isSmart && playlist.id in uiState.localPlaylistIds
+                                },
+                                onDelete = { showDeleteConfirmation = true },
+                                anchor = action,
+                            )
+                        },
+                    )
                 }
-            } else {
-                Column(Modifier.fillMaxWidth()) {
-                    PlaylistTrackDivider()
-                    TrackContextMenu(
-                        track = track,
-                        expanded = contextTrack == track.id,
-                        onDismiss = { if (contextTrack == track.id) contextTrack = null },
-                        actions = playlistTrackMenuActions(playlist),
-                        hazeState = hazeState,
-                        playbackQueue = playbackQueue,
-                        onPlayNext = { onTrackPlayNext(it.id) },
-                        onAddToQueue = { onTrackAddToQueue(it.id) },
-                        onFavoriteChange = { item, favorite -> onTrackFavoriteToggle(item.id, favorite) },
-                        onGoToArtist = onTrackArtistClick,
-                        onRemoveFromPlaylist = { onTrackRemoveFromPlaylist(it.id) },
-                        onBottomSheetRequested = onTrackContextBottomSheet,
-                    ) {
-                        TrackRow(
-                            title = track.title, artist = track.artists, artworkPath = track.artworkPath,
-                            modifier = Modifier.fillMaxWidth(), onClick = { onTrackClick(track.id) },
-                            onMoreClick = { contextTrack = track.id }, onLongClick = { contextTrack = track.id },
-                        )
+            }
+            items(orderedTrackIds, key = { it }) { trackId ->
+                val track = tracksById[trackId] ?: return@items
+                val isLast = trackId == orderedTrackIds.lastOrNull()
+                if (isReordering) {
+                    // ReorderableItem must be the item's only root so drag offsets match the measured item.
+                    ReorderableItem(reorderableState, key = trackId) { isDragging ->
+                        // The reorder library lets the held row follow the finger anywhere; keep it between the
+                        // hero and the end of the list, measured outside this correction so it cannot feed back.
+                        val clamped = isDragging || settlingTrackId == trackId
+                        var rowTop by remember { mutableFloatStateOf(Float.NaN) }
+                        Column(
+                            Modifier
+                                .fillMaxWidth()
+                                .onGloballyPositioned {
+                                    if (clamped) rowTop = it.positionInWindow().y
+                                    if (isDragging) draggedRowTop = rowTop
+                                }
+                                .graphicsLayer {
+                                    translationY = if (clamped && !rowTop.isNaN()) {
+                                        playlistDragCorrection(listState, listTopInWindow, rowTop, size.height, orderedTrackIds.lastOrNull())
+                                    } else 0f
+                                },
+                        ) {
+                            // The held row draws its own full-width border, so its inset dividers stay hidden
+                            // (keeping their height so the row does not shift).
+                            PlaylistTrackDivider(visible = !isDragging)
+                            TrackRow(
+                                title = track.title,
+                                artist = track.artists,
+                                artworkPath = track.artworkPath,
+                                modifier = Modifier.fillMaxWidth().then(
+                                    if (isDragging) Modifier.liquidGlassBackground(
+                                        hazeState, colors, hazeBlurRadius = 30.dp, glassTint = colors.glassElevated,
+                                    ).border(1.dp, colors.borderGlass) else Modifier,
+                                ),
+                                trailingContent = if (canReorder) {
+                                    {
+                                        PlaylistDragHandle(
+                                            isDragged = isDragging,
+                                            modifier = playlistDragHandleModifier(
+                                                onStart = {
+                                                    settlingTrackId = trackId
+                                                    draggedTrackId = trackId
+                                                    draggedTrackInitialIndex = orderedTrackIds.indexOf(trackId)
+                                                },
+                                                onStop = {
+                                                    draggedTrackId?.let { movedTrackId ->
+                                                        if (latestOrderedTrackIds.value.indexOf(movedTrackId) != draggedTrackInitialIndex) {
+                                                            val (previous, next) = playlistMoveAnchors(latestOrderedTrackIds.value, movedTrackId)
+                                                            latestOnTrackMove.value(movedTrackId, previous, next)
+                                                        }
+                                                    }
+                                                    draggedTrackId = null
+                                                    draggedTrackInitialIndex = -1
+                                                    draggedRowTop = Float.NaN
+                                                },
+                                            ),
+                                        )
+                                    }
+                                } else {
+                                    {}
+                                },
+                            )
+                            if (isLast) PlaylistTrackDivider(visible = !isDragging)
+                        }
                     }
-                    if (isLast) PlaylistTrackDivider()
+                } else {
+                    Column(Modifier.fillMaxWidth()) {
+                        PlaylistTrackDivider()
+                        TrackContextMenu(
+                            track = track,
+                            expanded = contextTrack == track.id,
+                            onDismiss = { if (contextTrack == track.id) contextTrack = null },
+                            actions = playlistTrackMenuActions(playlist),
+                            hazeState = hazeState,
+                            playbackQueue = playbackQueue,
+                            onPlayNext = { onTrackPlayNext(it.id) },
+                            onAddToQueue = { onTrackAddToQueue(it.id) },
+                            onFavoriteChange = { item, favorite -> onTrackFavoriteToggle(item.id, favorite) },
+                            onGoToArtist = onTrackArtistClick,
+                            onRemoveFromPlaylist = { onTrackRemoveFromPlaylist(it.id) },
+                            onBottomSheetRequested = onTrackContextBottomSheet,
+                        ) {
+                            TrackRow(
+                                title = track.title, artist = track.artists, artworkPath = track.artworkPath,
+                                modifier = Modifier.fillMaxWidth(), onClick = { onTrackClick(track.id) },
+                                onMoreClick = { contextTrack = track.id }, onLongClick = { contextTrack = track.id },
+                            )
+                        }
+                        if (isLast) PlaylistTrackDivider()
+                    }
                 }
             }
         }

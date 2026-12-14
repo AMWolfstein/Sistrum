@@ -1,5 +1,11 @@
 package me.misa198.airmedy
 
+import androidx.compose.runtime.mutableIntStateOf
+import me.misa198.airmedy.widget.PlayerWidgetStore
+import me.misa198.airmedy.widget.PlayerWidgetSettings
+import me.misa198.airmedy.widget.PlayerWidget
+import me.misa198.airmedy.ui.shell.handlePlayerShortcutKey
+import me.misa198.airmedy.ui.shell.PlaybackShortcutTarget
 import me.misa198.airmedy.update.AppUpdateViewModel
 import me.misa198.airmedy.update.CheckForAppUpdate
 import me.misa198.airmedy.update.GitHubAppReleaseSource
@@ -542,6 +548,30 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(me.misa198.airmedy.settings.AppLocale.wrap(newBase))
     }
 
+    /** Keyboard shortcuts reach here only from this window: dialogs and sheets keep their own keys. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (bootstrapReady() && handlePlayerShortcutKey(event, window.currentFocus?.onCheckIsTextEditor() == true, shortcutTarget)) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private var searchRequests by mutableIntStateOf(0)
+    private val shortcutTarget by lazy {
+        PlaybackShortcutTarget(
+            controller = AndroidPlaybackRuntime.controller(),
+            stepSystemVolume = { direction ->
+                getSystemService(AudioManager::class.java).adjustStreamVolume(
+                    AudioManager.STREAM_MUSIC,
+                    if (direction > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER,
+                    0,
+                )
+                systemMusicVolumeState = currentSystemMusicVolume()
+            },
+            openSearch = { searchRequests++ },
+        )
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -560,6 +590,8 @@ class MainActivity : ComponentActivity() {
         // Start the restore once per Activity create; the service does not need
         // the database to be open, only the app-scoped instance.
         startService(Intent(this, PlaybackService::class.java))
+        // Redraws the widget after a language change, off the main thread.
+        PlayerWidget.refresh(applicationContext)
         systemMusicVolumeState = currentSystemMusicVolume()
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NotificationPermissionRequest)
@@ -718,6 +750,12 @@ class MainActivity : ComponentActivity() {
             )
             val showFullscreenQualityBadge by playbackPreferences.showFullscreenQualityBadge.collectAsStateWithLifecycle(initialValue = true)
             val keepScreenOnForLyrics by playbackPreferences.keepScreenOnForLyrics.collectAsStateWithLifecycle(initialValue = false)
+            val preventSleep by playbackPreferences.preventSleep.collectAsStateWithLifecycle(initialValue = null)
+            val vinylArtwork by playbackPreferences.vinylArtwork.collectAsStateWithLifecycle(initialValue = false)
+            val livingLyricsBackground by playbackPreferences.livingLyricsBackground.collectAsStateWithLifecycle(initialValue = true)
+            val widgetSettings by remember { PlayerWidgetStore(applicationContext).settings }
+                .collectAsStateWithLifecycle(initialValue = PlayerWidgetSettings())
+            val muted by playbackController.muted.collectAsStateWithLifecycle()
             val normalizationSettings by normalizationPreferences.settings.collectAsStateWithLifecycle(
                 initialValue = me.misa198.airmedy.player.NormalizationSettings(),
             )
@@ -1004,6 +1042,15 @@ class MainActivity : ComponentActivity() {
                     onOptimizeLibrarySearch = librarySettingsViewModel::optimizeSearch,
                     onCancelLibraryWork = librarySettingsViewModel::cancel,
                     onLibrarySettingsChanged = librarySettingsViewModel::saveSettings,
+                    preventSleep = preventSleep ?: false,
+                    onPreventSleep = { enabled -> preferenceScope.launch { playbackPreferences.setPreventSleep(enabled) } },
+                    vinylArtwork = vinylArtwork,
+                    onVinylArtwork = { enabled -> preferenceScope.launch { playbackPreferences.setVinylArtwork(enabled) } },
+                    livingLyricsBackground = livingLyricsBackground,
+                    onLivingLyricsBackground = { enabled -> preferenceScope.launch { playbackPreferences.setLivingLyricsBackground(enabled) } },
+                    widget = widgetSettings,
+                    onWidgetEnabled = { enabled -> PlayerWidget.setEnabled(applicationContext, enabled) },
+                    onWidgetTheme = { theme -> PlayerWidget.setTheme(applicationContext, theme) },
                     libraryAnalysis = analysisSettingsUiState,
                     libraryAnalysisActions = me.misa198.airmedy.ui.screens.LibraryAnalysisActions(
                         onEnabledChanged = analysisSettingsViewModel::setEnabled,
@@ -1103,6 +1150,8 @@ class MainActivity : ComponentActivity() {
                 lyricsLoading = lyricsLoading,
                 lyricsFailed = lyricsFailed,
                 lyricsGlowEnabled = lyricsSettings.glowEnabled,
+                canFindLyrics = true,
+                onRefreshLyrics = playbackController::refreshLyrics,
                 onSearchLyrics = { track, title, artist -> lyricsService.search(track.id, title, artist) },
                 onLyricsSelected = { trackId, lyric, export ->
                     selectPlaybackLyricsAndExport(
@@ -1146,10 +1195,13 @@ class MainActivity : ComponentActivity() {
                 },
                 onTrackPlayNext = playbackController::playNext,
                 onTrackAddToQueue = { trackId -> playbackController.append(listOf(trackId)) },
+                onTracksPlayNext = { ids -> playbackController.playNext(ids) },
+                onTracksAddToQueue = { ids -> playbackController.append(ids) },
                 moodRadioEligibleTrackIds = moodRadioEligibleTrackIds,
                 onStartMoodRadio = playbackController::startMoodRadio,
                 moodRadioActive = moodRadioActive,
                 onSystemVolumeChange = { volume ->
+                    if (muted) playbackController.setMuted(false)
                     setSystemMusicVolume(volume.coerceIn(0f, 1f))
                     systemMusicVolumeState = currentSystemMusicVolume()
                 },
@@ -1160,6 +1212,10 @@ class MainActivity : ComponentActivity() {
                 },
                 onOpenFile = { track -> openLocalTrack(track, share = false) },
                 onShareFile = { track -> openLocalTrack(track, share = true) },
+                muted = muted,
+                onToggleMute = { playbackController.toggleMute() },
+                vinylArtwork = vinylArtwork,
+                livingLyricsBackground = livingLyricsBackground,
             )
             App(
                 uiState = uiState,
@@ -1167,6 +1223,7 @@ class MainActivity : ComponentActivity() {
                 onDismissAppUpdate = appUpdateViewModel::dismiss,
                 destinations = destinations,
                 playback = playback,
+                searchRequest = searchRequests,
                 onIntent = viewModel::dispatch,
                 playerFoldingFeatures = playerFolds,
                 onFullScreenPlayerVisibilityChanged = { visible ->

@@ -1,5 +1,7 @@
 package me.misa198.airmedy.ui.navigation
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -86,6 +88,8 @@ internal fun FullScreenPlayerMetadataTransition(
     onTrackGoToAlbum: (String) -> Unit,
     onTrackGoToArtist: (String) -> Unit,
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit,
+    onRefreshLyrics: (String) -> Unit,
+    canRefreshLyrics: Boolean,
     onCloseFullscreenThen: ((() -> Unit) -> Unit),
     showMore: Boolean = true,
 ) {
@@ -103,7 +107,7 @@ internal fun FullScreenPlayerMetadataTransition(
             animatedItem, displayedHorizontalSwipeOffset, hazeState, compact, isFavorite, onFavoriteToggle,
             contextTrack, contextMenuExpanded, onContextMenuOpen, onContextMenuDismiss, playbackQueue,
             onTrackPlayNext, onTrackAddToQueue, moodRadioEligibleTrackIds, onStartMoodRadio, onTrackGoToAlbum, onTrackGoToArtist,
-            onTrackContextBottomSheet, onCloseFullscreenThen, showMore,
+            onTrackContextBottomSheet, onRefreshLyrics, canRefreshLyrics, onCloseFullscreenThen, showMore,
         )
     }
 }
@@ -128,6 +132,8 @@ private fun FullScreenPlayerMetadata(
     onTrackGoToAlbum: (String) -> Unit,
     onTrackGoToArtist: (String) -> Unit,
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit,
+    onRefreshLyrics: (String) -> Unit,
+    canRefreshLyrics: Boolean,
     onCloseFullscreenThen: ((() -> Unit) -> Unit),
     showMore: Boolean = true,
 ) {
@@ -149,6 +155,12 @@ private fun FullScreenPlayerMetadata(
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).clipToBounds().graphicsLayer { translationX = displayedHorizontalSwipeOffset }
+            // Desktop opens Track Info from the title and artist.
+            .clickable(enabled = contextTrack != null, interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                contextTrack?.let { track ->
+                    onCloseFullscreenThen { onTrackContextBottomSheet(TrackContextBottomSheetRequest.Info(track)) }
+                }
+            }
             .semantics { testTag = FullScreenPlayerMetadataSwipeTestTag }) {
             // Reserve the same line height for Latin and CJK fallback fonts.
             AirmedyMarqueeText(
@@ -182,10 +194,15 @@ private fun FullScreenPlayerMetadata(
             if (contextTrack == null) moreButton({}) else TrackContextMenu(
                 track = contextTrack, expanded = contextMenuExpanded, onDismiss = onContextMenuDismiss, hazeState = hazeState,
                 playbackQueue = playbackQueue, onPlayNext = { onTrackPlayNext(it.id) }, onAddToQueue = { onTrackAddToQueue(it.id) },
-                actions = TrackContextMenuActions(moodRadio = contextTrack.id in moodRadioEligibleTrackIds), onStartMoodRadio = { onStartMoodRadio(it.id) },
+                actions = TrackContextMenuActions(
+                    moodRadio = contextTrack.id in moodRadioEligibleTrackIds,
+                    refreshLyrics = true,
+                ), onStartMoodRadio = { onStartMoodRadio(it.id) },
                 onFavoriteChange = { track, favorite -> onFavoriteToggle(track.id, favorite) }, onGoToAlbum = { onTrackGoToAlbum(it.albumId) },
                 onGoToArtist = { onTrackGoToArtist(it.id) },
                 onBottomSheetRequested = { onCloseFullscreenThen { onTrackContextBottomSheet(it) } },
+                onRefreshLyrics = { onRefreshLyrics(it.id) },
+                canRefreshLyrics = canRefreshLyrics,
                 onCloseFullscreenThen = onCloseFullscreenThen,
             ) { moreButton(onContextMenuOpen) }
         }

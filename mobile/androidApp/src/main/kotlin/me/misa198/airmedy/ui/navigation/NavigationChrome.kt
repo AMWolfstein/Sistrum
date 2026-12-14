@@ -58,6 +58,8 @@ internal fun NavigationChrome(
     onStartMoodRadio: (String) -> Unit = {},
     onTrackGoToAlbum: (String) -> Unit = {},
     onTrackGoToArtist: (String) -> Unit = {},
+    onRefreshLyrics: (String) -> Unit = {},
+    canRefreshLyrics: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val isCompact = compact && playbackState.showsMiniPlayer()
@@ -138,6 +140,8 @@ internal fun NavigationChrome(
                     onStartMoodRadio = onStartMoodRadio,
                     onTrackGoToAlbum = onTrackGoToAlbum,
                     onTrackGoToArtist = onTrackGoToArtist,
+                    onRefreshLyrics = onRefreshLyrics,
+                    canRefreshLyrics = canRefreshLyrics,
                     stableGlassWidth = maxWidth,
                     modifier = Modifier,
                 )

@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.SelectableTrackList
 import me.misa198.airmedy.ui.components.TrackContextArtist
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.layout.PaddingValues
@@ -73,91 +74,118 @@ internal fun ArtistDetailsContent(
     val groupActions = AlbumGroupActions(
         playbackQueue, hazeState, onPlayGroup, onPlayNext, onAddToQueue, onAlbumAddToFavorites, onTrackContextBottomSheet,
     )
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        state = listState,
-        contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
-    ) {
-        item("hero") {
-            ArtworkHeroBackdrop(artist.artworkPath, Modifier.fillMaxWidth(), onHeroColorChanged) {
-                ArtistContextMenu(
-                    trackIds = uiState.tracks.map { it.id },
-                    expanded = menuExpanded,
-                    onDismiss = { menuExpanded = false },
-                    onPlayNext = onPlayNext,
-                    onAddToQueue = onAddToQueue,
-                    onBottomSheetRequested = onTrackContextBottomSheet,
-                    addToPlaylistOnly = true,
-                    hazeState = hazeState,
-                    playbackQueue = playbackQueue,
-                ) {
-                    DetailHero(
-                    title = artist.name,
-                    subtitle = stringResource(
-                        R.string.artist_details_summary,
-                        pluralStringResource(R.plurals.artist_details_album_count, uiState.albums.size, uiState.albums.size),
-                        pluralStringResource(R.plurals.artist_details_track_count, uiState.tracks.size, uiState.tracks.size),
-                    ),
-                    metadata = formatAlbumTotalDuration(
-                        albumTotalDurationSeconds(uiState.tracks),
-                        LocalConfiguration.current.locales[0],
-                    ),
-                    playLabel = stringResource(R.string.player_play),
-                    shuffleLabel = stringResource(R.string.player_shuffle),
-                    moreLabel = stringResource(R.string.artist_row_more_options),
-                    modifier = Modifier.fillMaxWidth().padding(
-                        start = 24.dp,
-                        top = contentPadding.calculateTopPadding(),
-                        end = 24.dp,
-                        bottom = 20.dp,
-                    ),
-                    artworkPath = artist.artworkPath,
-                    artworkShape = DetailHeroArtworkShape.Circle,
-                    artworkSize = 144.dp,
-                    fallbackSymbol = MaterialSymbols.Person,
-                    onPlayClick = onPlay,
-                    onShuffleClick = onShuffle,
-                    onMoreClick = { menuExpanded = true },
+    // Selection covers every row that offers Select: album tracks and the albumless section.
+    SelectableTrackList("artist:${artist.id}", uiState.tracks) {
+        LazyColumn(
+            modifier = modifier.fillMaxSize(),
+            state = listState,
+            contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
+        ) {
+            item("hero") {
+                ArtworkHeroBackdrop(artist.artworkPath, Modifier.fillMaxWidth(), onHeroColorChanged) {
+                    ArtistContextMenu(
+                        trackIds = uiState.tracks.map { it.id },
+                        expanded = menuExpanded,
+                        onDismiss = { menuExpanded = false },
+                        onPlayNext = onPlayNext,
+                        onAddToQueue = onAddToQueue,
+                        onBottomSheetRequested = onTrackContextBottomSheet,
+                        addToPlaylistOnly = true,
+                        hazeState = hazeState,
+                        playbackQueue = playbackQueue,
+                    ) {
+                        DetailHero(
+                        title = artist.name,
+                        subtitle = stringResource(
+                            R.string.artist_details_summary,
+                            pluralStringResource(R.plurals.artist_details_album_count, uiState.albums.size, uiState.albums.size),
+                            pluralStringResource(R.plurals.artist_details_track_count, uiState.tracks.size, uiState.tracks.size),
+                        ),
+                        metadata = formatAlbumTotalDuration(
+                            albumTotalDurationSeconds(uiState.tracks),
+                            LocalConfiguration.current.locales[0],
+                        ),
+                        playLabel = stringResource(R.string.player_play),
+                        shuffleLabel = stringResource(R.string.player_shuffle),
+                        moreLabel = stringResource(R.string.artist_row_more_options),
+                        modifier = Modifier.fillMaxWidth().padding(
+                            start = 24.dp,
+                            top = contentPadding.calculateTopPadding(),
+                            end = 24.dp,
+                            bottom = 20.dp,
+                        ),
+                        artworkPath = artist.artworkPath,
+                        artworkShape = DetailHeroArtworkShape.Circle,
+                        artworkSize = 144.dp,
+                        fallbackSymbol = MaterialSymbols.Person,
+                        onPlayClick = onPlay,
+                        onShuffleClick = onShuffle,
+                        onMoreClick = { menuExpanded = true },
+                        )
+                    }
+                }
+            }
+            item("artwork_edit") {
+                if (canEditArtistArtwork(uiState, uiState.artist?.id.orEmpty())) {
+                    AirmedyPillButton(
+                        label = stringResource(R.string.artist_artwork_edit),
+                        onClick = onEditArtwork,
+                        variant = AirmedyPillButtonVariant.Secondary,
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
+                            .testTag("artistArtwork.edit"),
+                    )
+                } else {
+                    androidx.compose.material3.Text(
+                        stringResource(R.string.artist_artwork_sync_only),
+                        modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
+                            .testTag("artistArtwork.syncOnly"),
+                        style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
+                        color = me.misa198.airmedy.ui.theme.LocalAirmedyColors.current.textMuted,
                     )
                 }
             }
-        }
-        item("artwork_edit") {
-            if (canEditArtistArtwork(uiState, uiState.artist?.id.orEmpty())) {
-                AirmedyPillButton(
-                    label = stringResource(R.string.artist_artwork_edit),
-                    onClick = onEditArtwork,
-                    variant = AirmedyPillButtonVariant.Secondary,
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
-                        .testTag("artistArtwork.edit"),
-                )
-            } else {
-                androidx.compose.material3.Text(
-                    stringResource(R.string.artist_artwork_sync_only),
-                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
-                        .testTag("artistArtwork.syncOnly"),
-                    style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                    color = me.misa198.airmedy.ui.theme.LocalAirmedyColors.current.textMuted,
-                )
-            }
-        }
-        uiState.albums.forEachIndexed { index, album ->
-            item(key = album.id, contentType = "artist_album_row") {
-                if (index == 0) InsetListDivider(Modifier.testTag(ArtistAlbumDividerTag))
-                AlbumGroupHeader(
-                    key = album.id,
-                    title = album.title,
-                    artist = album.artist.ifBlank { stringResource(R.string.album_unknown_artist) },
-                    artworkPath = album.artworkPath,
+            uiState.albums.forEachIndexed { index, album ->
+                item(key = album.id, contentType = "artist_album_row") {
+                    if (index == 0) InsetListDivider(Modifier.testTag(ArtistAlbumDividerTag))
+                    AlbumGroupHeader(
+                        key = album.id,
+                        title = album.title,
+                        artist = album.artist.ifBlank { stringResource(R.string.album_unknown_artist) },
+                        artworkPath = album.artworkPath,
+                        tracks = tracksByAlbum[album.id].orEmpty(),
+                        actions = groupActions,
+                        onClick = { onAlbumClick(album) },
+                    )
+                    InsetListDivider(Modifier.testTag(ArtistAlbumDividerTag))
+                }
+                // Desktop lists each album's tracks under it, in disc and track order.
+                albumlessTrackRows(
                     tracks = tracksByAlbum[album.id].orEmpty(),
-                    actions = groupActions,
-                    onClick = { onAlbumClick(album) },
+                    playbackQueue = playbackQueue,
+                    onTrackClick = onTrackClick,
+                    onPlayNext = onPlayNext,
+                    onAddToQueue = onAddToQueue,
+                    onBottomSheetRequested = onTrackContextBottomSheet,
+                    onFavoriteChange = onTrackFavoriteToggle,
+                    onGoToArtist = onTrackArtistClick,
                 )
-                InsetListDivider(Modifier.testTag(ArtistAlbumDividerTag))
             }
-            // Desktop lists each album's tracks under it, in disc and track order.
+            if (uiState.albumlessTracks.isNotEmpty()) {
+                item(key = "albumless-header", contentType = "albumless_header") {
+                    AlbumGroupHeader(
+                        key = "albumless",
+                        title = stringResource(R.string.album_unknown_title),
+                        artist = "",
+                        artworkPath = null,
+                        tracks = uiState.albumlessTracks,
+                        actions = groupActions,
+                        onClick = null,
+                    )
+                    InsetListDivider()
+                }
+            }
             albumlessTrackRows(
-                tracks = tracksByAlbum[album.id].orEmpty(),
+                tracks = uiState.albumlessTracks,
                 playbackQueue = playbackQueue,
                 onTrackClick = onTrackClick,
                 onPlayNext = onPlayNext,
@@ -167,29 +195,5 @@ internal fun ArtistDetailsContent(
                 onGoToArtist = onTrackArtistClick,
             )
         }
-        if (uiState.albumlessTracks.isNotEmpty()) {
-            item(key = "albumless-header", contentType = "albumless_header") {
-                AlbumGroupHeader(
-                    key = "albumless",
-                    title = stringResource(R.string.album_unknown_title),
-                    artist = "",
-                    artworkPath = null,
-                    tracks = uiState.albumlessTracks,
-                    actions = groupActions,
-                    onClick = null,
-                )
-                InsetListDivider()
-            }
-        }
-        albumlessTrackRows(
-            tracks = uiState.albumlessTracks,
-            playbackQueue = playbackQueue,
-            onTrackClick = onTrackClick,
-            onPlayNext = onPlayNext,
-            onAddToQueue = onAddToQueue,
-            onBottomSheetRequested = onTrackContextBottomSheet,
-            onFavoriteChange = onTrackFavoriteToggle,
-            onGoToArtist = onTrackArtistClick,
-        )
     }
 }

@@ -1,5 +1,9 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.shell.LocalSearchFocus
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -71,6 +75,14 @@ internal fun LibrarySearchContent(
     val colors = LocalAirmedyColors.current
     var contextTrack by remember { mutableStateOf<LibraryTrack?>(null) }
     var contextAlbumId by remember { mutableStateOf<String?>(null) }
+    val searchFocus = LocalSearchFocus.current
+    val searchFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(searchFocus.pending) {
+        if (searchFocus.pending) {
+            searchFocusRequester.requestFocus()
+            searchFocus.onHandled()
+        }
+    }
     BoxWithConstraints(modifier.fillMaxSize()) {
     val trackDividerWidth = maxWidth * 0.8f
     Column(Modifier.fillMaxSize()) {
@@ -78,7 +90,7 @@ internal fun LibrarySearchContent(
             value = uiState.query,
             onValueChange = onQueryChange,
             placeholder = stringResource(R.string.library_search_placeholder),
-            modifier = Modifier.padding(top = contentPadding.calculateTopPadding()),
+            modifier = Modifier.padding(top = contentPadding.calculateTopPadding()).focusRequester(searchFocusRequester),
         )
         LazyColumn(contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding())) {
             val trimmed = uiState.query.trim()

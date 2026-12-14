@@ -129,6 +129,10 @@ internal fun PlaybackState.trackIdOrNull(): String? = itemOrNull()?.trackId
 internal fun savedPositionFor(snapshot: PlaybackQueueSnapshot, itemId: String?, positionMs: Long): Long =
     if (itemId != null && itemId == snapshot.currentTrackId) positionMs.coerceAtLeast(0L) else 0L
 
+/** Whether a play/pause control should pause, as a track that is still opening will start by itself. */
+internal fun playsNow(state: PlaybackState): Boolean =
+    state is PlaybackState.Playing || (state is PlaybackState.Preparing && !state.startPaused)
+
 /** Sleep inhibition is held only while playing and when the setting allows it. */
 internal fun shouldHoldPlaybackWakeLock(state: PlaybackState, preventSleep: Boolean): Boolean =
     preventSleep && state is PlaybackState.Playing

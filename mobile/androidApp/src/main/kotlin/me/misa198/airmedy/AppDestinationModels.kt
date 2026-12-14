@@ -5,6 +5,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.Flow
 import android.net.Uri
 import androidx.compose.ui.graphics.Color
+import me.misa198.airmedy.widget.PlayerWidgetSettings
+import me.misa198.airmedy.widget.PlayerWidgetTheme
 import me.misa198.airmedy.lastfm.LastFmStatus
 import me.misa198.airmedy.lyrics.LyricsPluginSettingsAction
 import me.misa198.airmedy.lyrics.LyricsPluginSettingsState
@@ -225,6 +227,15 @@ internal data class SettingsDestinationModel(
     val onOptimizeLibrarySearch: () -> Unit = {},
     val onCancelLibraryWork: () -> Unit = {},
     val onLibrarySettingsChanged: (LibrarySettings) -> Unit = {},
+    val preventSleep: Boolean = false,
+    val onPreventSleep: (Boolean) -> Unit = {},
+    val vinylArtwork: Boolean = false,
+    val onVinylArtwork: (Boolean) -> Unit = {},
+    val livingLyricsBackground: Boolean = true,
+    val onLivingLyricsBackground: (Boolean) -> Unit = {},
+    val widget: PlayerWidgetSettings = PlayerWidgetSettings(),
+    val onWidgetEnabled: (Boolean) -> Unit = {},
+    val onWidgetTheme: (PlayerWidgetTheme) -> Unit = {},
     val libraryAnalysis: AnalysisSettingsUiState? = null,
     val libraryAnalysisActions: LibraryAnalysisActions = LibraryAnalysisActions(),
     val syncState: SyncUiState = SyncUiState(),
@@ -300,6 +311,8 @@ internal data class PlaybackModel(
     val lyricsLoading: Boolean = false,
     val lyricsFailed: Boolean = false,
     val lyricsGlowEnabled: Boolean = true,
+    val canFindLyrics: Boolean = true,
+    val onRefreshLyrics: (String) -> Unit = {},
     val onSearchLyrics: suspend (LibraryTrack, String, String) -> List<LyricsSearchResult> = { _, _, _ -> emptyList() },
     /** Returns true when the selection saved but the optional sidecar export failed. */
     val onLyricsSelected: suspend (String, LyricsSearchResult, Boolean) -> Boolean = { _, _, _ -> false },
@@ -325,6 +338,8 @@ internal data class PlaybackModel(
     val onFavoriteToggle: (String, Boolean) -> Unit = { _, _ -> },
     val onTrackPlayNext: (String) -> Unit = {},
     val onTrackAddToQueue: (String) -> Unit = {},
+    val onTracksPlayNext: (List<String>) -> Unit = {},
+    val onTracksAddToQueue: (List<String>) -> Unit = {},
     val moodRadioEligibleTrackIds: Set<String> = emptySet(),
     val onStartMoodRadio: (String) -> Unit = {},
     val moodRadioActive: Boolean = false,
@@ -333,4 +348,8 @@ internal data class PlaybackModel(
     val onEditMetadata: (LibraryTrack) -> Unit = {},
     val onOpenFile: (LibraryTrack) -> Unit = {},
     val onShareFile: (LibraryTrack) -> Unit = {},
+    val muted: Boolean = false,
+    val onToggleMute: () -> Unit = {},
+    val vinylArtwork: Boolean = false,
+    val livingLyricsBackground: Boolean = true,
 )

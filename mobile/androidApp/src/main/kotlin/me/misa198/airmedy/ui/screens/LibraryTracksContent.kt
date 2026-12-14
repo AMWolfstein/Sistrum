@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.SelectableTrackList
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -65,91 +66,93 @@ internal fun LibraryTracksContent(
             end = 0.dp,
         )
     }
-    BoxWithConstraints(modifier) {
-    val widths = remember(table, maxWidth) { trackColumnWidths(table, maxWidth.value) }
-    val numbers = remember(uiState.tracks) {
-        uiState.tracks.withIndex().associate { (index, track) -> track.id to index + 1 }
-    }
-    LibraryVirtualList(
-        items = uiState.tracks,
-        isLoaded = uiState.isLoaded,
-        key = { track -> track.id.ifBlank { "${track.title}_${track.artists}" } },
-        contentType = "track_row",
-        listState = listState,
-        contentPadding = listPadding,
-        dividerTestTag = "track-row-divider",
-        filterKey = "tracks",
-        filterActive = uiState.filterQuery.isNotBlank(),
-        filterContent = {
-            LibraryTextFilter(
-                value = uiState.filterQuery,
-                onValueChange = onFilterQueryChange,
-                placeholder = stringResource(R.string.filter_placeholder_search),
-            )
-        },
-        leadingContent = {
-            Column {
-                LibraryPlaybackActions(
-                    playLabel = stringResource(R.string.player_play),
-                    shuffleLabel = stringResource(R.string.player_shuffle),
-                    onPlay = { onPlayAll(false) },
-                    onShuffle = { onPlayAll(true) },
-                    hazeState = hazeState,
-                )
-                TrackTableHeader(table, widths, horizontalScroll, onSortColumn, onResizeColumn, onMoveColumn)
-            }
-        },
-        alphabeticalIndexKey = when (uiState.sortOption) {
-            TrackSortOption.Name -> { track -> track.sortTitle.ifBlank { track.title } }
-            TrackSortOption.Artist -> { track -> track.sortArtists.ifBlank { track.artists } }
-            else -> null
-        },
-        emptyContent = {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                HeroCard(
-                    title = stringResource(if (uiState.filterQuery.isBlank()) R.string.tracks_empty_title else R.string.tracks_no_match_title),
-                    description = stringResource(if (uiState.filterQuery.isBlank()) R.string.tracks_empty_description else R.string.filter_no_match_description),
-                    symbol = MaterialSymbols.MusicNote,
-                )
-            }
-        },
-    ) { track ->
-        val onItemClick = remember(onTrackClick, track) {
-            if (onTrackClick != null) { { onTrackClick(track) } } else null
+    SelectableTrackList("tracks", uiState.tracks) {
+        BoxWithConstraints(modifier) {
+        val widths = remember(table, maxWidth) { trackColumnWidths(table, maxWidth.value) }
+        val numbers = remember(uiState.tracks) {
+            uiState.tracks.withIndex().associate { (index, track) -> track.id to index + 1 }
         }
-        val onItemMoreClick = remember(onTrackMoreClick, track) {
-            { onTrackMoreClick?.invoke(track); contextTrack = track }
-        }
-        TrackContextMenu(
-            track = track,
-            expanded = contextTrack?.id == track.id,
-            onDismiss = { if (contextTrack?.id == track.id) contextTrack = null },
-            playbackQueue = playbackQueue,
-            onPlayNext = onTrackPlayNext,
-            onAddToQueue = onTrackAddToQueue,
-            onFavoriteChange = onTrackFavoriteToggle,
-            onGoToAlbum = onTrackAlbumClick,
-            onGoToArtist = onTrackArtistClick,
-            onBottomSheetRequested = onTrackContextBottomSheet,
-        ) {
-            TrackTableRow(
-                    current = playbackQueue.currentTrackId == track.id,
+        LibraryVirtualList(
+            items = uiState.tracks,
+            isLoaded = uiState.isLoaded,
+            key = { track -> track.id.ifBlank { "${track.title}_${track.artists}" } },
+            contentType = "track_row",
+            listState = listState,
+            contentPadding = listPadding,
+            dividerTestTag = "track-row-divider",
+            filterKey = "tracks",
+            filterActive = uiState.filterQuery.isNotBlank(),
+            filterContent = {
+                LibraryTextFilter(
+                    value = uiState.filterQuery,
+                    onValueChange = onFilterQueryChange,
+                    placeholder = stringResource(R.string.filter_placeholder_search),
+                )
+            },
+            leadingContent = {
+                Column {
+                    LibraryPlaybackActions(
+                        playLabel = stringResource(R.string.player_play),
+                        shuffleLabel = stringResource(R.string.player_shuffle),
+                        onPlay = { onPlayAll(false) },
+                        onShuffle = { onPlayAll(true) },
+                        hazeState = hazeState,
+                    )
+                    TrackTableHeader(table, widths, horizontalScroll, onSortColumn, onResizeColumn, onMoveColumn)
+                }
+            },
+            alphabeticalIndexKey = when (uiState.sortOption) {
+                TrackSortOption.Name -> { track -> track.sortTitle.ifBlank { track.title } }
+                TrackSortOption.Artist -> { track -> track.sortArtists.ifBlank { track.artists } }
+                else -> null
+            },
+            emptyContent = {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    HeroCard(
+                        title = stringResource(if (uiState.filterQuery.isBlank()) R.string.tracks_empty_title else R.string.tracks_no_match_title),
+                        description = stringResource(if (uiState.filterQuery.isBlank()) R.string.tracks_empty_description else R.string.filter_no_match_description),
+                        symbol = MaterialSymbols.MusicNote,
+                    )
+                }
+            },
+        ) { track ->
+            val onItemClick = remember(onTrackClick, track) {
+                if (onTrackClick != null) { { onTrackClick(track) } } else null
+            }
+            val onItemMoreClick = remember(onTrackMoreClick, track) {
+                { onTrackMoreClick?.invoke(track); contextTrack = track }
+            }
+            TrackContextMenu(
                 track = track,
-                number = numbers[track.id] ?: 0,
-                widths = widths,
-                compact = table.compact,
-                scrollState = horizontalScroll,
-                onClick = onItemClick,
-                onMoreClick = onItemMoreClick,
-                onLongClick = { contextTrack = track },
-                onFavoriteChange = { onTrackFavoriteToggle(track, it) },
-            )
+                expanded = contextTrack?.id == track.id,
+                onDismiss = { if (contextTrack?.id == track.id) contextTrack = null },
+                playbackQueue = playbackQueue,
+                onPlayNext = onTrackPlayNext,
+                onAddToQueue = onTrackAddToQueue,
+                onFavoriteChange = onTrackFavoriteToggle,
+                onGoToAlbum = onTrackAlbumClick,
+                onGoToArtist = onTrackArtistClick,
+                onBottomSheetRequested = onTrackContextBottomSheet,
+            ) {
+                TrackTableRow(
+                        current = playbackQueue.currentTrackId == track.id,
+                    track = track,
+                    number = numbers[track.id] ?: 0,
+                    widths = widths,
+                    compact = table.compact,
+                    scrollState = horizontalScroll,
+                    onClick = onItemClick,
+                    onMoreClick = onItemMoreClick,
+                    onLongClick = { contextTrack = track },
+                    onFavoriteChange = { onTrackFavoriteToggle(track, it) },
+                )
+            }
         }
-    }
+        }
     }
 }

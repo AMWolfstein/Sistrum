@@ -53,6 +53,8 @@ import me.misa198.airmedy.player.EqualizerFrequenciesHz
 import me.misa198.airmedy.player.EqualizerSettings
 import me.misa198.airmedy.player.LivingArtworkStyle
 import me.misa198.airmedy.player.normalizeEqGain
+import me.misa198.airmedy.widget.PlayerWidgetSettings
+import me.misa198.airmedy.widget.PlayerWidgetTheme
 
 @Composable
 internal fun PlaybackSettingsContent(
@@ -71,6 +73,15 @@ internal fun PlaybackSettingsContent(
     onLivingArtworkBackgroundChanged: (Boolean) -> Unit = {},
     livingArtworkStyle: LivingArtworkStyle = LivingArtworkStyle.Mesh,
     onLivingArtworkStyleChanged: (LivingArtworkStyle) -> Unit = {},
+    preventSleep: Boolean = false,
+    onPreventSleep: (Boolean) -> Unit = {},
+    vinylArtwork: Boolean = false,
+    onVinylArtwork: (Boolean) -> Unit = {},
+    livingLyricsBackground: Boolean = false,
+    onLivingLyricsBackground: (Boolean) -> Unit = {},
+    widget: PlayerWidgetSettings = PlayerWidgetSettings(),
+    onWidgetEnabled: (Boolean) -> Unit = {},
+    onWidgetTheme: (PlayerWidgetTheme) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing)) {
@@ -142,7 +153,7 @@ internal fun PlaybackSettingsContent(
                 stringResource(R.string.playback_background_solid),
             ),
         )
-        if (livingArtworkBackground) {
+        if (livingArtworkBackground || livingLyricsBackground) {
             LabeledCard(label = stringResource(R.string.playback_living_style)) {
                 RadioList(
                     options = listOf(
@@ -154,6 +165,79 @@ internal fun PlaybackSettingsContent(
                 )
             }
             TextHelper(text = stringResource(R.string.playback_living_style_helper))
+        }
+        // Added after the existing sections so their order and position stay as before.
+        LabeledCard(label = stringResource(R.string.settings_fullscreen_artwork)) {
+            RadioList(
+                options = listOf(
+                    SelectionOption(false, R.string.settings_artwork_square),
+                    SelectionOption(true, R.string.settings_artwork_vinyl),
+                ),
+                selectedValue = vinylArtwork,
+                onValueSelected = onVinylArtwork,
+            )
+        }
+        me.misa198.airmedy.ui.components.Card {
+            ActionList(
+                items = listOf(
+                    ActionListItem(
+                        labelRes = R.string.settings_living_lyrics_background,
+                        trailingContent = {
+                            Switch(
+                                checked = livingLyricsBackground,
+                                onCheckedChange = onLivingLyricsBackground,
+                                modifier = Modifier.testTag("playback.livingLyrics"),
+                            )
+                        },
+                        onClick = { onLivingLyricsBackground(!livingLyricsBackground) },
+                    ),
+                    ActionListItem(
+                        labelRes = R.string.settings_prevent_sleep,
+                        trailingContent = {
+                            Switch(
+                                checked = preventSleep,
+                                onCheckedChange = onPreventSleep,
+                                modifier = Modifier.testTag("playback.preventSleep"),
+                            )
+                        },
+                        onClick = { onPreventSleep(!preventSleep) },
+                    ),
+                ),
+                containerStyle = ActionListContainerStyle.Plain,
+                dividerStyle = ActionListDividerStyle.FullWidth,
+            )
+        }
+        LabeledCard(label = stringResource(R.string.settings_widget)) {
+            ActionList(
+                items = listOf(
+                    ActionListItem(
+                        labelRes = R.string.settings_widget_enabled,
+                        trailingContent = {
+                            Switch(
+                                checked = widget.enabled,
+                                onCheckedChange = onWidgetEnabled,
+                                modifier = Modifier.testTag("playback.widget"),
+                            )
+                        },
+                        onClick = { onWidgetEnabled(!widget.enabled) },
+                    ),
+                ),
+                containerStyle = ActionListContainerStyle.Plain,
+            )
+            ActionListDivider(style = ActionListDividerStyle.FullWidth)
+            Selection(
+                labelRes = R.string.settings_widget_theme,
+                options = listOf(
+                    SelectionOption(PlayerWidgetTheme.System, R.string.widget_theme_system),
+                    SelectionOption(PlayerWidgetTheme.Light, R.string.widget_theme_light),
+                    SelectionOption(PlayerWidgetTheme.Dark, R.string.widget_theme_dark),
+                    SelectionOption(PlayerWidgetTheme.Black, R.string.widget_theme_black),
+                ),
+                selectedValue = widget.theme,
+                onValueSelected = onWidgetTheme,
+                enabled = widget.enabled,
+                modifier = Modifier.testTag("playback.widgetTheme"),
+            )
         }
     }
 }

@@ -22,7 +22,9 @@ import me.misa198.airmedy.sync.AndroidLibrarySyncStore
 import me.misa198.airmedy.sync.SyncDocumentEntity
 import me.misa198.airmedy.sync.SyncPlanEntity
 import me.misa198.airmedy.sync.SyncTrackEntity
+import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackItem
+import me.misa198.airmedy.player.PlaybackItemResolver
 import me.misa198.airmedy.player.PlaybackLyricsState
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.player.PlaybackService
@@ -36,6 +38,7 @@ import me.misa198.airmedy.ui.navigation.lyricsAnimatesScroll
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -308,6 +311,44 @@ class PlaybackLyricsParityTest {
         }
         service!!.get().reloadCurrentLyrics()
         await { PlaybackService.lyricsState.value.lyric?.content == "New embedded lyric" }
+    }
+
+    @Test
+    fun U_PLAY_07_U_LIB_12_refresh_lyrics_command_reloads_only_the_current_track() {
+        val file = File(app.filesDir, "refresh-lyrics.flac")
+        val repository = LocalLibraryRepository(app.storage.database)
+        runBlocking {
+            app.lyricsPlugins.updatePreferences { preferences ->
+                preferences.copy(providers = preferences.providers.map { it.copy(enabled = false) })
+            }
+            repository.persist(track("refresh-lyrics", file, "Old lyric"))
+        }
+        service = Robolectric.buildService(PlaybackService::class.java).create()
+        PlaybackService.state.value = PlaybackState.Playing(
+            PlaybackItem("refresh-lyrics", "Refresh", "Artist", file.path),
+            0L,
+            10_000L,
+        )
+        await { PlaybackService.lyricsState.value.lyric?.content == "Old lyric" }
+
+        runBlocking { repository.persist(track("refresh-lyrics", file, "New lyric")) }
+        shadowOf(app).clearStartedServices()
+        val controller = PlaybackController(app, PlaybackItemResolver { null })
+        controller.refreshLyrics("another-track")
+        val otherIntent = shadowOf(app).nextStartedService
+        assertNotNull(otherIntent)
+        service!!.get().onStartCommand(otherIntent, 0, 1)
+        Thread.sleep(100)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals("Old lyric", PlaybackService.lyricsState.value.lyric?.content)
+
+        controller.refreshLyrics("refresh-lyrics")
+        val intent = shadowOf(app).nextStartedService
+        assertNotNull(intent)
+        assertTrue(intent.action == PlaybackService.ActionRefreshLyrics)
+        assertEquals("refresh-lyrics", intent.getStringExtra(PlaybackService.TrackIdExtra))
+        service!!.get().onStartCommand(intent, 0, 2)
+        await { PlaybackService.lyricsState.value.lyric?.content == "New lyric" }
     }
 
     @Test

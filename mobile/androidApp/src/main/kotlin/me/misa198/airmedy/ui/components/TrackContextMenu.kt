@@ -57,6 +57,8 @@ data class TrackContextMenuActions(
     val goToArtists: Boolean = true,
     val removeFromPlaylist: Boolean = false,
     val moodRadio: Boolean = false,
+    /** Desktop `showsRefreshLyrics` / queue menus: offer Refresh Lyrics for the current row. */
+    val refreshLyrics: Boolean = false,
 )
 
 /**
@@ -143,6 +145,8 @@ fun TrackContextMenu(
     onGoToArtist: (TrackContextArtist) -> Unit = {},
     onBottomSheetRequested: ((TrackContextBottomSheetRequest) -> Unit)? = null,
     onCloseFullscreenThen: ((() -> Unit) -> Unit) = { action -> action() },
+    onRefreshLyrics: (LibraryTrack) -> Unit = {},
+    canRefreshLyrics: Boolean = true,
     playlists: List<LibraryPlaylist> = emptyList(),
     onPlaylistMembershipChange: (playlistId: String, trackIds: List<String>, add: Boolean) -> Unit = { _, _, _ -> },
     onCreatePlaylistRequested: (trackIds: List<String>) -> Unit = {},
@@ -158,7 +162,10 @@ fun TrackContextMenu(
         trackContextQueueAvailability(track.id, playbackQueue)
     }
     val showPlayNext = actions.playNext && queueAvailability.showPlayNext
-    val showAddToQueue = actions.addToQueue && queueAvailability.showAddToQueue && queueAvailability.addToQueueEnabled
+    val showAddToQueue = actions.addToQueue && queueAvailability.showAddToQueue
+    val selectionHost = LocalTrackSelectionHost.current
+    val selectionList = LocalTrackSelectionList.current
+    val showSelect = selectionHost != null && selectionList != null
     val favorite = track.isFavorite()
     val moodRadio = LocalMoodRadioMenuActions.current
     val showMoodRadio = actions.moodRadio || track.id in moodRadio.eligibleTrackIds
@@ -189,7 +196,7 @@ fun TrackContextMenu(
         width = 272.dp,
         offset = DpOffset(x = (-8).dp, y = 8.dp),
         hazeState = hazeState,
-        anchor = anchor,
+        anchor = { SelectableTrackRow(track, anchor) },
     ) {
         val labels = TrackContextMenuLabels(
             removeFromQueue = stringResource(R.string.track_context_remove_from_queue),
@@ -205,6 +212,9 @@ fun TrackContextMenu(
             goToArtist = stringResource(R.string.track_context_go_to_artist),
             goToArtists = stringResource(R.string.track_context_go_to_artists),
             removeFromPlaylist = stringResource(R.string.track_context_remove_from_playlist),
+            alreadyInQueue = stringResource(R.string.track_context_already_in_queue),
+            select = stringResource(R.string.selection_start),
+            refreshLyrics = stringResource(R.string.track_context_refresh_lyrics),
         )
         val callbacks = TrackContextMenuCallbacks(
             removeFromQueue = { closeAfter { onRemoveFromQueue(track) } },
@@ -226,7 +236,14 @@ fun TrackContextMenu(
             goToArtist = { presentAfterFullscreenCloses { onGoToArtist(artists.single()) } },
             goToArtists = { requestBottomSheet(TrackContextBottomSheetRequest.Artists(artists)) },
             removeFromPlaylist = { closeAfter { onRemoveFromPlaylist(track) } },
+            select = {
+                closeAfter {
+                    selectionList?.let { list -> selectionHost?.let { it.selection = it.selection.toggle(list.key, track.id) } }
+                }
+            },
+            refreshLyrics = { closeAfter { onRefreshLyrics(track) } },
         )
+        val isCurrentTrack = track.id == playbackQueue.currentTrackId
         ContextActionMenu(
             trackContextMenuEntries(
                 actions = actions,
@@ -240,6 +257,9 @@ fun TrackContextMenu(
                 artistCount = artists.size,
                 labels = labels,
                 callbacks = callbacks,
+                addToQueueEnabled = queueAvailability.addToQueueEnabled,
+                showSelect = showSelect,
+                refreshLyricsEnabled = canRefreshLyrics && isCurrentTrack,
             ),
         )
     }
