@@ -196,7 +196,6 @@
     <plurals name="playlist_details_track_count">
         <item quantity="other">%d曲</item>
     </plurals>
-    <string name="library_recently_added">最近追加された項目</string>
     <string name="library_empty_title">同期された音楽がありません</string>
     <string name="library_empty_description">接続中のデスクトップで同期を開始してライブラリを取り込んでください。</string>
     <string name="cancel">キャンセル</string>

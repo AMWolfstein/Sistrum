@@ -1,5 +1,14 @@
 package me.misa198.airmedy.ui.components
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.onFirst
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,7 +24,6 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.lyrics.Lyric
 import me.misa198.airmedy.lyrics.LyricsFormat
@@ -37,14 +45,14 @@ class TrackContextBottomSheetTest {
             LyricsSearchResult("provider", "Result $index", "Artist", 245, Lyric("Lyrics", "provider", LyricsFormat.PLAIN_TEXT, ""))
         }
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextBottomSheet(
                     request = TrackContextBottomSheetRequest.FindLyrics(LibraryTrack(id = "track-1", title = "Track", artists = "Artist")),
                     onDismiss = {},
                     onArtistSelected = {},
                     onSearchLyrics = { _, _, _ -> results },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Search").performClick()
@@ -58,7 +66,7 @@ class TrackContextBottomSheetTest {
     fun playlistRowAddsSingleTrackWhenItIsNotAMember() {
         var change: Triple<String, List<String>, Boolean>? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextBottomSheet(
                     request = TrackContextBottomSheetRequest.Playlist(listOf("track-1")),
                     onDismiss = {},
@@ -66,7 +74,7 @@ class TrackContextBottomSheetTest {
                     playlists = listOf(LibraryPlaylist("playlist-1", "Road trip", emptyList(), "{}")),
                     onPlaylistMembershipChange = { id, ids, add -> change = Triple(id, ids, add) },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Road trip").performClick()
@@ -78,7 +86,7 @@ class TrackContextBottomSheetTest {
     fun playlistRowAddsEveryMissingTrackForAnAlbumSelection() {
         var change: Triple<String, List<String>, Boolean>? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextBottomSheet(
                     request = TrackContextBottomSheetRequest.Playlist(listOf("track-1", "track-2")),
                     onDismiss = {},
@@ -86,7 +94,7 @@ class TrackContextBottomSheetTest {
                     playlists = listOf(LibraryPlaylist("playlist-1", "Road trip", listOf("track-1"), "{}")),
                     onPlaylistMembershipChange = { id, ids, add -> change = Triple(id, ids, add) },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Road trip").performClick()
@@ -97,7 +105,7 @@ class TrackContextBottomSheetTest {
     @Test
     fun trackInfoRendersSelectedTrackMetadata() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextBottomSheet(
                     request = TrackContextBottomSheetRequest.Info(
                         LibraryTrack(
@@ -110,11 +118,11 @@ class TrackContextBottomSheetTest {
                     onDismiss = {},
                     onArtistSelected = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Track").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Artist").assertIsDisplayed()
+        composeTestRule.onAllNodesWithText("Artist").onFirst().assertIsDisplayed()
         composeTestRule.onNodeWithText("4:05").assertIsDisplayed()
         composeTestRule.onNodeWithText("Hi-Res").assertIsDisplayed()
     }
@@ -130,7 +138,7 @@ class TrackContextBottomSheetTest {
             ),
         )
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextBottomSheet(
                     request = TrackContextBottomSheetRequest.FindLyrics(
                         LibraryTrack(id = "track-1", title = "Track", artists = "Artist", metadataJson = "{\"duration\":245}"),
@@ -140,7 +148,7 @@ class TrackContextBottomSheetTest {
                     onSearchLyrics = { _, _, _ -> listOf(result) },
                     onLyricsSelected = { _, lyric, _ -> selected = lyric; false },
                 )
-            }
+} }
         }
 
         composeTestRule.onAllNodesWithText("Track title").assertCountEquals(0)
@@ -166,7 +174,10 @@ class TrackContextBottomSheetTest {
         assertEquals(bodyTag.fetchSemanticsNode().size.height, paragraph.fetchSemanticsNode().size.height)
         val numberStart = lineNumber.fetchSemanticsNode().positionInRoot.x
         val paragraphStart = paragraph.fetchSemanticsNode().positionInRoot.x
-        composeTestRule.onNodeWithTag("lyrics_source_editor").performTouchInput { swipeLeft() }
+        // The editor box is taller than its three source lines, so swipe on the lines.
+        composeTestRule.onNodeWithTag("lyrics_source_editor").performTouchInput {
+            swipe(Offset(width * 0.9f, 40.dp.toPx()), Offset(width * 0.1f, 40.dp.toPx()), durationMillis = 200)
+        }
         assertEquals(numberStart, lineNumber.fetchSemanticsNode().positionInRoot.x, 1f)
         assertTrue(paragraph.fetchSemanticsNode().positionInRoot.x < paragraphStart)
         composeTestRule.onNodeWithText("Credit: lrc.red").assertIsDisplayed()
@@ -182,7 +193,9 @@ class TrackContextBottomSheetTest {
         composeTestRule.waitUntil(1_000) {
             composeTestRule.onAllNodesWithContentDescription("Track title").fetchSemanticsNodes().isNotEmpty()
         }
-        composeTestRule.onNodeWithContentDescription("Track title").assertTextEquals("Retained title")
+        // The leading icon is a font glyph that also counts as text.
+        composeTestRule.onNodeWithContentDescription("Track title")
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("Retained title")))
         composeTestRule.onNodeWithText("Found track").performClick()
         composeTestRule.waitUntil(3_000) {
             composeTestRule.onAllNodesWithText("  <body>").fetchSemanticsNodes().isNotEmpty()

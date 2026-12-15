@@ -57,13 +57,9 @@ import me.misa198.airmedy.ui.screens.PlaylistDetailsUiState
 import me.misa198.airmedy.ui.screens.TrackSortOption
 import me.misa198.airmedy.domain.LibrarySettings
 import me.misa198.airmedy.domain.WatchedFolder
-import me.misa198.airmedy.ui.screens.AlbumColumn
-import me.misa198.airmedy.ui.screens.TrackColumn
-
 internal data class HomeDestinationModel(
     val state: HomeUiState = HomeUiState(),
     val onTrackClick: (List<LibraryTrack>, String) -> Unit = { _, _ -> },
-    val onPlayCarousel: (List<LibraryTrack>) -> Unit = {},
     val onRetry: () -> Unit = {},
 )
 
@@ -78,16 +74,11 @@ internal data class InsightDestinationModel(
 
 internal data class LibraryTracksModel(
     val state: LibraryTracksUiState = LibraryTracksUiState(),
-    val onSortColumn: (TrackColumn) -> Unit = {},
-    val onResizeColumn: (TrackColumn, Float) -> Unit = { _, _ -> },
-    val onMoveColumn: (TrackColumn, TrackColumn) -> Unit = { _, _ -> },
-    val onToggleColumn: (TrackColumn) -> Unit = {},
-    val onToggleCompact: () -> Unit = {},
-    val onRetry: () -> Unit = {},
+    val onSortOptionSelected: (TrackSortOption) -> Unit = {},
+    val onToggleSortOrder: () -> Unit = {},
     val onTrackClick: (String) -> Unit = {},
     val onPlayAll: (Boolean) -> Unit = {},
     val onFilterQueryChange: (String) -> Unit = {},
-    val onRecentTrackClick: (String) -> Unit = {},
 )
 
 internal data class LibraryArtistsModel(
@@ -107,10 +98,6 @@ internal data class LibraryAlbumsModel(
     val onSortOptionSelected: (AlbumSortOption) -> Unit = {},
     val onToggleSortOrder: () -> Unit = {},
     val onLayoutModeSelected: (AlbumLayoutMode) -> Unit = {},
-    val onSortColumn: (AlbumColumn) -> Unit = {},
-    val onResizeColumn: (AlbumColumn, Float) -> Unit = { _, _ -> },
-    val onToggleColumn: (AlbumColumn) -> Unit = {},
-    val onToggleCompact: () -> Unit = {},
     val onPlay: (String, Boolean) -> Unit = { _, _ -> },
     val onPlayAll: (Boolean) -> Unit = {},
     val onFilterQueryChange: (String) -> Unit = {},

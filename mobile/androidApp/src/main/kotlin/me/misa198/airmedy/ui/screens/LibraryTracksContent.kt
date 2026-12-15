@@ -1,10 +1,7 @@
 package me.misa198.airmedy.ui.screens
 
-import me.misa198.airmedy.ui.components.SelectableTrackList
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +12,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import me.misa198.airmedy.ui.components.MaterialSymbols
+import me.misa198.airmedy.ui.components.SelectableTrackList
 import me.misa198.airmedy.R
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
@@ -26,9 +27,7 @@ import me.misa198.airmedy.ui.components.HeroCard
 import me.misa198.airmedy.ui.components.LibraryVirtualList
 import me.misa198.airmedy.ui.components.LibraryPlaybackActions
 import me.misa198.airmedy.ui.components.LibraryTextFilter
-import me.misa198.airmedy.ui.components.TrackTableHeader
-import me.misa198.airmedy.ui.components.TrackTableRow
-import me.misa198.airmedy.ui.components.trackColumnWidths
+import me.misa198.airmedy.ui.components.TrackRow
 import me.misa198.airmedy.ui.components.TrackContextArtist
 import me.misa198.airmedy.ui.components.TrackContextMenu
 import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
@@ -36,9 +35,8 @@ import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
 @Composable
 internal fun LibraryTracksContent(
     uiState: LibraryTracksUiState,
-    onSortColumn: (TrackColumn) -> Unit = {},
-    onResizeColumn: (TrackColumn, Float) -> Unit = { _, _ -> },
-    onMoveColumn: (TrackColumn, TrackColumn) -> Unit = { _, _ -> },
+    onSortOptionSelected: (TrackSortOption) -> Unit = {},
+    onToggleSortOrder: () -> Unit = {},
     modifier: Modifier = Modifier,
     listState: LazyListState = remember(uiState.sortOption, uiState.sortOrder) { LazyListState() },
     contentPadding: PaddingValues = PaddingValues(),
@@ -56,8 +54,6 @@ internal fun LibraryTracksContent(
     onTrackContextBottomSheet: (TrackContextBottomSheetRequest) -> Unit = {},
 ) {
     var contextTrack by remember { mutableStateOf<LibraryTrack?>(null) }
-    val horizontalScroll = rememberScrollState()
-    val table = uiState.table
     val listPadding = remember(contentPadding) {
         PaddingValues(
             top = contentPadding.calculateTopPadding(),
@@ -67,11 +63,6 @@ internal fun LibraryTracksContent(
         )
     }
     SelectableTrackList("tracks", uiState.tracks) {
-        BoxWithConstraints(modifier) {
-        val widths = remember(table, maxWidth) { trackColumnWidths(table, maxWidth.value) }
-        val numbers = remember(uiState.tracks) {
-            uiState.tracks.withIndex().associate { (index, track) -> track.id to index + 1 }
-        }
         LibraryVirtualList(
             items = uiState.tracks,
             isLoaded = uiState.isLoaded,
@@ -79,6 +70,7 @@ internal fun LibraryTracksContent(
             contentType = "track_row",
             listState = listState,
             contentPadding = listPadding,
+            modifier = modifier,
             dividerTestTag = "track-row-divider",
             filterKey = "tracks",
             filterActive = uiState.filterQuery.isNotBlank(),
@@ -90,16 +82,13 @@ internal fun LibraryTracksContent(
                 )
             },
             leadingContent = {
-                Column {
-                    LibraryPlaybackActions(
-                        playLabel = stringResource(R.string.player_play),
-                        shuffleLabel = stringResource(R.string.player_shuffle),
-                        onPlay = { onPlayAll(false) },
-                        onShuffle = { onPlayAll(true) },
-                        hazeState = hazeState,
-                    )
-                    TrackTableHeader(table, widths, horizontalScroll, onSortColumn, onResizeColumn, onMoveColumn)
-                }
+                LibraryPlaybackActions(
+                    playLabel = stringResource(R.string.player_play),
+                    shuffleLabel = stringResource(R.string.player_shuffle),
+                    onPlay = { onPlayAll(false) },
+                    onShuffle = { onPlayAll(true) },
+                    hazeState = hazeState,
+                )
             },
             alphabeticalIndexKey = when (uiState.sortOption) {
                 TrackSortOption.Name -> { track -> track.sortTitle.ifBlank { track.title } }
@@ -139,20 +128,18 @@ internal fun LibraryTracksContent(
                 onGoToArtist = onTrackArtistClick,
                 onBottomSheetRequested = onTrackContextBottomSheet,
             ) {
-                TrackTableRow(
-                        current = playbackQueue.currentTrackId == track.id,
-                    track = track,
-                    number = numbers[track.id] ?: 0,
-                    widths = widths,
-                    compact = table.compact,
-                    scrollState = horizontalScroll,
+                TrackRow(
+                    title = track.title,
+                    artist = track.artists,
+                    artworkPath = track.artworkPath,
+                    modifier = Modifier
+                        .testTag("track-row")
+                        .semantics { selected = playbackQueue.currentTrackId == track.id },
                     onClick = onItemClick,
                     onMoreClick = onItemMoreClick,
                     onLongClick = { contextTrack = track },
-                    onFavoriteChange = { onTrackFavoriteToggle(track, it) },
                 )
             }
-        }
         }
     }
 }

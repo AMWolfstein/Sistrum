@@ -186,7 +186,7 @@ internal fun PlaylistDetailsContent(
                         metadata = stringResource(R.string.playlist_details_metadata, count, duration),
                         playLabel = stringResource(R.string.player_play),
                         shuffleLabel = stringResource(R.string.player_shuffle),
-                        moreLabel = stringResource(if (isReordering) R.string.playlist_reorder_done else R.string.album_row_more_options),
+                        moreLabel = stringResource(if (isReordering) R.string.playlist_reorder_done else R.string.player_more),
                         moreSymbol = if (isReordering) MaterialSymbols.Check else MaterialSymbols.MoreVert,
                         modifier = Modifier.fillMaxWidth().padding(
                             start = 24.dp,

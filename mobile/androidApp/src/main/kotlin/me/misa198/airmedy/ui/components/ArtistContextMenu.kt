@@ -20,6 +20,8 @@ internal fun ArtistContextMenu(
     onAddToQueue: (List<String>) -> Unit = {},
     onBottomSheetRequested: (TrackContextBottomSheetRequest) -> Unit = {},
     addToPlaylistOnly: Boolean = false,
+    /** Present only when the artist can take a local manual artwork key. */
+    onEditArtwork: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
     playbackQueue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
@@ -55,6 +57,18 @@ internal fun ArtistContextMenu(
                     onBottomSheetRequested(TrackContextBottomSheetRequest.Playlist(orderedTrackIds, addOnly = addToPlaylistOnly))
                 },
             )
+            onEditArtwork?.let { editArtwork ->
+                add(ContextActionMenuEntry.Divider)
+                add(
+                    ContextActionMenuEntry.Action(
+                        label = stringResource(R.string.artist_artwork_edit),
+                        symbol = MaterialSymbols.Edit,
+                        testTag = "artistArtwork.edit",
+                    ) {
+                        closeAfter(editArtwork)
+                    },
+                )
+            }
         })
     }
 }

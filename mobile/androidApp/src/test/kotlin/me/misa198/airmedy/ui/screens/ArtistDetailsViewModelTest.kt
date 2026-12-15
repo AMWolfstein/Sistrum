@@ -45,6 +45,15 @@ class ArtistDetailsViewModelTest {
         assertEquals(listOf("match"), artistDetailsUiStateFor(state, "artist").tracks.map { it.id })
     }
 
+    // The page draws the derived state, so it must still know the artist is in the library.
+    @Test
+    fun openedLibraryArtistStillOffersArtworkEditing() {
+        val state = ArtistDetailsUiState(allArtists = listOf(LibraryArtist("artist", "Artist")))
+
+        assertEquals(true, canEditArtistArtwork(artistDetailsUiStateFor(state, "artist"), "artist"))
+        assertEquals(false, canEditArtistArtwork(artistDetailsUiStateFor(state, "missing"), "missing"))
+    }
+
     private fun track(id: String, albumId: String, disc: Int = 0, number: Int = 0, order: Int): LibraryTrack =
         LibraryTrack(id, id, "Artist", albumId = albumId, discNumber = disc, trackNumber = number, syncOrder = order, metadataJson = metadata("artist"))
 

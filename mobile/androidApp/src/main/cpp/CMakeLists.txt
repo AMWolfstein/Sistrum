@@ -24,6 +24,10 @@ target_include_directories(airmedy_tags PRIVATE
     "${TAGLIB_SOURCE}/taglib/toolkit"
     "${CMAKE_CURRENT_BINARY_DIR}/native-taglib/taglib"
     "${CMAKE_CURRENT_BINARY_DIR}/native-taglib/taglib/taglib")
+# The descriptor path builds each format's File class over a stream.
+foreach(format ape dsdiff dsf flac mp4 mpeg mpeg/id3v2 ogg ogg/opus ogg/vorbis riff riff/aiff riff/wav wavpack)
+    target_include_directories(airmedy_tags PRIVATE "${TAGLIB_SOURCE}/taglib/${format}")
+endforeach()
 target_link_libraries(airmedy_tags PRIVATE NativeTagLib tag_c z)
 target_compile_features(airmedy_tags PRIVATE cxx_std_17)
 
@@ -57,6 +61,10 @@ add_library(airmedy_analysis SHARED
     "${NATIVE_ANALYSIS}/bridge.c"
     "${NATIVE_ANALYSIS}/ffmpeg_shared_mu.c")
 set_target_properties(airmedy_analysis PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
+# SAF input: the bridge's file open reads the granted descriptor instead of
+# reopening its /proc path (denied on a device). The source stays unchanged.
+set_source_files_properties("${NATIVE_ANALYSIS}/bridge.c" PROPERTIES COMPILE_OPTIONS
+    "-DAIRMEDY_REDIRECT_AVFORMAT_INPUT;-include;${CMAKE_CURRENT_SOURCE_DIR}/descriptor_input.h")
 target_include_directories(airmedy_analysis PRIVATE
     "${NATIVE_ANALYSIS}/include"
     "${NATIVE_ANALYSIS}"

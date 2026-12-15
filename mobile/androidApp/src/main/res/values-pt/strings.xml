@@ -197,7 +197,6 @@
         <item quantity="one">%d faixa</item>
         <item quantity="other">%d faixas</item>
     </plurals>
-    <string name="library_recently_added">Adicionados Recentemente</string>
     <string name="library_empty_title">Ainda sem música sincronizada</string>
     <string name="library_empty_description">Inicie a sincronização no seu computador para transferir a biblioteca.</string>
     <string name="cancel">Cancelar</string>

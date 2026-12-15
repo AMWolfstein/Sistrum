@@ -1,5 +1,7 @@
 package me.misa198.airmedy.ui.screens
 
+import androidx.compose.ui.test.onNodeWithContentDescription
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
@@ -25,7 +27,7 @@ class GenreDetailsContentTest {
         var playCount = 0
         var shuffleCount = 0
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 GenreDetailsContent(
                     uiState = GenreDetailsUiState(
                         genre = LibraryGenre("electronic", "Electronic"),
@@ -37,13 +39,13 @@ class GenreDetailsContentTest {
                     onShuffle = { shuffleCount++ },
                     onAlbumClick = { selectedAlbumId = it.id },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Electronic").assertExists()
         composeTestRule.onNodeWithText("2 albums · 3 tracks").assertExists()
         composeTestRule.onNodeWithText("Play").performClick()
-        composeTestRule.onNodeWithText("Shuffle").performClick()
+        composeTestRule.onNodeWithContentDescription("Shuffle").performClick()
         composeTestRule.onNodeWithText("Untrue").performClick()
         composeTestRule.onAllNodesWithTag("genre-detail-album-divider").assertCountEquals(3)
         assertEquals(1, playCount)
@@ -54,9 +56,9 @@ class GenreDetailsContentTest {
     @Test
     fun displaysUnavailableStateWhenGenreIsMissing() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 GenreDetailsContent(GenreDetailsUiState(), listState = rememberLazyListState())
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Genre unavailable").assertExists()
@@ -65,7 +67,7 @@ class GenreDetailsContentTest {
     @Test
     fun doesNotDisplayAnAlbumDividerForOneAlbum() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 GenreDetailsContent(
                     uiState = GenreDetailsUiState(
                         genre = LibraryGenre("electronic", "Electronic"),
@@ -73,7 +75,7 @@ class GenreDetailsContentTest {
                     ),
                     listState = rememberLazyListState(),
                 )
-            }
+} }
         }
 
         composeTestRule.onAllNodesWithTag("genre-detail-album-divider").assertCountEquals(2)
@@ -84,7 +86,7 @@ class GenreDetailsContentTest {
         var nextIds: List<String>? = null
         var playlistIds: List<String>? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 GenreDetailsContent(
                     uiState = GenreDetailsUiState(
                         genre = LibraryGenre("electronic", "Electronic"),
@@ -99,14 +101,14 @@ class GenreDetailsContentTest {
                         playlistIds = (request as TrackContextBottomSheetRequest.Playlist).trackIds
                     },
                 )
-            }
+} }
         }
 
-        composeTestRule.onNodeWithText("Genre options").performClick()
+        composeTestRule.onNodeWithContentDescription("Genre options").performClick()
         composeTestRule.onNodeWithText("Play next").performClick()
         assertEquals(listOf("first", "second"), nextIds)
 
-        composeTestRule.onNodeWithText("Genre options").performClick()
+        composeTestRule.onNodeWithContentDescription("Genre options").performClick()
         composeTestRule.onNodeWithText("Add to playlist").performClick()
         assertEquals(listOf("first", "second"), playlistIds)
     }

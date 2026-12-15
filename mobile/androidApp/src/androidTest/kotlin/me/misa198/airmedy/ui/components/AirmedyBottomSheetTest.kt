@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.components
 
+import androidx.compose.ui.unit.dp
 import android.view.KeyEvent
 import androidx.compose.material3.Text
 import androidx.compose.ui.graphics.Color
@@ -47,6 +48,8 @@ class AirmedyBottomSheetTest {
         }
         for (mode in listOf(ThemeMode.Dark, ThemeMode.Light, ThemeMode.Dark)) {
             composeTestRule.runOnIdle { theme = mode }
+            // Wait for recomposition before reading the new theme's colors.
+            composeTestRule.waitForIdle()
             assertEquals("Sheet title must use $mode foreground", colors.textMain, textColor("Sheet title"))
             assertEquals(colors.textMain, textColor("Default body"))
             assertNotEquals("Title must remain distinct from the sheet surface", colors.glassOpaque, textColor("Sheet title"))
@@ -111,7 +114,10 @@ class AirmedyBottomSheetTest {
             }
         }
 
-        composeTestRule.onNodeWithTag("bottom-sheet-header").performTouchInput { swipeDown() }
+        // The header is shorter than the 96dp dismiss distance, so drag past it.
+        composeTestRule.onNodeWithTag("bottom-sheet-header").performTouchInput {
+            swipeDown(startY = top, endY = top + 200.dp.toPx())
+        }
         composeTestRule.waitUntil(1_000) { dismissed }
 
         assertTrue(dismissed)

@@ -28,6 +28,7 @@ internal class LibraryDisplayPreferences(private val store: DataStore<Preference
     /** Desktop `trackTable.options` and `trackTable.compact`. */
     val trackTable = store.data.map(::trackTableOf).distinctUntilChanged()
     val albumTable = store.data.map { AlbumTableOptions.decode(it[AlbumTableKey]) }.distinctUntilChanged()
+    val trackSort = LibrarySortPreferences(store, "track", TrackSortOption.entries, TrackSortOption.Name)
     val albumSort = LibrarySortPreferences(store, "album", AlbumSortOption.entries, AlbumSortOption.Name)
     val artistSort = LibrarySortPreferences(store, "artist", ArtistSortOption.entries, ArtistSortOption.Name)
     val genreSort = LibrarySortPreferences(store, "genre", GenreSortOption.entries, GenreSortOption.Name)

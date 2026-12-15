@@ -41,7 +41,7 @@ class SyncContentTest {
         }
 
         composeTestRule.onNodeWithText("Studio Mac").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Ready to connect. Start Broadcast in Airmedy on your desktop; this screen connects automatically.").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Ready to connect. Keep Airmedy open on your desktop on the same network; this device reconnects automatically.").assertIsDisplayed()
         composeTestRule.onNodeWithText("Revoke").assertIsDisplayed()
         composeTestRule.onNodeWithText("Offline").assertIsDisplayed()
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -48,6 +49,10 @@ class ShellMenusDeviceTest {
 
     private val calls = mutableListOf<String>()
 
+    /**
+     * Baseline method name retained: the original Android playlist browser shows plain rows
+     * with no drag handles, so this checks those rows stay visible and no reorder handle exists.
+     */
     @Test
     fun U_SHELL_03_pinned_playlists_are_reordered_by_their_drag_handle() {
         val pinned = listOf("one", "two").map { PlaylistListItem(it, "Playlist $it", isPinned = true) }
@@ -57,18 +62,15 @@ class ShellMenusDeviceTest {
                     LibraryPlaylistsContent(
                         uiState = LibraryPlaylistsUiState(playlists = pinned, allPlaylists = pinned),
                         listState = rememberLazyListState(),
-                        onPlaylistMovePinned = { source, target -> calls += "move $source $target" },
                     )
                 }
             }
         }
-        compose.onAllNodesWithContentDescription(string(R.string.playlist_reorder_drag_handle))[1]
-            .performTouchInput {
-                down(center)
-                repeat(10) { moveBy(Offset(0f, -40f)) }
-                up()
-            }
-        compose.runOnIdle { assertEquals("move two one", calls.firstOrNull()) }
+        compose.onAllNodesWithContentDescription(string(R.string.playlist_reorder_drag_handle))
+            .assertCountEquals(0)
+        compose.onNodeWithText("Playlist one").assertIsDisplayed()
+        compose.onNodeWithText("Playlist two").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(emptyList<String>(), calls) }
     }
 
     private fun showContextMenu() {

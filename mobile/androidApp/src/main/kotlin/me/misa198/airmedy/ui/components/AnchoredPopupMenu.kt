@@ -212,10 +212,12 @@ fun AnchoredPopupMenu(
         onDispose { host?.dismiss(id) }
     }
 
+    // Read during composition: a menu composed already expanded must recompose
+    // once its anchor has been measured, or it would never reach the host.
+    val right = anchorRightPx
+    val top = anchorTopPx
+    val bottom = anchorBottomPx
     SideEffect {
-        val right = anchorRightPx
-        val top = anchorTopPx
-        val bottom = anchorBottomPx
         if (expanded && host != null && right != null && top != null && bottom != null) {
             host.show(
                 AnchoredPopupMenuRequest(

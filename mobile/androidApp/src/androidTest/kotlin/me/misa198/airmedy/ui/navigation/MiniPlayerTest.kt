@@ -1,5 +1,8 @@
 package me.misa198.airmedy.ui.navigation
 
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.unit.Dp
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.assertCountEquals
@@ -13,8 +16,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.swipeDown
-import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
@@ -40,10 +41,11 @@ class MiniPlayerTest {
 
     @Test
     fun hidesWhenPlaybackIsIdleOrFailed() {
-        composeTestRule.setContent { NavigationChromeForTest(PlaybackState.Idle) }
+        var playbackState by mutableStateOf<PlaybackState>(PlaybackState.Idle)
+        composeTestRule.setContent { NavigationChromeForTest(playbackState) }
         composeTestRule.onAllNodesWithText(item.title).assertCountEquals(0)
 
-        composeTestRule.setContent { NavigationChromeForTest(PlaybackState.Failed(item.trackId, "unavailable")) }
+        playbackState = PlaybackState.Failed(item.trackId, "unavailable")
         composeTestRule.onAllNodesWithText(item.title).assertCountEquals(0)
     }
 
@@ -78,7 +80,8 @@ class MiniPlayerTest {
         }
 
         playbackState = PlaybackState.Playing(item, positionMs = 0L, durationMs = 120_000L)
-        composeTestRule.waitForIdle()
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeByFrame()
         val startingTop = composeTestRule.onNodeWithText(item.title).fetchSemanticsNode().boundsInRoot.top
 
         composeTestRule.mainClock.advanceTimeBy(300)
@@ -92,10 +95,11 @@ class MiniPlayerTest {
 
     @Test
     fun pausedStateUsesPlayAndPreparingDisablesTheTransportToggle() {
-        composeTestRule.setContent { NavigationChromeForTest(PlaybackState.Paused(item, 0L, 120_000L)) }
+        var playbackState by mutableStateOf<PlaybackState>(PlaybackState.Paused(item, 0L, 120_000L))
+        composeTestRule.setContent { NavigationChromeForTest(playbackState) }
         composeTestRule.onNodeWithContentDescription("Play").assertExists()
 
-        composeTestRule.setContent { NavigationChromeForTest(PlaybackState.Preparing(item)) }
+        playbackState = PlaybackState.Preparing(item)
         composeTestRule.onNodeWithContentDescription("Play").assertIsNotEnabled()
     }
 
@@ -130,7 +134,8 @@ class MiniPlayerTest {
 
         assertEquals(1, dismisses)
         assertEquals(0, opens)
-        composeTestRule.onNodeWithText(item.title).assertIsNotDisplayed()
+        // The merged node is the whole touch target, which stays put; the title slides away.
+        composeTestRule.onNodeWithText(item.title, useUnmergedTree = true).assertIsNotDisplayed()
     }
 
     @Test
@@ -164,7 +169,7 @@ class MiniPlayerTest {
         composeTestRule.setContent {
             NavigationChromeForTest(
                 state = PlaybackState.Playing(item, positionMs = 0L, durationMs = 120_000L),
-                onOpenFullScreenPlayer = { opens += 1 },
+                onFullScreenPlayerDragEnd = { shouldOpen -> if (shouldOpen) opens += 1 },
             )
         }
 
@@ -225,7 +230,7 @@ class MiniPlayerTest {
             )
         }
 
-        composeTestRule.onNodeWithText(item.title).performTouchInput { swipeLeft() }
+        swipeMetadata(item.title, -80.dp)
         composeTestRule.waitUntil(timeoutMillis = 2_000) { calls.isNotEmpty() }
 
         assertEquals(listOf("next"), calls)
@@ -241,7 +246,7 @@ class MiniPlayerTest {
             )
         }
 
-        composeTestRule.onNodeWithText(item.artist).performTouchInput { swipeRight() }
+        swipeMetadata(item.artist, 80.dp)
         composeTestRule.waitUntil(timeoutMillis = 2_000) { calls.isNotEmpty() }
 
         assertEquals(listOf("previous"), calls)
@@ -287,7 +292,7 @@ class MiniPlayerTest {
             activeTrackIds = listOf("track-1", "track-2"),
             currentIndex = 0,
         )
-        composeTestRule.onNodeWithText(item.title).performTouchInput { swipeLeft() }
+        swipeMetadata(item.title, -80.dp)
         composeTestRule.waitUntil(timeoutMillis = 2_000) { calls.isNotEmpty() }
 
         assertEquals(listOf("next"), calls)
@@ -298,7 +303,7 @@ class MiniPlayerTest {
         var compact by mutableStateOf(true)
         val calls = mutableListOf<String>()
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 NavigationChrome(
                     selectedDestination = AppDestination.Home,
                     playbackState = PlaybackState.Playing(item, positionMs = 0L, durationMs = 120_000L),
@@ -311,7 +316,7 @@ class MiniPlayerTest {
                     onNextClick = { calls += "next" },
                     onMiniPlayerDismiss = { compact = false },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithContentDescription("Home").assertExists()
@@ -327,6 +332,14 @@ class MiniPlayerTest {
         composeTestRule.onNodeWithContentDescription("Next").assertExists()
     }
 
+    /** Swipes across the title or artist itself; the merged node also covers the transport buttons. */
+    private fun swipeMetadata(text: String, distance: Dp) {
+        composeTestRule.onNodeWithText(text, useUnmergedTree = true).performTouchInput {
+            val start = if (distance.value < 0) Offset(-distance.toPx(), centerY) else Offset(1f, centerY)
+            swipe(start, start + Offset(distance.toPx(), 0f), durationMillis = 200)
+        }
+    }
+
     @androidx.compose.runtime.Composable
     private fun NavigationChromeForTest(
         state: PlaybackState,
@@ -337,8 +350,9 @@ class MiniPlayerTest {
         onDismiss: () -> Unit = {},
         onOpenFullScreenPlayer: () -> Unit = {},
         contextTrack: LibraryTrack? = null,
+        onFullScreenPlayerDragEnd: (Boolean) -> Unit = {},
     ) {
-        AirmedyTheme(themeMode = ThemeMode.Dark) {
+        AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
             NavigationChrome(
                 selectedDestination = AppDestination.Home,
                 playbackState = state,
@@ -350,9 +364,10 @@ class MiniPlayerTest {
                 onNextClick = onNext,
                 onMiniPlayerDismiss = onDismiss,
                 onOpenFullScreenPlayer = onOpenFullScreenPlayer,
+                onFullScreenPlayerDragEnd = onFullScreenPlayerDragEnd,
                 contextTrack = contextTrack,
             )
-        }
+} }
     }
 
     private companion object {

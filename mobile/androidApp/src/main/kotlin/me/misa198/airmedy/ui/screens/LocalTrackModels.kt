@@ -9,6 +9,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import me.misa198.airmedy.domain.Track
+import me.misa198.airmedy.library.metadata.MetadataFallbacks
 import me.misa198.airmedy.sync.LibraryTrack
 
 /** Maps a hydrated native track to the display DTO the Compose screens share. */
@@ -18,6 +19,26 @@ internal fun Track.toLibraryTrack(artworkPath: String?): LibraryTrack {
         put("is_favorite", isFavorite)
         put("album", albumTitle)
         put("artwork_key", artworkKey)
+        // The player quality badge and the track info sheet read these.
+        put("format", format)
+        put("codec", codec)
+        put("bitrate", bitrate)
+        put("sample_rate", sampleRate)
+        put("bit_depth", bitDepth)
+        put("file_size", fileSize)
+        put("raw_artist_names", rawArtistNames)
+        put("raw_genre_names", rawGenreNames)
+        put("raw_composer_names", rawComposerNames)
+        put("release_date", releaseDate)
+        put("original_date", originalDate)
+        put("disc_number", discNumber)
+        put("total_discs", totalDiscs)
+        put("track_number", trackNumber)
+        put("total_tracks", totalTracks)
+        put("label", label)
+        put("copyright", copyright)
+        put("isrc", isrc)
+        put("bpm", bpm)
         putJsonArray("artists") {
             for (artist in artists) {
                 add(buildJsonObject {
@@ -45,7 +66,8 @@ internal fun Track.toLibraryTrack(artworkPath: String?): LibraryTrack {
     }
     return LibraryTrack(
         id = id,
-        title = title,
+        // Desktop shows the file name for a file without a title tag.
+        title = MetadataFallbacks.displayTitle(this),
         artists = artists.joinToString(", ") { it.name },
         album = albumTitle,
         albumId = albumID.orEmpty(),

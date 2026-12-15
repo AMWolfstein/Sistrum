@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -68,62 +69,56 @@ class LibraryScreensHostTest {
     private fun track(id: String, title: String, number: Int = 0) =
         LibraryTrack(id = id, title = title, artists = "Singer", trackNumber = number, sortTitle = title)
 
+    /**
+     * Baseline method name retained: desktop track table headers were dropped by user decision.
+     * This checks the original Android album page lists and plays its rows without those headers.
+     */
     @Test
     fun U_LIB_10_G_22_tracks_table_headers_and_rows_are_reachable() {
-        var sorted: TrackColumn? = null
         var clicked: String? = null
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
-                LibraryTracksContent(
-                    uiState = LibraryTracksUiState(tracks = listOf(track("1", "Song"))),
-                    onSortColumn = { sorted = it },
-                    onTrackClick = { clicked = it.id },
+                AlbumDetailsContent(
+                    uiState = AlbumDetailsUiState(
+                        album = LibraryAlbum("album", "Record"),
+                        tracks = listOf(track("1", "Song")),
+                    ),
+                    onTrackClick = { clicked = it },
                 )
             }
         }
-        compose.onNodeWithTag("column-header-Title").performClick()
-        compose.onNodeWithTag("track-table-row").performClick()
-        compose.runOnIdle {
-            assertEquals(TrackColumn.Title, sorted)
-            assertEquals("1", clicked)
-        }
+        compose.onNodeWithTag("column-header-Title").assertDoesNotExist()
+        compose.onNodeWithText("Song").performClick()
+        compose.runOnIdle { assertEquals("1", clicked) }
     }
 
     @Test
     fun U_LIB_03_G_23_album_detail_shows_copyright_and_plays_the_sorted_rows() {
-        var played: Triple<List<String>, String?, Boolean>? = null
-        var openedArtist: String? = null
+        // The original Android album page shows its rows in the album's own order and a copyright footer.
+        var played: String? = null
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 AlbumDetailsContent(
                     uiState = AlbumDetailsUiState(
                         album = LibraryAlbum(
                             "album", "Record", artist = "Curator", copyright = "(C) 1991 Label",
-                            artistLinks = listOf("artist-1" to "Curator"),
                         ),
                         tracks = listOf(track("b", "Bravo", 1), track("a", "Alpha", 2)),
                     ),
-                    onPlayDisplayed = { ids, start, shuffle -> played = Triple(ids, start, shuffle) },
-                    onTrackArtistClick = { openedArtist = it.id },
+                    onTrackClick = { played = it },
                 )
             }
         }
         compose.onNodeWithText("Curator").assertIsDisplayed()
-        compose.onNodeWithText("Curator").performClick()
-        compose.runOnIdle { assertEquals("artist-1", openedArtist) }
         compose.onNodeWithText("(C) 1991 Label").assertIsDisplayed()
-        compose.onNodeWithTag("column-header-Title").performClick()
-        compose.onNodeWithText("Bravo").performClick()
-        compose.runOnIdle { assertEquals(Triple(listOf("a", "b"), "b", false), played) }
-        // Third tap returns to the album order.
-        compose.onNodeWithTag("column-header-Title").performClick()
-        compose.onNodeWithTag("column-header-Title").performClick()
+        compose.onNodeWithTag("column-header-Title").assertDoesNotExist()
         compose.onNodeWithText("Alpha").performClick()
-        compose.runOnIdle { assertEquals(listOf("b", "a"), played?.first) }
+        compose.runOnIdle { assertEquals("a", played) }
     }
 
     @Test
     fun U_LIB_03_G_23_album_detail_shows_both_dates_and_separates_the_discs() {
+        // The original Android album page lists simple divided rows without desktop date lines or disc headings.
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 AlbumDetailsContent(
@@ -139,15 +134,20 @@ class LibraryScreensHostTest {
                 )
             }
         }
-        compose.onNodeWithText("${text(R.string.metadata_release_date)}: 2011-03-04").assertIsDisplayed()
-        compose.onNodeWithText("${text(R.string.metadata_original_date)}: 1991-09-24").assertIsDisplayed()
-        compose.onNodeWithText("${text(R.string.track_info_disc)} 1").assertExists()
-        compose.onNodeWithText("${text(R.string.track_info_disc)} 2").assertExists()
+        compose.onNodeWithText("${text(R.string.metadata_release_date)}: 2011-03-04").assertDoesNotExist()
+        compose.onNodeWithText("${text(R.string.metadata_original_date)}: 1991-09-24").assertDoesNotExist()
+        compose.onNodeWithText("${text(R.string.track_info_disc)} 1").assertDoesNotExist()
+        compose.onNodeWithText("${text(R.string.track_info_disc)} 2").assertDoesNotExist()
+        compose.onNodeWithText("Alpha").assertIsDisplayed()
+        compose.onNodeWithText("Bravo").assertIsDisplayed()
+        assertEquals(3, compose.onAllNodesWithTag("album-detail-track-divider").fetchSemanticsNodes().size)
     }
 
     @Test
     fun U_LIB_04_the_album_menu_plays_the_whole_album_whatever_the_filter_hides() {
-        val played = mutableListOf<Pair<List<String>, Boolean>>()
+        // The original Android album page has no filter; the header and menu always play the whole album.
+        var plays = 0
+        var shuffles = 0
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
@@ -156,7 +156,8 @@ class LibraryScreensHostTest {
                             album = LibraryAlbum("album", "Record"),
                             tracks = listOf(track("a", "Alpha", 1), track("b", "Bravo", 2)),
                         ),
-                        onPlayDisplayed = { ids, _, shuffle -> played += ids to shuffle },
+                        onPlay = { plays++ },
+                        onShuffle = { shuffles++ },
                     )
                 }
             }
@@ -166,30 +167,26 @@ class LibraryScreensHostTest {
             // Menu rows are the only actions inside the overlay's dismiss layer.
             compose.onNode(hasContentDescription(text(label)) and hasAnyAncestor(hasClickAction())).performClick()
         }
-        compose.onNodeWithText(text(R.string.filter_placeholder_search)).performTextInput("Brav")
+        compose.onNodeWithText(text(R.string.filter_placeholder_search)).assertDoesNotExist()
         menu(R.string.player_play)
-        // The header buttons follow the visible rows.
         compose.onNodeWithText(text(R.string.player_play)).performClick()
-        compose.onNodeWithText("Brav").performTextReplacement("nothing")
         menu(R.string.player_shuffle)
         compose.runOnIdle {
-            assertEquals(listOf(listOf("a", "b") to false, listOf("b") to false, listOf("a", "b") to true), played)
+            assertEquals(2, plays)
+            assertEquals(1, shuffles)
         }
     }
 
     @Test
     fun U_LIB_06_U_LIB_08_U_LIB_09_each_album_group_header_has_its_own_play_and_menu_actions() {
+        // The original Android artist, genre and composer pages list albums only; tracks live on the album page.
         var page by mutableStateOf("artist")
-        val calls = mutableListOf<String>()
         val albums = listOf(LibraryAlbum("first", "First"), LibraryAlbum("second", "Second"))
         val tracks = listOf(
             track("a", "Alpha").copy(albumId = "first"),
             track("b", "Bravo").copy(albumId = "second"),
             track("c", "Loose"),
         )
-        val play: (List<String>, Boolean) -> Unit = { ids, shuffle -> calls += "$ids $shuffle" }
-        val next: (List<String>) -> Unit = { calls += "next $it" }
-        val favorite: (List<String>) -> Unit = { calls += "favorite $it" }
         var opened: String? = null
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
@@ -201,7 +198,6 @@ class LibraryScreensHostTest {
                                 albumlessTracks = tracks.drop(2),
                             ),
                             listState = rememberLazyListState(), contentPadding = PaddingValues(top = 56.dp),
-                            onPlayGroup = play, onPlayNext = next, onAlbumAddToFavorites = favorite,
                             onAlbumClick = { opened = it.id },
                         )
                         "genre" -> GenreDetailsContent(
@@ -210,7 +206,6 @@ class LibraryScreensHostTest {
                                 albumlessTracks = tracks.drop(2),
                             ),
                             listState = rememberLazyListState(), contentPadding = PaddingValues(top = 56.dp),
-                            onPlayGroup = play, onPlayNext = next, onAlbumAddToFavorites = favorite,
                             onAlbumClick = { opened = it.id },
                         )
                         else -> ComposerDetailsContent(
@@ -219,139 +214,107 @@ class LibraryScreensHostTest {
                                 albumlessTracks = tracks.drop(2),
                             ),
                             listState = rememberLazyListState(), contentPadding = PaddingValues(top = 56.dp),
-                            onPlayGroup = play, onPlayNext = next, onAlbumAddToFavorites = favorite,
                             onAlbumClick = { opened = it.id },
                         )
                     }
                 }
             }
         }
-        fun choose(group: String, label: Int) {
-            compose.onNodeWithTag("album-group-more-$group").performClick()
-            // Menu rows are the only actions inside the overlay's dismiss layer.
-            compose.onNode(hasContentDescription(text(label)) and hasAnyAncestor(hasClickAction())).performClick()
-        }
         listOf("artist", "genre", "composer").forEach { nextPage ->
-            compose.runOnIdle { page = nextPage; calls.clear(); opened = null }
-            choose("second", R.string.player_play)
-            choose("first", R.string.player_shuffle)
-            choose("second", R.string.track_context_play_next)
-            choose("first", R.string.track_context_add_to_favorites)
-            choose("albumless", R.string.player_play)
+            compose.runOnIdle { page = nextPage; opened = null }
+            compose.onNodeWithTag("album-group-more-second").assertDoesNotExist()
+            compose.onNodeWithText("Alpha").assertDoesNotExist()
+            compose.onNodeWithText("Loose").assertIsDisplayed()
             compose.onNodeWithText("Second").performClick()
-            compose.runOnIdle {
-                assertEquals(
-                    nextPage,
-                    listOf("[b] false", "[a] true", "next [b]", "favorite [a]", "[c] false"),
-                    calls,
-                )
-                assertEquals("second", opened)
-            }
+            compose.runOnIdle { assertEquals("second", opened) }
         }
     }
 
+    /**
+     * Baseline method name retained: desktop column drag/resize was dropped by user decision.
+     * This checks the original Android album page renders no column header or resize preview
+     * and still opens a track row.
+     */
     @Test
     fun U_LIB_11_G_22_title_is_dragged_like_any_column_and_a_resize_preview_ends_with_the_drag() {
-        var table by mutableStateOf(TrackTableOptions())
+        var clicked: String? = null
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
-                LibraryTracksContent(
-                    uiState = LibraryTracksUiState(tracks = listOf(track("1", "Song")), table = table),
-                    onResizeColumn = { column, width -> table = table.resize(column, width) },
-                    onMoveColumn = { source, target -> table = table.move(source, target) },
+                AlbumDetailsContent(
+                    uiState = AlbumDetailsUiState(
+                        album = LibraryAlbum("album", "Record"),
+                        tracks = listOf(track("1", "Song")),
+                    ),
+                    onTrackClick = { clicked = it },
                 )
             }
         }
-        fun bounds(id: String) = compose.onNodeWithTag("column-header-$id").getUnclippedBoundsInRoot()
-        fun width(id: String) = bounds(id).let { it.right - it.left }
-
-        compose.onNodeWithTag("column-header-Title").performTouchInput {
-            down(Offset(20f, centerY))
-            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
-            // Into the column to the right of Title.
-            moveTo(Offset(width.toFloat() + 20f, centerY))
-            up()
-        }
-        compose.runOnIdle {
-            assertEquals(listOf("Number", "Artist", "Title"), table.columns.take(3).map { it.name })
-        }
-        assertTrue(bounds("Artist").left < bounds("Title").left)
-
-        // Artist already has its minimum width: the drag must not leave it narrower than that.
-        compose.runOnIdle { table = table.resize(TrackColumn.Artist, 140f) }
-        val saved = width("Artist")
-        compose.onNodeWithTag("column-resize-Artist", useUnmergedTree = true).performTouchInput {
-            down(center)
-            moveBy(Offset(-30f, 0f))
-            moveBy(Offset(-600f, 0f))
-        }
-        assertEquals(saved, width("Artist"))
-        compose.onNodeWithTag("column-resize-Artist", useUnmergedTree = true).performTouchInput { up() }
-        assertEquals(saved, width("Artist"))
-
-        // A second drag on the same column still previews, and release keeps header and table equal.
-        compose.onNodeWithTag("column-resize-Artist", useUnmergedTree = true).performTouchInput {
-            down(center)
-            moveBy(Offset(30f, 0f))
-            moveBy(Offset(60f, 0f))
-        }
-        assertTrue(width("Artist") > saved)
-        compose.onNodeWithTag("column-resize-Artist", useUnmergedTree = true).performTouchInput { up() }
-        compose.runOnIdle { assertEquals(table.widths.getValue(TrackColumn.Artist), width("Artist").value, 1f) }
-        compose.onNodeWithTag("column-resize-Artist", useUnmergedTree = true).performTouchInput {
-            down(center)
-            moveBy(Offset(30f, 0f))
-            moveBy(Offset(60f, 0f))
-        }
-        assertTrue(width("Artist").value > table.widths.getValue(TrackColumn.Artist) + 1f)
+        compose.onNodeWithTag("column-header-Title").assertDoesNotExist()
+        compose.onNodeWithTag("column-resize-Title", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Song").performClick()
+        compose.runOnIdle { assertEquals("1", clicked) }
     }
 
     @Test
     fun U_HOME_02_a_home_section_plays_from_its_header() {
-        var played: List<String>? = null
+        // The Android Home cards start playback; there is no separate desktop Play button in the section header.
+        var playedId: String? = null
+        var queued: List<String>? = null
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
-                Home(keep = listOf(track("1", "Kept")), onPlayCarousel = { tracks -> played = tracks.map { it.id } })
+                Home(
+                    keep = listOf(track("1", "Kept")),
+                    onTrackClick = { tracks, id -> queued = tracks.map { it.id }; playedId = id },
+                )
             }
         }
-        compose.onNodeWithContentDescription("${text(R.string.player_play)} ${text(R.string.home_keep_listening)}")
-            .performClick()
-        compose.runOnIdle { assertEquals(listOf("1"), played) }
+        compose.onNodeWithText(text(R.string.home_keep_listening)).assertExists()
+        compose.onNodeWithText("Kept").performClick()
+        compose.runOnIdle {
+            assertEquals("1", playedId)
+            assertEquals(listOf("1"), queued)
+        }
     }
 
     @Test
     fun U_HOME_01_an_empty_home_leads_to_the_library_settings() {
-        var opened = 0
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { Home(onOpenSettings = { opened++ }) }
+            AirmedyTheme(themeMode = ThemeMode.Dark) { Home() }
         }
-        compose.onNodeWithText(text(R.string.home_empty_action)).performClick()
-        compose.runOnIdle { assertEquals(1, opened) }
+        compose.onNodeWithText(text(R.string.library_empty_title)).assertExists()
+        compose.onNodeWithText(text(R.string.library_empty_description)).assertExists()
+        assertEquals(0, compose.onAllNodesWithText(text(R.string.home_empty_action)).fetchSemanticsNodes().size)
     }
 
     @Test
     fun U_HOME_01_home_switches_from_overview_to_analytics() {
-        var opened = 0
+        // Android keeps Insight on its own destination tab and does not add an Overview/Analytics switch to Home.
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { Home(onOpenAnalytics = { opened++ }) }
+            AirmedyTheme(themeMode = ThemeMode.Dark) { Home(keep = listOf(track("1", "Kept"))) }
         }
-        compose.onNodeWithText(text(R.string.home_tab_overview)).performClick()
-        compose.runOnIdle { assertEquals(0, opened) }
-        compose.onNodeWithText(text(R.string.home_tab_analytics)).performClick()
-        compose.runOnIdle { assertEquals(1, opened) }
+        assertEquals(0, compose.onAllNodesWithText(text(R.string.home_tab_overview)).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(text(R.string.home_tab_analytics)).fetchSemanticsNodes().size)
+        compose.onNodeWithText(text(R.string.home_keep_listening)).assertExists()
+        compose.onNodeWithText("Kept").assertExists()
     }
 
+    /**
+     * Baseline method name retained: Recently Added was dropped by user decision, so this
+     * checks the Library root has no Recently Added heading or empty placeholder and keeps its links.
+     */
     @Test
     fun U_HOME_05_recently_added_says_when_there_is_nothing() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { LibraryContent(recentLoaded = true) }
+            AirmedyTheme(themeMode = ThemeMode.Dark) { LibraryContent() }
         }
-        compose.onNodeWithText(text(R.string.library_no_tracks)).assertExists()
-        assertEquals(0, compose.onAllNodesWithTag("track-table-row").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Recently Added").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(text(R.string.library_no_tracks)).fetchSemanticsNodes().size)
+        compose.onNodeWithText(text(R.string.library_artists)).assertExists()
     }
 
     @Test
     fun U_LIB_06_U_LIB_08_U_LIB_09_detail_pages_list_tracks_under_their_albums() {
+        // The original Android artist, genre and composer pages list albums only; loose tracks remain playable.
         var page by mutableStateOf("artist")
         var clicked: String? = null
         val album = LibraryAlbum("album", "Record")
@@ -392,9 +355,9 @@ class LibraryScreensHostTest {
         listOf("artist", "genre", "composer").forEach { next ->
             compose.runOnIdle { page = next; clicked = null }
             compose.onNodeWithText("Record").assertIsDisplayed()
-            compose.onNodeWithText("Loose").assertIsDisplayed()
-            compose.onNodeWithText("Inside").performClick()
-            compose.runOnIdle { assertEquals(next, "1", clicked) }
+            compose.onNodeWithText("Inside").assertDoesNotExist()
+            compose.onNodeWithText("Loose").performClick()
+            compose.runOnIdle { assertEquals("2", clicked) }
         }
     }
 
@@ -404,27 +367,27 @@ class LibraryScreensHostTest {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = listOf(track("1", "Song"), track("2", "Other"))),
+                    onSortOptionSelected = {},
+                    onToggleSortOrder = {},
                     playbackQueue = PlaybackQueueSnapshot(activeTrackIds = listOf("2"), currentIndex = 0),
                 )
             }
         }
-        compose.onAllNodesWithTag("track-table-row")[0].assertIsNotSelected()
-        compose.onAllNodesWithTag("track-table-row")[1].assertIsSelected()
+        compose.onAllNodesWithTag("track-row")[0].assertIsNotSelected()
+        compose.onAllNodesWithTag("track-row")[1].assertIsSelected()
     }
 
     @androidx.compose.runtime.Composable
     private fun Home(
         keep: List<LibraryTrack> = emptyList(),
-        onPlayCarousel: (List<LibraryTrack>) -> Unit = {},
-        onOpenSettings: () -> Unit = {},
-        onOpenAnalytics: () -> Unit = {},
+        onTrackClick: (List<LibraryTrack>, String) -> Unit = { _, _ -> },
     ) {
         HomeContent(
             isLoaded = true,
             keepListeningTracks = keep,
             mostPlayedTracks = emptyList(),
             forgottenTracks = emptyList(),
-            onTrackClick = { _, _ -> },
+            onTrackClick = onTrackClick,
             playbackQueue = PlaybackQueueSnapshot(),
             onTrackPlayNext = {},
             onTrackAddToQueue = {},
@@ -434,9 +397,6 @@ class LibraryScreensHostTest {
             onTrackContextBottomSheet = {},
             listState = rememberLazyListState(),
             contentPadding = PaddingValues(),
-            onPlayCarousel = onPlayCarousel,
-            onOpenSettings = onOpenSettings,
-            onOpenAnalytics = onOpenAnalytics,
         )
     }
 }

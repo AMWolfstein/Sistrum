@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -30,6 +31,7 @@ internal sealed interface ContextActionMenuEntry {
         /** Non-null marks a choice: true shows a trailing check and selected semantics. */
         val selected: Boolean? = null,
         val accessibilityLabel: String = label,
+        val testTag: String? = null,
         val onClick: () -> Unit,
     ) : ContextActionMenuEntry
 }
@@ -54,6 +56,7 @@ private fun ContextActionMenuAction(entry: ContextActionMenuEntry.Action) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
+            .then(if (entry.testTag != null) Modifier.testTag(entry.testTag) else Modifier)
             .semantics {
                 contentDescription = entry.accessibilityLabel
                 entry.selected?.let { selected = it }

@@ -196,7 +196,6 @@
     <plurals name="playlist_details_track_count">
         <item quantity="other">트랙 %d개</item>
     </plurals>
-    <string name="library_recently_added">최근 추가된 항목</string>
     <string name="library_empty_title">동기화된 음악이 없습니다</string>
     <string name="library_empty_description">연결된 데스크톱에서 동기화를 시작하여 라이브러리를 가져오세요.</string>
     <string name="cancel">취소</string>

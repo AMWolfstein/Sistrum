@@ -153,6 +153,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
     @Volatile private var listeningTracker: PlaybackListeningTracker? = null
     private val listeningRuntime by lazy { (application as AirmedyApplication).listening }
     private var fadeJob: Job? = null
+    @Volatile private var pollDelayMs = PlaybackPollIntervalMs
     private var listeningFadeOutgoing: String? = null
     private var listeningFadeStartedAt = 0L
     private var listeningFadeStartedElapsed = 0L
@@ -551,7 +552,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         }
         scope.launch {
             while (true) {
-                delay(200)
+                delay(pollDelayMs)
                 commandMutex.withLock {
                     try {
                         pollAudio()
@@ -603,6 +604,15 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         }
         requestMoodRadioRefill()
         preloadNext()
+        val output = decoder
+        val currentPlaying = state.value as? PlaybackState.Playing
+        pollDelayMs = playbackPollDelayMs(
+            crossfadeSeconds = crossfadeSeconds.value,
+            positionMs = output?.positionMs() ?: currentPlaying?.positionMs ?: 0L,
+            durationMs = currentPlaying?.durationMs ?: 0L,
+            preloadedNextReady = preloadedItem != null && output?.hasPreloaded() == true,
+            fadeActive = output?.isCrossfading() == true || listeningFadeOutgoing != null,
+        )
     }
 
     private fun applyTransitionSettings(settings: CrossfadeSettings) {
@@ -2438,6 +2448,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                 .putString(MediaMetadata.METADATA_KEY_MEDIA_ID, item.trackId)
                 .putString(MediaMetadata.METADATA_KEY_TITLE, item.title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, item.artist)
+                .apply { if (item.album.isNotBlank()) putString(MediaMetadata.METADATA_KEY_ALBUM, item.album) }
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, durationMs)
         loadNowPlayingArtwork(item.artworkPath)?.let { artwork ->
             metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork)

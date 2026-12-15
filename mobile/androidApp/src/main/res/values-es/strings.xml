@@ -197,7 +197,6 @@
         <item quantity="one">%d pista</item>
         <item quantity="other">%d pistas</item>
     </plurals>
-    <string name="library_recently_added">Añadido recientemente</string>
     <string name="library_empty_title">Sin música sincronizada</string>
     <string name="library_empty_description">Inicia la sincronización en tu escritorio para traer tu biblioteca aquí.</string>
     <string name="cancel">Cancelar</string>

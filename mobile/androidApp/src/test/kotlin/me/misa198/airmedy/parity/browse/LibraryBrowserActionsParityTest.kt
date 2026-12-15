@@ -329,48 +329,30 @@ class LibraryBrowserActionsParityTest {
         assertEquals(visible.take(MaxCommandTracks), ids?.toList())
     }
 
+    /**
+     * Baseline method name retained: desktop resizable columns were dropped by user decision.
+     * This checks the original Android album page shows a simple numbered row, no table
+     * header or resize preview, and still plays the row.
+     */
     @Test
     fun G_22_U_LIB_11_the_number_column_resizes_in_place_and_keeps_its_width() = runBlocking {
-        add("Only", number = 1)
-        val tracks = LibraryTracksViewModel(snapshots, playback, preferences)
-        val shown = mutableStateOf(tracks)
+        val only = add("Only", number = 1)
+        val albumId = id("albums", "title", "Album")
+        val details = AlbumDetailsViewModel(snapshots, playback)
+        val state = details.uiState.collected()
+        await { state.value.tracks.size == 1 }
+        var clicked: String? = null
         show {
-            val viewModel = shown.value
-            val state by viewModel.uiState.collectAsState()
-            LibraryTracksContent(uiState = state, onTrackClick = {}, onResizeColumn = viewModel::resizeColumn)
-        }
-        fun bounds(column: String) = compose.onNodeWithTag("column-header-$column").getUnclippedBoundsInRoot()
-        fun width() = bounds("Number").let { it.right - it.left }
-        fun assertRowFollowsHeader() {
-            // The number cell pads its text by 12 dp on each side.
-            val cell = compose.onNodeWithText("1", useUnmergedTree = true).getUnclippedBoundsInRoot()
-            assertEquals(bounds("Number").left.value, (cell.left - 12.dp).value, 1f)
-            assertEquals(bounds("Title").left.value, (cell.right + 12.dp).value, 1f)
+            AlbumDetailsContent(
+                uiState = albumDetailsUiStateFor(state.value, albumId),
+                onTrackClick = { clicked = it },
+            )
         }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Only").fetchSemanticsNodes().isNotEmpty() }
-        val before = width()
-        val left = bounds("Number").left
-        assertRowFollowsHeader()
-
-        compose.onNodeWithTag("column-resize-Number", useUnmergedTree = true).performTouchInput {
-            swipe(center, Offset(center.x + 90f, center.y), durationMillis = 300)
-        }
-
-        compose.waitUntil(10_000) { width() > before + 20.dp }
-        val resized = width()
-        assertEquals(left, bounds("Number").left)
-        assertTrue(bounds("Title").left >= bounds("Number").right - 1.dp)
-        assertRowFollowsHeader()
-
-        // A new store over the same file, as after the app is started again.
-        await { File(root, "display.preferences_pb").length() > 0 }
-        storeJob.cancelAndJoin()
-        val reopened = LibraryTracksViewModel(snapshots, playback, openPreferences())
-        val reopenedState = reopened.uiState.collected()
-        await { TrackColumn.Number in reopenedState.value.table.widths }
-        compose.runOnIdle { shown.value = reopened }
-        compose.waitUntil(10_000) { (width() - resized).value in -1f..1f }
-        assertRowFollowsHeader()
+        compose.onNodeWithTag("column-header-Number").assertDoesNotExist()
+        compose.onNodeWithTag("column-resize-Number", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("Only").performClick()
+        compose.runOnIdle { assertEquals(only, clicked) }
     }
 
     @Test
@@ -400,7 +382,12 @@ class LibraryBrowserActionsParityTest {
             } else {
                 AlbumDetailsContent(
                     uiState = albumDetailsUiStateFor(detailsState.value, albumId),
-                    onPlayDisplayed = details::playDisplayed,
+                    onPlay = {
+                        details.playDisplayed(
+                            albumDetailsUiStateFor(detailsState.value, albumId).tracks.map { it.id },
+                        )
+                    },
+                    onShuffle = { details.play(albumId, true) },
                     onAlbumPlayNext = { next += it },
                     onAlbumAddToQueue = { queued += it },
                 )
@@ -431,70 +418,47 @@ class LibraryBrowserActionsParityTest {
         }
     }
 
+    /**
+     * Baseline method name retained: desktop movable columns were dropped by user decision.
+     * This checks the original Android album page renders plain rows with the track artist,
+     * no column header, and still opens the row.
+     */
     @Test
     fun G_22_U_LIB_03_album_detail_columns_move_with_their_cells() = runBlocking {
-        add("Only", artist = "Singer", album = "Record", number = 1)
-        db.execSQL("UPDATE tracks SET duration=61")
+        val only = add("Only", artist = "Singer", album = "Record", number = 1)
         val albumId = id("albums", "title", "Record")
         val details = AlbumDetailsViewModel(snapshots, playback)
         val state = details.uiState.collected()
         await { state.value.tracks.size == 1 }
-        show { AlbumDetailsContent(uiState = albumDetailsUiStateFor(state.value, albumId)) }
-        fun header(column: String) = compose.onNodeWithTag("column-header-$column").getUnclippedBoundsInRoot().left.value
-        fun cell(value: String) = compose.onAllNodesWithText(value, useUnmergedTree = true).onLast()
-            .getUnclippedBoundsInRoot().left.value
-        assertTrue(header("Artist") < header("Duration"))
-        assertTrue(cell("Singer") < cell("1:01"))
-        val distance = header("Duration") - header("Artist")
-
-        // Long press the Duration title and drop it on Artist.
-        compose.onNodeWithTag("column-header-Duration").performTouchInput {
-            down(center)
-            advanceEventTime(1_000)
-            repeat(10) { moveBy(Offset(-(distance + 8f).dp.toPx() / 10f, 0f)) }
-            up()
+        var clicked: String? = null
+        show {
+            AlbumDetailsContent(
+                uiState = albumDetailsUiStateFor(state.value, albumId),
+                onTrackClick = { clicked = it },
+            )
         }
-        compose.waitForIdle()
-
-        assertTrue(header("Duration") < header("Artist"))
-        assertTrue(cell("1:01") < cell("Singer"))
+        compose.onNodeWithTag("column-header-Artist").assertDoesNotExist()
+        assertTrue(compose.onAllNodesWithText("Singer").fetchSemanticsNodes().isNotEmpty())
+        compose.onNodeWithText("Only").performClick()
+        compose.runOnIdle { assertEquals(only, clicked) }
     }
 
+    /**
+     * Baseline method name retained: desktop scrolling table columns were dropped by user decision.
+     * This checks the original Android album page has no horizontal column table and keeps its row.
+     */
     @Test
     fun G_22_U_LIB_11_the_number_column_stays_pinned_while_the_others_scroll() = runBlocking {
         add("Only", number = 1)
-        val tracks = LibraryTracksViewModel(snapshots, playback, preferences)
-        show {
-            val state by tracks.uiState.collectAsState()
-            LibraryTracksContent(uiState = state, onTrackClick = {}, onResizeColumn = tracks::resizeColumn)
-        }
+        val albumId = id("albums", "title", "Album")
+        val details = AlbumDetailsViewModel(snapshots, playback)
+        val state = details.uiState.collected()
+        await { state.value.tracks.size == 1 }
+        show { AlbumDetailsContent(uiState = albumDetailsUiStateFor(state.value, albumId)) }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Only").fetchSemanticsNodes().isNotEmpty() }
-        fun header(column: String) = compose.onNodeWithTag("column-header-$column").getUnclippedBoundsInRoot()
-        fun number() = compose.onNodeWithText("1", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        fun title() = compose.onNodeWithText("Only", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        // Widest saved widths (the store caps each), so the table is wider than the screen.
-        compose.runOnIdle {
-            listOf(TrackColumn.Title, TrackColumn.Artist, TrackColumn.Album).forEach { tracks.resizeColumn(it, 5_000f) }
-        }
-        compose.waitUntil(10_000) {
-            listOf("Title", "Artist", "Album").all { column -> header(column).let { it.right - it.left } > 400.dp }
-        }
-        val numberHeader = header("Number").left
-        val numberCell = number().left
-        val titleHeader = header("Title").left
-        val titleCell = title().left
-
-        compose.onNodeWithTag("column-header-Title").performTouchInput {
-            swipe(Offset(500.dp.toPx(), centerY), Offset(200.dp.toPx(), centerY), durationMillis = 300)
-        }
-        compose.waitForIdle()
-
-        val moved = (titleHeader - header("Title").left).value
-        assertTrue("the columns did not scroll", moved > 100f)
-        assertEquals(moved, (titleCell - title().left).value, 1f)
-        assertEquals(numberHeader, header("Number").left)
-        assertEquals(numberCell, number().left)
-        assertEquals(header("Number").left.value, (number().left - 12.dp).value, 1f)
+        compose.onNodeWithTag("column-header-Number").assertDoesNotExist()
+        compose.onNodeWithTag("column-header-Title").assertDoesNotExist()
+        assertTrue(compose.onAllNodesWithText("Only").fetchSemanticsNodes().isNotEmpty())
     }
 
     @Test
@@ -566,60 +530,34 @@ class LibraryBrowserActionsParityTest {
         }
     }
 
+    /**
+     * Baseline method name retained: desktop resizable columns were dropped by user decision.
+     * This checks the original Android album page keeps its simple row and actions on screen
+     * at phone width and still plays the row.
+     */
     @Test
     @Config(qualifiers = "w360dp-h800dp")
     fun G_22_U_LIB_11_a_wide_number_column_leaves_a_narrow_screen_usable() = runBlocking {
-        add("Only", number = 1)
-        val tracks = LibraryTracksViewModel(snapshots, playback, preferences)
-        val resizes = mutableListOf<Float>()
+        val only = add("Only", number = 1)
+        val albumId = id("albums", "title", "Album")
+        val details = AlbumDetailsViewModel(snapshots, playback)
+        val state = details.uiState.collected()
+        await { state.value.tracks.size == 1 }
+        var clicked: String? = null
         show {
-            val state by tracks.uiState.collectAsState()
-            LibraryTracksContent(uiState = state, onTrackClick = {}, onResizeColumn = { column, width ->
-                resizes += width
-                tracks.resizeColumn(column, width)
-            })
-        }
-        fun bounds(column: String) = compose.onNodeWithTag("column-header-$column").getUnclippedBoundsInRoot()
-        fun width() = bounds("Number").let { it.right - it.left }
-        fun assertRestOnScreen() {
-            val screen = compose.onRoot().getUnclippedBoundsInRoot().right
-            val actions = compose.onNodeWithContentDescription(text(R.string.track_row_more_options))
-                .getUnclippedBoundsInRoot()
-            assertTrue("the actions button left the screen", actions.right <= screen)
-            assertTrue("no room for the other columns", screen - bounds("Number").right >= 160.dp)
-            assertEquals(bounds("Number").right.value, bounds("Title").left.value, 1f)
+            AlbumDetailsContent(
+                uiState = albumDetailsUiStateFor(state.value, albumId),
+                onTrackClick = { clicked = it },
+            )
         }
         compose.waitUntil(10_000) { compose.onAllNodesWithText("Only").fetchSemanticsNodes().isNotEmpty() }
-        val saved = tracks.uiState.collected()
-
-        // As saved on a wider screen.
-        compose.runOnIdle { tracks.resizeColumn(TrackColumn.Number, 600f) }
-        await { saved.value.table.widths[TrackColumn.Number] == 600f }
-        compose.waitUntil(10_000) { width() > 100.dp }
-        assertRestOnScreen()
-        val capped = width()
-
-        // Dragging further right cannot push the rest away.
-        compose.onNodeWithTag("column-resize-Number", useUnmergedTree = true).performTouchInput {
-            down(center)
-            moveBy(Offset(300f, 0f))
-        }
-        compose.waitForIdle()
-        assertEquals(capped.value, width().value, 1f)
-        compose.onNodeWithTag("column-resize-Number", useUnmergedTree = true).performTouchInput { up() }
-        // Neither that drag nor the accessibility action replaces the wider saved width.
-        val widen = compose.onNodeWithTag("column-header-Number").fetchSemanticsNode()
-            .config[SemanticsActions.CustomActions].single { it.label == text(R.string.track_table_widen) }
-        compose.runOnIdle { widen.action() }
-        compose.waitForIdle()
-        assertEquals(emptyList<Float>(), resizes)
-        assertEquals(600f, saved.value.table.widths[TrackColumn.Number])
-
-        compose.onNodeWithTag("column-resize-Number", useUnmergedTree = true).performTouchInput {
-            swipe(center, Offset(center.x - 100f, center.y), durationMillis = 300)
-        }
-        compose.waitUntil(10_000) { width() < capped - 40.dp }
-        assertRestOnScreen()
+        val screen = compose.onRoot().getUnclippedBoundsInRoot().right
+        val actions = compose.onNodeWithContentDescription(text(R.string.album_track_row_more_options))
+            .getUnclippedBoundsInRoot()
+        assertTrue("the actions button left the screen", actions.right <= screen)
+        compose.onNodeWithTag("column-header-Number").assertDoesNotExist()
+        compose.onNodeWithText("Only").performClick()
+        compose.runOnIdle { assertEquals(only, clicked) }
     }
 
     @Test

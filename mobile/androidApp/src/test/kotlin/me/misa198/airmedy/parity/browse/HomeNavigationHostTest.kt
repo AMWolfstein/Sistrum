@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import me.misa198.airmedy.App
 import me.misa198.airmedy.ui.screens.LibraryTracksUiState
-import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.LibraryTracksModel
 import me.misa198.airmedy.LibraryDestinationModel
 import me.misa198.airmedy.AppStackPage
@@ -56,36 +55,42 @@ class HomeNavigationHostTest {
 
     private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 
-    private fun showApp() = compose.setContent {
+    private fun showApp(
+        destinations: AppDestinationModels = AppDestinationModels(
+            home = me.misa198.airmedy.HomeDestinationModel(
+                state = me.misa198.airmedy.ui.screens.HomeUiState(isLoaded = true),
+            ),
+        ),
+    ) = compose.setContent {
         val state by viewModel.uiState.collectAsState()
-        App(uiState = state, onIntent = viewModel::dispatch)
+        App(uiState = state, destinations = destinations, onIntent = viewModel::dispatch)
     }
 
     @Test
     fun U_HOME_01_analytics_opens_inside_home_and_overview_switches_back() {
+        // Android keeps Insight as its own destination; Home has no desktop Overview/Analytics switch.
         showApp()
-        compose.onNodeWithText(text(R.string.home_tab_analytics)).performClick()
+        assertEquals(0, compose.onAllNodesWithText(text(R.string.home_tab_analytics)).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(text(R.string.home_tab_overview)).fetchSemanticsNodes().size)
+        compose.onNodeWithText(text(R.string.library_empty_title)).assertExists()
+        compose.runOnIdle { viewModel.dispatch(AppIntent.SelectDestination(AppDestination.Insight)) }
         compose.onNodeWithTag("insight-page").assertExists()
-        // The page title follows the tab, as on desktop: title and tab.
-        assertEquals(2, compose.onAllNodesWithText(text(R.string.home_tab_analytics)).fetchSemanticsNodes().size)
-        compose.runOnIdle { assertEquals(AppDestination.Home, viewModel.uiState.value.selectedDestination) }
-        compose.onNodeWithText(text(R.string.home_tab_overview)).performClick()
-        compose.runOnIdle { assertEquals(false, viewModel.uiState.value.homeAnalytics) }
+        compose.runOnIdle { assertEquals(AppDestination.Insight, viewModel.uiState.value.selectedDestination) }
+        compose.runOnIdle { viewModel.dispatch(AppIntent.SelectDestination(AppDestination.Home)) }
         assertEquals(0, compose.onAllNodesWithTag("insight-page").fetchSemanticsNodes().size)
-        compose.onNodeWithText(text(R.string.home_tab_overview)).assertIsSelected()
+        compose.onNodeWithText(text(R.string.library_empty_title)).assertExists()
     }
 
+    /**
+     * Baseline method name retained: Recently Added was dropped by user decision, so this
+     * checks the real Library root has no Recently Added section or page and keeps its links.
+     */
     @Test
     fun U_HOME_05_recently_added_has_its_own_page_reached_from_the_library_and_back() {
-        val played = mutableListOf<String>()
         val destinations = AppDestinationModels(
             library = LibraryDestinationModel(
                 tracks = LibraryTracksModel(
-                    state = LibraryTracksUiState(
-                        recentTracks = listOf(LibraryTrack(id = "new", title = "Newest song", artists = "Singer")),
-                        isLoaded = true,
-                    ),
-                    onRecentTrackClick = { played += it },
+                    state = LibraryTracksUiState(isLoaded = true),
                 ),
             ),
         )
@@ -94,16 +99,9 @@ class HomeNavigationHostTest {
             App(uiState = state, destinations = destinations, onIntent = viewModel::dispatch)
         }
         compose.runOnIdle { viewModel.dispatch(AppIntent.SelectDestination(AppDestination.Library)) }
-        compose.onNodeWithTag("recently-added-title").performClick()
-        compose.runOnIdle {
-            assertEquals(AppStackPage.LibraryRecentlyAdded, viewModel.uiState.value.currentPage)
-        }
-        // Only the grid: the library's own menu belongs to the root.
-        assertEquals(0, compose.onAllNodesWithText(text(R.string.library_artists)).fetchSemanticsNodes().size)
-        compose.onNodeWithText("Newest song").performClick()
-        compose.runOnIdle { assertEquals(listOf("new"), played) }
-        compose.onNodeWithContentDescription(text(R.string.navigate_back)).performClick()
-        compose.runOnIdle { assertEquals(AppStackPage.Root, viewModel.uiState.value.currentPage) }
+        assertEquals(0, compose.onAllNodesWithText("Recently Added").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("Newest song").fetchSemanticsNodes().size)
         compose.onNodeWithText(text(R.string.library_artists)).assertExists()
+        compose.runOnIdle { assertEquals(AppStackPage.Root, viewModel.uiState.value.currentPage) }
     }
 }

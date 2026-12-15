@@ -1,5 +1,8 @@
 package me.misa198.airmedy.parity.edit
 
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -46,12 +49,14 @@ class MetadataDeviceTest {
                 )
             }
         }
-        composeTestRule.onNodeWithTag("metadata.title").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("metadata.bpm").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("metadata.title").performScrollTo().assertIsDisplayed()
+        // The form scrolls inside the dialog, which scrolls too: drag the dialog first.
+        composeTestRule.onNodeWithTag("metadata.tab.info").performTouchInput { swipeUp(startY = bottom, endY = bottom - 600f) }
+        composeTestRule.onNodeWithTag("metadata.bpm").performScrollTo().assertIsDisplayed()
         composeTestRule.onNodeWithTag("metadata.save").performClick()
         assertTrue(saved)
-        composeTestRule.onNodeWithTag("metadata.tab.lyrics").performClick()
-        composeTestRule.onNodeWithTag("metadata.lyrics").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("metadata.tab.lyrics").performScrollTo().performClick()
+        composeTestRule.onNodeWithTag("metadata.lyrics").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -72,9 +77,9 @@ class MetadataDeviceTest {
                 )
             }
         }
-        composeTestRule.onNodeWithTag("trackInfo.openFile").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("trackInfo.shareFile").assertIsDisplayed()
-        composeTestRule.onNodeWithText("/Music/Track.flac").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("trackInfo.openFile").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("trackInfo.shareFile").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("/Music/Track.flac").performScrollTo().assertIsDisplayed()
     }
 
     @Test
@@ -98,7 +103,7 @@ class MetadataDeviceTest {
         }
         composeTestRule.onNodeWithTag("trackInfo.editMetadata").performClick()
         assertTrue(edited)
-        composeTestRule.onNodeWithTag("trackInfo.openFile").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("trackInfo.shareFile").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("trackInfo.openFile").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithTag("trackInfo.shareFile").performScrollTo().assertIsDisplayed()
     }
 }

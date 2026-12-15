@@ -13,21 +13,38 @@
  */
 #include <jni.h>
 
+#include <fcntl.h>
+#include <unistd.h>
+
 #include <cstdio>
 #include <cstring>
 #include <exception>
 #include <limits>
 #include <map>
+#include <memory>
 #include <new>
 #include <string>
 #include <vector>
 
+#include <aifffile.h>
+#include <apefile.h>
+#include <dsdifffile.h>
+#include <dsffile.h>
 #include <fileref.h>
+#include <flacfile.h>
+#include <mp4file.h>
+#include <mpegfile.h>
+#include <opusfile.h>
 #include <tbytevector.h>
+#include <tfilestream.h>
 #include <tstring.h>
 #include <tvariant.h>
+#include <vorbisfile.h>
+#include <wavfile.h>
+#include <wavpackfile.h>
 
 #include "NativeTagLib.h"
+#include "descriptor_path.h"
 
 namespace {
 
@@ -86,6 +103,9 @@ jbyteArray bytes(JNIEnv *env, const void *data, std::size_t size) {
 
 /** Owns the opaque C handle so every early return frees the TagLib file. */
 struct TagLibFile {
+    // Set only for a descriptor path. TagLib does not own the stream, so it
+    // outlives the file and is destroyed after it.
+    std::unique_ptr<TagLib::FileStream> stream;
     TagLib_File *value = nullptr;
     ~TagLibFile() {
         if (value) taglib_file_free(value);
@@ -100,6 +120,52 @@ struct PropertyArray {
         if (value) taglib_property_free(value);
     }
 };
+
+/** The stream counterpart of taglib_file_new_type() for the types Kotlin sends. */
+TagLib_File *openStream(TagLib::IOStream *stream, jint fileType) {
+    TagLib::File *file = nullptr;
+    switch (fileType) {
+        case TagLib_File_MPEG: file = new TagLib::MPEG::File(stream); break;
+        case TagLib_File_OggVorbis: file = new TagLib::Ogg::Vorbis::File(stream); break;
+        case TagLib_File_FLAC: file = new TagLib::FLAC::File(stream); break;
+        case TagLib_File_WavPack: file = new TagLib::WavPack::File(stream); break;
+        case TagLib_File_MP4: file = new TagLib::MP4::File(stream); break;
+        case TagLib_File_AIFF: file = new TagLib::RIFF::AIFF::File(stream); break;
+        case TagLib_File_WAV: file = new TagLib::RIFF::WAV::File(stream); break;
+        case TagLib_File_APE: file = new TagLib::APE::File(stream); break;
+        case TagLib_File_Opus: file = new TagLib::Ogg::Opus::File(stream); break;
+        case TagLib_File_DSF: file = new TagLib::DSF::File(stream); break;
+        case TagLib_File_DSDIFF: file = new TagLib::DSDIFF::File(stream); break;
+        default: break;
+    }
+    // A negative type means content detection, as taglib_file_new does.
+    if (!file && fileType >= 0) return nullptr;
+    return reinterpret_cast<TagLib_File *>(
+        file ? new TagLib::FileRef(file) : new TagLib::FileRef(stream));
+}
+
+void openTagLib(TagLibFile &file, const char *path, jint fileType, bool writable) {
+    const int descriptor = airmedy_descriptor_of(path);
+    if (descriptor < 0) {
+        file.value = fileType >= 0
+            ? taglib_file_new_type(path, static_cast<TagLib_File_Type>(fileType))
+            : taglib_file_new(path);
+        return;
+    }
+    // Never reopen the path (see descriptor_path.h). The stream closes this duplicate.
+    const int duplicate = fcntl(descriptor, F_DUPFD_CLOEXEC, 0);
+    if (duplicate < 0) return;
+    if (lseek(duplicate, 0, SEEK_SET) < 0) {
+        close(duplicate);
+        return;
+    }
+    file.stream = std::make_unique<TagLib::FileStream>(duplicate, !writable);
+    if (!file.stream->isOpen()) {
+        close(duplicate);
+        return;
+    }
+    file.value = openStream(file.stream.get(), fileType);
+}
 
 jobjectArray readTags(JNIEnv *env, jbyteArray pathBytes, jint fileType) {
     if (!pathBytes) {
@@ -116,12 +182,7 @@ jobjectArray readTags(JNIEnv *env, jbyteArray pathBytes, jint fileType) {
     // A SAF descriptor is exposed as /proc/self/fd/N and has no extension.
     // The caller supplies the pinned extension's TagLib type so every format,
     // including the content-detection gap for DSDIFF, opens explicitly.
-    if (fileType >= 0) {
-        file.value = taglib_file_new_type(
-            path.data(), static_cast<TagLib_File_Type>(fileType));
-    } else {
-        file.value = taglib_file_new(path.data());
-    }
+    openTagLib(file, path.data(), fileType, false);
     if (!file.value) {
         throwIo(env, "TagLib cannot open the audio file");
         return nullptr;
@@ -228,11 +289,7 @@ bool openTagFile(TagLibFile &file, JNIEnv *env, jbyteArray pathBytes, jint fileT
     env->GetByteArrayRegion(pathBytes, 0, pathLength, reinterpret_cast<jbyte *>(path.data()));
     if (env->ExceptionCheck()) return false;
     path[static_cast<std::size_t>(pathLength)] = '\0';
-    if (fileType >= 0) {
-        file.value = taglib_file_new_type(path.data(), static_cast<TagLib_File_Type>(fileType));
-    } else {
-        file.value = taglib_file_new(path.data());
-    }
+    openTagLib(file, path.data(), fileType, true);
     if (!file.value) {
         throwIo(env, "TagLib cannot open the audio file");
         return false;

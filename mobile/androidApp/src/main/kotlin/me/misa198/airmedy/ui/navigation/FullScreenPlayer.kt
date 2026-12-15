@@ -179,6 +179,11 @@ internal fun FullScreenPlayer(
     val isArtworkCrossfading = activeArtworkCrossfade != null &&
         outgoingArtwork != null && incomingArtwork != null
     val contextTrack = queueTracks.firstOrNull { it.id == item.trackId }
+    val onTrackInfo: () -> Unit = {
+        contextTrack?.let { track ->
+            onCloseFullscreenThen { onTrackContextBottomSheet(TrackContextBottomSheetRequest.Info(track)) }
+        }
+    }
     val metadataDurationMs = (contextTrack?.metadataObject()?.get("duration") as? JsonPrimitive)
         ?.contentOrNull
         ?.toLongOrNull()
@@ -237,11 +242,13 @@ internal fun FullScreenPlayer(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val density = LocalDensity.current
         val insets = WindowInsets.safeDrawing
-        val safeWidth = maxWidth - with(density) {
-            (insets.getLeft(density, LayoutDirection.Ltr) + insets.getRight(density, LayoutDirection.Ltr)).toDp()
+        // Subtract in pixels: subtracting two rounded dp values can land just under a layout breakpoint.
+        val safeWidth = with(density) {
+            (constraints.maxWidth - insets.getLeft(density, LayoutDirection.Ltr) -
+                insets.getRight(density, LayoutDirection.Ltr)).toDp()
         }
-        val safeHeight = maxHeight - with(density) {
-            (insets.getTop(density) + insets.getBottom(density)).toDp()
+        val safeHeight = with(density) {
+            (constraints.maxHeight - insets.getTop(density) - insets.getBottom(density)).toDp()
         }
         val layoutMode = resolvePlayerLayout(safeWidth.value, safeHeight.value)
         val displayedPanel = selectedPanel ?: FullScreenPlayerPanel.Lyrics.takeIf { layoutMode == PlayerLayoutMode.Wide }
@@ -450,6 +457,7 @@ internal fun FullScreenPlayer(
                                 onPrevious = onPrevious, onPlayPause = onPlayPause, onNext = onNext,
                                 onOpenMediaOutputSwitcher = onOpenMediaOutputSwitcher,
                                 muted = muted, onToggleMute = onToggleMute,
+                                onTrackInfo = onTrackInfo,
                             )
                         },
                         panelContent = { width -> panelContent(displayedPanel, width, 0.dp) },
@@ -482,6 +490,7 @@ internal fun FullScreenPlayer(
                                         onSeek(positionMs)
                                     },
                                     onSeekConfirmed = { lyricsSeekPositionMs = null },
+                                    onTrackInfo = onTrackInfo,
                                 )
                                 FullScreenPlaybackButtons(isPreparing, isPlaying, canNavigatePrevious, canNavigateNext, onPrevious, onPlayPause, onNext)
                             },
@@ -567,6 +576,7 @@ internal fun FullScreenPlayer(
                                 onOpenMediaOutputSwitcher = onOpenMediaOutputSwitcher,
                                 muted = muted,
                                 onToggleMute = onToggleMute,
+                                onTrackInfo = onTrackInfo,
                                 modifier = controlsModifier.lyricsControlsInteraction(lyricsControlsAutoHide),
                             )
                         },

@@ -66,6 +66,7 @@ import android.os.Looper
 import android.provider.Settings
 import android.view.WindowInsetsController
 import android.view.KeyEvent
+import android.view.View
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.ui.theme.AirmedyTheme
 import me.misa198.airmedy.settings.ThemePreferences
@@ -605,6 +606,14 @@ class MainActivity : ComponentActivity() {
                 if (status is BootstrapStatus.Ready) deliverStartedWork()
             }
         }
+        // In touch mode Android spends the first Space or arrow key on moving focus
+        // into an unfocused window, so the player shortcuts never see it. The content
+        // frame holds focus, and gets it back when Compose clears it.
+        findViewById<View>(android.R.id.content).apply {
+            isFocusableInTouchMode = true
+            defaultFocusHighlightEnabled = false
+            requestFocus()
+        }
         setContent {
             val bootstrapStatus by (application as AirmedyApplication).bootstrap.status.collectAsStateWithLifecycle()
             if (bootstrapStatus !is BootstrapStatus.Ready) {
@@ -689,15 +698,13 @@ class MainActivity : ComponentActivity() {
             }
             val tracksUiState by if (
                 activeDestination == AppDestination.Library &&
-                (activePage == AppStackPage.Root || activePage == AppStackPage.LibraryTracks ||
-                    activePage == AppStackPage.LibraryRecentlyAdded)
+                (activePage == AppStackPage.Root || activePage == AppStackPage.LibraryTracks)
             ) {
                 tracksViewModel.uiState.collectAsStateWithLifecycle()
             } else {
                 remember { mutableStateOf(tracksViewModel.uiState.value) }
             }
-            val analyticsShown = activeDestination == AppDestination.Insight ||
-                (activeDestination == AppDestination.Home && uiState.homeAnalytics)
+            val analyticsShown = activeDestination == AppDestination.Insight
             val insightUiState by if (analyticsShown && activePage == AppStackPage.Root) insightViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(insightViewModel.uiState.value) }
             val artistsUiState by if (activePage == AppStackPage.LibraryArtists) artistsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(artistsViewModel.uiState.value) }
             val albumsUiState by if (activePage == AppStackPage.LibraryAlbums) albumsViewModel.uiState.collectAsStateWithLifecycle() else remember { mutableStateOf(albumsViewModel.uiState.value) }
@@ -858,10 +865,9 @@ class MainActivity : ComponentActivity() {
             }
             val destinations = AppDestinationModels(
                 home = HomeDestinationModel(
-                    homeUiState,
-                    tracksViewModel::playHomeTrack,
-                    tracksViewModel::playCarousel,
-                    tracksViewModel::retry,
+                    state = homeUiState,
+                    onTrackClick = tracksViewModel::playHomeTrack,
+                    onRetry = tracksViewModel::retry,
                 ),
                 insight = InsightDestinationModel(
                     state = insightUiState,
@@ -874,16 +880,11 @@ class MainActivity : ComponentActivity() {
                 library = LibraryDestinationModel(
                     tracks = LibraryTracksModel(
                         state = tracksUiState,
-                        onSortColumn = tracksViewModel::sortByColumn,
-                        onResizeColumn = tracksViewModel::resizeColumn,
-                        onMoveColumn = tracksViewModel::moveColumn,
-                        onToggleColumn = tracksViewModel::toggleColumn,
-                        onToggleCompact = tracksViewModel::toggleCompact,
-                        onRetry = tracksViewModel::retry,
+                        onSortOptionSelected = tracksViewModel::setSortOption,
+                        onToggleSortOrder = tracksViewModel::toggleSortOrder,
                         onTrackClick = tracksViewModel::playTrack,
                         onPlayAll = tracksViewModel::playAll,
                         onFilterQueryChange = tracksViewModel::setFilterQuery,
-                        onRecentTrackClick = tracksViewModel::playRecentTrack,
                     ),
                     artists = LibraryArtistsModel(
                         state = artistsUiState,
@@ -901,10 +902,6 @@ class MainActivity : ComponentActivity() {
                         onSortOptionSelected = albumsViewModel::setSortOption,
                         onToggleSortOrder = albumsViewModel::toggleSortOrder,
                         onLayoutModeSelected = albumsViewModel::setLayoutMode,
-                        onSortColumn = albumsViewModel::sortByColumn,
-                        onResizeColumn = albumsViewModel::resizeColumn,
-                        onToggleColumn = albumsViewModel::toggleColumn,
-                        onToggleCompact = albumsViewModel::toggleCompact,
                         onPlay = albumDetailsViewModel::play,
                         onPlayAll = albumsViewModel::playAll,
                         onFilterQueryChange = albumsViewModel::setFilterQuery,

@@ -16,6 +16,11 @@ import org.junit.Test
 import kotlin.random.Random
 
 /** Desktop `TrackTableOptions` behaviour. */
+/**
+ * The desktop track table UI was dropped from Android by user decision (G-22/U-LIB-11).
+ * These baseline methods remain as host tests of the TrackTableOptions model and its
+ * preference encoding that the app still keeps; they do not claim a desktop table is shown.
+ */
 class TrackTableParityTest {
     @Test
     fun G_22_every_desktop_library_column_exists_with_its_default_and_minimum() {

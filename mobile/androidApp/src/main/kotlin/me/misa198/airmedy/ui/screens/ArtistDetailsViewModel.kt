@@ -86,7 +86,13 @@ internal fun artistDetailsUiStateFor(
     }
     val albumIds = artistTracks.mapNotNullTo(mutableSetOf()) { it.albumKey() }
     val page = groupedEntityPage(artistTracks, state.allAlbums.filter { it.id in albumIds })
-    return ArtistDetailsUiState(artist = artist, albums = page.albums, tracks = page.tracks, albumlessTracks = page.albumlessTracks)
+    return ArtistDetailsUiState(
+        artist = artist,
+        albums = page.albums,
+        tracks = page.tracks,
+        albumlessTracks = page.albumlessTracks,
+        allArtists = listOfNotNull(artist),
+    )
 }
 
 private fun LibraryTrack.artistIds(): Set<String> = metadataObject()

@@ -143,6 +143,7 @@ private fun ArtistArtworkPluginRow(
             AirmedyPillButton(
                 label = "↑",
                 onClick = { onMove(plugin.id, index - 1) },
+                fullWidth = false,
                 variant = AirmedyPillButtonVariant.Secondary,
                 enabled = !busy,
             )
@@ -151,6 +152,7 @@ private fun ArtistArtworkPluginRow(
             AirmedyPillButton(
                 label = "↓",
                 onClick = { onMove(plugin.id, index + 1) },
+                fullWidth = false,
                 variant = AirmedyPillButtonVariant.Secondary,
                 enabled = !busy,
             )
@@ -159,6 +161,7 @@ private fun ArtistArtworkPluginRow(
             AirmedyPillButton(
                 label = stringResource(R.string.artist_artwork_remove),
                 onClick = { onRemove(plugin.id) },
+                fullWidth = false,
                 variant = AirmedyPillButtonVariant.Secondary,
                 enabled = !busy,
             )
@@ -257,6 +260,7 @@ internal fun ArtistArtworkEditor(
                 AirmedyPillButton(
                     label = stringResource(if (state.searching) R.string.artist_artwork_searching else R.string.artist_artwork_search),
                     onClick = onSearch,
+                    fullWidth = false,
                     variant = AirmedyPillButtonVariant.Primary,
                     enabled = !state.searching,
                     modifier = Modifier.testTag("artistArtwork.search"),

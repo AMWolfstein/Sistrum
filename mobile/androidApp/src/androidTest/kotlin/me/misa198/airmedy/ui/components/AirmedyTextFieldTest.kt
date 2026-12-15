@@ -1,5 +1,9 @@
 package me.misa198.airmedy.ui.components
 
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -110,7 +114,8 @@ class AirmedyTextFieldTest {
         input.performTextInput("ab")
         composeTestRule.runOnIdle { parentValue = "a" }
 
-        input.assertTextEquals("ab")
+        // The search icon is a font glyph that also counts as text, so compare the typed value.
+        input.assert(SemanticsMatcher.expectValue(SemanticsProperties.EditableText, AnnotatedString("ab")))
         composeTestRule.runOnIdle { assertEquals("ab", changedValue) }
     }
 }

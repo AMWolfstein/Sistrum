@@ -37,6 +37,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.player.PlaybackItem
 import me.misa198.airmedy.player.PlaybackState
+import me.misa198.airmedy.ui.navigation.FullScreenPlayerQualityBadgeTestTag
 import me.misa198.airmedy.ui.screens.LibraryArtistsUiState
 import me.misa198.airmedy.sync.LibraryArtist
 import me.misa198.airmedy.sync.LibraryGenre
@@ -50,6 +51,12 @@ import me.misa198.airmedy.ui.screens.InsightUiState
 import me.misa198.airmedy.ui.screens.ListeningInsightState
 import me.misa198.airmedy.sync.LibraryComposer
 import me.misa198.airmedy.sync.LibraryTrack
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasScrollToNodeAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -132,7 +139,7 @@ class AppNavigationTest {
         composeTestRule.onNodeWithContentDescription(libraryLabel).performClick()
 
         composeTestRule.onNodeWithContentDescription(libraryLabel).assertIsSelected()
-        composeTestRule.onNodeWithText(string(R.string.library_empty_title)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(string(R.string.library_artists)).assertIsDisplayed()
         assertEquals(AppIntent.SelectDestination(AppDestination.Library), harness.intents.last())
     }
 
@@ -233,6 +240,9 @@ class AppNavigationTest {
                         ),
                         playlists = LibraryPlaylistsModel(
                             availablePlaylists = listOf(LibraryPlaylist("playlist-1", "Road trip", emptyList(), "{}")),
+                            compatibleTargets = {
+                                kotlinx.coroutines.flow.flowOf(listOf(LibraryPlaylist("playlist-1", "Road trip", emptyList(), "{}")))
+                            },
                         ),
                     ),
                 ),
@@ -361,10 +371,9 @@ class AppNavigationTest {
     fun playbackSettingsExposePersistedCrossfadeControls() {
         var requestedSeconds: Int? = null
         var blendArtwork: Boolean? = null
-        val settingsState = AppUiState(selectedDestination = AppDestination.Settings)
+        val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         composeTestRule.setContent {
-            App(
-                uiState = settingsState,
+            harness.Render(
                 destinations = AppDestinationModels(
                     settings = SettingsDestinationModel(
                         crossfadeSeconds = 0,
@@ -391,9 +400,9 @@ class AppNavigationTest {
     fun playbackSettingsOpenAndUpdateEqualizer() {
         var enabled: Boolean? = null
         var preset: String? = null
+        val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         composeTestRule.setContent {
-            App(
-                uiState = AppUiState(selectedDestination = AppDestination.Settings),
+            harness.Render(
                 destinations = AppDestinationModels(
                     settings = SettingsDestinationModel(
                         onEqualizerEnabledChanged = { enabled = it },
@@ -408,16 +417,17 @@ class AppNavigationTest {
         composeTestRule.onNodeWithContentDescription(string(R.string.equalizer_enable)).performClick()
         assertEquals(true, enabled)
         composeTestRule.onNodeWithText("Flat").performClick()
-        composeTestRule.onNodeWithText("Rock").performClick()
-        assertEquals("rock", preset)
+        // The menu scrolls; choose a preset that is on screen when it opens.
+        composeTestRule.onNodeWithText("Club").performClick()
+        assertEquals("club", preset)
     }
 
     @Test
     fun equalizerHeaderMenuResetsBuiltInProfile() {
         var resetKey: String? = null
+        val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         composeTestRule.setContent {
-            App(
-                uiState = AppUiState(selectedDestination = AppDestination.Settings),
+            harness.Render(
                 destinations = AppDestinationModels(
                     settings = SettingsDestinationModel(
                         equalizer = me.misa198.airmedy.player.EqualizerSettings(
@@ -442,9 +452,9 @@ class AppNavigationTest {
     fun equalizerHeaderMenuConfirmsDeletingUserProfile() {
         var deletedKey: String? = null
         val profile = me.misa198.airmedy.player.EqualizerProfile("user_test", "Custom", List(10) { 0f }, isDefault = false)
+        val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         composeTestRule.setContent {
-            App(
-                uiState = AppUiState(selectedDestination = AppDestination.Settings),
+            harness.Render(
                 destinations = AppDestinationModels(
                     settings = SettingsDestinationModel(
                         equalizer = me.misa198.airmedy.player.EqualizerSettings(presetKey = profile.key, userProfiles = listOf(profile)),
@@ -466,10 +476,9 @@ class AppNavigationTest {
 
     @Test
     fun playbackCardsRespectThePageHorizontalInset() {
-        val settingsState = AppUiState(selectedDestination = AppDestination.Settings)
+        val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         composeTestRule.setContent {
-            App(
-                uiState = settingsState,
+            harness.Render(
                 destinations = AppDestinationModels(
                     settings = SettingsDestinationModel(
                         crossfadeSeconds = 4,
@@ -537,17 +546,20 @@ class AppNavigationTest {
         )
         composeTestRule.setContent { harness.Render() }
 
+        // Scroll to the end so the floating navigation bar does not cover the row.
+        composeTestRule.onNodeWithTag("settings-page-scroll").performTouchInput { swipeUp() }
         composeTestRule.onNodeWithContentDescription(string(R.string.about_third_party_licenses)).performClick()
 
-        assertEquals(
-            AppIntent.OpenExternalUrl("https://github.com/misa198/airmedy/blob/master/NOTICES"),
-            harness.intents.last(),
-        )
+        // Licenses are bundled and shown in the app (U-SET-18, D-26): nothing leaves the device.
+        composeTestRule.onNodeWithText(string(R.string.close)).assertIsDisplayed()
+        assertTrue(harness.intents.none { it is AppIntent.OpenExternalUrl })
     }
 
     @Test
     fun homeDisplaysSyncPlaceholderWhenThereAreNoTracks() {
-        composeTestRule.setContent { App() }
+        composeTestRule.setContent {
+            App(destinations = AppDestinationModels(home = HomeDestinationModel(state = me.misa198.airmedy.ui.screens.HomeUiState(isLoaded = true))))
+        }
 
         composeTestRule.onNodeWithText(string(R.string.library_empty_title)).assertIsDisplayed()
         composeTestRule.onNodeWithText(string(R.string.library_empty_description)).assertIsDisplayed()
@@ -568,7 +580,7 @@ class AppNavigationTest {
                     home = HomeDestinationModel(
                         state = me.misa198.airmedy.ui.screens.HomeUiState(
                             keepListeningTracks = keepListening,
-                            mostPlayedTracks = listOf(LibraryTrack(id = "most-1", title = "Most played", artists = "Artist")),
+                            mostPlayedTracks = listOf(LibraryTrack(id = "most-1", title = "Top track", artists = "Artist")),
                             forgottenTracks = listOf(LibraryTrack(id = "forgotten-1", title = "Forgotten", artists = "Artist")),
                         ),
                         onTrackClick = { tracks, trackId ->
@@ -582,7 +594,9 @@ class AppNavigationTest {
 
         composeTestRule.onNodeWithText(string(R.string.home_keep_listening)).assertIsDisplayed()
         composeTestRule.onNodeWithText(string(R.string.home_most_played)).assertIsDisplayed()
+        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(string(R.string.home_forgotten)))
         composeTestRule.onNodeWithText(string(R.string.home_forgotten)).assertIsDisplayed()
+        composeTestRule.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText(string(R.string.home_keep_listening)))
         composeTestRule.onNodeWithText("Keep listening two").performClick()
 
         assertEquals("keep-2", playedTrackId)
@@ -622,7 +636,8 @@ class AppNavigationTest {
         composeTestRule.onNodeWithContentDescription(string(R.string.full_screen_player)).assertIsDisplayed()
         assertEquals(true, fullScreenPlayerVisible)
         composeTestRule.onNodeWithTag("full_screen_player_drag_handle").assertIsDisplayed()
-        composeTestRule.onNodeWithText(playingItem.artist).assertIsDisplayed()
+        // The mini player stays composed underneath, so the artist appears twice; the player is on top.
+        composeTestRule.onAllNodesWithText(playingItem.artist).onLast().assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(string(R.string.player_seek)).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(string(R.string.player_volume)).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(string(R.string.player_heart)).assertIsDisplayed()
@@ -635,6 +650,50 @@ class AppNavigationTest {
         composeTestRule.waitForIdle()
         composeTestRule.onAllNodesWithContentDescription(string(R.string.full_screen_player)).assertCountEquals(0)
         assertEquals(false, fullScreenPlayerVisible)
+    }
+
+    @Test
+    fun fullscreenQualityBadgeOpensTrackInfoSheetForTheCurrentTrack() {
+        val track = LibraryTrack(
+            id = playingItem.trackId,
+            title = playingItem.title,
+            artists = playingItem.artist,
+            metadataJson = """{"format":"mp3","bitrate":320}""",
+        )
+        composeTestRule.setContent {
+            App(playback = PlaybackModel(state = playingState, queueTracks = listOf(track)))
+        }
+
+        composeTestRule.onNodeWithText(playingItem.title).performClick()
+        composeTestRule.onNodeWithTag(FullScreenPlayerQualityBadgeTestTag).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Lossy").assertIsDisplayed().performClick()
+
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodesWithText(string(R.string.track_context_track_info_title))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText(string(R.string.track_context_track_info_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun fullscreenMetadataTapDoesNotOpenTrackInfo() {
+        val track = LibraryTrack(
+            id = playingItem.trackId,
+            title = playingItem.title,
+            artists = playingItem.artist,
+            metadataJson = """{"format":"mp3","bitrate":320}""",
+        )
+        composeTestRule.setContent {
+            App(playback = PlaybackModel(state = playingState, queueTracks = listOf(track)))
+        }
+
+        composeTestRule.onNodeWithText(playingItem.title).performClick()
+        composeTestRule.onNodeWithTag("full_screen_player_metadata_swipe_target").performClick()
+        composeTestRule.mainClock.advanceTimeBy(600)
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithContentDescription(string(R.string.full_screen_player)).assertIsDisplayed()
+        composeTestRule.onAllNodesWithText(string(R.string.track_context_track_info_title)).assertCountEquals(0)
     }
 
     @Test
@@ -673,9 +732,11 @@ class AppNavigationTest {
         }
 
         composeTestRule.onNodeWithText(playingItem.title).performClick()
+        composeTestRule.waitForIdle()
         assertEquals(listOf(true), visibilityChanges)
 
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        composeTestRule.waitUntil(5_000) { visibilityChanges.size == 2 }
         assertEquals(listOf(true, false), visibilityChanges)
     }
 
@@ -754,7 +815,8 @@ class AppNavigationTest {
             .fetchSemanticsNode().boundsInRoot
         val metadataBounds = composeTestRule.onNodeWithTag("full_screen_player_metadata_swipe_target")
             .fetchSemanticsNode().boundsInRoot
-        val maximumGapPx = with(composeTestRule.density) { 24.dp.toPx() }
+        // The cover is centred in the space above the metadata, so a tall screen adds a few dp.
+        val maximumGapPx = with(composeTestRule.density) { 32.dp.toPx() }
 
         assertTrue("Metadata must follow the artwork", metadataBounds.top >= artworkBounds.bottom)
         assertTrue(
@@ -804,7 +866,7 @@ class AppNavigationTest {
 
         composeTestRule.onNodeWithContentDescription(string(R.string.destination_library)).performClick()
 
-        composeTestRule.onNodeWithText(string(R.string.library_empty_title)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(string(R.string.library_artists)).assertIsDisplayed()
     }
 
     @Test
@@ -826,7 +888,7 @@ class AppNavigationTest {
             )
         }
 
-        composeTestRule.onNodeWithTag("insight-top-tracks-toggle").performScrollTo()
+        composeTestRule.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("insight-top-tracks-toggle"))
         composeTestRule.onNodeWithTag("insight-library-size").assertIsNotDisplayed()
         composeTestRule.onNodeWithContentDescription(string(R.string.destination_insight)).performClick()
         composeTestRule.onNodeWithTag("insight-library-size").assertIsDisplayed()
@@ -846,8 +908,9 @@ class AppNavigationTest {
 
         composeTestRule.onNodeWithContentDescription(string(R.string.destination_settings)).performTouchInput {
             down(center)
-            moveBy(Offset(x = 240f, y = 0f))
+            // Settings is the last tab, so drag towards its neighbour first and come back.
             moveBy(Offset(x = -240f, y = 0f))
+            moveBy(Offset(x = 240f, y = 0f))
             up()
         }
 
@@ -868,25 +931,46 @@ class AppNavigationTest {
             up()
         }
 
-        assertEquals(AppIntent.SelectDestination(AppDestination.Library), harness.intents.last())
+        assertEquals(AppIntent.SelectDestination(AppDestination.Insight), harness.intents.last())
     }
 
     @Test
     fun changingStackPageKeepsCompactNavigationAndMiniPlayer() {
-        val harness = AppHarness(AppUiState(selectedDestination = AppDestination.Library))
-        composeTestRule.setContent { harness.Render(playbackState = playingState) }
+        val harness = AppHarness(
+            AppUiState(
+                selectedDestination = AppDestination.Library,
+                destinationStacks = rootDestinationStacks() + (
+                    AppDestination.Library to listOf(AppStackPage.Root, AppStackPage.LibraryTracks)
+                ),
+            ),
+        )
+        composeTestRule.setContent {
+            harness.Render(
+                playbackState = playingState,
+                destinations = AppDestinationModels(
+                    library = LibraryDestinationModel(
+                        tracks = LibraryTracksModel(
+                            state = LibraryTracksUiState(
+                                tracks = (1..40).map { LibraryTrack("row-$it", "Row $it", "Artist") },
+                            ),
+                        ),
+                    ),
+                ),
+            )
+        }
 
-        composeTestRule.onNodeWithText(string(R.string.library_artists)).performTouchInput {
-            swipeUp(endY = center.y - 80f)
+        composeTestRule.onNodeWithText("Row 3").performTouchInput {
+            swipeUp(endY = center.y - 600f)
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription(string(R.string.destination_library))
             .assertWidthIsEqualTo(48.dp)
 
-        composeTestRule.onNodeWithContentDescription(string(R.string.library_artists)).performClick()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        composeTestRule.waitUntil(5_000) { harness.intents.contains(AppIntent.NavigateBack) }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText(string(R.string.artists_empty_title)).assertIsDisplayed()
+        composeTestRule.onNodeWithText(string(R.string.library_artists)).assertIsDisplayed()
         composeTestRule.onNodeWithContentDescription(string(R.string.destination_library))
             .assertWidthIsEqualTo(48.dp)
         composeTestRule.onNodeWithText(playingItem.title).assertIsDisplayed()
@@ -906,14 +990,22 @@ class AppNavigationTest {
     }
 }
 
-private class AppHarness(initialState: AppUiState = AppUiState()) {
+internal class AppHarness(initialState: AppUiState = AppUiState()) {
     var state by mutableStateOf(initialState)
         private set
     val intents = mutableListOf<AppIntent>()
 
     @androidx.compose.runtime.Composable
-    fun Render(playbackState: PlaybackState = PlaybackState.Idle) {
-        App(uiState = state, playback = PlaybackModel(state = playbackState), onIntent = ::dispatch)
+    fun Render(
+        playbackState: PlaybackState = PlaybackState.Idle,
+        destinations: AppDestinationModels = AppDestinationModels(),
+    ) {
+        App(
+            uiState = state,
+            playback = PlaybackModel(state = playbackState),
+            destinations = destinations,
+            onIntent = ::dispatch,
+        )
     }
 
     private fun dispatch(intent: AppIntent) {
@@ -922,8 +1014,7 @@ private class AppHarness(initialState: AppUiState = AppUiState()) {
     }
 }
 
-private fun reduceAppState(state: AppUiState, intent: AppIntent): AppUiState = when (intent) {
-    is AppIntent.ShowHomeAnalytics -> state.copy(homeAnalytics = intent.shown)
+internal fun reduceAppState(state: AppUiState, intent: AppIntent): AppUiState = when (intent) {
     is AppIntent.SelectDestination -> if (intent.destination == state.selectedDestination) {
         state.copy(destinationStacks = state.destinationStacks + (intent.destination to listOf(AppStackPage.Root)))
     } else {

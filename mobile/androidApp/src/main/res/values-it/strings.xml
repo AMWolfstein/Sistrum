@@ -197,7 +197,6 @@
         <item quantity="one">%d brano</item>
         <item quantity="other">%d brani</item>
     </plurals>
-    <string name="library_recently_added">Aggiunti di recente</string>
     <string name="library_empty_title">Nessuna musica sincronizzata</string>
     <string name="library_empty_description">Avvia la sincronizzazione sul desktop connesso per trasferire qui la libreria.</string>
     <string name="cancel">Annulla</string>

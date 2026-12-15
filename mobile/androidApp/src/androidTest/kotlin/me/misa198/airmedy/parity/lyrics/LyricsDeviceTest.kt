@@ -1,7 +1,9 @@
 package me.misa198.airmedy.parity.lyrics
 
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -52,6 +54,8 @@ class LyricsDeviceTest {
     @Test
     fun U_PLAY_06_tapping_a_timed_line_seeks_and_backward_seek_moves_the_focus() {
         var seekTo = -1L
+        // The panel animates every frame, so the clock is stepped by hand.
+        composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 FullScreenPlayerLyricsPanel(
@@ -63,7 +67,9 @@ class LyricsDeviceTest {
                 )
             }
         }
+        composeTestRule.mainClock.advanceTimeBy(500)
         composeTestRule.onNodeWithTag("lyrics_line_0").performClick()
+        composeTestRule.mainClock.advanceTimeBy(500)
         assertEquals(1_000L, seekTo)
     }
 
@@ -108,16 +114,22 @@ class LyricsDeviceTest {
     fun U_LIB_07_artist_artwork_editor_is_reachable_from_artist_details() {
         var opened = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ArtistDetailsContent(
-                    uiState = ArtistDetailsUiState(artist = LibraryArtist("artist", "Artist")),
+                    uiState = ArtistDetailsUiState(
+                        artist = LibraryArtist("artist", "Artist"),
+                        allArtists = listOf(LibraryArtist("artist", "Artist")),
+                    ),
                     listState = rememberLazyListState(),
                     onEditArtwork = { opened = true },
                 )
-            }
+            } }
         }
+        composeTestRule.onNodeWithTag("artistArtwork.edit").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Artist options").performClick()
         composeTestRule.onNodeWithTag("artistArtwork.edit").performClick()
         assertTrue(opened)
+        composeTestRule.onNodeWithTag("artistArtwork.edit").assertDoesNotExist()
     }
 
     @Test

@@ -1,5 +1,6 @@
 package me.misa198.airmedy.parity.settings
 
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -32,7 +33,7 @@ class SettingsDeviceTest {
     fun U_SET_01_T019_settings_shell_lists_general_and_the_existing_categories() {
         var general = false
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 SettingsContent(
                     onGeneralSelected = { general = true },
                     onAppearanceSelected = {},
@@ -42,7 +43,7 @@ class SettingsDeviceTest {
                     onIntegrationSelected = {},
                     onAboutSelected = {},
                 )
-            }
+} }
         }
         compose.onNodeWithText(context.getString(R.string.settings_general)).assertIsDisplayed().performClick()
         compose.onNodeWithText(context.getString(R.string.settings_appearance)).assertIsDisplayed()
@@ -54,9 +55,9 @@ class SettingsDeviceTest {
     fun U_SET_02_T019_general_behavior_offers_every_queue_size() {
         var selected = 0
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 GeneralContent(queueSize = 1_000, onQueueSizeChanged = { selected = it })
-            }
+} }
         }
         compose.onNodeWithText(context.getString(R.string.playback_max_queue_size)).assertIsDisplayed()
         compose.onNodeWithText("1000").performClick()
@@ -69,7 +70,7 @@ class SettingsDeviceTest {
         var language = AppLanguage.English
         var accent = "#E11D48"
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AppearanceContent(
                     themeMode = ThemeMode.Dark,
                     onThemeModeSelected = {},
@@ -80,7 +81,7 @@ class SettingsDeviceTest {
                     accentColor = accent,
                     onAccentColorSelected = { accent = it },
                 )
-            }
+} }
         }
         compose.onNodeWithText("English").performClick()
         compose.onNodeWithText("Deutsch").performClick()
@@ -94,9 +95,9 @@ class SettingsDeviceTest {
     @Test
     fun U_SET_18_D_26_T019_about_shows_bundled_licenses_instead_of_finder() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AboutContent(onOpenExternalUrl = {})
-            }
+} }
         }
         compose.onNodeWithText(context.getString(R.string.about_license)).assertExists()
         compose.onNodeWithText(context.getString(R.string.about_taglib_license)).assertExists()
@@ -110,13 +111,13 @@ class SettingsDeviceTest {
     fun D_08_U_SET_19_T019_update_notice_downloads_manually() {
         var opened: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AppUpdateDialog(
                     update = AppUpdate("2.0.0", "Notes", "https://github.com/misa198/airmedy/releases/tag/android-v2.0.0"),
                     onDismiss = {},
                     onUpdate = { opened = it },
                 )
-            }
+} }
         }
         compose.onNodeWithText(context.getString(R.string.app_update_action)).performClick()
         compose.runOnIdle {

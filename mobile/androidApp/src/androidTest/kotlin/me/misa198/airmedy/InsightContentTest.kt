@@ -17,6 +17,11 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.ui.screens.InsightPeriod
@@ -77,21 +82,28 @@ class InsightContentTest {
         val playlistWidth = composeTestRule.onNodeWithTag("insight-playlists").fetchSemanticsNode().boundsInRoot.width
         assertTrue(libraryWidth > playlistWidth)
         composeTestRule.onAllNodesWithText("Insight will appear here.").assertCountEquals(0)
-        composeTestRule.onAllNodesWithText("7D").onLast().performClick()
+        // The listening filters are in a later lazy item; the first "7D" belongs to the library section.
+        composeTestRule.onNodeWithTag("insight-page").performScrollToNode(hasTestTag("insight-listening-period"))
+        composeTestRule.onNodeWithTag("insight-listening-period").performClick()
         composeTestRule.onNodeWithText("30D").performClick()
         assertEquals(InsightPeriod.ThirtyDays, state.listeningPeriod)
         composeTestRule.onNodeWithText("All devices").performClick()
         composeTestRule.onNodeWithText("Other phone").performClick()
         assertEquals(InsightSourceFilter.Device("other"), state.sourceFilter)
-        composeTestRule.onNodeWithText("Artist name").performScrollTo()
+        composeTestRule.onNodeWithTag("insight-page").performScrollToNode(hasText("Artist name"))
         composeTestRule.onNodeWithText("Artist name").assertIsDisplayed()
         composeTestRule.onAllNodesWithText("Track 6").assertCountEquals(0)
         composeTestRule.onNodeWithTag("insight-top-tracks-toggle").performScrollTo()
-        composeTestRule.onNodeWithText("1 min").assertIsDisplayed()
+        // The top artist card shows the same duration, so take the track row, which comes later.
+        composeTestRule.onAllNodesWithText("1 min").onLast().assertIsDisplayed()
         composeTestRule.onNodeWithText("1 plays").assertIsDisplayed()
         composeTestRule.onNode(hasContentDescription("Track options")).assertDoesNotExist()
         composeTestRule.onAllNodesWithTag("insight-track-divider").assertCountEquals(4)
+        // Lift the toggle clear of the bottom navigation before tapping it.
+        composeTestRule.onNodeWithTag("insight-page").performTouchInput { swipeUp() }
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("insight-top-tracks-toggle").performClick()
+        composeTestRule.onNodeWithTag("insight-page").performScrollToNode(hasText("Track 6"))
         composeTestRule.onNodeWithText("Track 6").assertIsDisplayed()
     }
 

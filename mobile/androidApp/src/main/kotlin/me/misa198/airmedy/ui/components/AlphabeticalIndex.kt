@@ -113,7 +113,9 @@ internal fun AlphabeticalIndex(
             entries.forEach { entry ->
                 Text(
                 text = entry.label,
-                modifier = Modifier.fillMaxWidth(),
+                // On a short list (landscape) the letters share the height, so none
+                // is dropped and a touch still lands on the letter under it.
+                modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
                     style = MaterialTheme.typography.labelSmall,
                     color = colors.primary,
                     textAlign = TextAlign.Center,

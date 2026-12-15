@@ -93,3 +93,38 @@ completion hook rather than leaving the scanner Busy forever.
   relationships now.
 - Analysis rows are T010; the scanner updates the file stamp so T010 can apply
   the desktop reset rule when those tables exist.
+
+# Home and Library keep the original Android design (user decision, during M001-T022)
+
+The user asked for the Home and Library views of the original Android app, fed by
+the files on the phone, instead of copies of the desktop views. The user also
+asked to remove Recently Added from the Library and restore the original plain
+playlist browser and album track rows.
+
+- **U-HOME-05 (user-approved difference, row stays Verified):** there is no Recently Added section, page or empty
+  placeholder. New files are listed in Tracks like every other track. Baseline
+  test names are kept because the gate pins them; their comments state they now
+  check the original Android Library root.
+- **U-SHELL-03 (user-approved difference, row stays Verified):** Android has no sidebar, and the Library > Playlists
+  browser was restored to its original plain list without pinned drag reorder or
+  drag handles. Baseline test names are kept with comments stating what they now
+  check.
+- **U-LIB-11 (user-approved difference, row stays Verified):** the desktop track table and its column options
+  (sortable headers, drag/move, resize, hide/show, Compact Mode and third-click
+  sort clear) are removed from the Android views. Tracks keeps its simple row
+  list with the toolbar sort menu and filter; album details keeps the album's
+  own row order and plain rows. Baseline test names are kept with comments
+  stating what they now check.
+- **G-22 (user-approved difference, row stays Verified):** desktop track table parity (all columns, widths, compact
+  rows and actions) is removed together with U-LIB-11. The `TrackTableOptions`
+  model and preference decoding remain tested on the host but are not shown in
+  the Android UI.
+- **U-LIB-02 (Verified, partly remains):** the album options menu still offers
+  list/grid layout, sorting and the sort-order toggle. The desktop column
+  toggles and Compact Mode toggle are removed. Evidence cites the remaining
+  layout/sort tests.
+- **D-23 (Verified, partly remains):** the Pinned section and pinned drag
+  reorder are removed. The playlist menu still pins and unpins playlists,
+  Favorites still comes first, and the browser renders no drag handles.
+  Evidence cites the remaining device test and its doc comment says what it
+  checks.

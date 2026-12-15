@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -22,9 +23,9 @@ class LibraryGenresContentTest {
     @Test
     fun displaysEmptyStateWhenNoGenres() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryGenresContent(LibraryGenresUiState())
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("No genres in library").assertExists()
@@ -33,7 +34,7 @@ class LibraryGenresContentTest {
     @Test
     fun displaysGenresInVirtualizedRows() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryGenresContent(
                     LibraryGenresUiState(
                         genres = listOf(
@@ -42,7 +43,7 @@ class LibraryGenresContentTest {
                         ),
                     ),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Ambient").assertExists()
@@ -55,7 +56,7 @@ class LibraryGenresContentTest {
         var nextIds: List<String>? = null
         var addOnly = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryGenresContent(
                     LibraryGenresUiState(genres = listOf(LibraryGenre("a", "Ambient"))),
                     orderedTrackIdsForGenre = { listOf("track-1", "track-2") },
@@ -64,7 +65,7 @@ class LibraryGenresContentTest {
                         addOnly = (request as TrackContextBottomSheetRequest.Playlist).addOnly
                     },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Ambient").performTouchInput { longClick() }

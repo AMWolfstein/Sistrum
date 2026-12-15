@@ -53,7 +53,6 @@ import me.misa198.airmedy.ui.components.MaterialSymbols
 import me.misa198.airmedy.ui.components.StackPageHeader
 import me.misa198.airmedy.ui.components.LibrarySortHeaderButton
 import me.misa198.airmedy.ui.components.LibrarySortOption
-import me.misa198.airmedy.ui.components.LibraryMenuToggle
 import me.misa198.airmedy.ui.navigation.AppDestinationContent
 import me.misa198.airmedy.ui.navigation.CompactNavigationHeight
 import me.misa198.airmedy.ui.navigation.ContentScrollDirection
@@ -72,9 +71,7 @@ import me.misa198.airmedy.ui.screens.ArtistSortOption
 import me.misa198.airmedy.ui.screens.AlbumSortOption
 import me.misa198.airmedy.ui.screens.GenreSortOption
 import me.misa198.airmedy.ui.screens.ComposerSortOption
-import me.misa198.airmedy.ui.screens.TrackColumn
-import me.misa198.airmedy.ui.screens.AlbumColumn
-import me.misa198.airmedy.ui.screens.AlbumLayoutMode
+import me.misa198.airmedy.ui.screens.TrackSortOption
 import me.misa198.airmedy.ui.screens.CreatePlaylistBottomSheet
 import me.misa198.airmedy.ui.screens.SmartPlaylistEditorSheet
 import me.misa198.airmedy.ui.screens.smartPlaylistEditorInput
@@ -214,11 +211,9 @@ internal fun App(
         val artistsListState = remember(uiState.pageStateGenerationFor(AppDestination.Library, AppStackPage.LibraryArtists), artistsUiState.sortOption, artistsUiState.sortOrder) {
             LazyListState()
         }
-        // Grid and list keep their own scroll position.
-        val albumScrollStates = remember(uiState.pageStateGenerationFor(AppDestination.Library, AppStackPage.LibraryAlbums), albumsUiState.sortOption, albumsUiState.sortOrder) {
-            AlbumLayoutMode.entries.associateWith { LazyListState() }
+        val albumsListState = remember(uiState.pageStateGenerationFor(AppDestination.Library, AppStackPage.LibraryAlbums), albumsUiState.sortOption, albumsUiState.sortOrder, albumsUiState.layoutMode) {
+            LazyListState()
         }
-        val albumsListState = albumScrollStates.getValue(albumsUiState.layoutMode)
         val artistDetailsListState = remember(uiState.pageStateGenerationFor(AppDestination.Library, AppStackPage.ArtistDetails), uiState.selectedArtistId) { LazyListState() }
         val genreDetailsListState = remember(uiState.pageStateGenerationFor(AppDestination.Library, AppStackPage.GenreDetails), uiState.selectedGenreId) { LazyListState() }
         val composerDetailsListState = remember(uiState.pageStateGenerationFor(AppDestination.Library, AppStackPage.ComposerDetails), uiState.selectedComposerId) { LazyListState() }
@@ -229,7 +224,6 @@ internal fun App(
             LazyListState()
         }
         val playlistsListState = remember(uiState.pageStateGenerationFor(AppDestination.Library, AppStackPage.LibraryPlaylists)) { LazyListState() }
-        val recentlyAddedListState = remember(uiState.pageStateGenerationFor(AppDestination.Library, AppStackPage.LibraryRecentlyAdded)) { LazyListState() }
         homeListState.resetAfterPagePop(uiState.pageStateGenerationFor(AppDestination.Home, AppStackPage.Root))
         insightListState.resetAfterPagePop(uiState.pageStateGenerationFor(AppDestination.Insight, AppStackPage.Root))
         libraryListState.resetAfterPagePop(uiState.pageStateGenerationFor(AppDestination.Library, AppStackPage.Root))
@@ -325,9 +319,7 @@ internal fun App(
         )
         val pageTitle = when {
             currentPage == AppStackPage.AlbumDetails || currentPage == AppStackPage.PlaylistDetails || currentPage == AppStackPage.ArtistDetails || currentPage == AppStackPage.GenreDetails || currentPage == AppStackPage.ComposerDetails -> ""
-            uiState.selectedDestination == AppDestination.Home && currentPage == AppStackPage.Root ->
-                if (uiState.homeAnalytics) stringResource(R.string.home_tab_analytics)
-                else stringResource(homeGreetingTitleRes(LocalTime.now().hour))
+            uiState.selectedDestination == AppDestination.Home && currentPage == AppStackPage.Root -> stringResource(homeGreetingTitleRes(LocalTime.now().hour))
             else -> stringResource(currentPage.titleRes(uiState.selectedDestination))
         }
         val showBack = currentPage != AppStackPage.Root
@@ -356,11 +348,9 @@ internal fun App(
         var showLyricsInfoSheet by rememberSaveable { mutableStateOf(false) }
         BackHandler(enabled = showBack) { onIntent(AppIntent.NavigateBack) }
 
-        val isContentScrolled by remember(uiState.selectedDestination, uiState.homeAnalytics, currentPage, homeListState, insightListState, libraryListState, tracksListState, artistsListState, albumsListState, artistDetailsListState, genreDetailsListState, composerDetailsListState, genresListState, composersListState, playlistsListState, recentlyAddedListState) {
+        val isContentScrolled by remember(uiState.selectedDestination, currentPage, homeListState, insightListState, libraryListState, tracksListState, artistsListState, albumsListState, artistDetailsListState, genreDetailsListState, composerDetailsListState, genresListState, composersListState, playlistsListState) {
             derivedStateOf {
                 when {
-                    uiState.selectedDestination == AppDestination.Home && currentPage == AppStackPage.Root && uiState.homeAnalytics ->
-                        insightListState.firstVisibleItemIndex > 0 || insightListState.firstVisibleItemScrollOffset > 0
                     uiState.selectedDestination == AppDestination.Home && currentPage == AppStackPage.Root ->
                         homeListState.firstVisibleItemIndex > 0 || homeListState.firstVisibleItemScrollOffset > 0
                     uiState.selectedDestination == AppDestination.Insight && currentPage == AppStackPage.Root ->
@@ -385,8 +375,6 @@ internal fun App(
                         composersListState.firstVisibleItemIndex > 0 || composersListState.firstVisibleItemScrollOffset > 0
                     currentPage == AppStackPage.LibraryPlaylists ->
                         playlistsListState.firstVisibleItemIndex > 0 || playlistsListState.firstVisibleItemScrollOffset > 0
-                    currentPage == AppStackPage.LibraryRecentlyAdded ->
-                        recentlyAddedListState.firstVisibleItemIndex > 0 || recentlyAddedListState.firstVisibleItemScrollOffset > 0
                     uiState.selectedDestination == AppDestination.Settings -> settingsContentScrolled
                     else -> false
                 }
@@ -415,8 +403,6 @@ internal fun App(
                 navigationBottomPadding = navigationBottomPadding,
                 homeListState = homeListState,
                 insightListState = insightListState,
-                homeAnalytics = uiState.homeAnalytics,
-                recentlyAddedListState = recentlyAddedListState,
                 libraryListState = libraryListState,
                 tracksListState = tracksListState,
                 artistsListState = artistsListState,
@@ -529,20 +515,13 @@ internal fun App(
                         onClick = { showLyricsInfoSheet = true },
                     )
                 } else if (currentPage == AppStackPage.LibraryTracks) {
-                    val table = tracksUiState.table
                     LibrarySortHeaderButton(
                         hazeState = hazeState,
-                        options = TrackColumn.entries.filter { it.sortOption != null }
-                            .map { LibrarySortOption(it, it.labelRes) },
-                        selectedOption = table.sort,
+                        options = TrackSortOption.entries.map { LibrarySortOption(it, it.labelRes) },
+                        selectedOption = tracksUiState.sortOption,
                         sortOrder = tracksUiState.sortOrder,
-                        onSortOptionSelected = library.tracks.onSortColumn,
-                        onToggleSortOrder = { table.sort?.let(library.tracks.onSortColumn) },
-                        toggles = TrackColumn.entries.filterNot { it.required }.map { column ->
-                            LibraryMenuToggle(column.labelRes, column in table.visible) {
-                                library.tracks.onToggleColumn(column)
-                            }
-                        } + LibraryMenuToggle(R.string.track_table_compact, table.compact, library.tracks.onToggleCompact),
+                        onSortOptionSelected = library.tracks.onSortOptionSelected,
+                        onToggleSortOrder = library.tracks.onToggleSortOrder,
                     )
                 } else if (currentPage == AppStackPage.LibraryArtists) {
                     LibrarySortHeaderButton(
@@ -566,15 +545,6 @@ internal fun App(
                         onToggleSortOrder = library.albums.onToggleSortOrder,
                         layoutMode = albumsUiState.layoutMode,
                         onLayoutModeSelected = library.albums.onLayoutModeSelected,
-                        toggles = AlbumColumn.entries.filterNot { it == AlbumColumn.Title }.map { column ->
-                            LibraryMenuToggle(column.labelRes, column in albumsUiState.table.visible) {
-                                library.albums.onToggleColumn(column)
-                            }
-                        } + LibraryMenuToggle(
-                            R.string.track_table_compact,
-                            albumsUiState.table.compact,
-                            library.albums.onToggleCompact,
-                        ),
                     )
                 } else if (currentPage == AppStackPage.LibraryGenres) {
                     LibrarySortHeaderButton(
@@ -728,8 +698,7 @@ internal fun App(
                     if (destination == uiState.selectedDestination) {
                         if (destination == AppDestination.Home) {
                             coroutineScope.launch {
-                                if (uiState.homeAnalytics) insightListState.animateScrollToItem(0)
-                                else homeListState.animateScrollToItem(0)
+                                homeListState.animateScrollToItem(0)
                             }
                         } else if (destination == AppDestination.Insight) {
                             coroutineScope.launch {

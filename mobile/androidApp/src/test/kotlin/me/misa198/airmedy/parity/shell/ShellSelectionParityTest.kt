@@ -173,7 +173,8 @@ class ShellSelectionParityTest {
                                     artist = LibraryArtist("artist", "Artist"),
                                     albums = listOf(album),
                                     tracks = presentationTracks,
-                                    albumlessTracks = emptyList(),
+                                    // The original artist page lists album rows; loose tracks stay playable and selectable.
+                                    albumlessTracks = presentationTracks,
                                 ),
                                 listState = rememberLazyListState(),
                                 onPlayNext = { actions += "next $it" },
@@ -213,6 +214,7 @@ class ShellSelectionParityTest {
             LibraryTrack("b", "Bravo", "Artist", album = "Album", albumId = "album", trackNumber = 2),
             LibraryTrack("c", "Gamma", "Artist", album = "Album", albumId = "album", trackNumber = 3),
         )
+        val visibleTracks = mutableStateOf(presentationTracks)
         val selected = mutableStateOf(TrackSelection())
         val host = TrackSelectionHost(selected)
         val clicked = mutableListOf<String>()
@@ -222,7 +224,7 @@ class ShellSelectionParityTest {
                     AnchoredPopupMenuHost(hazeState = null) {
                         Box {
                             AlbumDetailsContent(
-                                uiState = AlbumDetailsUiState(album = album, tracks = presentationTracks),
+                                uiState = AlbumDetailsUiState(album = album, tracks = visibleTracks.value),
                                 onTrackClick = { clicked += it },
                             )
                             TrackSelectionBar(
@@ -244,12 +246,12 @@ class ShellSelectionParityTest {
         compose.onNodeWithText(text(R.string.selection_start)).performClick()
         compose.onNodeWithTag("track.selection.row.b").performClick()
         compose.onNodeWithTag(TrackSelectionBarTestTag).assertIsDisplayed()
-        compose.onNodeWithText(text(R.string.filter_placeholder_search)).performTextInput("Gamma")
+        compose.runOnIdle { visibleTracks.value = presentationTracks.filter { it.id == "c" } }
         compose.waitForIdle()
         compose.runOnIdle { assertEquals(TrackSelection(), selected.value) }
         compose.onNodeWithTag(TrackSelectionBarTestTag).assertDoesNotExist()
         compose.onNodeWithTag("track.selection.row.c").assertDoesNotExist()
-        compose.onNodeWithTag("track-table-row").performClick()
+        compose.onNodeWithText("Gamma").performClick()
         compose.runOnIdle { assertEquals(listOf("c"), clicked) }
     }
 

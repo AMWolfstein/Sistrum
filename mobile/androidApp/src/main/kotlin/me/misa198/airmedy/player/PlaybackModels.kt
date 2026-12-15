@@ -54,6 +54,39 @@ internal fun shouldStartCrossfade(
     return remainingMs in 401..effectiveFadeMs
 }
 
+internal const val PlaybackPollIntervalMs = 200L
+internal const val CrossfadePollIntervalMs = 25L
+internal const val CrossfadePollLeadMs = 500L
+
+/**
+ * Position polling is 200 ms normally. Near the crossfade window poll at 25 ms
+ * so the full fade starts within the device timing tolerance (50 ms) instead
+ * of draining the outgoing track early and cutting the overlap short.
+ *
+ * Fast polling only helps when the service can actually begin the fade: the
+ * next track is preloaded and no fade (or its 300 ms cleanup timer) is still
+ * active. Polling fast while preload is pending or the fade is already running
+ * cannot start a fade earlier and only wakes the service unnecessarily.
+ */
+internal fun playbackPollDelayMs(
+    crossfadeSeconds: Int,
+    positionMs: Long,
+    durationMs: Long,
+    preloadedNextReady: Boolean = true,
+    fadeActive: Boolean = false,
+): Long {
+    if (fadeActive || !preloadedNextReady || crossfadeSeconds <= 0 || durationMs < 2_000L) {
+        return PlaybackPollIntervalMs
+    }
+    val remainingMs = durationMs - positionMs
+    val fadeMs = fadeWindowMs(crossfadeSeconds, durationMs)
+    return if (remainingMs > 0L && remainingMs <= fadeMs + CrossfadePollLeadMs) {
+        CrossfadePollIntervalMs
+    } else {
+        PlaybackPollIntervalMs
+    }
+}
+
 internal fun fadeWindowMs(seconds: Int, durationMs: Long) =
     minOf(clampCrossfadeSeconds(seconds) * 1_000L, durationMs.coerceAtLeast(0) / 2)
 

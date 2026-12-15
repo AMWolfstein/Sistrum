@@ -1,5 +1,7 @@
 package me.misa198.airmedy.parity.shell
 
+import me.misa198.airmedy.library.storage.BootstrapStatus
+import me.misa198.airmedy.AirmedyApplication
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -51,7 +53,17 @@ class ShellSurfacesDeviceTest {
 
     @Test
     fun U_SHELL_09_D_05_hardware_keys_drive_the_player_from_the_main_screen() {
-        ActivityScenario.launch(MainActivity::class.java).use {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            // Keys only reach the player once the activity has focus and the library is ready.
+            val bootstrap = (targetContext.applicationContext as AirmedyApplication).bootstrap
+            player.await {
+                var focused = false
+                scenario.onActivity { focused = it.hasWindowFocus() }
+                focused && bootstrap.status.value is BootstrapStatus.Ready
+            }
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            // The listener has been using the screen before reaching for the keyboard.
+            InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
             key(KeyEvent.KEYCODE_SPACE)
             player.await { player.state is PlaybackState.Paused }
             key(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)

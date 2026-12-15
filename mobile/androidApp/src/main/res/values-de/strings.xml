@@ -197,7 +197,6 @@
         <item quantity="one">%d Titel</item>
         <item quantity="other">%d Titel</item>
     </plurals>
-    <string name="library_recently_added">Zuletzt hinzugefügt</string>
     <string name="library_empty_title">Noch keine synchronisierte Musik</string>
     <string name="library_empty_description">Starten Sie die Synchronisierung auf Ihrem verbundenen Desktop, um Ihre Mediathek hierher zu übertragen.</string>
     <string name="cancel">Abbrechen</string>

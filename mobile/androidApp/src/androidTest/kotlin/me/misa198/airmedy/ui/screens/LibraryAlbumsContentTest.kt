@@ -31,7 +31,7 @@ class LibraryAlbumsContentTest {
     @Test
     fun displaysEmptyStateWhenNoAlbums() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { LibraryAlbumsContent(LibraryAlbumsUiState()) }
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) { LibraryAlbumsContent(LibraryAlbumsUiState())} }
         }
         composeTestRule.onNodeWithText("No albums in library").assertExists()
     }
@@ -39,7 +39,7 @@ class LibraryAlbumsContentTest {
     @Test
     fun displaysAlbumsInVirtualizedRowsAndUsesUnknownArtistFallback() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryAlbumsContent(
                     LibraryAlbumsUiState(
                         albums = listOf(
@@ -48,7 +48,7 @@ class LibraryAlbumsContentTest {
                         ),
                     ),
                 )
-            }
+} }
         }
         composeTestRule.onNodeWithText("Album A").assertExists()
         composeTestRule.onNodeWithText("Artist A").assertExists()
@@ -60,12 +60,12 @@ class LibraryAlbumsContentTest {
     fun playbackActionsAppearForAlbumsAndDispatchTheirMode() {
         var playMode: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryAlbumsContent(
                     LibraryAlbumsUiState(albums = listOf(LibraryAlbum(id = "album", title = "Album"))),
                     onPlayAll = { playMode = it },
                 )
-            }
+} }
         }
 
         composeTestRule.onNode(hasContentDescription("Play")).performClick()
@@ -94,7 +94,7 @@ class LibraryAlbumsContentTest {
         composeTestRule.onNodeWithText("Album A").performTouchInput { longClick() }
 
         composeTestRule.onNodeWithText("Play next").assertExists()
-        composeTestRule.onNode(hasContentDescription("Add to favourites")).assertExists()
+        composeTestRule.onNode(hasContentDescription("Add to favorites")).assertExists()
         composeTestRule.onNodeWithText("Add to playlist").performClick()
         assertEquals(
             TrackContextBottomSheetRequest.Playlist(listOf("track"), addOnly = true),
@@ -105,7 +105,7 @@ class LibraryAlbumsContentTest {
     @Test
     fun displaysAlbumsInTwoColumnGridWithoutListDividers() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryAlbumsContent(
                     LibraryAlbumsUiState(
                         layoutMode = AlbumLayoutMode.Grid,
@@ -115,7 +115,7 @@ class LibraryAlbumsContentTest {
                         ),
                     ),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Album A").assertExists()
@@ -129,7 +129,7 @@ class LibraryAlbumsContentTest {
         val width = mutableStateOf(360.dp)
         var clicked: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryAlbumsContent(
                     uiState = LibraryAlbumsUiState(
                         layoutMode = AlbumLayoutMode.Grid,
@@ -138,7 +138,7 @@ class LibraryAlbumsContentTest {
                     onAlbumClick = { clicked = it.id },
                     modifier = Modifier.requiredSize(width.value, 1000.dp),
                 )
-            }
+} }
         }
         fun bounds(index: Int) = composeTestRule.onNodeWithText("Card $index").getUnclippedBoundsInRoot()
 
@@ -159,7 +159,7 @@ class LibraryAlbumsContentTest {
         val width = mutableStateOf(360.dp)
         val listState = LazyListState()
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryAlbumsContent(
                     uiState = LibraryAlbumsUiState(
                         layoutMode = AlbumLayoutMode.Grid,
@@ -168,7 +168,7 @@ class LibraryAlbumsContentTest {
                     listState = listState,
                     modifier = Modifier.requiredSize(width.value, 300.dp),
                 )
-            }
+} }
         }
         composeTestRule.onNodeWithText("E").performClick()
         composeTestRule.runOnIdle { assertEquals(4, listState.firstVisibleItemIndex) }

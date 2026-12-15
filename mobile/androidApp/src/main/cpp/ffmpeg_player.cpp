@@ -22,6 +22,7 @@ extern "C" {
 #include <libavutil/avutil.h>
 #include <libavutil/channel_layout.h>
 #include <libswresample/swresample.h>
+#include "descriptor_input.h"
 }
 
 namespace {
@@ -69,7 +70,7 @@ void free_media(SourceSlot &slot) {
     av_frame_free(&slot.frame);
     av_packet_free(&slot.packet);
     avcodec_free_context(&slot.codec);
-    avformat_close_input(&slot.format);
+    airmedy_close_input(&slot.format);
     slot.audio_stream = -1;
 }
 
@@ -164,7 +165,7 @@ void start_worker(SourceSlot &s, int64_t ms) {
 bool open_slot(SourceSlot &slot, const std::string &path, int output_rate, float normalization_gain_db,
                std::string &error) {
     slot.id = next_deck_id.fetch_add(1);
-    if (avformat_open_input(&slot.format, path.c_str(), nullptr, nullptr) < 0 ||
+    if (airmedy_open_input(&slot.format, path.c_str(), nullptr, nullptr) < 0 ||
         avformat_find_stream_info(slot.format, nullptr) < 0) {
         error = "FFmpeg could not open this audio file";
         free_media(slot);
@@ -294,7 +295,11 @@ void render(PlaybackEngine &e, float *output, int frames) {
             const auto a = e.in.gain(e.elapsed), b = e.out.gain(e.elapsed);
             l = l * a + oldL * b;
             r = r * a + oldR * b;
-            if (e.in.done(++e.elapsed) || drained(*e.idle()))
+            // The outgoing track may end before its ramp reaches zero when the
+            // fade starts late. Its remaining samples are already zero above;
+            // keep the incoming ramp running so it fades in for the full window
+            // instead of jumping to full gain as soon as the outgoing deck drains.
+            if (e.in.done(++e.elapsed))
                 e.fading = false;
         } else {
             if (drained(*s)) {

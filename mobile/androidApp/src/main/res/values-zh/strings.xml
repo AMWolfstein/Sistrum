@@ -196,7 +196,6 @@
     <plurals name="playlist_details_track_count">
         <item quantity="other">%d 首曲目</item>
     </plurals>
-    <string name="library_recently_added">最近添加</string>
     <string name="library_empty_title">暂无已同步的音乐</string>
     <string name="library_empty_description">在已连接的电脑端启动同步，将媒体库传输至此手机。</string>
     <string name="cancel">取消</string>

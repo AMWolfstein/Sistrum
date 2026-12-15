@@ -63,7 +63,7 @@ class PlaylistSmartActionsHostTest {
             }
         }
         compose.onNodeWithContentDescription("Drag to reorder track").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Album options").performClick()
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Edit smart rules").assertExists()
         compose.onNodeWithText("Reorder playlist").assertDoesNotExist()
     }
@@ -81,7 +81,7 @@ class PlaylistSmartActionsHostTest {
             }
         }
         compose.onNodeWithContentDescription("Drag to reorder track").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Album options").performClick()
+        compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Edit smart rules").assertDoesNotExist()
         compose.onNodeWithText("Reorder playlist").assertDoesNotExist()
     }

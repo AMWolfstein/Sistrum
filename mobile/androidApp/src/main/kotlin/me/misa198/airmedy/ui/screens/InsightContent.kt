@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -166,7 +166,7 @@ internal fun InsightContent(
                             subtitle = formatDuration(artist.listenedSeconds),
                             artworkPath = artist.artworkPath,
                             artworkShape = CircleShape,
-                            modifier = Modifier.size(112.dp, 168.dp),
+                            modifier = Modifier.width(112.dp),
                             fallbackSymbol = MaterialSymbols.People,
                             onClick = { onArtistClick(artist.id) },
                         )

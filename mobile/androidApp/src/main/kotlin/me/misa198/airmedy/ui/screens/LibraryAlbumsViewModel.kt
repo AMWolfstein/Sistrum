@@ -33,7 +33,7 @@ enum class AlbumLayoutMode(val storageValue: String) {
     ;
 
     companion object {
-        fun fromStorage(value: String?): AlbumLayoutMode = entries.firstOrNull { it.storageValue == value } ?: Grid
+        fun fromStorage(value: String?): AlbumLayoutMode = entries.firstOrNull { it.storageValue == value } ?: List
     }
 }
 
@@ -44,7 +44,7 @@ data class LibraryAlbumsUiState(
     val filterQuery: String = "",
     val sortOption: AlbumSortOption = AlbumSortOption.Name,
     val sortOrder: SortOrder = SortOrder.Ascending,
-    val layoutMode: AlbumLayoutMode = AlbumLayoutMode.Grid,
+    val layoutMode: AlbumLayoutMode = AlbumLayoutMode.List,
     val table: AlbumTableOptions = AlbumTableOptions(),
     val failed: Boolean = false,
 )

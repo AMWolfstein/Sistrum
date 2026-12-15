@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
@@ -26,7 +27,7 @@ class AlbumDetailsContentTest {
     @Test
     fun displaysPublishedYearTrackCountAndTotalDurationInHeroMetadata() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AlbumDetailsContent(
                     AlbumDetailsUiState(
                         album = LibraryAlbum("album", "Absolution", "Muse", releaseDate = "2003-09-15"),
@@ -36,10 +37,10 @@ class AlbumDetailsContentTest {
                         ),
                     ),
                 )
-            }
+} }
         }
 
-        composeTestRule.onNodeWithText("Muse").assertExists()
+        composeTestRule.onAllNodesWithText("Muse").onFirst().assertExists()
         composeTestRule.onNodeWithText("2003 · 2 tracks · 3:01").assertExists()
         composeTestRule.onAllNodesWithTag("album-detail-track-divider").assertCountEquals(3)
     }
@@ -47,14 +48,14 @@ class AlbumDetailsContentTest {
     @Test
     fun displaysCopyrightBelowTheTrackListWhenPresent() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AlbumDetailsContent(
                     AlbumDetailsUiState(
                         album = LibraryAlbum("album", "Absolution", "Muse", copyright = "© 2003 Taste Media"),
                         tracks = listOf(LibraryTrack("one", "One", "Muse")),
                     ),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("© 2003 Taste Media").assertExists()
@@ -123,7 +124,7 @@ class AlbumDetailsContentTest {
         composeTestRule.onNode(hasContentDescription("Album options")).performClick()
         composeTestRule.onNodeWithText("Play next").assertExists()
         composeTestRule.onNodeWithText("Add to queue").assertExists()
-        composeTestRule.onNodeWithText("Add to favourites").performClick()
+        composeTestRule.onNodeWithText("Add to favorites").performClick()
 
         org.junit.Assert.assertEquals(listOf("one"), favoriteIds)
     }

@@ -210,7 +210,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/shell`: state holders and command routing; instrumented UI tests.
   - Acceptance: Every desktop player action reachable; widget and notification drive the same player. Rows owned by T021 are done in the status file.
 
-- [ ] T022 — Device baseline run before sync removal
+- [x] T022 — Device baseline run before sync removal
   - Depends on: T021; a phone with USB debugging
   - Files: `mobile/androidApp/src/androidTest`, any owning code that fails
   - Reference: All 285 baseline instrumented cases and every `device` row so far

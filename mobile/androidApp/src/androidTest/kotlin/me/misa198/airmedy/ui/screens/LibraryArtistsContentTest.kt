@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -22,9 +23,9 @@ class LibraryArtistsContentTest {
     @Test
     fun displaysEmptyStateWhenNoArtists() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryArtistsContent(LibraryArtistsUiState())
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("No artists in library").assertExists()
@@ -33,7 +34,7 @@ class LibraryArtistsContentTest {
     @Test
     fun displaysArtistsInVirtualizedRows() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryArtistsContent(
                     LibraryArtistsUiState(
                         artists = listOf(
@@ -42,7 +43,7 @@ class LibraryArtistsContentTest {
                         ),
                     ),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Artist A").assertExists()
@@ -55,7 +56,7 @@ class LibraryArtistsContentTest {
         var nextIds: List<String>? = null
         var addOnly = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryArtistsContent(
                     LibraryArtistsUiState(artists = listOf(LibraryArtist("a", "Muse"))),
                     orderedTrackIdsForArtist = { listOf("track-1", "track-2") },
@@ -64,7 +65,7 @@ class LibraryArtistsContentTest {
                         addOnly = (request as TrackContextBottomSheetRequest.Playlist).addOnly
                     },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Muse").performTouchInput { longClick() }

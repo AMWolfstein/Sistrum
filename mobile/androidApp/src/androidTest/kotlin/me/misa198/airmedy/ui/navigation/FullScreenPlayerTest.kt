@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.navigation
 
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,7 +38,6 @@ import me.misa198.airmedy.player.RepeatMode
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.ui.theme.AirmedyTheme
-import me.misa198.airmedy.ui.components.MaterialSymbols
 import me.misa198.airmedy.ui.components.TrackContextArtist
 import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
 import org.junit.Rule
@@ -61,6 +61,14 @@ class FullScreenPlayerTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    /** Lyrics are parsed off the main thread; wait while the test drives the frames. */
+    private fun waitForParsedLyrics(tag: String) {
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            composeTestRule.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
     fun lyricsPanelKeepsScreenOnOnlyWhileEnabledVisibleAndPlaying() {
         var enabled by mutableStateOf(false)
@@ -69,7 +77,7 @@ class FullScreenPlayerTest {
         lateinit var window: Window
         composeTestRule.setContent {
             window = checkNotNull(LocalActivity.current).window
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = visible,
@@ -83,7 +91,7 @@ class FullScreenPlayerTest {
                     onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
                     onOpenMediaOutputSwitcher = {}, onDismiss = {},
                 )
-            }
+} }
         }
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -109,7 +117,7 @@ class FullScreenPlayerTest {
     @Test
     fun preparingPlaybackUsesMetadataDuration() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -129,7 +137,7 @@ class FullScreenPlayerTest {
                     onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
                     onOpenMediaOutputSwitcher = {}, onDismiss = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithTag(FullScreenPlayerDurationTestTag).assertExists()
@@ -141,7 +149,7 @@ class FullScreenPlayerTest {
         var playbackState by mutableStateOf<PlaybackState>(PlaybackState.Paused(item, 0L, 120_000L))
         val trackIds = listOf(item.trackId, secondItem.trackId)
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -156,7 +164,7 @@ class FullScreenPlayerTest {
                     onNext = { playbackState = PlaybackState.Preparing(secondItem, startPaused = true) },
                     onOpenMediaOutputSwitcher = {}, onDismiss = {},
                 )
-            }
+} }
         }
 
         val artwork = composeTestRule.onNodeWithTag(FullScreenPlayerArtworkTestTag)
@@ -178,37 +186,18 @@ class FullScreenPlayerTest {
     }
 
     @Test
-    fun qualityDialogKeepsPhoneWidthInBothThemes() {
-        var theme by mutableStateOf(ThemeMode.Light)
-        var density = 1f
-        var dismissed = false
-        composeTestRule.setContent {
-            density = LocalDensity.current.density
-            AirmedyTheme(themeMode = theme) {
-                FullScreenQualityDialog(R.string.track_info_quality_lossless, MaterialSymbols.GraphicEq, emptyList()) {
-                    dismissed = true
-                }
-            }
-        }
-        fun assertCompactDialog() {
-            val bounds = composeTestRule.onNodeWithTag("full_screen_quality_dialog").fetchSemanticsNode().boundsInRoot
-            assertTrue("Quality dialog must stay within phone width", bounds.width <= 420f * density + 1f)
-        }
-        assertCompactDialog()
-        composeTestRule.runOnIdle { theme = ThemeMode.Dark }
-        assertCompactDialog()
-        composeTestRule.onNodeWithContentDescription("OK").performClick()
-        composeTestRule.runOnIdle { assertTrue(dismissed) }
-    }
-
-    @Test
     fun qualityBadgeShowsSupportedFormatsAndRespectsSetting() {
         var showQualityBadge by mutableStateOf(true)
         var track by mutableStateOf(
-            LibraryTrack(id = item.trackId, title = item.title, artists = item.artist, metadataJson = "{\"format\":\"flac\",\"bit_depth\":16,\"sample_rate\":44100}"),
+            LibraryTrack(
+                id = item.trackId,
+                title = item.title,
+                artists = item.artist,
+                metadataJson = "{\"format\":\"mp3\",\"bitrate\":320}",
+            ),
         )
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -222,11 +211,11 @@ class FullScreenPlayerTest {
                     onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
                     onOpenMediaOutputSwitcher = {}, onDismiss = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithTag(FullScreenPlayerQualityBadgeTestTag).assertExists()
-        composeTestRule.onNodeWithText("Lossless").assertExists()
+        composeTestRule.onNodeWithText("Lossy").assertExists()
         val elapsedTimeBounds = composeTestRule
             .onNodeWithTag(FullScreenPlayerElapsedTimeTestTag)
             .fetchSemanticsNode()
@@ -235,14 +224,11 @@ class FullScreenPlayerTest {
             .onNodeWithTag(FullScreenPlayerDurationTestTag)
             .fetchSemanticsNode()
             .boundsInRoot
-        composeTestRule.onNodeWithTag(FullScreenPlayerQualityBadgeTestTag).performClick()
-        composeTestRule.onNodeWithText("Sample rate").assertExists()
-        composeTestRule.onNodeWithText("44.1 kHz").assertExists()
-        composeTestRule.onNodeWithText("Bit depth").assertExists()
-        composeTestRule.onNodeWithText("16-bit").assertExists()
-        composeTestRule.onAllNodesWithText("Codec").assertCountEquals(0)
-        composeTestRule.onNodeWithContentDescription("OK").performClick()
-        composeTestRule.onAllNodesWithText("Sample rate").assertCountEquals(0)
+
+        composeTestRule.runOnIdle {
+            track = track.copy(metadataJson = "{\"format\":\"flac\",\"bit_depth\":16,\"sample_rate\":44100}")
+        }
+        composeTestRule.onNodeWithText("Lossless").assertExists()
 
         composeTestRule.runOnIdle {
             track = track.copy(metadataJson = "{\"format\":\"flac\",\"bit_depth\":24,\"sample_rate\":96000}")
@@ -250,12 +236,12 @@ class FullScreenPlayerTest {
         composeTestRule.onNodeWithText("Hi-Res").assertExists()
 
         composeTestRule.runOnIdle {
-            track = track.copy(metadataJson = "{\"format\":\"dsf\"}")
+            track = track.copy(metadataJson = "{\"format\":\"dsf\",\"bit_depth\":1,\"sample_rate\":2822400}")
         }
         composeTestRule.onNodeWithText("DSD").assertExists()
 
         composeTestRule.runOnIdle {
-            track = track.copy(metadataJson = "{\"format\":\"mp3\"}")
+            track = track.copy(metadataJson = "{\"format\":\"m4a\"}")
         }
         composeTestRule.onAllNodesWithTag(FullScreenPlayerQualityBadgeTestTag).assertCountEquals(0)
         assertEquals(
@@ -270,10 +256,94 @@ class FullScreenPlayerTest {
         )
 
         composeTestRule.runOnIdle {
-            track = track.copy(metadataJson = "{\"format\":\"dsf\"}")
+            track = track.copy(metadataJson = "{\"format\":\"dsf\",\"bit_depth\":1,\"sample_rate\":2822400}")
             showQualityBadge = false
         }
         composeTestRule.onAllNodesWithTag(FullScreenPlayerQualityBadgeTestTag).assertCountEquals(0)
+    }
+
+    @Test
+    fun qualityDialogKeepsPhoneWidthInBothThemes() {
+        // The separate quality dialog is gone: the badge now opens Track info. What the dialog test
+        // guarded still holds for the badge, so it stays inside the phone width in both themes.
+        var theme by mutableStateOf(ThemeMode.Light)
+        var density = 1f
+        val track = LibraryTrack(
+            id = item.trackId,
+            title = item.title,
+            artists = item.artist,
+            metadataJson = "{\"format\":\"flac\",\"bit_depth\":24,\"sample_rate\":96000}",
+        )
+        composeTestRule.setContent {
+            density = LocalDensity.current.density
+            AirmedyTheme(themeMode = theme) { AnchoredPopupMenuHost(hazeState = null) {
+                FullScreenPlayer(
+                    modifier = Modifier.width(400.dp).height(900.dp),
+                    visible = true,
+                    dragProgress = 0f,
+                    isDragging = false,
+                    openingFromMiniPlayerSwipe = false,
+                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                    queueTracks = listOf(track),
+                    volume = 0.5f,
+                    onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
+                    onOpenMediaOutputSwitcher = {}, onDismiss = {},
+                )
+            } }
+        }
+        fun assertCompactBadge() {
+            val bounds = composeTestRule.onNodeWithTag(FullScreenPlayerQualityBadgeTestTag).fetchSemanticsNode().boundsInRoot
+            assertTrue("Quality badge must stay within phone width", bounds.left >= 0f && bounds.right <= 420f * density + 1f)
+        }
+        assertCompactBadge()
+        composeTestRule.runOnIdle { theme = ThemeMode.Dark }
+        assertCompactBadge()
+    }
+
+    @Test
+    fun qualityBadgeOpensTrackInfoAndMetadataTapDoesNot() {
+        var bottomSheetRequest: TrackContextBottomSheetRequest? = null
+        var closeThenCalls = 0
+        val track = LibraryTrack(
+            id = item.trackId,
+            title = item.title,
+            artists = item.artist,
+            metadataJson = "{\"format\":\"mp3\",\"bitrate\":320}",
+        )
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+                FullScreenPlayer(
+                    modifier = Modifier.width(400.dp).height(900.dp),
+                    visible = true,
+                    dragProgress = 0f,
+                    isDragging = false,
+                    openingFromMiniPlayerSwipe = false,
+                    playbackState = PlaybackState.Playing(item, 0L, 120_000L),
+                    queueTracks = listOf(track),
+                    volume = 0.5f,
+                    onSeek = {}, onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
+                    onTrackContextBottomSheet = { bottomSheetRequest = it },
+                    onCloseFullscreenThen = { action -> closeThenCalls += 1; action() },
+                    onOpenMediaOutputSwitcher = {}, onDismiss = {},
+                )
+} }
+        }
+
+        composeTestRule.onNodeWithTag(FullScreenPlayerQualityBadgeTestTag).assertExists().performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(TrackContextBottomSheetRequest.Info(track), bottomSheetRequest)
+            assertEquals(1, closeThenCalls)
+        }
+        composeTestRule.onAllNodesWithText("Sample rate").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Bit depth").assertCountEquals(0)
+
+        composeTestRule.runOnIdle { bottomSheetRequest = null }
+        composeTestRule.onNodeWithText(item.title).performClick()
+        composeTestRule.onNodeWithText(item.artist).performClick()
+        composeTestRule.runOnIdle {
+            assertTrue(bottomSheetRequest == null)
+            assertEquals(1, closeThenCalls)
+        }
     }
 
     @Test
@@ -281,7 +351,7 @@ class FullScreenPlayerTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
                     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
                 }) {
@@ -298,7 +368,7 @@ class FullScreenPlayerTest {
                         onOpenMediaOutputSwitcher = {}, onDismiss = {},
                     )
                 }
-            }
+} }
         }
 
         composeTestRule.onNodeWithContentDescription("Favorite").assertTextEquals("star").performClick()
@@ -313,7 +383,7 @@ class FullScreenPlayerTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
                     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
                 }) {
@@ -331,7 +401,7 @@ class FullScreenPlayerTest {
                         onOpenMediaOutputSwitcher = {}, onDismiss = {},
                     )
                 }
-            }
+} }
         }
 
         composeTestRule.onNodeWithContentDescription("Favorite").assertTextEquals("star").performClick()
@@ -348,7 +418,7 @@ class FullScreenPlayerTest {
         var density = 1f
         composeTestRule.setContent {
             density = LocalDensity.current.density
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     visible = true,
                     dragProgress = 0f,
@@ -365,7 +435,7 @@ class FullScreenPlayerTest {
                     onDismiss = {},
                     modifier = Modifier.width(size.first).height(size.second),
                 )
-            }
+} }
         }
 
         fun assertArtworkLeavesRoomForControls() {
@@ -407,7 +477,7 @@ class FullScreenPlayerTest {
     fun queueStatusBadgeWaitsForQueueButtonBackgroundToFadeOut() {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -425,11 +495,13 @@ class FullScreenPlayerTest {
                     onOpenMediaOutputSwitcher = {},
                     onDismiss = {},
                 )
-            }
+} }
         }
 
+        composeTestRule.mainClock.advanceTimeBy(1_000)
         composeTestRule.onNodeWithTag(FullScreenQueueStatusBadgeTestTag).assertExists()
         composeTestRule.onNodeWithContentDescription("Queue").performClick()
+        composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.onAllNodesWithTag(FullScreenQueueStatusBadgeTestTag).assertCountEquals(0)
 
         composeTestRule.onNodeWithContentDescription("Queue").performClick()
@@ -444,7 +516,7 @@ class FullScreenPlayerTest {
     fun swipingDownFromArtworkDismissesFullscreenPlayer() {
         var dismissCount = 0
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -461,7 +533,7 @@ class FullScreenPlayerTest {
                     onOpenMediaOutputSwitcher = {},
                     onDismiss = { dismissCount++ },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithTag("full_screen_player_artwork").performTouchInput {
@@ -481,7 +553,7 @@ class FullScreenPlayerTest {
             } else {
                 { invokedGeneration = 2 }
             }
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -499,7 +571,7 @@ class FullScreenPlayerTest {
                     onOpenMediaOutputSwitcher = {},
                     onDismiss = {},
                 )
-            }
+} }
         }
 
         composeTestRule.runOnIdle {
@@ -519,7 +591,7 @@ class FullScreenPlayerTest {
     @Test
     fun moreOptionsUsesTheTrackContextMenuForTheCurrentTrack() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -538,7 +610,7 @@ class FullScreenPlayerTest {
                     onOpenMediaOutputSwitcher = {},
                     onDismiss = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithContentDescription("More options").performClick()
@@ -550,36 +622,45 @@ class FullScreenPlayerTest {
     fun queueRowLongPressOpensQueueMenuWithoutAddToQueueOrCurrentTrackPlayNext() {
         var removedTrackId: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenQueuePanel(
-                    queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1"), currentIndex = 0),
-                    tracks = listOf(LibraryTrack(id = "track-1", title = "Track 1", artists = "Artist")),
-                    currentTrackId = "track-1",
+                    queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1", "track-2"), currentIndex = 1),
+                    tracks = listOf(
+                        LibraryTrack(id = "track-1", title = "Track 1", artists = "Artist"),
+                        LibraryTrack(id = "track-2", title = "Track 2", artists = "Artist"),
+                    ),
+                    currentTrackId = "track-2",
                     isPlaying = true,
                     onTrackSelected = {},
                     onTrackRemoved = { removedTrackId = it },
                     onReorder = {},
                     onShuffleChange = {},
                     onRepeatModeChange = {},
-                    modifier = Modifier.height(160.dp),
+                    modifier = Modifier.height(400.dp),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Track 1").performTouchInput { longClick() }
 
         composeTestRule.onNodeWithText("Remove from queue").assertExists()
         composeTestRule.onAllNodesWithText("Add to queue").assertCountEquals(0)
-        composeTestRule.onAllNodesWithText("Play next").assertCountEquals(0)
         composeTestRule.onNodeWithText("Remove from queue").performClick()
         composeTestRule.runOnIdle { assertEquals("track-1", removedTrackId) }
+
+        // The playing track cannot be removed or queued again.
+        composeTestRule.onNodeWithText("Track 2").performTouchInput { longClick() }
+        composeTestRule.onNodeWithText("Track info").assertExists()
+        composeTestRule.onAllNodesWithText("Remove from queue").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Add to queue").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Play next").assertCountEquals(0)
     }
 
     @Test
     fun moreOptionsRequestsAnArtistPickerForCollaborations() {
         var bottomSheetRequest: TrackContextBottomSheetRequest? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -592,7 +673,7 @@ class FullScreenPlayerTest {
                             id = item.trackId,
                             title = item.title,
                             artists = "Artist A, Artist B",
-                            metadataJson = """{\"artists\":[{\"id\":\"artist-a\",\"name\":\"Artist A\"},{\"id\":\"artist-b\",\"name\":\"Artist B\"}]}""",
+                            metadataJson = """{"artists":[{"id":"artist-a","name":"Artist A"},{"id":"artist-b","name":"Artist B"}]}""",
                         ),
                     ),
                     volume = 0.5f,
@@ -605,7 +686,7 @@ class FullScreenPlayerTest {
                     onOpenMediaOutputSwitcher = {},
                     onDismiss = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithContentDescription("More options").performClick()
@@ -626,7 +707,7 @@ class FullScreenPlayerTest {
         val playbackState = mutableStateOf<PlaybackState>(PlaybackState.Playing(item, 0L, 120_000L))
         val emptyLyrics = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.player_lyrics_not_available)
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -643,7 +724,7 @@ class FullScreenPlayerTest {
                     onOpenMediaOutputSwitcher = {},
                     onDismiss = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithContentDescription("Lyrics").performClick()
@@ -676,8 +757,10 @@ class FullScreenPlayerTest {
     fun lrcTranslationAppearsOnlyWhenSelectedAndLinesSeek() {
         var seekPositionMs: Long? = null
         var choices by mutableStateOf(LyricsAuxiliaryChoices())
+        // The lyrics frame loop never goes idle, so the test drives the clock.
+        composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = Lyric("[00:01.00]Primary\n[00:01.00]Translation\n[00:03.00]Next line", "test", LyricsFormat.LRC),
@@ -686,41 +769,50 @@ class FullScreenPlayerTest {
                     onSeek = { seekPositionMs = it },
                     modifier = Modifier.height(240.dp),
                 )
-            }
+} }
         }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
 
         composeTestRule.onNodeWithTag("synced_lyrics_list").assertExists()
         composeTestRule.onNodeWithTag("lyrics_auxiliary_menu").assertExists()
         composeTestRule.onNodeWithText("Translation").assertDoesNotExist()
         composeTestRule.runOnIdle { choices = LyricsAuxiliaryChoices(translation = LyricsAuxiliaryTrackId.Untagged(1)) }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
         composeTestRule.onNodeWithText("Translation").assertExists()
         composeTestRule.onNodeWithTag("lyrics_line_1").performClick()
+        composeTestRule.mainClock.advanceTimeBy(1_000)
         composeTestRule.runOnIdle { assertEquals(3_000L, seekPositionMs) }
     }
 
     @Test
     fun wordSyncedLrcStaysLineTimedLikeTheMacApp() {
+        // The lyrics frame loop never goes idle, so the test drives the clock.
+        composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
-                    lyric = Lyric("[00:01]Hello <00:02>world<00:03>", "test"),
+                    // A declared LRC stays line timed; only untagged (embedded) LRC sweeps words, as on macOS.
+                    lyric = Lyric("[00:01]Hello <00:02>world<00:03>", "test", LyricsFormat.LRC),
                     currentPositionMs = 1_500L,
                     onSeek = {},
                     modifier = Modifier.height(240.dp),
                 )
-            }
+} }
         }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
 
         composeTestRule.onNodeWithText("Hello world").assertExists()
-        composeTestRule.onAllNodesWithTag("lyrics_karaoke").assertCountEquals(0)
+        composeTestRule.onAllNodesWithTag("lyrics_karaoke", useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test
     fun wordTimedTtmlRendersKaraokeAndSeeks() {
         var seekPositionMs: Long? = null
+        // The lyrics frame loop never goes idle, so the test drives the clock.
+        composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = Lyric(WordTimedTtml, "local-ttml", LyricsFormat.TTML),
@@ -728,20 +820,25 @@ class FullScreenPlayerTest {
                     onSeek = { seekPositionMs = it },
                     modifier = Modifier.width(180.dp).height(300.dp),
                 )
-            }
+} }
         }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
 
-        assertTrue(composeTestRule.onAllNodesWithTag("lyrics_karaoke").fetchSemanticsNodes().isNotEmpty())
-        composeTestRule.onAllNodesWithTag("lyrics_karaoke_glow").assertCountEquals(0)
+        waitForParsedLyrics("lyrics_karaoke")
+        assertTrue(composeTestRule.onAllNodesWithTag("lyrics_karaoke", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+        composeTestRule.onAllNodesWithTag("lyrics_karaoke_glow", useUnmergedTree = true).assertCountEquals(0)
         composeTestRule.onNodeWithTag("lyrics_line_0").performClick()
+        composeTestRule.mainClock.advanceTimeBy(1_000)
         composeTestRule.runOnIdle { assertEquals(1_000L, seekPositionMs) }
     }
 
     @Test
     fun fullScreenPlayerShowsTtmlLyricsWithGlowAndSeeks() {
         var seekPositionMs: Long? = null
+        // The lyrics frame loop never goes idle, so the test drives the clock.
+        composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -756,21 +853,27 @@ class FullScreenPlayerTest {
                     onVolumeChange = {}, onPrevious = {}, onPlayPause = {}, onNext = {},
                     onOpenMediaOutputSwitcher = {}, onDismiss = {},
                 )
-            }
+} }
         }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
 
         composeTestRule.onNodeWithContentDescription("Lyrics").performClick()
-        composeTestRule.waitForIdle()
-        assertTrue(composeTestRule.onAllNodesWithTag("lyrics_karaoke_glow").fetchSemanticsNodes().isNotEmpty())
+        composeTestRule.mainClock.advanceTimeBy(1_000)
+        composeTestRule.mainClock.advanceTimeBy(1_000)
+        waitForParsedLyrics("lyrics_karaoke_glow")
+        assertTrue(composeTestRule.onAllNodesWithTag("lyrics_karaoke_glow", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
         composeTestRule.onNodeWithTag("lyrics_line_0").performClick()
+        composeTestRule.mainClock.advanceTimeBy(1_000)
         composeTestRule.runOnIdle { assertEquals(1_000L, seekPositionMs) }
     }
 
     @Test
     fun longGapShowsInterludeAndCreditFollowsTheLyrics() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
+        // The lyrics frame loop never goes idle, so the test drives the clock.
+        composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = Lyric(
@@ -781,8 +884,9 @@ class FullScreenPlayerTest {
                     onSeek = {},
                     modifier = Modifier.height(400.dp),
                 )
-            }
+} }
         }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
 
         composeTestRule.onNodeWithContentDescription(context.getString(R.string.player_lyrics_interlude)).assertExists()
         composeTestRule.onNodeWithTag("lyrics_credit").assertExists()
@@ -793,7 +897,7 @@ class FullScreenPlayerTest {
     fun malformedTaggedLyricsShowTheInvalidState() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = Lyric("<tt><body></tt>", "test", LyricsFormat.TTML),
@@ -801,7 +905,7 @@ class FullScreenPlayerTest {
                     onSeek = {},
                     modifier = Modifier.height(180.dp),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText(context.getString(R.string.player_lyrics_invalid)).assertExists()
@@ -810,7 +914,7 @@ class FullScreenPlayerTest {
     @Test
     fun loadingLyricsShowsAnimatedSkeleton() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = null,
@@ -819,7 +923,7 @@ class FullScreenPlayerTest {
                     onSeek = {},
                     modifier = Modifier.height(180.dp),
                 )
-            }
+} }
         }
 
         composeTestRule.onAllNodesWithTag("lyrics_loading_skeleton").assertCountEquals(5)
@@ -829,13 +933,15 @@ class FullScreenPlayerTest {
     fun syncedLyricsTouchUsesTheLatestSeekCallbackAfterRecomposition() {
         var callbackGeneration by mutableStateOf(1)
         var invokedGeneration: Int? = null
+        // The lyrics frame loop never goes idle, so the test drives the clock.
+        composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
             val onSeek: (Long) -> Unit = if (callbackGeneration == 1) {
                 { invokedGeneration = 1 }
             } else {
                 { invokedGeneration = 2 }
             }
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = Lyric("[00:03.00]Seekable line", "test"),
@@ -843,11 +949,14 @@ class FullScreenPlayerTest {
                     onSeek = onSeek,
                     modifier = Modifier.height(180.dp),
                 )
-            }
+} }
         }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
 
         composeTestRule.runOnIdle { callbackGeneration = 2 }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
         composeTestRule.onNodeWithTag("lyrics_line_0").performTouchInput { click() }
+        composeTestRule.mainClock.advanceTimeBy(1_000)
 
         composeTestRule.runOnIdle { assertEquals(2, invokedGeneration) }
     }
@@ -865,7 +974,7 @@ class FullScreenPlayerTest {
             ),
         )
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -896,7 +1005,7 @@ class FullScreenPlayerTest {
                     onOpenMediaOutputSwitcher = {},
                     onDismiss = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithContentDescription("Queue").performClick()
@@ -933,7 +1042,7 @@ class FullScreenPlayerTest {
         )
         var currentTrackId by mutableStateOf(trackIds.first())
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenQueuePanel(
                     queue = queue,
                     tracks = trackIds.mapIndexed { index, trackId ->
@@ -947,7 +1056,7 @@ class FullScreenPlayerTest {
                     onRepeatModeChange = {},
                     modifier = Modifier.height(112.dp),
                 )
-            }
+} }
         }
 
         composeTestRule.runOnIdle {
@@ -962,7 +1071,7 @@ class FullScreenPlayerTest {
         val trackIds = List(12) { "queue-$it" }
         val currentTrackId = trackIds.last()
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenQueuePanel(
                     queue = PlaybackQueueSnapshot(
                         originalTrackIds = trackIds,
@@ -980,7 +1089,7 @@ class FullScreenPlayerTest {
                     onRepeatModeChange = {},
                     modifier = Modifier.height(112.dp),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Track 11").assertExists()
@@ -990,7 +1099,7 @@ class FullScreenPlayerTest {
     fun queueExposesASeparateReorderHandle() {
         var selectedTrack: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenQueuePanel(
                     queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1"), currentIndex = 0),
                     tracks = listOf(LibraryTrack(id = "track-1", title = "Track 1", artists = "Artist")),
@@ -1002,7 +1111,7 @@ class FullScreenPlayerTest {
                     onRepeatModeChange = {},
                     modifier = Modifier.height(160.dp),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithContentDescription("Reorder track").assertExists()

@@ -44,7 +44,9 @@ import me.misa198.airmedy.ui.screens.LibraryDisplayPreferences
 import me.misa198.airmedy.ui.screens.LibraryGenresViewModel
 import me.misa198.airmedy.ui.screens.LibraryTracksViewModel
 import me.misa198.airmedy.ui.screens.LocalDetailSnapshots
+import me.misa198.airmedy.ui.screens.SortOrder
 import me.misa198.airmedy.ui.screens.TrackColumn
+import me.misa198.airmedy.ui.screens.TrackSortOption
 import me.misa198.airmedy.ui.screens.albumDetailsUiStateFor
 import me.misa198.airmedy.ui.screens.artistDetailsUiStateFor
 import me.misa198.airmedy.ui.screens.composerDetailsUiStateFor
@@ -131,6 +133,10 @@ class LibraryScreensViewModelParityTest {
         await { home.value.mostPlayedTracks.map { it.id } == listOf(never, once) }
     }
 
+    /**
+     * Baseline method name retained: Recently Added was dropped by user decision, so this
+     * checks the Library view model exposes no recently-added slice and Tracks keeps all songs.
+     */
     @Test
     fun U_HOME_05_recently_added_lists_the_newest_fifty_local_tracks() = runBlocking {
         val ids = (1..52).map { add("Song $it") }
@@ -142,10 +148,15 @@ class LibraryScreensViewModelParityTest {
         }
         val state = tracksViewModel().uiState.collected()
 
-        await { state.value.isLoaded }
-        assertEquals(ids.reversed().take(50), state.value.recentTracks.map { it.id })
+        await { state.value.tracks.size == 52 }
+        assertEquals(ids.toSet(), state.value.tracks.map { it.id }.toSet())
     }
 
+    /**
+     * Baseline method name retained: the desktop column table UI was dropped by user decision.
+     * This checks Android Tracks still sorts by its sort option and order, filters by visible
+     * labels, and keeps its display preferences across view models.
+     */
     @Test
     fun U_LIB_10_U_LIB_11_tracks_sort_filter_and_columns_persist_across_view_models() = runBlocking {
         add("Bravo", artist = "Zed")
@@ -154,14 +165,17 @@ class LibraryScreensViewModelParityTest {
         val viewModel = tracksViewModel()
         val state = viewModel.uiState.collected()
         await { state.value.tracks.size == 3 }
-        val unsorted = state.value.tracks.map { it.title }
-
-        viewModel.sortByColumn(TrackColumn.Title)
-        await { state.value.table.sort == TrackColumn.Title }
+        // The Android library starts sorted by name and keeps its sort menu state.
         assertEquals(listOf("Alpha", "Bravo", "Charlie"), state.value.tracks.map { it.title })
-        viewModel.sortByColumn(TrackColumn.Title)
-        await { state.value.table.descending }
+        assertEquals(TrackSortOption.Name, state.value.sortOption)
+        assertEquals(SortOrder.Ascending, state.value.sortOrder)
+
+        viewModel.toggleSortOrder()
+        await { state.value.sortOrder == SortOrder.Descending }
         assertEquals(listOf("Charlie", "Bravo", "Alpha"), state.value.tracks.map { it.title })
+        viewModel.setSortOption(TrackSortOption.Artist)
+        await { state.value.sortOption == TrackSortOption.Artist }
+        assertEquals(listOf("Bravo", "Alpha", "Charlie"), state.value.tracks.map { it.title })
 
         viewModel.toggleColumn(TrackColumn.Genre)
         await { TrackColumn.Genre in state.value.table.visible }
@@ -173,17 +187,19 @@ class LibraryScreensViewModelParityTest {
         val reopened = tracksViewModel().uiState.collected()
         await { reopened.value.tracks.size == 3 }
         assertEquals(state.value.table, reopened.value.table)
-        assertEquals(listOf("Charlie", "Bravo", "Alpha"), reopened.value.tracks.map { it.title })
-
-        viewModel.sortByColumn(TrackColumn.Title)
-        await { state.value.table.sort == null }
-        assertEquals(unsorted, state.value.tracks.map { it.title })
+        assertEquals(TrackSortOption.Artist, reopened.value.sortOption)
+        assertEquals(SortOrder.Descending, reopened.value.sortOrder)
+        assertEquals(listOf("Bravo", "Alpha", "Charlie"), reopened.value.tracks.map { it.title })
 
         viewModel.setFilterQuery("yan")
         await { state.value.tracks.size == 1 }
         assertEquals("Alpha", state.value.tracks.single().title)
     }
 
+    /**
+     * The Android albums menu keeps list/grid layout and sorting; desktop column toggles and
+     * Compact Mode are dropped. This also checks the retained display preferences round-trip.
+     */
     @Test
     fun U_LIB_01_U_LIB_02_albums_browse_sort_and_keep_their_list_options() = runBlocking {
         add("One", album = "Beta")
@@ -315,6 +331,10 @@ class LibraryScreensViewModelParityTest {
         }
     }
 
+    /**
+     * Baseline method name retained: Android keeps the saved sort option and order through
+     * its sort menu; there is no desktop third-click cleared state.
+     */
     @Test
     fun U_LIB_11_the_previous_track_sort_opens_once_and_a_cleared_sort_stays_cleared() = runBlocking {
         val store = PreferenceDataStoreFactory.create(scope = storeScope) { File(root, "previous.preferences_pb") }
@@ -328,14 +348,16 @@ class LibraryScreensViewModelParityTest {
 
         val upgraded = open()
         await { upgraded.value.tracks.map { it.id } == listOf(second, first) }
+        assertEquals(TrackSortOption.Name, upgraded.value.sortOption)
+        assertEquals(SortOrder.Descending, upgraded.value.sortOrder)
         assertEquals(TrackColumn.Title, upgraded.value.table.sort)
 
-        // Descending, then a third tap clears it.
-        LibraryTracksViewModel(snapshots, playback, LibraryDisplayPreferences(store)).sortByColumn(TrackColumn.Title)
-        await { upgraded.value.table.sort == null }
+        LibraryTracksViewModel(snapshots, playback, LibraryDisplayPreferences(store)).toggleSortOrder()
+        await { upgraded.value.sortOrder == SortOrder.Ascending }
         val reopened = open()
         await { reopened.value.isLoaded && reopened.value.tracks.size == 2 }
-        assertNull(reopened.value.table.sort)
+        assertEquals(SortOrder.Ascending, reopened.value.sortOrder)
+        assertEquals(listOf(first, second), reopened.value.tracks.map { it.id })
     }
 
     @Test

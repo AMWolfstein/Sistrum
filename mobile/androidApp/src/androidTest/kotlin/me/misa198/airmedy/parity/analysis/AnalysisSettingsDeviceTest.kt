@@ -1,5 +1,11 @@
 package me.misa198.airmedy.parity.analysis
 
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Column
+import me.misa198.airmedy.AppHarness
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -68,20 +74,22 @@ class AnalysisSettingsDeviceTest {
         var resumed = 0
         var dismissed = 0
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
-                LibrarySettingsContent(
-                    state = LibrarySettingsUiState(isLoaded = true, folders = listOf(WatchedFolder("root", "/Music"))),
-                    analysis = analysis,
-                    analysisActions = LibraryAnalysisActions(
-                        onEnabledChanged = { toggled = it },
-                        onWorkersChanged = { chosen = it },
-                        onWorkersCommitted = { committed++ },
-                        onRetry = { retried++ },
-                        onResume = { resumed++ },
-                        onErrorDismissed = { dismissed++ },
-                    ),
-                )
-            }
+            AirmedyTheme(themeMode = ThemeMode.Light) { AnchoredPopupMenuHost(hazeState = null) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    LibrarySettingsContent(
+                        state = LibrarySettingsUiState(isLoaded = true, folders = listOf(WatchedFolder("root", "/Music"))),
+                        analysis = analysis,
+                        analysisActions = LibraryAnalysisActions(
+                            onEnabledChanged = { toggled = it },
+                            onWorkersChanged = { chosen = it },
+                            onWorkersCommitted = { committed++ },
+                            onRetry = { retried++ },
+                            onResume = { resumed++ },
+                            onErrorDismissed = { dismissed++ },
+                        ),
+                    )
+                }
+} }
         }
         compose.onNodeWithTag("analysis.enabled").performScrollTo().assertIsOff().performClick()
         compose.runOnIdle { assertEquals(true, toggled) }
@@ -123,9 +131,9 @@ class AnalysisSettingsDeviceTest {
     fun U_SET_11_volume_normalization_needs_analysis_and_edits_mode_target_and_clip() {
         var available by mutableStateOf(false)
         var settings by mutableStateOf(NormalizationSettings())
+        val app = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         compose.setContent {
-            App(
-                uiState = AppUiState(selectedDestination = AppDestination.Settings),
+            app.Render(
                 destinations = AppDestinationModels(settings = SettingsDestinationModel(
                     normalizationAvailable = available,
                     normalization = settings,
@@ -141,6 +149,7 @@ class AnalysisSettingsDeviceTest {
         available = true
         compose.onNodeWithTag("playback.normalization").assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(true, settings.enabled) }
+        compose.onNodeWithText(label(R.string.normalization_track_mode)).performScrollTo().performClick()
         compose.onNodeWithText(label(R.string.normalization_album_mode)).performClick()
         compose.runOnIdle { assertEquals(NormalizationMode.Album, settings.mode) }
         compose.onNodeWithTag("normalization.target").performScrollTo()
@@ -155,15 +164,18 @@ class AnalysisSettingsDeviceTest {
     fun U_SET_11_a_second_drag_keeps_album_mode_and_prevent_clip() {
         var settings by mutableStateOf(NormalizationSettings(enabled = true))
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
-                VolumeNormalizationContent(
-                    normalizationAvailable = true,
-                    normalization = settings,
-                    onNormalizationChanged = { edit -> settings = settings.edit() },
-                )
-            }
+            AirmedyTheme(themeMode = ThemeMode.Light) { AnchoredPopupMenuHost(hazeState = null) {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    VolumeNormalizationContent(
+                        normalizationAvailable = true,
+                        normalization = settings,
+                        onNormalizationChanged = { edit -> settings = settings.edit() },
+                    )
+                }
+} }
         }
         compose.onNodeWithTag("normalization.target").performTouchInput { swipeRight() }
+        compose.onNodeWithText(label(R.string.normalization_track_mode)).performScrollTo().performClick()
         compose.onNodeWithText(label(R.string.normalization_album_mode)).performClick()
         compose.onNodeWithTag("normalization.preventClip").performScrollTo().performClick()
         compose.runOnIdle {

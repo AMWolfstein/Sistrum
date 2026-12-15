@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.navigation
 
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import android.view.Window
 import android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
 import androidx.compose.foundation.layout.WindowInsets
@@ -31,9 +32,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertTextEquals
-import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
@@ -189,7 +190,7 @@ class AdaptivePlayerTest {
             cancel()
         }
         target.performTouchInput { down(point); moveTo(point + Offset(width * 0.6f, 0f)) }
-        compose.onNodeWithContentDescription(lyricsLabel).performClick()
+        compose.onNodeWithContentDescription(lyricsLabel).performSemanticsAction(SemanticsActions.OnClick)
         target.performTouchInput { up() }
         compose.onNodeWithContentDescription(lyricsLabel).performClick()
         target.performTouchInput { down(point); moveTo(point + Offset(width * 0.6f, 0f)) }
@@ -264,17 +265,25 @@ class AdaptivePlayerTest {
 
     @Test fun largerLyricsApplyOnlyToWideAtLeast480DpHigh() {
         var size by mutableStateOf(1000.dp to 600.dp)
+        // Timed lyrics keep a frame loop running under the test clock, so the test drives it.
+        compose.mainClock.autoAdvance = false
         compose.setContent { Player(size, lyricContent = "[00:00]Primary") }
+        compose.mainClock.advanceTimeBy(1_000)
         assertLyricTypography("Primary", 28.sp, 38.sp)
         compose.runOnIdle { size = 1000.dp to 479.dp }
+        compose.mainClock.advanceTimeBy(1_000)
         assertLyricTypography("Primary", 24.sp, 32.sp)
         compose.runOnIdle { size = 1000.dp to 480.dp }
+        compose.mainClock.advanceTimeBy(1_000)
         assertLyricTypography("Primary", 28.sp, 38.sp)
         compose.runOnIdle { size = 400.dp to 900.dp }
+        compose.mainClock.advanceTimeBy(1_000)
         val lyricsLabel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.player_lyrics)
         compose.onNodeWithContentDescription(lyricsLabel).performClick()
+        compose.mainClock.advanceTimeBy(1_000)
         assertLyricTypography("Primary", 24.sp, 32.sp)
         compose.runOnIdle { size = 360.dp to 360.dp }
+        compose.mainClock.advanceTimeBy(1_000)
         assertLyricTypography("Primary", 24.sp, 32.sp)
     }
 
@@ -282,25 +291,36 @@ class AdaptivePlayerTest {
         var size by mutableStateOf(1279.dp to 720.dp)
         var lyrics by mutableStateOf("[00:00]Primary")
         var theme by mutableStateOf(ThemeMode.Light)
+        // Timed lyrics keep a frame loop running under the test clock, so the test drives it.
+        compose.mainClock.autoAdvance = false
         compose.setContent { Player(size, theme, lyricContent = lyrics) }
+        compose.mainClock.advanceTimeBy(1_000)
         assertLyricTypography("Primary", 28.sp, 38.sp)
         for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
             compose.runOnIdle { theme = mode; size = 1280.dp to 720.dp }
+            compose.mainClock.advanceTimeBy(1_000)
             assertLyricTypography("Primary", 28.sp * 1.6f, 38.sp * 1.6f)
             compose.runOnIdle { lyrics = "[00:00]Hello <00:01>world<00:02>" }
+            compose.mainClock.advanceTimeBy(1_000)
             assertLyricTypography("Hello world", 28.sp * 1.6f, 38.sp * 1.6f)
             compose.runOnIdle { lyrics = "Plain lyric\nPlain second line"; size = 1920.dp to 1080.dp }
+            compose.mainClock.advanceTimeBy(1_000)
             assertLyricTypography("Plain lyric", 28.sp * 1.6f * 0.75f, 38.sp * 1.6f * 0.75f)
             assertLyricTypography("Plain second line", 28.sp * 1.6f * 0.75f, 38.sp * 1.6f * 0.75f)
             compose.runOnIdle { lyrics = "[00:00]Primary"; size = 1920.dp to 719.dp }
+            compose.mainClock.advanceTimeBy(1_000)
             assertLyricTypography("Primary", 28.sp, 38.sp)
             compose.runOnIdle { size = 1920.dp to 479.dp }
+            compose.mainClock.advanceTimeBy(1_000)
             assertLyricTypography("Primary", 24.sp, 32.sp)
             compose.runOnIdle { size = 400.dp to 900.dp }
+            compose.mainClock.advanceTimeBy(1_000)
             val label = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.player_lyrics)
             compose.onNodeWithContentDescription(label).performClick()
+            compose.mainClock.advanceTimeBy(1_000)
             assertLyricTypography("Primary", 24.sp, 32.sp)
             compose.onNodeWithContentDescription(label).performClick()
+            compose.mainClock.advanceTimeBy(1_000)
         }
     }
 
@@ -343,18 +363,24 @@ class AdaptivePlayerTest {
         var lyrics by mutableStateOf("[00:00]Primary\n[00:00]Translation")
         var theme by mutableStateOf(ThemeMode.Dark)
         var seekPosition: Long? = null
+        // Timed lyrics keep a frame loop running under the test clock, so the test drives it.
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             Player(1000.dp to 600.dp, theme, lyricContent = lyrics, onSeekRequested = { seekPosition = it })
         }
+        compose.mainClock.advanceTimeBy(1_000)
         assertLyricTypography("Primary", 28.sp, 38.sp)
         // LRC translations are auxiliary tracks, hidden until the listener selects one.
         compose.onAllNodesWithText("Translation").assertCountEquals(0)
         compose.onNodeWithTag("lyrics_line_0").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
         compose.runOnIdle { assertEquals(0L, seekPosition) }
         compose.runOnIdle { lyrics = "Plain lyric\nPlain second line"; theme = ThemeMode.Light }
+        compose.mainClock.advanceTimeBy(1_000)
         assertLyricTypography("Plain lyric", 28.sp * 0.75f, 38.sp * 0.75f)
         val longLine = "A long lyric line that must wrap comfortably. ".repeat(3).trim()
         compose.runOnIdle { lyrics = longLine }
+        compose.mainClock.advanceTimeBy(1_000)
         assertTrue(assertLyricTypography(longLine, 28.sp * 0.75f, 38.sp * 0.75f).all { it.lineCount > 1 })
     }
 
@@ -412,7 +438,7 @@ class AdaptivePlayerTest {
         assertTrue("Wide artwork must leave at least 32dp above metadata", artwork.bottom <= metadata.top - 32f * density + 1f)
         assertTrue(seek.right <= panel.left)
         compose.onNodeWithContentDescription(playLabel).performClick()
-        compose.onNodeWithContentDescription(seekLabel).performTouchInput { click(center) }
+        compose.onNodeWithContentDescription(seekLabel).performTouchInput { swipe(center, center + Offset(width * 0.25f, 0f), 200) }
         compose.runOnIdle { assertEquals(2, playbackActions) }
         compose.onNodeWithContentDescription(queueLabel).performClick().assertIsSelected().performClick()
         compose.onNodeWithContentDescription(queueLabel).assertIsSelected()
@@ -525,11 +551,15 @@ class AdaptivePlayerTest {
     @Test fun squareAnchorsActiveLyricHigherThanPhone() {
         var size by mutableStateOf(400.dp to 900.dp)
         lateinit var lyricsLabel: String
+        // Timed lyrics keep a frame loop running under the test clock, so the test drives it.
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             lyricsLabel = LocalContext.current.getString(R.string.player_lyrics)
             Player(size, positionMs = 5_000L, lyricContent = "[00:00]First\n[00:05]Active\n[00:10]Next")
         }
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithContentDescription(lyricsLabel).performClick()
+        compose.mainClock.advanceTimeBy(1_000)
 
         fun activeLineOffset(): Dp {
             compose.waitUntil(5_000) {
@@ -542,6 +572,7 @@ class AdaptivePlayerTest {
 
         val phoneOffset = activeLineOffset()
         compose.runOnIdle { size = 360.dp to 360.dp }
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithTag("square_player_layout").assertExists()
         assertEquals(16f, (phoneOffset - activeLineOffset()).value, 1f)
     }
@@ -552,18 +583,26 @@ class AdaptivePlayerTest {
         val lyrics = (0..40).joinToString("\n") { index ->
             "[${(index * 5) / 60}:${((index * 5) % 60).toString().padStart(2, '0')}]Line $index"
         }
+        // Timed lyrics keep a frame loop running under the test clock, so the test drives it.
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             lyricsLabel = LocalContext.current.getString(R.string.player_lyrics)
             Player(size, lyricContent = lyrics)
         }
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithContentDescription(lyricsLabel).performClick()
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithTag("synced_lyrics_list").performTouchInput { swipeUp() }
+        // Long enough for the fling to settle, shorter than the 3s return to the active line.
+        compose.mainClock.advanceTimeBy(2_000)
         val offset = compose.onNodeWithTag("synced_lyrics_list").fetchSemanticsNode()
             .config[SemanticsProperties.VerticalScrollAxisRange].value()
         assertTrue(offset > 0f)
         compose.runOnIdle { size = 500.dp to 500.dp }
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithTag("square_player_layout").assertExists()
         compose.runOnIdle { size = 400.dp to 900.dp }
+        compose.mainClock.advanceTimeBy(1_000)
         val restored = compose.onNodeWithTag("synced_lyrics_list").fetchSemanticsNode()
             .config[SemanticsProperties.VerticalScrollAxisRange].value()
         assertEquals(offset, restored, 0.01f)
@@ -578,7 +617,7 @@ class AdaptivePlayerTest {
             seekLabel = LocalContext.current.getString(R.string.player_seek)
             Player(size, positionMs = position, onSeekRequested = { requested = it })
         }
-        compose.onNodeWithContentDescription(seekLabel).performTouchInput { click(center) }
+        compose.onNodeWithContentDescription(seekLabel).performTouchInput { swipe(center, center + Offset(width * 0.25f, 0f), 200) }
         compose.runOnIdle { assertTrue(requested != null) }
         val target = requireNotNull(requested)
         compose.runOnIdle { size = 500.dp to 500.dp }
@@ -715,7 +754,7 @@ class AdaptivePlayerTest {
         compose.onNodeWithContentDescription(playLabel).performClick()
         compose.onNodeWithContentDescription(previousLabel).performClick()
         compose.onNodeWithContentDescription(nextLabel).performClick()
-        compose.onNodeWithContentDescription(seekLabel).performTouchInput { click(center) }
+        compose.onNodeWithContentDescription(seekLabel).performTouchInput { swipe(center, center + Offset(width * 0.25f, 0f), 200) }
         compose.runOnIdle {
             assertEquals(4, actions)
             assertTrue(requestedSeek != null)
@@ -881,7 +920,7 @@ class AdaptivePlayerTest {
             (insets.getLeft(this, LayoutDirection.Ltr) + insets.getRight(this, LayoutDirection.Ltr)).toDp()
         }
         val verticalInsets = with(LocalDensity.current) { (insets.getTop(this) + insets.getBottom(this)).toDp() }
-        AirmedyTheme(themeMode = theme) {
+        AirmedyTheme(themeMode = theme) { AnchoredPopupMenuHost(hazeState = null) {
             FullScreenPlayer(
                 visible = true, dragProgress = 0f, isDragging = false, openingFromMiniPlayerSwipe = false,
                 playbackState = if (preparing) PlaybackState.Preparing(item.copy(trackId = currentTrackId))
@@ -897,6 +936,6 @@ class AdaptivePlayerTest {
                 // Test sizes describe available space after system insets, as the resolver expects.
                 foldingFeatures = folds, modifier = Modifier.requiredSize(size.first + horizontalInsets, size.second + verticalInsets),
             )
-        }
+} }
     }
 }

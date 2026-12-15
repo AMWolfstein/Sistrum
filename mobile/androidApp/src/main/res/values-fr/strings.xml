@@ -197,7 +197,6 @@
         <item quantity="one">%d morceau</item>
         <item quantity="other">%d morceaux</item>
     </plurals>
-    <string name="library_recently_added">Ajoutés récemment</string>
     <string name="library_empty_title">Aucune musique synchronisée</string>
     <string name="library_empty_description">Lancez la synchronisation sur votre ordinateur pour importer votre bibliothèque.</string>
     <string name="cancel">Annuler</string>

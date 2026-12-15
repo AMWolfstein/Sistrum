@@ -1,5 +1,7 @@
 package me.misa198.airmedy.parity.search
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -34,7 +36,8 @@ class SearchDeviceTest {
             }
         }
         compose.onNodeWithText("Blue").assertExists()
-        compose.onNodeWithText("Blue Band").assertExists()
+        // The band appears both as the track subtitle and as an artist result.
+        compose.onAllNodesWithText("Blue Band").assertCountEquals(2)
         compose.onNodeWithText("Blue").performClick()
         compose.runOnIdle { assertEquals("t", played) }
     }

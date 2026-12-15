@@ -32,12 +32,12 @@ class LibraryPlaylistsContentTest {
     @Test
     fun displaysFavoritesWhenTheSyncManifestHasNoPlaylists() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryPlaylistsContent(
                     LibraryPlaylistsUiState(listOf(PlaylistListItem("favorites", ""))),
                     listState = LazyListState(),
                 )
-            }
+} }
         }
         composeTestRule.onNodeWithText("Favorites").assertExists()
     }
@@ -45,22 +45,22 @@ class LibraryPlaylistsContentTest {
     @Test
     fun displaysPlaylistWithLargerArtworkAndChevron() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 PlaylistRow("p", "Night Drive", listOf("a", "b", "c", "d"), Modifier.testTag("playlist-row"))
-            }
+} }
         }
         composeTestRule.onNodeWithText("Night Drive").assertExists()
         composeTestRule.onNodeWithContentDescription("Open playlist").assertExists()
-        composeTestRule.onNodeWithTag("playlist-artwork-mosaic").assertHeightIsEqualTo(110.dp)
+        composeTestRule.onNodeWithTag("playlist-artwork-mosaic", useUnmergedTree = true).assertHeightIsEqualTo(110.dp)
     }
 
     @Test
     fun createSheetRequiresANameAndReturnsTrimmedName() {
         var created: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { name, _ -> created = name })
-            }
+} }
         }
         composeTestRule.onNodeWithTag("playlist-create-button").assertIsNotEnabled()
         composeTestRule.onNodeWithTag("playlist-name-input").performTextInput("  Night Drive  ")
@@ -71,9 +71,9 @@ class LibraryPlaylistsContentTest {
     @Test
     fun createSheetExposesAnOptionalArtworkPicker() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { _, _ -> })
-            }
+} }
         }
         composeTestRule.onNodeWithTag("playlist-artwork-picker").assertExists()
         composeTestRule.onNodeWithContentDescription("Choose playlist artwork").assertExists()
@@ -83,14 +83,14 @@ class LibraryPlaylistsContentTest {
     fun editSheetCanClearAnExistingPlaylistArtwork() {
         var clearArtwork = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 EditPlaylistBottomSheet(
                     initialName = "Night Drive",
                     artworkPath = "cover.jpg",
                     onDismiss = {},
                     onSave = { _, _, clear -> clearArtwork = clear },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithContentDescription("Clear playlist artwork").performClick()
@@ -101,7 +101,7 @@ class LibraryPlaylistsContentTest {
     @Test
     fun favoritesEditorHidesThePlaylistName() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 EditPlaylistBottomSheet(
                     initialName = "",
                     artworkPath = null,
@@ -109,7 +109,7 @@ class LibraryPlaylistsContentTest {
                     onDismiss = {},
                     onSave = { _, _, _ -> },
                 )
-            }
+} }
         }
 
         composeTestRule.onAllNodesWithTag("playlist-name-input").assertCountEquals(0)

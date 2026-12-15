@@ -1,5 +1,9 @@
 package me.misa198.airmedy.ui.screens
 
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithText
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
@@ -25,7 +29,7 @@ class ComposerDetailsContentTest {
         var playCount = 0
         var shuffleCount = 0
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ComposerDetailsContent(
                     uiState = ComposerDetailsUiState(
                         composer = LibraryComposer("glass", "Philip Glass"),
@@ -37,13 +41,13 @@ class ComposerDetailsContentTest {
                     onShuffle = { shuffleCount++ },
                     onAlbumClick = { selectedAlbumId = it.id },
                 )
-            }
+} }
         }
 
-        composeTestRule.onNodeWithText("Philip Glass").assertExists()
+        composeTestRule.onAllNodesWithText("Philip Glass").onFirst().assertExists()
         composeTestRule.onNodeWithText("2 albums · 3 tracks").assertExists()
         composeTestRule.onNodeWithText("Play").performClick()
-        composeTestRule.onNodeWithText("Shuffle").performClick()
+        composeTestRule.onNodeWithContentDescription("Shuffle").performClick()
         composeTestRule.onNodeWithText("Glassworks").performClick()
         composeTestRule.onAllNodesWithTag("composer-detail-album-divider").assertCountEquals(3)
         assertEquals(1, playCount)
@@ -54,9 +58,9 @@ class ComposerDetailsContentTest {
     @Test
     fun displaysUnavailableStateWhenComposerIsMissing() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ComposerDetailsContent(ComposerDetailsUiState(), listState = rememberLazyListState())
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Composer unavailable").assertExists()
@@ -65,7 +69,7 @@ class ComposerDetailsContentTest {
     @Test
     fun doesNotDisplayAnAlbumDividerForOneAlbum() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ComposerDetailsContent(
                     uiState = ComposerDetailsUiState(
                         composer = LibraryComposer("glass", "Philip Glass"),
@@ -73,7 +77,7 @@ class ComposerDetailsContentTest {
                     ),
                     listState = rememberLazyListState(),
                 )
-            }
+} }
         }
 
         composeTestRule.onAllNodesWithTag("composer-detail-album-divider").assertCountEquals(2)
@@ -84,7 +88,7 @@ class ComposerDetailsContentTest {
         var nextIds: List<String>? = null
         var playlistIds: List<String>? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ComposerDetailsContent(
                     uiState = ComposerDetailsUiState(
                         composer = LibraryComposer("bach", "Bach"),
@@ -99,14 +103,14 @@ class ComposerDetailsContentTest {
                         playlistIds = (request as TrackContextBottomSheetRequest.Playlist).trackIds
                     },
                 )
-            }
+} }
         }
 
-        composeTestRule.onNodeWithText("Composer options").performClick()
+        composeTestRule.onNodeWithContentDescription("Composer options").performClick()
         composeTestRule.onNodeWithText("Play next").performClick()
         assertEquals(listOf("first", "second"), nextIds)
 
-        composeTestRule.onNodeWithText("Composer options").performClick()
+        composeTestRule.onNodeWithContentDescription("Composer options").performClick()
         composeTestRule.onNodeWithText("Add to playlist").performClick()
         assertEquals(listOf("first", "second"), playlistIds)
     }

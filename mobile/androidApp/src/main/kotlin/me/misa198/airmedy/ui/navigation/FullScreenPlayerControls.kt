@@ -68,10 +68,10 @@ import me.misa198.airmedy.ui.components.AnimatedPlayPauseSymbol
 import me.misa198.airmedy.ui.components.AnimatedSkipSymbol
 import me.misa198.airmedy.ui.components.MaterialSymbol
 import me.misa198.airmedy.ui.components.MaterialSymbols
-import me.misa198.airmedy.ui.components.TrackAudioQuality
+import me.misa198.airmedy.ui.components.TrackQualityBadgeSpec
 import me.misa198.airmedy.ui.components.sliderFilledTrackColor
 import me.misa198.airmedy.ui.components.trackAudioQuality
-import me.misa198.airmedy.ui.components.trackInfoValues
+import me.misa198.airmedy.ui.components.trackQualityBadgeSpec
 import me.misa198.airmedy.ui.theme.AirmedyColors
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 
@@ -133,6 +133,7 @@ internal fun FullScreenPlayerControls(
     modifier: Modifier = Modifier,
     muted: Boolean = false,
     onToggleMute: () -> Unit = {},
+    onTrackInfo: () -> Unit = {},
 ) {
     val colors = LocalAirmedyColors.current
     val volumeLabel = stringResource(R.string.player_volume)
@@ -157,7 +158,7 @@ internal fun FullScreenPlayerControls(
     ) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (compactControls) 8.dp else 16.dp)) {
             FullScreenSeekControls(trackId, seekState, currentPositionMs, durationMs, displayedDurationMs,
-                isPreparing, contextTrack, showQualityBadge, onSeekRequested, onSeekConfirmed)
+                isPreparing, contextTrack, showQualityBadge, onSeekRequested, onSeekConfirmed, onTrackInfo)
             FullScreenPlaybackButtons(isPreparing, isPlaying, canNavigatePrevious, canNavigateNext, onPrevious, onPlayPause, onNext)
             Column {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -195,13 +196,13 @@ internal fun FullScreenSeekControls(
     showQualityBadge: Boolean,
     onSeekRequested: (Long) -> Unit,
     onSeekConfirmed: () -> Unit,
+    onTrackInfo: () -> Unit = {},
 ) {
     val colors = LocalAirmedyColors.current
     val seekLabel = stringResource(R.string.player_seek)
     var pendingSeekFraction by seekState.pendingFraction
     var awaitingSeekConfirmation by seekState.awaitingConfirmation
     var seekInteracting by remember { mutableStateOf(false) }
-    var qualityDialogVisible by remember(trackId) { mutableStateOf(false) }
     LaunchedEffect(currentPositionMs, durationMs, awaitingSeekConfirmation) {
         val fraction = pendingSeekFraction
         if (awaitingSeekConfirmation && fraction != null && hasConfirmedSeekPosition(fraction, currentPositionMs, durationMs)) {
@@ -214,19 +215,9 @@ internal fun FullScreenSeekControls(
     val seekLabelColor by animateColorAsState(if (seekInteracting) colors.onPrimary else colors.foregroundSubtle, tween(220, easing = FastOutSlowInEasing), label = "full-screen-seek-time-label-colour")
     val seekScaleX by animateFloatAsState(if (seekInteracting) 1.03f else 1f, tween(220, easing = FastOutSlowInEasing), label = "full-screen-seek-supporting-scale-x")
     val seekScaleY by animateFloatAsState(if (seekInteracting) 1.10f else 1f, tween(220, easing = FastOutSlowInEasing), label = "full-screen-seek-supporting-scale-y")
-    val qualityBadge = contextTrack?.let(::trackAudioQuality)?.let {
-        when (it) {
-            TrackAudioQuality.Lossless -> R.string.track_info_quality_lossless to MaterialSymbols.GraphicEq
-            TrackAudioQuality.HiRes -> R.string.track_info_quality_hi_res to MaterialSymbols.Bolt
-            TrackAudioQuality.Dsd -> R.string.track_info_quality_dsd to MaterialSymbols.Crown
-            else -> null
-        }
-    }
-    val qualitySlot = qualityBadge ?: (R.string.track_info_quality_lossless to MaterialSymbols.GraphicEq)
+    val qualityBadge = contextTrack?.let(::trackAudioQuality)?.let(::trackQualityBadgeSpec)
+    val qualitySlot = qualityBadge ?: TrackQualityBadgeSpec(R.string.track_info_quality_lossless, MaterialSymbols.GraphicEq)
     val qualityVisible = showQualityBadge && qualityBadge != null
-    val qualityDetails = contextTrack?.let(::trackInfoValues).orEmpty().filter {
-        it.labelRes == R.string.track_info_sample_rate || it.labelRes == R.string.track_info_bit_depth || it.labelRes == R.string.track_info_codec
-    }
     Column {
         AirmedyTrackSlider(
             value = pendingSeekFraction ?: if (durationMs > 0) currentPositionMs.toFloat() / durationMs else 0f,
@@ -255,11 +246,11 @@ internal fun FullScreenSeekControls(
                     .graphicsLayer { scaleX = seekScaleX; scaleY = seekScaleY }
                     .then(if (qualityVisible) Modifier.excludeFullScreenSwipe().semantics { testTag = FullScreenPlayerQualityBadgeTestTag } else Modifier.clearAndSetSemantics {})
                     .clip(RoundedCornerShape(6.dp)).background(fullScreenSecondaryControlBackground(colors))
-                    .then(if (qualityVisible) Modifier.clickable(role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null) { qualityDialogVisible = true } else Modifier)
+                    .then(if (qualityVisible) Modifier.clickable(role = Role.Button, interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onTrackInfo) else Modifier)
                     .padding(horizontal = 8.dp, vertical = 3.dp),
             ) {
-                MaterialSymbol(qualitySlot.second, null, size = 12.dp, tint = colors.foregroundSubtle)
-                Text(stringResource(qualitySlot.first), color = colors.foregroundSubtle, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium))
+                MaterialSymbol(qualitySlot.symbol, null, size = 12.dp, tint = colors.foregroundSubtle)
+                Text(stringResource(qualitySlot.labelRes), color = colors.foregroundSubtle, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium))
             }
             Text(
                 text = displayedDurationMs?.let(::formatPlaybackTime) ?: "--:--",
@@ -269,7 +260,6 @@ internal fun FullScreenSeekControls(
                     .semantics { testTag = FullScreenPlayerDurationTestTag },
             )
         }
-        if (qualityDialogVisible && qualityBadge != null) FullScreenQualityDialog(qualityBadge.first, qualityBadge.second, qualityDetails) { qualityDialogVisible = false }
     }
 }
 

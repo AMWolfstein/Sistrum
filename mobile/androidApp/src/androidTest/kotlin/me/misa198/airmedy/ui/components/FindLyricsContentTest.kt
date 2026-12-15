@@ -71,8 +71,9 @@ class FindLyricsContentTest {
             val layouts = mutableListOf<TextLayoutResult>()
             field.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
             val width = field.fetchSemanticsNode().boundsInRoot.width
-            // Horizontal padding (36dp), leading icon (20dp), and icon gap (10dp).
-            assertTrue(layouts.single().size.width <= width - 66 * density + 2)
+            // The node is already inside the horizontal padding: only the leading icon
+            // (20dp) and icon gap (10dp) share its width with the text.
+            assertTrue(layouts.single().size.width <= width - 30 * density + 2)
             if (seconds == 245L) shortWidth = width else assertTrue(width > shortWidth)
         }
     }

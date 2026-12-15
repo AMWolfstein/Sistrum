@@ -60,7 +60,7 @@ class CrossfadeDurationSliderTest {
         }
 
         composeTestRule.onNodeWithTag(CrossfadeDurationSliderTrackTag)
-            .performTouchInput { click(topRight - androidx.compose.ui.geometry.Offset(2f, 24f)) }
+            .performTouchInput { click(centerRight - androidx.compose.ui.geometry.Offset(2f, 0f)) }
 
         assertEquals(12, selectedSeconds)
     }

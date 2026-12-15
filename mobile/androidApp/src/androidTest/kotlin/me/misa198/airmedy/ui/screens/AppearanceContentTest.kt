@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +31,7 @@ class AppearanceContentTest {
         lateinit var colors: AirmedyColors
         var materialBackground = Color.Unspecified
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = mode) {
+            AirmedyTheme(themeMode = mode) { AnchoredPopupMenuHost(hazeState = null) {
                 colors = LocalAirmedyColors.current
                 materialBackground = MaterialTheme.colorScheme.background
                 AppearanceContent(
@@ -39,7 +40,7 @@ class AppearanceContentTest {
                     reduceTransparency = false,
                     onReduceTransparencyChanged = {},
                 )
-            }
+} }
         }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeTestRule.onNodeWithText(context.getString(R.string.theme_dark)).performClick()
@@ -60,14 +61,14 @@ class AppearanceContentTest {
         var reduceTransparencyState = false
 
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AppearanceContent(
                     themeMode = ThemeMode.Dark,
                     onThemeModeSelected = { selectedThemeMode = it },
                     reduceTransparency = reduceTransparencyState,
                     onReduceTransparencyChanged = { reduceTransparencyState = it },
                 )
-            }
+} }
         }
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext

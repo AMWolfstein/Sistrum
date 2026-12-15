@@ -197,7 +197,6 @@
         <item quantity="one">%d track</item>
         <item quantity="other">%d tracks</item>
     </plurals>
-    <string name="library_recently_added">Recently Added</string>
     <string name="library_empty_title">No synced music yet</string>
     <string name="library_empty_description">Start Sync on your connected desktop to bring your library here.</string>
     <string name="cancel">Cancel</string>

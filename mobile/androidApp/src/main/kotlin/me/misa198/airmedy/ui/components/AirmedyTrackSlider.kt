@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
@@ -130,6 +131,8 @@ fun AirmedyTrackSlider(
                         currentOnValueChange.value(requestedValue.coerceIn(valueRange.start, valueRange.endInclusive))
                         true
                     }
+                } else {
+                    disabled()
                 }
             }
             .pointerInput(enabled, valueRange) {

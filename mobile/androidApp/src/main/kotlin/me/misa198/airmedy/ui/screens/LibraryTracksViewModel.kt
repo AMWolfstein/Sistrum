@@ -48,9 +48,8 @@ enum class SortOrder {
 data class LibraryTracksUiState(
     val isLoaded: Boolean = true,
     val tracks: List<LibraryTrack> = emptyList(),
-    val recentTracks: List<LibraryTrack> = emptyList(),
     val filterQuery: String = "",
-    val sortOption: TrackSortOption? = null,
+    val sortOption: TrackSortOption = TrackSortOption.Name,
     val sortOrder: SortOrder = SortOrder.Ascending,
     val table: TrackTableOptions = TrackTableOptions(),
 )
@@ -99,16 +98,22 @@ internal class LibraryTracksViewModel(
 
     val uiState: StateFlow<LibraryTracksUiState> = combine(
         local.state,
-        displayPreferences.trackTable,
+        displayPreferences.trackSort.selection,
         filterQueryFlow,
-    ) { snapshot, table, query ->
+        displayPreferences.trackTable,
+    ) { snapshot, (option, order), query, table ->
+        val rawTracks = snapshot?.tracks.orEmpty()
+        val sorted = sortTracks(
+            rawTracks.filter { matchesVisibleTrackTextFilter(query, it) },
+            option,
+            order,
+        )
         LibraryTracksUiState(
             isLoaded = snapshot != null,
-            tracks = table.display(snapshot?.tracks.orEmpty(), query),
-            recentTracks = snapshot?.recentlyAdded.orEmpty(),
+            tracks = sorted,
             filterQuery = query,
-            sortOption = table.sort?.sortOption,
-            sortOrder = if (table.descending) SortOrder.Descending else SortOrder.Ascending,
+            sortOption = option,
+            sortOrder = order,
             table = table,
         )
     }.flowOn(Dispatchers.Default).stateIn(
@@ -116,6 +121,14 @@ internal class LibraryTracksViewModel(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = LibraryTracksUiState(isLoaded = false),
     )
+
+    fun setSortOption(option: TrackSortOption) {
+        viewModelScope.launch { displayPreferences.trackSort.setOption(option) }
+    }
+
+    fun toggleSortOrder() {
+        viewModelScope.launch { displayPreferences.trackSort.toggleOrder() }
+    }
 
     fun sortByColumn(column: TrackColumn) = updateTable { it.cycle(column) }
 
@@ -141,18 +154,8 @@ internal class LibraryTracksViewModel(
         playFromQueue(trackId, uiState.value.tracks, "Track row")
     }
 
-    fun playRecentTrack(trackId: String) {
-        playFromQueue(trackId, uiState.value.recentTracks, "Recently added track")
-    }
-
-    /** Home section header: the whole carousel from its first card. */
-    fun playCarousel(tracks: List<LibraryTrack>) {
-        collectionPlaybackRequestFor(tracks.map { it.id }, shuffle = false)?.let(playbackController::play)
-    }
-
-    /** A Home card plays only that track, as desktop. */
     fun playHomeTrack(tracks: List<LibraryTrack>, trackId: String) {
-        if (tracks.any { it.id == trackId }) playbackController.play(PlaybackRequest(listOf(trackId), 0))
+        playFromQueue(trackId, tracks, "Home track")
     }
 
     fun playAll(shuffle: Boolean) {
@@ -169,6 +172,10 @@ internal class LibraryTracksViewModel(
         } ?: Log.w(PlaybackLogTag, "$source click ignored: id=$trackId is not in its visible queue")
     }
 }
+
+/** Keeps track search aligned with the title and artist labels rendered in each row. */
+internal fun matchesVisibleTrackTextFilter(query: String, track: LibraryTrack): Boolean =
+    matchesLibraryTextFilter(query, track.title, track.artists)
 
 internal fun playbackRequestFor(tracks: List<LibraryTrack>, trackId: String): PlaybackRequest? {
     val startIndex = tracks.indexOfFirst { it.id == trackId }

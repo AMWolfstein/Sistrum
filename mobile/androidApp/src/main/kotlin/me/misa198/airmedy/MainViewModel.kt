@@ -36,7 +36,6 @@ data class AppUiState(
     val selectedPlaylistId: String? = null,
     val destinationStacks: Map<AppDestination, List<AppStackPage>> = rootDestinationStacks(),
     val pageStateGenerations: Map<PageStateKey, Int> = emptyMap(),
-    val homeAnalytics: Boolean = false,
 ) {
     fun stackFor(destination: AppDestination): List<AppStackPage> =
         destinationStacks[destination].orEmpty().ifEmpty { listOf(AppStackPage.Root) }
@@ -59,7 +58,6 @@ class MainViewModel(
     private val selectedComposerId = MutableStateFlow<String?>(null)
     private val selectedPlaylistId = MutableStateFlow<String?>(null)
     private val pageStateGenerations = MutableStateFlow<Map<PageStateKey, Int>>(emptyMap())
-    private val homeAnalytics = MutableStateFlow(false)
     private val _effects = Channel<AppEffect>(Channel.BUFFERED)
 
     val effects = _effects.receiveAsFlow()
@@ -106,8 +104,6 @@ class MainViewModel(
         state.copy(selectedPlaylistId = playlistId)
     }.combine(pageStateGenerations) { state, generations ->
         state.copy(pageStateGenerations = generations)
-    }.combine(homeAnalytics) { state, analytics ->
-        state.copy(homeAnalytics = analytics)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
@@ -125,7 +121,6 @@ class MainViewModel(
             is AppIntent.OpenGenreDetails -> openGenreDetails(intent.genreId)
             is AppIntent.OpenComposerDetails -> openComposerDetails(intent.composerId)
             AppIntent.NavigateBack -> navigateBack()
-            is AppIntent.ShowHomeAnalytics -> homeAnalytics.value = intent.shown
             is AppIntent.SetThemeMode -> setThemeMode(intent.themeMode)
             is AppIntent.SetReduceTransparency -> setReduceTransparency(intent.enabled)
             is AppIntent.SetAccentColor -> setAccentColor(intent.hex)
@@ -142,8 +137,6 @@ class MainViewModel(
             }
             discardedPages.forEach { page -> invalidatePoppedPageState(destination, page) }
         } else {
-            // Desktop starts Home on Overview again after another destination.
-            homeAnalytics.value = false
             selectedDestination.value = destination
         }
     }

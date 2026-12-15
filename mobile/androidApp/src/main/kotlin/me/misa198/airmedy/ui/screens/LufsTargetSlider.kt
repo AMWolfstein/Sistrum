@@ -1,20 +1,13 @@
 package me.misa198.airmedy.ui.screens
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.width
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,11 +23,16 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import me.misa198.airmedy.R
@@ -96,24 +94,36 @@ internal fun LufsTargetSlider(targetLufs: Float, enabled: Boolean, onTargetChang
                     drawCircle(active, radius = 10.dp.toPx(), center = Offset(thumbX, centerY))
                 }
             }
-            Layout(
-                modifier = Modifier.fillMaxWidth().height(28.dp).clearAndSetSemantics {},
-                content = {
-                    LufsTargetMarks.forEach { (_, mark) ->
-                        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Box(Modifier.width(1.dp).height(6.dp).background(colors.textMain.copy(alpha = 0.2f)))
-                            Text(stringResource(mark), style = MaterialTheme.typography.labelSmall, color = colors.textMuted, maxLines = 1)
-                        }
+            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Canvas(Modifier.fillMaxWidth().height(6.dp).clearAndSetSemantics {}) {
+                    LufsTargetMarks.forEach { (mark, _) ->
+                        val fraction = (mark - range.start) / (range.endInclusive - range.start)
+                        val center = 9.dp.toPx() + (size.width - 18.dp.toPx()) * fraction
+                        drawLine(
+                            color = colors.textMain.copy(alpha = 0.2f),
+                            start = Offset(center, 0f),
+                            end = Offset(center, size.height),
+                            strokeWidth = 1.dp.toPx(),
+                        )
                     }
-                },
-            ) { measurables, constraints ->
-                val placeables = measurables.map { it.measure(Constraints()) }
-                val width = constraints.maxWidth
-                layout(width, constraints.maxHeight) {
-                    placeables.forEachIndexed { index, placeable ->
-                        val fraction = (LufsTargetMarks[index].first - range.start) / (range.endInclusive - range.start)
-                        val center = 9.dp.toPx() + (width - 18.dp.toPx()) * fraction
-                        placeable.place((center - placeable.width / 2f).roundToInt(), 0)
+                }
+                // The four mark names cannot sit on their slider positions on a
+                // narrow phone screen without overlapping, so they wrap below
+                // the aligned tick marks while keeping the slider's reading order.
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {},
+                    maxItemsInEachRow = 2,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    LufsTargetMarks.forEach { (markValue, mark) ->
+                        Text(
+                            text = stringResource(mark),
+                            modifier = Modifier.testTag("normalization.mark.${markValue.toInt()}"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.textMuted,
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }

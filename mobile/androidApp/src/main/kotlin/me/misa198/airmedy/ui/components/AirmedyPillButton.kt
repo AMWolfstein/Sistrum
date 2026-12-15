@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.components
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,7 +27,7 @@ enum class AirmedyPillButtonVariant {
     Destructive,
 }
 
-/** A full-width capsule action using the app's primary, neutral, or destructive treatment. */
+/** A capsule action, full-width unless [fullWidth] is off (needed beside other content in a row), using the app's primary, neutral, or destructive treatment. */
 @Composable
 fun AirmedyPillButton(
     label: String,
@@ -34,6 +35,7 @@ fun AirmedyPillButton(
     variant: AirmedyPillButtonVariant,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    fullWidth: Boolean = true,
 ) {
     val colors = LocalAirmedyColors.current
     val shape = RoundedCornerShape(28.dp)
@@ -51,7 +53,7 @@ fun AirmedyPillButton(
     }
     Box(
         modifier = modifier
-            .fillMaxWidth()
+            .then(if (fullWidth) Modifier.fillMaxWidth() else Modifier)
             .defaultMinSize(minHeight = 52.dp)
             .clip(shape)
             .background(if (enabled) background else background.copy(alpha = 0.45f))
@@ -69,6 +71,7 @@ fun AirmedyPillButton(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             color = contentColor,
+            modifier = if (fullWidth) Modifier else Modifier.padding(horizontal = 16.dp),
         )
     }
 }

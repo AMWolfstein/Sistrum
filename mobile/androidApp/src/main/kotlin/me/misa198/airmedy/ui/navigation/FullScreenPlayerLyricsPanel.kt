@@ -50,6 +50,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -385,7 +386,8 @@ private fun TimedLyricsList(
     val springs = remember(timeline) { LyricsLineSpring(with(density) { 3.dp.toPx() }) }
     var springEnd by remember(timeline) { mutableStateOf<Double?>(null) }
     var frameNanos by remember { mutableLongStateOf(System.nanoTime()) }
-    var followState by remember(timeline) { mutableStateOf(LyricsFollowState.Following) }
+    // Saved with the list position, so a layout change does not pull a browsing listener back to the active line.
+    var followState by rememberSaveable(timeline) { mutableStateOf(LyricsFollowState.Following) }
     var lineSeek by remember(timeline) { mutableStateOf<LyricsLineSeek?>(null) }
     var previousTarget by remember(timeline) { mutableStateOf<LyricsTimeline.Row?>(null) }
     val clock = remember(trackId) { LyricsPresentationClock() }

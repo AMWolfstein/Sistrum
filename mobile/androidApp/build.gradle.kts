@@ -159,6 +159,7 @@ dependencies {
 
 android {
     sourceSets.getByName("main").assets.directories.add(layout.buildDirectory.dir("generated/lyricsPluginAssets").get().asFile.path)
+    sourceSets.getByName("main").assets.directories.add(layout.buildDirectory.dir("generated/artistArtworkPluginAssets").get().asFile.path)
     // Static analysis libraries are distributed inside the APK, so their
     // notices and upstream license texts travel with it.
     sourceSets.getByName("main").assets.directories.add(rootProject.file("NativeAnalysis/licenses").path)
@@ -253,6 +254,11 @@ android {
             version = "3.22.1"
         }
     }
+    // Connected tests need the notification permission, and some phones refuse a grant at run time.
+    installation {
+        installOptions += "-g"
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
         unitTests.isIncludeAndroidResources = true

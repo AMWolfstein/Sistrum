@@ -1,5 +1,9 @@
 package me.misa198.airmedy.ui.screens
 
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithText
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
@@ -22,7 +26,7 @@ class ArtistDetailsContentTest {
     fun displaysArtistSummaryAndOpensSelectedAlbum() {
         var selectedAlbumId: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ArtistDetailsContent(
                     uiState = ArtistDetailsUiState(
                         artist = LibraryArtist("artist", "Muse"),
@@ -32,10 +36,10 @@ class ArtistDetailsContentTest {
                     listState = rememberLazyListState(),
                     onAlbumClick = { selectedAlbumId = it.id },
                 )
-            }
+} }
         }
 
-        composeTestRule.onNodeWithText("Muse").assertExists()
+        composeTestRule.onAllNodesWithText("Muse").onFirst().assertExists()
         composeTestRule.onNodeWithText("2 albums · 3 tracks").assertExists()
         composeTestRule.onNodeWithText("Absolution").performClick()
         composeTestRule.onAllNodesWithTag("artist-detail-album-divider").assertCountEquals(3)
@@ -45,9 +49,9 @@ class ArtistDetailsContentTest {
     @Test
     fun displaysUnavailableStateWhenArtistIsMissing() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ArtistDetailsContent(ArtistDetailsUiState(), listState = rememberLazyListState())
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Artist unavailable").assertExists()
@@ -56,7 +60,7 @@ class ArtistDetailsContentTest {
     @Test
     fun doesNotDisplayAnAlbumDividerForOneAlbum() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ArtistDetailsContent(
                     uiState = ArtistDetailsUiState(
                         artist = LibraryArtist("artist", "Muse"),
@@ -64,7 +68,7 @@ class ArtistDetailsContentTest {
                     ),
                     listState = rememberLazyListState(),
                 )
-            }
+} }
         }
 
         composeTestRule.onAllNodesWithTag("artist-detail-album-divider").assertCountEquals(2)
@@ -76,7 +80,7 @@ class ArtistDetailsContentTest {
         var playlistIds: List<String>? = null
         var addOnly = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ArtistDetailsContent(
                     uiState = ArtistDetailsUiState(
                         artist = LibraryArtist("artist", "Muse"),
@@ -93,14 +97,14 @@ class ArtistDetailsContentTest {
                         addOnly = playlistRequest.addOnly
                     },
                 )
-            }
+} }
         }
 
-        composeTestRule.onNodeWithText("Artist options").performClick()
+        composeTestRule.onNodeWithContentDescription("Artist options").performClick()
         composeTestRule.onNodeWithText("Play next").performClick()
         assertEquals(listOf("first", "second"), nextIds)
 
-        composeTestRule.onNodeWithText("Artist options").performClick()
+        composeTestRule.onNodeWithContentDescription("Artist options").performClick()
         composeTestRule.onNodeWithText("Add to playlist").performClick()
         assertEquals(listOf("first", "second"), playlistIds)
         assertEquals(true, addOnly)

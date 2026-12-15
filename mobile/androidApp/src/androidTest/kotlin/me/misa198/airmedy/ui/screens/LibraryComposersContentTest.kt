@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -22,9 +23,9 @@ class LibraryComposersContentTest {
     @Test
     fun displaysEmptyStateWhenNoComposers() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryComposersContent(LibraryComposersUiState())
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("No composers in library").assertExists()
@@ -33,7 +34,7 @@ class LibraryComposersContentTest {
     @Test
     fun displaysComposersInVirtualizedRows() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryComposersContent(
                     LibraryComposersUiState(
                         composers = listOf(
@@ -42,7 +43,7 @@ class LibraryComposersContentTest {
                         ),
                     ),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Beethoven").assertExists()
@@ -55,7 +56,7 @@ class LibraryComposersContentTest {
         var nextIds: List<String>? = null
         var addOnly = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryComposersContent(
                     LibraryComposersUiState(composers = listOf(LibraryComposer("c", "Bach"))),
                     orderedTrackIdsForComposer = { listOf("track-1", "track-2") },
@@ -64,7 +65,7 @@ class LibraryComposersContentTest {
                         addOnly = (request as TrackContextBottomSheetRequest.Playlist).addOnly
                     },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Bach").performTouchInput { longClick() }

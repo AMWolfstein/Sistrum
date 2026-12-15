@@ -26,14 +26,14 @@ class PlaylistDetailsContentTest {
     @Test
     fun heroArtworkMatchesAlbumDetailsSize() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 PlaylistDetailsContent(
                     PlaylistDetailsUiState(
                         playlist = LibraryPlaylist("mix", "Night drive", emptyList(), "{}"),
                         artworkPaths = listOf("one", "two", "three", "four"),
                     ),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithTag("playlist-artwork-mosaic").assertHeightIsEqualTo(trackInfoArtworkSize)
@@ -42,7 +42,7 @@ class PlaylistDetailsContentTest {
     @Test
     fun displaysTrackCountAndDesktopStyleDurationWithoutArtistOrCopyright() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 PlaylistDetailsContent(
                     PlaylistDetailsUiState(
                         playlist = LibraryPlaylist("mix", "Night drive", listOf("one", "two"), "{}"),
@@ -52,7 +52,7 @@ class PlaylistDetailsContentTest {
                         ),
                     ),
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Night drive").assertExists()
@@ -124,7 +124,7 @@ class PlaylistDetailsContentTest {
         composeTestRule.onNodeWithText("Reorder playlist").performClick()
         composeTestRule.onAllNodes(hasContentDescription("Drag to reorder track")).assertCountEquals(2)
         composeTestRule.onNode(hasContentDescription("Done reordering")).performClick()
-        composeTestRule.onNode(hasContentDescription("Track options")).assertExists()
+        composeTestRule.onAllNodes(hasContentDescription("Track options")).assertCountEquals(2)
     }
 
     @Test

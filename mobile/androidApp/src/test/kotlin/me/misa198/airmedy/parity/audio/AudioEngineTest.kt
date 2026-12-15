@@ -277,6 +277,29 @@ class AudioEngineTest {
     }
 
     @Test
+    fun D_AUD_09_D_AUD_10_D_AUD_12_late_crossfade_keeps_incoming_ramp_after_outgoing_ends() {
+        FfmpegDecoder().use { player ->
+            // Outgoing right channel is silent and incoming left channel is
+            // silent, so the right channel reports only the incoming ramp.
+            player.prepare(wav(files.newFile(), 96000, 8192, 0))
+            player.openDeck(wav(files.newFile(), 96000, 0, 16384), 0f).use { assertTrue(player.preload(it)) }
+            player.play()
+            player.render(91000)
+            assertTrue(player.beginCrossfade(200, 0f))
+            assertEquals(NativeTransition.CrossfadeStarted, player.consumeTransition())
+            val pcm = player.render(6000)
+            // The outgoing deck has 5000 frames left, less than the 200 ms
+            // (9600 frame) ramp. Once it drains, the incoming deck must keep
+            // fading on its ramp instead of jumping straight to full gain.
+            val expected = 0.5f * sin(5000.0 / 9600.0 * PI / 2.0).toFloat()
+            assertEquals(expected, pcm[5000 * 2 + 1], 1e-4f)
+            assertTrue(player.isCrossfading())
+            player.render(3600)
+            assertFalse(player.isCrossfading())
+        }
+    }
+
+    @Test
     fun D_AUD_07_D_AUD_08_D_AUD_11_seek_pause_clear_and_exact_boundary() {
         FfmpegDecoder().use { player ->
             val source = wav(files.newFile(),96000,8192)

@@ -15,14 +15,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import java.text.NumberFormat
-import kotlin.math.roundToInt
 import me.misa198.airmedy.library.analysis.AnalysisProgress
 import me.misa198.airmedy.library.analysis.formattedAnalysisPercent
-import me.misa198.airmedy.ui.components.AirmedyTrackSlider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -593,20 +589,15 @@ private fun LibraryAnalysisCard(analysis: AnalysisSettingsUiState, actions: Libr
                         Text(stringResource(R.string.library_analysis_worker_count_value, analysis.workerChoice), modifier = Modifier.testTag("analysis.workerValue"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = if (enabled) colors.textMain else colors.textMuted)
                     }
                     Text(stringResource(R.string.library_analysis_worker_count_desc), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
-                    val workersLabel = stringResource(R.string.library_analysis_workers)
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("1", style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
-                        AirmedyTrackSlider(
-                            value = analysis.workerChoice.toFloat(),
-                            onValueChange = { actions.onWorkersChanged(it.roundToInt()) },
-                            onValueChangeFinished = actions.onWorkersCommitted,
-                            enabled = workersEnabled,
-                            valueRange = 1f..analysis.maxWorkers.toFloat(),
-                            modifier = Modifier.weight(1f).testTag("analysis.workers").semantics { contentDescription = workersLabel },
-                            trackHeight = 6.dp,
-                        )
-                        Text(NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(analysis.maxWorkers), style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
-                    }
+                    WorkerCountSlider(
+                        workers = analysis.workerChoice,
+                        maxWorkers = analysis.maxWorkers,
+                        contentDescription = stringResource(R.string.library_analysis_workers),
+                        enabled = workersEnabled,
+                        onWorkersChanged = actions.onWorkersChanged,
+                        onWorkersCommitted = actions.onWorkersCommitted,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 }
             }
         }

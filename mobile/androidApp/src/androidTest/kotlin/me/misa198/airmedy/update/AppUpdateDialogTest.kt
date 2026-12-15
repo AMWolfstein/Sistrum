@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.RootMatchers.isDialog
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import me.misa198.airmedy.R
@@ -57,7 +58,8 @@ class AppUpdateDialogTest {
                 if (visible) AppUpdateDialog(AppUpdate("2.0.0", "", "https://github.com/release"), { visible = false }, { fail("Unexpected navigation") })
             }
         }
-        onView(withText(fallback)).check(matches(isDisplayed()))
+        // Ask for the dialog window by name; the activity window can be picked before the dialog is up.
+        onView(withText(fallback)).inRoot(isDialog()).check(matches(isDisplayed()))
         compose.onNodeWithText(later).performClick()
         onView(withText(fallback)).check(doesNotExist())
     }

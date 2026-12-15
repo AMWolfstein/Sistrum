@@ -48,6 +48,27 @@ class TrackInfoContentTest {
     }
 
     @Test
+    fun qualityBadgeSpecCoversEveryKnownQualityAndHidesUnknown() {
+        assertEquals(
+            TrackQualityBadgeSpec(R.string.track_info_quality_lossy, MaterialSymbols.MusicNote),
+            trackQualityBadgeSpec(TrackAudioQuality.Lossy),
+        )
+        assertEquals(
+            TrackQualityBadgeSpec(R.string.track_info_quality_lossless, MaterialSymbols.GraphicEq),
+            trackQualityBadgeSpec(TrackAudioQuality.Lossless),
+        )
+        assertEquals(
+            TrackQualityBadgeSpec(R.string.track_info_quality_hi_res, MaterialSymbols.Bolt),
+            trackQualityBadgeSpec(TrackAudioQuality.HiRes),
+        )
+        assertEquals(
+            TrackQualityBadgeSpec(R.string.track_info_quality_dsd, MaterialSymbols.Crown),
+            trackQualityBadgeSpec(TrackAudioQuality.Dsd),
+        )
+        assertEquals(null, trackQualityBadgeSpec(TrackAudioQuality.Unknown))
+    }
+
+    @Test
     fun qualityBadgeColorsMatchTheDesktopPalette() {
         val lossy = requireNotNull(trackQualityBadgeStyle(TrackAudioQuality.Lossy, colors))
         assertEquals(colors.textMain.copy(alpha = 0.50f), lossy.foreground)

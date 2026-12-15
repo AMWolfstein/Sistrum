@@ -2,7 +2,6 @@ package me.misa198.airmedy.update
 
 import android.graphics.Bitmap
 import android.text.Spanned
-import android.text.style.StyleSpan
 import android.widget.TextView
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +11,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.matcher.ViewMatchers.withText
+import io.noties.markwon.core.spans.EmphasisSpan
+import io.noties.markwon.core.spans.StrongEmphasisSpan
 import io.noties.markwon.core.spans.HeadingSpan
 import io.noties.markwon.core.spans.LinkSpan
 import io.noties.markwon.image.AsyncDrawableSpan
@@ -71,7 +72,9 @@ class ReleaseNotesMarkdownTest {
                 assertFalse(text.toString().contains("##"))
                 assertFalse(text.toString().contains("**Bold**"))
                 assertEquals(1, text.getSpans(0, text.length, HeadingSpan::class.java).size)
-                assertTrue(text.getSpans(0, text.length, StyleSpan::class.java).size >= 2)
+                // Markwon marks bold and italic with its own spans, not the platform StyleSpan.
+                assertEquals(1, text.getSpans(0, text.length, StrongEmphasisSpan::class.java).size)
+                assertEquals(1, text.getSpans(0, text.length, EmphasisSpan::class.java).size)
                 assertEquals(4, text.getSpans(0, text.length, AsyncDrawableSpan::class.java).size)
                 assertEquals(colors.textMain.toArgb(), view.currentTextColor)
                 assertEquals(colors.primary.toArgb(), view.linkTextColors.defaultColor)

@@ -73,7 +73,7 @@ class ShellLayoutParityTest {
         listOf(
             AppStackPage.LibraryArtists, AppStackPage.LibraryAlbums, AppStackPage.LibraryTracks,
             AppStackPage.LibraryGenres, AppStackPage.LibraryComposers, AppStackPage.LibraryPlaylists,
-            AppStackPage.LibraryRecentlyAdded, AppStackPage.LibrarySearch,
+            AppStackPage.LibrarySearch,
         ).forEach { page ->
             viewModel.dispatch(AppIntent.ShowPageFromRoot(page))
             advanceUntilIdle()

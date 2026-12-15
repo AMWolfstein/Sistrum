@@ -1,7 +1,5 @@
 package me.misa198.airmedy.ui.navigation
 
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.clickable
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -15,15 +13,9 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,8 +34,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import dev.chrisbanes.haze.HazeState
 import me.misa198.airmedy.R
 import me.misa198.airmedy.player.ArtworkCrossfadeTransition
@@ -53,14 +43,10 @@ import me.misa198.airmedy.sync.LibraryTrack
 import me.misa198.airmedy.ui.components.AirmedyIconButton
 import me.misa198.airmedy.ui.components.AirmedyIconButtonVariant
 import me.misa198.airmedy.ui.components.AirmedyMarqueeText
-import me.misa198.airmedy.ui.components.AirmedyPillButton
-import me.misa198.airmedy.ui.components.AirmedyPillButtonVariant
-import me.misa198.airmedy.ui.components.MaterialSymbol
 import me.misa198.airmedy.ui.components.MaterialSymbols
 import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
 import me.misa198.airmedy.ui.components.TrackContextMenu
 import me.misa198.airmedy.ui.components.TrackContextMenuActions
-import me.misa198.airmedy.ui.components.TrackInfoValue
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 
 internal const val FullScreenPlayerMetadataSwipeTestTag = "full_screen_player_metadata_swipe_target"
@@ -155,12 +141,6 @@ private fun FullScreenPlayerMetadata(
     }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f).clipToBounds().graphicsLayer { translationX = displayedHorizontalSwipeOffset }
-            // Desktop opens Track Info from the title and artist.
-            .clickable(enabled = contextTrack != null, interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                contextTrack?.let { track ->
-                    onCloseFullscreenThen { onTrackContextBottomSheet(TrackContextBottomSheetRequest.Info(track)) }
-                }
-            }
             .semantics { testTag = FullScreenPlayerMetadataSwipeTestTag }) {
             // Reserve the same line height for Latin and CJK fallback fonts.
             AirmedyMarqueeText(
@@ -205,33 +185,6 @@ private fun FullScreenPlayerMetadata(
                 canRefreshLyrics = canRefreshLyrics,
                 onCloseFullscreenThen = onCloseFullscreenThen,
             ) { moreButton(onContextMenuOpen) }
-        }
-    }
-}
-
-@Composable
-internal fun FullScreenQualityDialog(labelRes: Int, symbol: String, details: List<TrackInfoValue>, onDismiss: () -> Unit) {
-    val colors = LocalAirmedyColors.current
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true, usePlatformDefaultWidth = false)) {
-        Column(Modifier.widthIn(max = 420.dp).fillMaxWidth().semantics { testTag = "full_screen_quality_dialog" }
-            .padding(horizontal = 20.dp).background(colors.card, RoundedCornerShape(24.dp)), horizontalAlignment = Alignment.CenterHorizontally) {
-            Column(
-                Modifier.padding(start = 24.dp, top = 24.dp, end = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    MaterialSymbol(symbol, null, size = 32.dp, tint = colors.textMain)
-                    Text(stringResource(labelRes), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.textMain)
-                }
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    details.forEach { detail -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(stringResource(detail.labelRes), style = MaterialTheme.typography.bodyMedium, color = colors.textMuted)
-                        Text(detail.value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = colors.textMain)
-                    } }
-                }
-            }
-            AirmedyPillButton(stringResource(R.string.ok), onDismiss, AirmedyPillButtonVariant.Primary, Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp))
         }
     }
 }

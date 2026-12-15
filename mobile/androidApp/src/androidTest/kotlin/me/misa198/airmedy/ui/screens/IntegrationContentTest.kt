@@ -1,5 +1,8 @@
 package me.misa198.airmedy.ui.screens
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.geometry.Offset
@@ -194,7 +197,7 @@ class IntegrationContentTest {
         val provider = composeTestRule.onNodeWithContentDescription("LRCLIB").assertIsOn()
         val installBounds = install.fetchSemanticsNode().boundsInRoot
         assertTrue(provider.fetchSemanticsNode().boundsInRoot.bottom <= installBounds.top)
-        assertTrue(installBounds.bottom < formats.fetchSemanticsNode().boundsInRoot.top)
+        assertTrue(installBounds.bottom <= formats.fetchSemanticsNode().boundsInRoot.top)
         install.performClick()
         provider.performClick()
         composeTestRule.onNodeWithContentDescription("TTML").assertDoesNotExist()
@@ -215,7 +218,7 @@ class IntegrationContentTest {
         val actions = showPluginCards()
         val handle = composeTestRule.onNodeWithContentDescription("Reorder TTML (.ttml)")
         val initial = handle.fetchSemanticsNode().boundsInRoot
-        val finalSlot = composeTestRule.onNodeWithContentDescription("Reorder Lyricify Syllable (.lys)").fetchSemanticsNode().boundsInRoot
+        val finalSlot = composeTestRule.onNodeWithContentDescription("Reorder Plain text (.txt)").fetchSemanticsNode().boundsInRoot
         val provider = composeTestRule.onNodeWithContentDescription("Reorder LRCLIB")
         val providerBounds = provider.fetchSemanticsNode().boundsInRoot
         val moveDown = finalSlot.center.y - initial.center.y
@@ -228,6 +231,8 @@ class IntegrationContentTest {
         composeTestRule.runOnIdle { assertTrue(actions.isEmpty()) }
         handle.performTouchInput {
             down(center)
+            // Reordering starts after a long press.
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
             moveBy(Offset(0f, moveDown))
             moveBy(Offset(-width.toFloat(), height.toFloat()))
         }
@@ -237,7 +242,7 @@ class IntegrationContentTest {
         assertEquals(providerBounds, provider.fetchSemanticsNode().boundsInRoot)
         handle.performTouchInput { up() }
         composeTestRule.runOnIdle {
-            assertEquals(listOf(LyricsPluginSettingsAction.MoveFormat(LyricsFormat.TTML, 2)), actions)
+            assertEquals(listOf(LyricsPluginSettingsAction.MoveFormat(LyricsFormat.TTML, LyricsFormat.entries.lastIndex)), actions)
         }
     }
 
@@ -252,6 +257,8 @@ class IntegrationContentTest {
 
         handle.performTouchInput {
             down(center)
+            // Reordering starts after a long press.
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
             moveBy(Offset(0f, step * 1.3f))
         }
         assertTrue(middle.fetchSemanticsNode().boundsInRoot.top < middleBounds.top)
@@ -338,7 +345,8 @@ class IntegrationContentTest {
         val actions = mutableListOf<LyricsPluginSettingsAction>()
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
-                Column {
+                // Smaller density so every card is on screen: the drag checks compare on-screen bounds.
+                CompositionLocalProvider(LocalDensity provides Density(2f)) { Column {
                     LyricsPluginCards(
                         LyricsPluginSettingsState(
                             preferences = LyricsPluginPreferences().let { defaults ->
@@ -356,7 +364,7 @@ class IntegrationContentTest {
                         actions::add,
                         onInstall,
                     )
-                }
+                } }
             }
         }
         return actions

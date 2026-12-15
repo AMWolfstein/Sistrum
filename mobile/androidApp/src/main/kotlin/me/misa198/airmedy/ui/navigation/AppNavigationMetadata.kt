@@ -20,7 +20,6 @@ internal fun AppStackPage.titleRes(destination: AppDestination): Int = when (thi
     AppStackPage.ComposerDetails -> R.string.composer_details_title
     AppStackPage.LibraryPlaylists -> R.string.library_playlists
     AppStackPage.PlaylistDetails -> R.string.playlist_details_title
-    AppStackPage.LibraryRecentlyAdded -> R.string.library_recently_added
     AppStackPage.SettingsGeneral -> R.string.general_title
     AppStackPage.SettingsAppearance -> R.string.appearance_title
     AppStackPage.SettingsLibrary -> R.string.library_settings_title

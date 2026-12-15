@@ -1,5 +1,9 @@
 package me.misa198.airmedy.parity.listening
 
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.test.assertIsDisplayed
@@ -83,7 +87,8 @@ class InsightDeviceTest {
         }
         compose.onNodeWithTag("insight-source-filter").assertIsDisplayed()
         compose.onNodeWithTag("insight-listening-period").assertIsDisplayed()
-        compose.onNodeWithText("Track").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("6 plays").assertIsDisplayed()
+        compose.onNodeWithTag("insight-page").performScrollToNode(hasText("Track"))
+        compose.onNodeWithText("Track").assertIsDisplayed()
+        compose.onAllNodesWithText("6 plays").onFirst().assertIsDisplayed()
     }
 }

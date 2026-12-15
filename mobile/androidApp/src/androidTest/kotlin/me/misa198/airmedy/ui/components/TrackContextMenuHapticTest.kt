@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.components
 
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -25,7 +26,7 @@ class TrackContextMenuHapticTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
                     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
                 }) {
@@ -37,7 +38,7 @@ class TrackContextMenuHapticTest {
                         anchor = { Box(Modifier) },
                     )
                 }
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Add to favorites").performClick()
@@ -52,7 +53,7 @@ class TrackContextMenuHapticTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
                     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
                 }) {
@@ -64,7 +65,7 @@ class TrackContextMenuHapticTest {
                         anchor = { Box(Modifier) },
                     )
                 }
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Remove from favorites").performClick()
@@ -77,14 +78,14 @@ class TrackContextMenuHapticTest {
     @Test
     fun findLyricsOpensTheTrackContextSheet() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextMenu(
                     track = LibraryTrack(id = "track", title = "Track", artists = "Artist"),
                     expanded = true,
                     onDismiss = {},
                     anchor = { Box(Modifier) },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Find lyrics").performClick()

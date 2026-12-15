@@ -72,14 +72,14 @@ internal fun MetadataEditContent(
                     onClick = { tab = 0 },
                     variant = if (tab == 0) AirmedyPillButtonVariant.Primary else AirmedyPillButtonVariant.Secondary,
                     enabled = !state.saving,
-                    modifier = Modifier.testTag("metadata.tab.info"),
+                    modifier = Modifier.weight(1f).testTag("metadata.tab.info"),
                 )
                 AirmedyPillButton(
                     label = stringResource(R.string.metadata_tab_lyrics),
                     onClick = { tab = 1 },
                     variant = if (tab == 1) AirmedyPillButtonVariant.Primary else AirmedyPillButtonVariant.Secondary,
                     enabled = !state.saving,
-                    modifier = Modifier.testTag("metadata.tab.lyrics"),
+                    modifier = Modifier.weight(1f).testTag("metadata.tab.lyrics"),
                 )
             }
             when {

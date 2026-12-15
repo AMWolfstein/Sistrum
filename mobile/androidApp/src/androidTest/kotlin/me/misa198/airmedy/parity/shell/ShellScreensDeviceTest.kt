@@ -1,5 +1,7 @@
 package me.misa198.airmedy.parity.shell
 
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.geometry.Offset
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -82,8 +84,10 @@ class ShellScreensDeviceTest {
         show()
         openFullScreen()
         compose.onNodeWithTag("vinyl_artwork").assertDoesNotExist()
+        // A spinning record animates forever, so the clock is stepped by hand.
+        compose.mainClock.autoAdvance = false
         harness.playback = shellPlayback(calls).copy(vinylArtwork = true)
-        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(500)
         compose.onNodeWithTag("vinyl_artwork").assertExists()
     }
 
@@ -139,7 +143,10 @@ class ShellScreensDeviceTest {
     fun U_SHELL_12_dragging_the_player_grip_stands_in_for_the_window_drag_zone() {
         show()
         openFullScreen()
-        compose.onNodeWithTag("phone_player_layout").performTouchInput { swipeDown(endY = centerY + 10f) }
+        // A short, slow drag on the grip moves the sheet and lets it settle back open.
+        compose.onNodeWithTag("phone_player_layout").performTouchInput {
+            swipe(topCenter + Offset(0f, 30f), topCenter + Offset(0f, 90f), durationMillis = 600)
+        }
         compose.waitForIdle()
         compose.onNodeWithTag(FullScreenPlayerControlsTestTag).assertIsDisplayed()
     }

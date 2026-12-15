@@ -3,6 +3,7 @@ package me.misa198.airmedy.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -192,6 +193,7 @@ internal fun LyricsContent(
                             AirmedyPillButton(
                                 label = stringResource(R.string.lyrics_subfolder_save),
                                 onClick = { onSubfolderNameSaved(subfolderName) },
+                                fullWidth = false,
                                 variant = AirmedyPillButtonVariant.Secondary,
                             )
                         },
@@ -205,31 +207,38 @@ internal fun LyricsContent(
                 }
             }
             if (settings.folderEnabled) {
-                Row(
+                // The path has its own line, so long paths never squeeze the buttons away.
+                Column(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
                         text = settings.folder?.path?.takeIf(String::isNotEmpty)
                             ?: stringResource(R.string.lyrics_selected_folder),
-                        modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.textMuted,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    AirmedyPillButton(
-                        label = stringResource(R.string.lyrics_choose_folder),
-                        onClick = onChooseFolder,
-                        variant = AirmedyPillButtonVariant.Secondary,
-                        modifier = Modifier.testTag("settings.lyrics.chooseFolder"),
-                    )
-                    if (settings.folder != null) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
                         AirmedyPillButton(
-                            label = stringResource(R.string.lyrics_clear_folder),
-                            onClick = onClearFolder,
+                            label = stringResource(R.string.lyrics_choose_folder),
+                            onClick = onChooseFolder,
+                            fullWidth = false,
                             variant = AirmedyPillButtonVariant.Secondary,
+                            modifier = Modifier.testTag("settings.lyrics.chooseFolder"),
                         )
+                        if (settings.folder != null) {
+                            AirmedyPillButton(
+                                label = stringResource(R.string.lyrics_clear_folder),
+                                onClick = onClearFolder,
+                                fullWidth = false,
+                                variant = AirmedyPillButtonVariant.Secondary,
+                            )
+                        }
                     }
                 }
             }

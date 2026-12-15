@@ -196,7 +196,6 @@
     <plurals name="playlist_details_track_count">
         <item quantity="other">%d bài hát</item>
     </plurals>
-    <string name="library_recently_added">Thêm gần đây</string>
     <string name="library_empty_title">Chưa có bản nhạc nào được đồng bộ</string>
     <string name="library_empty_description">Bắt đầu đồng bộ trên máy tính đã kết nối để chuyển thư viện nhạc sang đây.</string>
     <string name="cancel">Hủy</string>

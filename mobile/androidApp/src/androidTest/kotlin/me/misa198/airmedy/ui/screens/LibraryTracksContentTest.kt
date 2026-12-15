@@ -1,5 +1,7 @@
 package me.misa198.airmedy.ui.screens
 
+import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
@@ -31,11 +33,13 @@ class LibraryTracksContentTest {
     @Test
     fun displaysEmptyStateWhenNoTracks() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = emptyList()),
+                    onSortOptionSelected = {},
+                    onToggleSortOrder = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("No tracks in library").assertExists()
@@ -44,11 +48,13 @@ class LibraryTracksContentTest {
     @Test
     fun doesNotDisplayEmptyStateBeforeInitialLoad() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(isLoaded = false),
+                    onSortOptionSelected = {},
+                    onToggleSortOrder = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("No tracks in library").assertDoesNotExist()
@@ -62,15 +68,17 @@ class LibraryTracksContentTest {
         )
 
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(
                         tracks = sampleTracks,
                         sortOption = TrackSortOption.Name,
                         sortOrder = SortOrder.Ascending,
                     ),
+                    onSortOptionSelected = {},
+                    onToggleSortOrder = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Song A").assertExists()
@@ -82,29 +90,33 @@ class LibraryTracksContentTest {
     fun keepsTheFilterVisibleAndReportsChangesWhenAQueryIsActive() {
         var changedQuery: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(
                         tracks = listOf(LibraryTrack(id = "1", title = "Song A", artists = "Artist A")),
                         filterQuery = "song",
                     ),
+                    onSortOptionSelected = {},
+                    onToggleSortOrder = {},
                     onFilterQueryChange = { changedQuery = it },
                 )
-            }
+} }
         }
 
-        composeTestRule.onNode(hasContentDescription("Search...")).assertExists().performTextInput(" a")
+        composeTestRule.onNode(hasContentDescription("Search...")).assertExists().performTextReplacement("song a")
         assertEquals("song a", changedQuery)
     }
 
     @Test
     fun showsTheMatchingEmptyStateForAnActiveFilter() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(filterQuery = "missing"),
+                    onSortOptionSelected = {},
+                    onToggleSortOrder = {},
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("No matching tracks").assertExists()
@@ -119,9 +131,11 @@ class LibraryTracksContentTest {
             ),
         )
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = state,
+                    onSortOptionSelected = {},
+                    onToggleSortOrder = {},
                     onFilterQueryChange = { query ->
                         state = state.copy(
                             tracks = emptyList(),
@@ -129,7 +143,7 @@ class LibraryTracksContentTest {
                         )
                     },
                 )
-            }
+} }
         }
 
         composeTestRule.onNode(hasContentDescription("Search..."))
@@ -145,12 +159,14 @@ class LibraryTracksContentTest {
     fun playbackActionsAppearForTracksAndDispatchTheirMode() {
         var playMode: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = listOf(LibraryTrack("track", "Song", "Artist"))),
+                    onSortOptionSelected = {},
+                    onToggleSortOrder = {},
                     onPlayAll = { playMode = it },
                 )
-            }
+} }
         }
 
         composeTestRule.onNode(hasContentDescription("Play")).performClick()
@@ -164,12 +180,14 @@ class LibraryTracksContentTest {
         val track = LibraryTrack(id = "selected", title = "Song A", artists = "Artist A", album = "Album A")
         var selectedId: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = listOf(track)),
+                    onSortOptionSelected = {},
+                    onToggleSortOrder = {},
                     onTrackClick = { selectedId = it.id },
                 )
-            }
+} }
         }
 
         composeTestRule.onNodeWithText("Song A").performClick()
@@ -184,6 +202,8 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
                     )
                 }
             }
@@ -204,6 +224,8 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
                     )
                 }
             }
@@ -222,6 +244,8 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
                     )
                 }
             }
@@ -237,11 +261,16 @@ class LibraryTracksContentTest {
     @Test
     fun trackRemainsVisibleWhileContextBottomSheetIsOpen() {
         val track = LibraryTrack(id = "track-1", title = "Song A", artists = "Artist A")
+        // The app, not this list, draws the sheet: the list asks for it.
+        var request: TrackContextBottomSheetRequest? = null
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
+                        onTrackContextBottomSheet = { request = it },
                     )
                 }
             }
@@ -250,7 +279,7 @@ class LibraryTracksContentTest {
         composeTestRule.onNode(hasContentDescription("Track options")).performClick()
         composeTestRule.onNodeWithText("Track info").performClick()
 
-        composeTestRule.onNodeWithText("Track info").assertExists()
+        assertEquals(TrackContextBottomSheetRequest.Info(track), request)
         composeTestRule.onNodeWithText("Song A").assertExists()
     }
 
@@ -262,6 +291,8 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
                         playbackQueue = PlaybackQueueSnapshot(
                             activeTrackIds = listOf(track.id),
                             currentIndex = 0,
@@ -284,6 +315,8 @@ class LibraryTracksContentTest {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
+                        onSortOptionSelected = {},
+                        onToggleSortOrder = {},
                         playbackQueue = PlaybackQueueSnapshot(
                             activeTrackIds = listOf("current", track.id),
                             currentIndex = 0,

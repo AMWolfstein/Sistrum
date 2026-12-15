@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.navigation
 
+import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
@@ -204,7 +205,7 @@ class WidePlayerSwipeTest {
         }
         val verticalInsets = with(LocalDensity.current) { (insets.getTop(this) + insets.getBottom(this)).toDp() }
         val ids = (1..40).map { "track-$it" }
-        AirmedyTheme(themeMode = ThemeMode.Dark) {
+        AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
             FullScreenPlayer(
                 modifier = Modifier.requiredSize(width + horizontalInsets, height + verticalInsets),
                 visible = visible, dragProgress = 0f, isDragging = false, openingFromMiniPlayerSwipe = false,
@@ -217,6 +218,6 @@ class WidePlayerSwipeTest {
                 onFavoriteToggle = { _, _ -> onFavorite() }, onOpenMediaOutputSwitcher = onOutput,
                 onQueueReordered = onReorder, onDismiss = onDismiss,
             )
-        }
+} }
     }
 }

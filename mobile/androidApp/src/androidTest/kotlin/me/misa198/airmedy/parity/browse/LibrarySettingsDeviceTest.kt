@@ -1,5 +1,14 @@
 package me.misa198.airmedy.parity.browse
 
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -52,33 +61,37 @@ class LibrarySettingsDeviceTest {
         var cancelled = 0
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Light) {
-                LibrarySettingsContent(
-                    state = state,
-                    onAddFolder = { added++ },
-                    onRemoveFolder = { removed = it },
-                    onRelinkFolder = { relinked = it },
-                    onSync = { synced++ },
-                    onOptimizeSearch = { optimized++ },
-                    onCancel = { cancelled++ },
-                )
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    LibrarySettingsContent(
+                        state = state,
+                        onAddFolder = { added++ },
+                        onRemoveFolder = { removed = it },
+                        onRelinkFolder = { relinked = it },
+                        onSync = { synced++ },
+                        onOptimizeSearch = { optimized++ },
+                        onCancel = { cancelled++ },
+                    )
+                }
             }
         }
 
-        compose.onNodeWithTag("library.addFolder").performClick()
+        compose.onNodeWithTag("library.addFolder").performScrollTo().performClick()
         compose.runOnIdle { assertEquals(1, added) }
-        compose.onNodeWithTag("library.sync").performClick()
-        compose.onNodeWithTag("library.optimize").assertIsEnabled().performClick()
+        compose.onNodeWithTag("library.sync").performScrollTo().performClick()
+        compose.onNodeWithTag("library.optimize").performScrollTo().assertIsEnabled().performClick()
         compose.onNodeWithText(context.getString(R.string.library_optimize_search_followup)).assertIsDisplayed()
         compose.runOnIdle {
             assertEquals(1, synced)
             assertEquals("Optimize Search dispatches the local rebuild", 1, optimized)
         }
 
-        compose.onNodeWithTag("library.relinkFolder.root").performClick()
+        compose.onNodeWithTag("library.relinkFolder.root").performScrollTo().performClick()
         compose.runOnIdle { assertEquals("root", relinked?.id) }
 
-        compose.onNodeWithTag("library.removeFolder.root").performClick()
-        compose.onNodeWithText(context.getString(R.string.library_remove_folder_title)).assertIsDisplayed()
+        compose.onNodeWithTag("library.removeFolder.root").performScrollTo().performClick()
+        // The dialog title and its confirm button carry the same label.
+        compose.onAllNodes(hasText(context.getString(R.string.library_remove_folder_title)) and hasAnyAncestor(isDialog()))
+            .onFirst().assertIsDisplayed()
         compose.onAllNodesWithText(context.getString(R.string.library_remove_folder)).onLast().performClick()
         compose.runOnIdle { assertEquals("root", removed?.id) }
 
@@ -112,9 +125,9 @@ class LibrarySettingsDeviceTest {
             failed = 1,
             issues = listOf(LibraryIssue("/Music/bad.flac", "Unreadable", null)),
         )
-        compose.onNodeWithTag("library.failures").assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.library_failed_count, 1)).assertIsDisplayed()
-        compose.onNodeWithText("/Music/bad.flac").assertIsDisplayed()
+        compose.onNodeWithTag("library.failures").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.library_failed_count, 1)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("/Music/bad.flac").performScrollTo().assertIsDisplayed()
         assertFalse(compose.onAllNodesWithText("/Music/song.flac").fetchSemanticsNodes().isNotEmpty())
     }
 
@@ -131,37 +144,39 @@ class LibrarySettingsDeviceTest {
         var saved: LibrarySettings? = null
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Light) {
-                LibrarySettingsContent(
-                    state = state,
-                    onSettingsChanged = {
-                        saved = it
-                        state = state.copy(settings = it)
-                    },
-                )
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    LibrarySettingsContent(
+                        state = state,
+                        onSettingsChanged = {
+                            saved = it
+                            state = state.copy(settings = it)
+                        },
+                    )
+                }
             }
         }
 
-        compose.onNodeWithTag("library.pendingResync").assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.library_interval_manual)).performClick()
+        compose.onNodeWithTag("library.pendingResync").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.library_interval_manual)).performScrollTo().performClick()
         compose.runOnIdle { assertEquals("manual", saved?.interval) }
 
-        compose.onNodeWithTag("library.delimiters.artists.input").performTextInput("|")
-        compose.onNodeWithTag("library.delimiters.artists.add").performClick()
+        compose.onNodeWithTag("library.delimiters.artists.input").performScrollTo().performTextInput("|")
+        compose.onNodeWithTag("library.delimiters.artists.add").performScrollTo().performClick()
         compose.runOnIdle { assertTrue(saved?.artists?.contains("|") == true) }
 
         // Duplicate and overlong tokens stay in the editor with their error and
         // never reach the service.
         val before = saved
-        compose.onNodeWithTag("library.delimiters.artists.input").performTextInput("|")
-        compose.onNodeWithTag("library.delimiters.artists.add").performClick()
-        compose.onNodeWithText(context.getString(R.string.library_delimiter_error_duplicate)).assertIsDisplayed()
+        compose.onNodeWithTag("library.delimiters.artists.input").performScrollTo().performTextInput("|")
+        compose.onNodeWithTag("library.delimiters.artists.add").performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.library_delimiter_error_duplicate)).performScrollTo().assertIsDisplayed()
         compose.runOnIdle { assertEquals(before, saved) }
 
-        compose.onNodeWithTag("library.delimiters.artists.remove.|").performClick()
+        compose.onNodeWithTag("library.delimiters.artists.remove.|").performScrollTo().performClick()
         compose.runOnIdle { assertFalse(saved?.artists?.contains("|") == true) }
 
-        compose.onNodeWithTag("library.delimiters.artists.input").performTextInput("123456")
-        compose.onNodeWithTag("library.delimiters.artists.add").performClick()
-        compose.onNodeWithText(context.getString(R.string.library_delimiter_error_too_long)).assertIsDisplayed()
+        compose.onNodeWithTag("library.delimiters.artists.input").performScrollTo().performTextInput("123456")
+        compose.onNodeWithTag("library.delimiters.artists.add").performScrollTo().performClick()
+        compose.onNodeWithText(context.getString(R.string.library_delimiter_error_too_long)).performScrollTo().assertIsDisplayed()
     }
 }

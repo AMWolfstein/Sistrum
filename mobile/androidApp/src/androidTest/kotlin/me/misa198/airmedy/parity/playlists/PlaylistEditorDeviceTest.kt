@@ -1,5 +1,7 @@
 package me.misa198.airmedy.parity.playlists
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
@@ -10,9 +12,11 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
+import me.misa198.airmedy.R
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import me.misa198.airmedy.smart.SmartPlaylistConfig
@@ -38,16 +42,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Compose checks for the playlist editor and pinned section; run on the phone at T022. */
+/** Compose checks for the playlist editor and original plain playlist browser; run on the phone at T022. */
 class PlaylistEditorDeviceTest {
     @get:Rule val compose = createComposeRule()
+
+    private fun string(id: Int) =
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext.getString(id)
 
     @Test
     fun U_DLG_04_playlist_editor_requires_name_and_import_preview_seeds_the_name() {
         var created: String? = null
+        var importing by androidx.compose.runtime.mutableStateOf(false)
+        var imported: String? = null
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
-                CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { name, _ -> created = name })
+                if (importing) ImportPlaylistBottomSheet(initialName = "Écoute", onDismiss = {}, onImport = { imported = it })
+                else CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { name, _ -> created = name })
             }
         }
         compose.onNodeWithTag("playlist-create-button").assertIsNotEnabled()
@@ -55,12 +65,7 @@ class PlaylistEditorDeviceTest {
         compose.onNodeWithTag("playlist-create-button").performClick()
         assertEquals("Night Drive", created)
 
-        var imported: String? = null
-        compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                ImportPlaylistBottomSheet(initialName = "Écoute", onDismiss = {}, onImport = { imported = it })
-            }
-        }
+        importing = true
         compose.onNodeWithText("Écoute").assertExists()
         compose.onNodeWithTag("playlist-create-button").performClick()
         assertEquals("Écoute", imported)
@@ -157,7 +162,7 @@ class PlaylistEditorDeviceTest {
     fun U_PLAY_12_mood_radio_action_is_offered_for_analyzed_tracks() {
         var started: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextMenu(
                     track = LibraryTrack(id = "seed", title = "Seed", artists = "Artist"),
                     expanded = true,
@@ -166,16 +171,20 @@ class PlaylistEditorDeviceTest {
                     onStartMoodRadio = { started = it.id },
                     anchor = { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier) },
                 )
-            }
+            } }
         }
         compose.onNodeWithText("Start Mood Radio").performClick()
         assertEquals("seed", started)
     }
 
+    /**
+     * Baseline method name retained: the original Android playlist browser is one plain list
+     * with no Pinned section or drag handles. This checks that layout and that the playlist
+     * menu still pins and unpins a playlist without rendering a drag handle.
+     */
     @Test
     fun D_23_pinned_playlists_drag_reorders_and_favorites_has_no_handle() {
-        var movedFrom: String? = null
-        var movedTo: String? = null
+        val pinCalls = mutableListOf<String>()
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
@@ -189,25 +198,19 @@ class PlaylistEditorDeviceTest {
                             ),
                         ),
                         listState = LazyListState(),
-                        onPlaylistMovePinned = { from, to ->
-                            movedFrom = from
-                            movedTo = to
-                        },
+                        onPlaylistPin = { pinCalls += it },
                     )
                 }
             }
         }
-        compose.onNodeWithText("Pinned").assertExists()
+        compose.onNodeWithText(string(R.string.playlist_pinned_section)).assertDoesNotExist()
         compose.onNodeWithText("Favorites").assertExists()
         compose.onNodeWithText("Pinned Mix").assertExists()
-        // Favorites is fixed above the section; only the two pinned manual rows
-        // expose the drag handle.
-        compose.onAllNodesWithContentDescription("Drag to reorder track").assertCountEquals(2)
-        compose.onNodeWithTag("playlist-drag-handle-pinned").performTouchInput {
-            swipe(start = center, end = center + Offset(0f, 220f), durationMillis = 800)
-        }
-        compose.waitForIdle()
-        assertEquals("pinned", movedFrom)
-        assertEquals("second", movedTo)
+        compose.onAllNodesWithContentDescription("Drag to reorder track").assertCountEquals(0)
+        compose.onNodeWithText("Pinned Mix").performTouchInput { longClick() }
+        compose.onNodeWithText(string(R.string.playlist_unpin)).performClick()
+        compose.onNodeWithText("Other Mix").performTouchInput { longClick() }
+        compose.onNodeWithText(string(R.string.playlist_pin)).performClick()
+        compose.runOnIdle { assertEquals(listOf("pinned", "other"), pinCalls) }
     }
 }

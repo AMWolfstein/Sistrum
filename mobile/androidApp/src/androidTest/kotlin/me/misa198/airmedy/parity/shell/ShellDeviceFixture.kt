@@ -2,6 +2,7 @@ package me.misa198.airmedy.parity.shell
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -96,7 +97,10 @@ internal class ShellPlayer {
     val queue get() = PlaybackService.queueState.value
 
     fun start() {
-        if (android.os.Build.VERSION.SDK_INT >= 33) {
+        // Some vendor builds refuse runtime grants from tests; install with -g grants it already.
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            targetContext.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
+        ) {
             InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
                 targetContext.packageName, "android.permission.POST_NOTIFICATIONS",
             )
@@ -111,8 +115,11 @@ internal class ShellPlayer {
     }
 
     fun stop() {
-        command(PlaybackService.ActionStop)
+        // Stop never starts playback, so like the app it is sent without a foreground promise.
+        targetContext.startService(PlaybackService.intent(targetContext, PlaybackService.ActionStop))
         targetContext.stopService(Intent(targetContext, PlaybackService::class.java))
+        // The state outlives the service; the next test must not start on this one's leftovers.
+        await { state == PlaybackState.Idle }
     }
 
     fun await(condition: () -> Boolean) {

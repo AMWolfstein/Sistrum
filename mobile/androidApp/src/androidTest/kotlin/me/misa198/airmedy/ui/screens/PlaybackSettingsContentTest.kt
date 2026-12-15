@@ -65,7 +65,8 @@ class PlaybackSettingsContentTest {
             for ((x, y, expected) in listOf(
                 Triple(8, 64, colors.background),
                 Triple(32, 64, colors.card),
-                Triple(160, 548, colors.background),
+                // The card is taller than the page here, so sample the side gutter.
+                Triple(8, 548, colors.background),
             )) {
                 val actual = pixels[(x * density).toInt(), (y * density).toInt()]
                 assertEquals("Incorrect card/page surface in $mode", expected.red, actual.red, 1f / 255f)

@@ -24,9 +24,6 @@ sealed interface AppIntent {
 
     data object NavigateBack : AppIntent
 
-    /** Desktop Home's Overview/Analytics switch. */
-    data class ShowHomeAnalytics(val shown: Boolean) : AppIntent
-
     data class SetThemeMode(val themeMode: ThemeMode) : AppIntent
 
     data class SetReduceTransparency(val enabled: Boolean) : AppIntent

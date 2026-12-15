@@ -199,7 +199,6 @@
         <item quantity="many">%d треков</item>
         <item quantity="other">%d треков</item>
     </plurals>
-    <string name="library_recently_added">Недавно добавленные</string>
     <string name="library_empty_title">Музыка пока не синхронизирована</string>
     <string name="library_empty_description">Запустите синхронизацию на компьютере, чтобы перенести медиатеку сюда.</string>
     <string name="cancel">Отмена</string>

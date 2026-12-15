@@ -49,10 +49,12 @@ class AirmedyMarqueeTextTest {
         var fade by mutableStateOf(false)
         var theme by mutableStateOf(ThemeMode.Dark)
         var fadeWidth = 0
+        var containerWidth = 0
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
             AirmedyTheme(themeMode = theme) {
                 fadeWidth = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
+                containerWidth = with(androidx.compose.ui.platform.LocalDensity.current) { 120.dp.roundToPx() }
                 Box(Modifier.width(120.dp)) {
                     AirmedyMarqueeText(text, MaterialTheme.colorScheme.onSurface, MaterialTheme.typography.bodyMedium, fade = fade)
                 }
@@ -67,7 +69,8 @@ class AirmedyMarqueeTextTest {
             composeTestRule.runOnIdle { fade = true }
             composeTestRule.mainClock.advanceTimeByFrame()
             val faded = node.captureToImage().asAndroidBitmap()
-            val unchangedWidth = original.width - fadeWidth
+            // The node is as wide as the whole text; the fade sits at the container edge.
+            val unchangedWidth = containerWidth - fadeWidth
             assertTrue("Fade must preserve text before the trailing edge in $mode",
                 Bitmap.createBitmap(original, 0, 0, unchangedWidth, original.height)
                     .sameAs(Bitmap.createBitmap(faded, 0, 0, unchangedWidth, faded.height)))

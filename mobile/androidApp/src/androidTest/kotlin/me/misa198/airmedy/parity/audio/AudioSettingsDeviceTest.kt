@@ -26,9 +26,9 @@ class AudioSettingsDeviceTest {
         var gain = 0f
         var renamed = ""
         val profile = EqualizerProfile("user_a","Original",List(10) { 0f },false)
+        val app = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         compose.setContent {
-            App(
-                uiState = AppUiState(selectedDestination = AppDestination.Settings),
+            app.Render(
                 destinations = AppDestinationModels(settings = SettingsDestinationModel(
                     equalizer = EqualizerSettings(enabled = true, widthAvailable = true,
                         presetKey = profile.key, userProfiles = listOf(profile)),
@@ -56,9 +56,9 @@ class AudioSettingsDeviceTest {
     @Test
     fun U_SET_10_disabled_duration_and_last_enabled_value() {
         var seconds by mutableIntStateOf(0)
+        val app = AppHarness(AppUiState(selectedDestination = AppDestination.Settings))
         compose.setContent {
-            App(
-                uiState = AppUiState(selectedDestination = AppDestination.Settings),
+            app.Render(
                 destinations = AppDestinationModels(settings = SettingsDestinationModel(
                     crossfadeSeconds = seconds, lastEnabledCrossfadeSeconds = 7,
                     onCrossfadeSecondsChanged = { seconds = it },

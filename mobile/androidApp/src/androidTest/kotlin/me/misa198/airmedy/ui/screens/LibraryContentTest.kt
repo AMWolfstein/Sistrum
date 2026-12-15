@@ -1,6 +1,5 @@
 package me.misa198.airmedy.ui.screens
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
@@ -10,13 +9,11 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
 import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.test.platform.app.InstrumentationRegistry
 import me.misa198.airmedy.R
 import me.misa198.airmedy.settings.ThemeMode
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.sync.LibraryAlbum
 import me.misa198.airmedy.ui.theme.AirmedyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -72,61 +69,50 @@ class LibraryContentTest {
 
     @Test
     fun libraryContentRendersRecentTracksGridAndTriggersTrackClick() {
-        var clickedTrackId: String? = null
-        val recentTracks = listOf(
-            LibraryTrack(id = "r1", title = "Recent Song 1", artists = "Artist 1"),
-            LibraryTrack(id = "r2", title = "Recent Song 2", artists = "Artist 2"),
-        )
-
+        // The Library root no longer renders a Recently Added track grid; its section links remain.
+        var tracksClicked = false
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
-                LibraryContent(
-                    recentTracks = recentTracks,
-                    onTrackClick = { clickedTrackId = it },
-                )
+                LibraryContent(onTracksSelected = { tracksClicked = true })
             }
         }
 
         val context = InstrumentationRegistry.getInstrumentation().targetContext
 
-        composeTestRule.onNodeWithText(context.getString(R.string.library_recently_added)).assertIsDisplayed()
-        composeTestRule.onNodeWithText("Recent Song 1").assertIsDisplayed()
-        composeTestRule.onNodeWithText("Recent Song 2").assertIsDisplayed().performClick()
-
-        assertEquals("r2", clickedTrackId)
+        composeTestRule.onNodeWithText("Recently Added").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Recent Song 1").assertDoesNotExist()
+        composeTestRule.onNodeWithText(context.getString(R.string.library_tracks)).performClick()
+        assertTrue(tracksClicked)
     }
 
     @Test
     fun holdingRecentlyAddedTrackOpensContextMenu() {
-        val track = LibraryTrack(id = "r1", title = "Recent Song", artists = "Artist")
+        // With the Recently Added grid removed, the Library root has no track card to hold.
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
-                    LibraryContent(recentTracks = listOf(track))
+                    LibraryContent()
                 }
             }
         }
 
-        composeTestRule.onNodeWithText("Recent Song").performTouchInput { longClick() }
-
-        composeTestRule.onNodeWithText("Track info").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Recent Song").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Track info").assertDoesNotExist()
     }
 
     @Test
     fun trackInfoSheetOpensFromRecentlyAddedGrid() {
-        val track = LibraryTrack(id = "r1", title = "Recent Song", artists = "Artist")
+        // With the Recently Added grid removed, there is no track info sheet to open from it.
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
-                    LibraryContent(recentTracks = listOf(track))
+                    LibraryContent()
                 }
             }
         }
 
-        composeTestRule.onNodeWithText("Recent Song").performTouchInput { longClick() }
-        composeTestRule.onNodeWithText("Track info").performClick()
-
-        composeTestRule.onNodeWithText("Coming soon").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Track info").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Coming soon").assertDoesNotExist()
     }
 
     @Test
@@ -135,10 +121,15 @@ class LibraryContentTest {
         var clicked: String? = null
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
-                LibraryContent(
-                    recentTracks = (1..5).map { LibraryTrack(id = "$it", title = "Card $it", artists = "Artist") },
-                    onTrackClick = { clicked = it },
-                    contentPadding = PaddingValues(horizontal = 24.dp),
+                LibraryAlbumsContent(
+                    uiState = LibraryAlbumsUiState(
+                        isLoaded = true,
+                        albums = (1..5).map { index ->
+                            LibraryAlbum(id = "$index", title = "Card $index", sortTitle = "Card $index")
+                        },
+                        layoutMode = AlbumLayoutMode.Grid,
+                    ),
+                    onAlbumClick = { clicked = it.id },
                     modifier = Modifier.requiredSize(width.value, 1000.dp),
                 )
             }

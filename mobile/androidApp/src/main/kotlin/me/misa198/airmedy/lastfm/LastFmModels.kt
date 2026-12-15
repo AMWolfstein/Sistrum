@@ -17,7 +17,7 @@ data class LastFmTrack(
 data class LastFmStatus(
     val connected: Boolean = false,
     val username: String = "",
-    val working: Boolean = true,
+    val working: Boolean = false,
     val configured: Boolean = true,
     val failed: Boolean = false,
     val avatarPath: String? = null,

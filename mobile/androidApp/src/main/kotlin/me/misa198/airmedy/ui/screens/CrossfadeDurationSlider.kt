@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -85,8 +86,9 @@ internal fun CrossfadeDurationSlider(
             contentAlignment = Alignment.Center,
         ) {
             Canvas(modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                drawCrossfadeTrack(
+                drawStepSliderTrack(
                     fraction = fraction,
+                    tickCount = 12,
                     trackColor = colors.buttonSecondary,
                     fillColor = colors.primary,
                 )
@@ -117,7 +119,13 @@ internal const val CrossfadeDurationSliderTrackTag = "crossfade-duration-slider-
 internal const val CrossfadeDurationSliderMinimumTag = "crossfade-duration-slider-minimum"
 internal const val CrossfadeDurationSliderMaximumTag = "crossfade-duration-slider-maximum"
 
-private fun DrawScope.drawCrossfadeTrack(fraction: Float, trackColor: androidx.compose.ui.graphics.Color, fillColor: androidx.compose.ui.graphics.Color) {
+/** Shared settings slider: visible thumb, primary fill, and one tick per integer step. */
+internal fun DrawScope.drawStepSliderTrack(
+    fraction: Float,
+    tickCount: Int,
+    trackColor: Color,
+    fillColor: Color,
+) {
     val trackHeight = 6.dp.toPx()
     val centerY = 24.dp.toPx()
     val radius = trackHeight / 2f
@@ -125,9 +133,10 @@ private fun DrawScope.drawCrossfadeTrack(fraction: Float, trackColor: androidx.c
     val thumbX = (size.width * fraction).coerceIn(0f, size.width)
     drawRoundRect(fillColor, Offset(0f, centerY - radius), Size(thumbX, trackHeight), CornerRadius(radius, radius))
     drawCircle(fillColor, radius = 10.dp.toPx(), center = Offset(thumbX, centerY))
-    // The 12 integer settings are visible as a fixed scale below the track.
-    repeat(12) { index ->
-        val tickX = size.width * index / 11f
-        drawCircle(trackColor, radius = 2.dp.toPx(), center = Offset(tickX, 42.dp.toPx()))
+    if (tickCount > 1) {
+        repeat(tickCount) { index ->
+            val tickX = size.width * index / (tickCount - 1).toFloat()
+            drawCircle(trackColor, radius = 2.dp.toPx(), center = Offset(tickX, 42.dp.toPx()))
+        }
     }
 }

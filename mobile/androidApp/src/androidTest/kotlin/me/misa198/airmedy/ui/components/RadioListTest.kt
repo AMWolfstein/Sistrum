@@ -1,5 +1,6 @@
 package me.misa198.airmedy.ui.components
 
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -52,14 +53,23 @@ class RadioListTest {
         compose.onNodeWithText(resourceLabel).assertIsSelected()
         for (mode in listOf(ThemeMode.Light, ThemeMode.Dark)) {
             compose.runOnIdle { theme = mode }
-            val pixels = compose.onNodeWithTag("radio_list_selected_check", useUnmergedTree = true).captureToImage().toPixelMap()
-            var primaryPixelFound = false
-            for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
-                val pixel = pixels[x, y]
-                if (abs(pixel.red - colors.primary.red) < 0.02f &&
-                    abs(pixel.green - colors.primary.green) < 0.02f &&
-                    abs(pixel.blue - colors.primary.blue) < 0.02f) primaryPixelFound = true
+            // Let the new theme reach the screen before copying its pixels.
+            compose.waitForIdle()
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            fun checkUsesPrimary(): Boolean {
+                val pixels = compose.onNodeWithTag("radio_list_selected_check", useUnmergedTree = true).captureToImage().toPixelMap()
+                for (y in 0 until pixels.height) for (x in 0 until pixels.width) {
+                    val pixel = pixels[x, y]
+                    if (abs(pixel.red - colors.primary.red) < 0.02f &&
+                        abs(pixel.green - colors.primary.green) < 0.02f &&
+                        abs(pixel.blue - colors.primary.blue) < 0.02f) return true
+                }
+                return false
             }
+            // The first screen copy can be a frame older than the composition.
+            var primaryPixelFound = false
+            val deadline = SystemClock.uptimeMillis() + 3_000
+            while (!primaryPixelFound && SystemClock.uptimeMillis() < deadline) primaryPixelFound = checkUsesPrimary()
             assertTrue("Selected check must use primary in $mode", primaryPixelFound)
         }
         compose.onNodeWithText(resourceLabel).performClick()

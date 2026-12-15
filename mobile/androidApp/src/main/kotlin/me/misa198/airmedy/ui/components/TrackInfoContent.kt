@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +84,16 @@ internal fun trackQualityBadgeStyle(
         background = colors.qualityDsdSurface.copy(alpha = 0.10f),
         border = colors.qualityDsd.copy(alpha = 0.30f),
     )
+    TrackAudioQuality.Unknown -> null
+}
+
+internal data class TrackQualityBadgeSpec(val labelRes: Int, val symbol: String)
+
+internal fun trackQualityBadgeSpec(quality: TrackAudioQuality): TrackQualityBadgeSpec? = when (quality) {
+    TrackAudioQuality.Lossy -> TrackQualityBadgeSpec(R.string.track_info_quality_lossy, MaterialSymbols.MusicNote)
+    TrackAudioQuality.Lossless -> TrackQualityBadgeSpec(R.string.track_info_quality_lossless, MaterialSymbols.GraphicEq)
+    TrackAudioQuality.HiRes -> TrackQualityBadgeSpec(R.string.track_info_quality_hi_res, MaterialSymbols.Bolt)
+    TrackAudioQuality.Dsd -> TrackQualityBadgeSpec(R.string.track_info_quality_dsd, MaterialSymbols.Crown)
     TrackAudioQuality.Unknown -> null
 }
 
@@ -220,14 +231,17 @@ internal fun TrackInfoContent(
         }
         if (onEditMetadata != null || onOpenFile != null || onShareFile != null) {
             item {
-                Row(
+                // Wraps to a second line when the three buttons do not fit.
+                FlowRow(
                     Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     onEditMetadata?.let {
                         AirmedyPillButton(
                             label = stringResource(R.string.track_info_edit_metadata),
                             onClick = it,
+                            fullWidth = false,
                             variant = AirmedyPillButtonVariant.Secondary,
                             modifier = Modifier.testTag("trackInfo.editMetadata"),
                         )
@@ -236,6 +250,7 @@ internal fun TrackInfoContent(
                         AirmedyPillButton(
                             label = stringResource(R.string.track_info_open_file),
                             onClick = it,
+                            fullWidth = false,
                             variant = AirmedyPillButtonVariant.Secondary,
                             modifier = Modifier.testTag("trackInfo.openFile"),
                         )
@@ -244,6 +259,7 @@ internal fun TrackInfoContent(
                         AirmedyPillButton(
                             label = stringResource(R.string.track_info_share_file),
                             onClick = it,
+                            fullWidth = false,
                             variant = AirmedyPillButtonVariant.Secondary,
                             modifier = Modifier.testTag("trackInfo.shareFile"),
                         )
@@ -271,19 +287,13 @@ private fun TrackQualityBadge(quality: TrackAudioQuality, modifier: Modifier = M
     if (quality == TrackAudioQuality.Unknown) return
     val colors = LocalAirmedyColors.current
     val style = trackQualityBadgeStyle(quality, colors) ?: return
-    val (label, symbol) = when (quality) {
-        TrackAudioQuality.Lossy -> R.string.track_info_quality_lossy to MaterialSymbols.MusicNote
-        TrackAudioQuality.Lossless -> R.string.track_info_quality_lossless to MaterialSymbols.GraphicEq
-        TrackAudioQuality.HiRes -> R.string.track_info_quality_hi_res to MaterialSymbols.Bolt
-        TrackAudioQuality.Dsd -> R.string.track_info_quality_dsd to MaterialSymbols.Crown
-        TrackAudioQuality.Unknown -> return
-    }
+    val spec = trackQualityBadgeSpec(quality) ?: return
     Row(
         modifier = modifier.clip(RoundedCornerShape(50)).background(style.background).border(1.dp, style.border, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        MaterialSymbol(symbol, null, size = 14.dp, tint = style.foreground)
-        Text(stringResource(label), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = style.foreground)
+        MaterialSymbol(spec.symbol, null, size = 14.dp, tint = style.foreground)
+        Text(stringResource(spec.labelRes), style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = style.foreground)
     }
 }

@@ -26,6 +26,7 @@ import me.misa198.airmedy.ui.screens.sortTracks
 import me.misa198.airmedy.ui.screens.playbackRequestFor
 import me.misa198.airmedy.ui.screens.collectionPlaybackRequestFor
 import me.misa198.airmedy.ui.components.homeTrackSectionHeight
+import me.misa198.airmedy.ui.components.homeTrackSectionRowHeight
 import me.misa198.airmedy.ui.components.homeTrackSectionRows
 import me.misa198.airmedy.player.MaxPlaybackQueueSize
 import org.junit.Assert.assertEquals
@@ -83,6 +84,9 @@ class LibraryTracksViewModelTest {
         assertEquals(2, homeTrackSectionRows(2))
         assertEquals(182.dp, homeTrackSectionHeight(1))
         assertEquals(384.dp, homeTrackSectionHeight(2))
+        val row = homeTrackSectionRowHeight(24.dp)
+        assertEquals(190.dp, row)
+        assertEquals(400.dp, homeTrackSectionHeight(2, row))
     }
 
     private val sampleTracks = listOf(

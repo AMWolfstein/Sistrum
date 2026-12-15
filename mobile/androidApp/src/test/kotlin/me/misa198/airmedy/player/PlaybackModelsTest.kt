@@ -194,6 +194,36 @@ class PlaybackModelsTest {
         assertFalse(canPreloadNext(isCrossfading = true))
         assertTrue(canPreloadNext(isCrossfading = false))
     }
+
+    @Test
+    fun `polling speeds up just before the crossfade window`() {
+        assertEquals(PlaybackPollIntervalMs, playbackPollDelayMs(0, positionMs = 115_000, durationMs = 120_000))
+        assertEquals(PlaybackPollIntervalMs, playbackPollDelayMs(4, positionMs = 114_000, durationMs = 120_000))
+        assertEquals(CrossfadePollIntervalMs, playbackPollDelayMs(4, positionMs = 115_500, durationMs = 120_000))
+        assertEquals(CrossfadePollIntervalMs, playbackPollDelayMs(4, positionMs = 116_000, durationMs = 120_000))
+        assertEquals(PlaybackPollIntervalMs, playbackPollDelayMs(4, positionMs = 120_000, durationMs = 120_000))
+        assertEquals(PlaybackPollIntervalMs, playbackPollDelayMs(4, positionMs = 1_000, durationMs = 1_999))
+    }
+
+    @Test
+    fun `polling stays normal while a fade is active or no next track is preloaded`() {
+        assertEquals(
+            PlaybackPollIntervalMs,
+            playbackPollDelayMs(4, positionMs = 115_500, durationMs = 120_000, preloadedNextReady = false),
+        )
+        assertEquals(
+            PlaybackPollIntervalMs,
+            playbackPollDelayMs(4, positionMs = 116_000, durationMs = 120_000, preloadedNextReady = false),
+        )
+        assertEquals(
+            PlaybackPollIntervalMs,
+            playbackPollDelayMs(4, positionMs = 116_000, durationMs = 120_000, fadeActive = true),
+        )
+        assertEquals(
+            CrossfadePollIntervalMs,
+            playbackPollDelayMs(4, positionMs = 115_500, durationMs = 120_000, preloadedNextReady = true),
+        )
+    }
     @Test
     fun `audio becoming noisy pauses playback`() {
         assertTrue(audioBecomingNoisyRequiresPause(AudioManager.ACTION_AUDIO_BECOMING_NOISY))

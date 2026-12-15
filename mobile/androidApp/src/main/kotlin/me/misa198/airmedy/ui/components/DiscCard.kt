@@ -22,9 +22,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
+
+/** Same line box for Latin, Arabic and CJK fallback fonts, including their ascenders and descenders. */
+internal val DiscCardTextLineHeight = 24.sp
+private val DiscCardLineHeightStyle = LineHeightStyle.Default.copy(trim = LineHeightStyle.Trim.None)
 
 @Composable
 fun DiscCard(
@@ -90,7 +96,11 @@ fun DiscCard(
 
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            style = MaterialTheme.typography.bodyMedium.copy(
+                fontWeight = FontWeight.SemiBold,
+                lineHeight = DiscCardTextLineHeight,
+                lineHeightStyle = DiscCardLineHeightStyle,
+            ),
             color = colors.textMain,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -99,7 +109,10 @@ fun DiscCard(
 
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.copy(
+                lineHeight = DiscCardTextLineHeight,
+                lineHeightStyle = DiscCardLineHeightStyle,
+            ),
             color = colors.textMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
