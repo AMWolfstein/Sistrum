@@ -77,7 +77,7 @@ import me.misa198.airmedy.ui.components.TrackContextMenuActions
 import me.misa198.airmedy.player.PlaybackItem
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.player.PlaybackState
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.components.liquidGlassBackground
 import me.misa198.airmedy.ui.components.rememberArtworkThumbnail
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors

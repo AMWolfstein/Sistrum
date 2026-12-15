@@ -13,7 +13,7 @@ import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.test.platform.app.InstrumentationRegistry
 import me.misa198.airmedy.R
 import me.misa198.airmedy.settings.ThemeMode
-import me.misa198.airmedy.sync.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryAlbum
 import me.misa198.airmedy.ui.theme.AirmedyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

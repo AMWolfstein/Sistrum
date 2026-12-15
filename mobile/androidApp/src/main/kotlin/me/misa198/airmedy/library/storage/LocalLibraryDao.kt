@@ -3,7 +3,6 @@ package me.misa198.airmedy.library.storage
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.SkipQueryVerification
-import kotlinx.coroutines.flow.Flow
 
 internal data class LocalSettingsRow(
     val interval: String,
@@ -289,19 +288,6 @@ internal interface LocalLibraryDao {
         """,
     )
     suspend fun lyricsSettings(): LocalLyricsSettingsRow?
-
-    @Query(
-        """
-        SELECT prefer_local_lyrics AS preferLocal,
-               lyrics_subfolder_enabled AS subfolderEnabled,
-               lyrics_subfolder_name AS subfolderName,
-               lyrics_folder_enabled AS folderEnabled,
-               lyrics_folder_path AS folderPath,
-               lyrics_folder_uri AS folderUri
-        FROM app_settings WHERE id = 1
-        """,
-    )
-    fun observeLyricsSettings(): Flow<LocalLyricsSettingsRow>
 
     @Query("SELECT path FROM tracks WHERE id = :id LIMIT 1")
     suspend fun trackPath(id: String): String?

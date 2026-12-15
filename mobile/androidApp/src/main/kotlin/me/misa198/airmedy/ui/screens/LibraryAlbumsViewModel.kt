@@ -15,8 +15,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import me.misa198.airmedy.R
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.libraryAlphabeticalComparator
 import me.misa198.airmedy.player.PlaybackController
 

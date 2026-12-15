@@ -72,9 +72,10 @@ class StorageApi31Test {
         assertEquals(StorageStatus.Ready, storage.status.value)
         val file = StoragePaths.databaseFile(root, development = false)
         android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { database ->
-            assertTrue(database.count("sync_tracks") >= 4)
+            assertTrue(database.count("tracks") >= 4)
             assertTrue(database.count("app_settings") == 1)
             assertTrue(database.count("sqlite_master WHERE name = 'schema_migrations'") == 1)
+            assertTrue(database.count("sqlite_master WHERE name = 'sync_tracks'") == 0)
         }
         storage.close()
     }

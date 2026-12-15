@@ -3,7 +3,7 @@ package me.misa198.airmedy.ui.components
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import me.misa198.airmedy.R
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.theme.AirmedyColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

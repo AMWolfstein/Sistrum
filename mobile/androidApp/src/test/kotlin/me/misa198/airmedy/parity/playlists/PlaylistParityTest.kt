@@ -53,7 +53,7 @@ import me.misa198.airmedy.library.metadata.MetadataExtractor
 import me.misa198.airmedy.library.metadata.ScanFile
 import me.misa198.airmedy.domain.Album
 import me.misa198.airmedy.domain.MetadataRead
-import me.misa198.airmedy.sync.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryPlaylist
 import me.misa198.airmedy.ui.components.ContextActionMenuEntry
 import me.misa198.airmedy.ui.components.TrackContextMenuCallbacks
 import me.misa198.airmedy.ui.components.TrackContextMenuLabels

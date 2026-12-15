@@ -36,7 +36,7 @@ internal fun LibraryAlbumsContent(
     modifier: Modifier = Modifier,
     listState: LazyListState = remember(uiState.sortOption, uiState.sortOrder) { LazyListState() },
     contentPadding: PaddingValues = PaddingValues(),
-    onAlbumClick: ((me.misa198.airmedy.sync.LibraryAlbum) -> Unit)? = null,
+    onAlbumClick: ((me.misa198.airmedy.library.model.LibraryAlbum) -> Unit)? = null,
     hazeState: HazeState? = null,
     playbackQueue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(),
     onAlbumPlay: (String, Boolean) -> Unit = { _, _ -> },

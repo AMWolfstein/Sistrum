@@ -26,7 +26,7 @@ import me.misa198.airmedy.smart.SmartRuleField
 import me.misa198.airmedy.smart.SmartRuleGroup
 import me.misa198.airmedy.smart.SmartRuleOperator
 import me.misa198.airmedy.smart.SmartRuleValue
-import me.misa198.airmedy.sync.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryPlaylist
 import me.misa198.airmedy.ui.screens.PlaylistDetailsUiState
 import me.misa198.airmedy.ui.screens.MoodDensityMap
 import me.misa198.airmedy.ui.screens.SmartPlaylistEditorSheet

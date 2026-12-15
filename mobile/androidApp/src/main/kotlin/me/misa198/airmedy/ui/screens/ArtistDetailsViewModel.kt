@@ -11,10 +11,10 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackRequest
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryArtist
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.metadataObject
 
 data class ArtistDetailsUiState(
     val artist: LibraryArtist? = null,

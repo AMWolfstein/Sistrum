@@ -15,7 +15,6 @@ import me.misa198.airmedy.library.storage.LibraryBootstrap
 import me.misa198.airmedy.lyrics.createLyricsPluginService
 import me.misa198.airmedy.player.AndroidPlaybackRuntime
 import me.misa198.airmedy.player.PlaybackLibraryEvents
-import me.misa198.airmedy.sync.AndroidSyncRuntime
 
 internal open class AirmedyApplication : Application(), LibraryRuntimeHost,
     me.misa198.airmedy.library.metadata.MetadataRecoveryGate {
@@ -124,7 +123,6 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost,
         }
         // Both runtimes wrap the app-scoped database object. They do no I/O and
         // are available before the first query opens the file on a worker.
-        AndroidSyncRuntime.initialize(this)
         AndroidPlaybackRuntime.initialize(this, this)
         AndroidPlaylistRuntime.initialize(this, this)
         bootstrap.start()

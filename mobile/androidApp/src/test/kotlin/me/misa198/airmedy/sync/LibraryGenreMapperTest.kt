@@ -1,5 +1,8 @@
 package me.misa198.airmedy.sync
 
+import me.misa198.airmedy.library.model.LibraryGenre
+import me.misa198.airmedy.library.model.LibraryTrackRow
+import me.misa198.airmedy.library.model.libraryGenresFrom
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

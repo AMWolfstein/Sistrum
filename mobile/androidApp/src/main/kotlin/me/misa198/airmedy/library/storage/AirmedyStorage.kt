@@ -16,7 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import me.misa198.airmedy.library.listening.ListeningTrackSnapshots
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 
 internal sealed interface StorageStatus {
     data object Loading : StorageStatus
@@ -31,7 +31,7 @@ internal sealed interface StorageStatus {
  */
 internal interface LibraryStorage {
     val status: StateFlow<StorageStatus>
-    val database: SyncDatabase
+    val database: AirmedyDatabase
     suspend fun start()
     fun close()
 }
@@ -82,7 +82,7 @@ internal class AirmedyStorage(
     private val _status = MutableStateFlow<StorageStatus>(StorageStatus.Loading)
     private val startMutex = Mutex()
 
-    private val databaseInstance = SyncDatabase.create(
+    private val databaseInstance = AirmedyDatabase.create(
         context = appContext,
         databaseFile = file,
         beforeOpen = { prepareDatabase(openAttempt) },
@@ -93,7 +93,7 @@ internal class AirmedyStorage(
     )
 
     override val status: StateFlow<StorageStatus> = _status.asStateFlow()
-    override val database: SyncDatabase get() = databaseInstance
+    override val database: AirmedyDatabase get() = databaseInstance
 
     internal val isReady: Boolean get() = _status.value is StorageStatus.Ready
 
@@ -133,6 +133,7 @@ internal class AirmedyStorage(
         // available to history even if the local file is never imported.
         ListeningTrackSnapshots.refreshForHistory(db)
         validatePragmas(db)
+        runCatching { LegacySyncConversion.retryPendingArtwork(db, File(file.parentFile, "artwork")) }
         _status.value = StorageStatus.Ready
     }
 
@@ -168,9 +169,44 @@ internal class AirmedyStorage(
                         "Database schema version ${inspection.userVersion} is newer than this app supports; the database was not changed",
                     )
                 }
+                validateExistingNativeLedger(file, inspection)
             }
         }
         attempt.check()
+    }
+
+    /**
+     * Reject a damaged native ledger before Room gets a chance to run a schema
+     * migration on an existing file. A valid shorter prefix is allowed: the
+     * native migrator applies its remaining versions after Room opens.
+     */
+    private fun validateExistingNativeLedger(file: File, inspection: AirmedyDatabaseIdentity.Inspection) {
+        if (inspection.kind != AirmedyDatabaseIdentity.Kind.Native &&
+            inspection.kind != AirmedyDatabaseIdentity.Kind.LegacyAndroid
+        ) return
+        val database = android.database.sqlite.SQLiteDatabase.openDatabase(
+            file.path,
+            null,
+            android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
+            AirmedyDatabaseIdentity.NoDeleteOnCorruption,
+        )
+        try {
+            val hasLedger = database.rawQuery(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations' LIMIT 1",
+                null,
+            ).use { it.moveToFirst() }
+            if (!hasLedger) return
+            val applied = database.rawQuery("SELECT version FROM schema_migrations ORDER BY version", null).use { cursor ->
+                buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
+            }
+            val migrations = AirmedyLocalSchema.migrations
+            val expected = migrations.take(applied.size).map { it.version }
+            if (applied != expected) {
+                throw SchemaHistoryException("Unsupported or inconsistent native schema history")
+            }
+        } finally {
+            database.close()
+        }
     }
 
     override fun close() {

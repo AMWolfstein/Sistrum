@@ -40,8 +40,8 @@ import me.misa198.airmedy.R
 import me.misa198.airmedy.lyrics.LyricsFormat
 import me.misa198.airmedy.lyrics.LyricsSearchResult
 import me.misa198.airmedy.lyrics.trackLyricsQuery
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.metadataObject
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 
 internal class FindLyricsSearchState(track: LibraryTrack) {

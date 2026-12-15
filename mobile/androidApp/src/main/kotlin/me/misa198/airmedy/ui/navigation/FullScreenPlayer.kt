@@ -68,8 +68,8 @@ import me.misa198.airmedy.player.PlaybackItem
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.player.RepeatMode
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.metadataObject
 import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
 
 @Composable

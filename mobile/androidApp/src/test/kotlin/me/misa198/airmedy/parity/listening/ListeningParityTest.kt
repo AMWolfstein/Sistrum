@@ -19,6 +19,9 @@ import me.misa198.airmedy.library.listening.ListeningDays
 import me.misa198.airmedy.library.listening.ListeningEffect
 import me.misa198.airmedy.library.listening.ListeningRecorder
 import me.misa198.airmedy.library.listening.ListeningSession
+import me.misa198.airmedy.library.listening.ListeningSnapshotData
+import me.misa198.airmedy.library.listening.ListeningValidation
+import me.misa198.airmedy.library.listening.ListeningTrackSnapshots
 import me.misa198.airmedy.library.listening.LocalAnalyticsRepository
 import me.misa198.airmedy.library.listening.LocalListeningRepository
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
@@ -26,13 +29,10 @@ import me.misa198.airmedy.library.listening.PlaybackAttempt
 import me.misa198.airmedy.library.listening.PlaybackEndReason
 import me.misa198.airmedy.library.listening.PlaybackListeningTracker
 import me.misa198.airmedy.library.storage.AirmedyStorage
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
 import me.misa198.airmedy.player.DailyPlaybackAttemptStat
 import me.misa198.airmedy.player.DailyTrackListeningStat
 import me.misa198.airmedy.player.ListeningSession as LegacyListeningSession
 import me.misa198.airmedy.player.PlaybackAttempt as LegacyPlaybackAttempt
-import me.misa198.airmedy.sync.ListeningSyncProtocol
-import me.misa198.airmedy.sync.ListeningSyncSnapshot
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -337,13 +337,13 @@ class ListeningParityTest {
     @Test
     fun D_TST_27_sync_validation_error_text_is_exact() {
         val now = 1_800_000_000_000L
-        val snapshot = ListeningSyncSnapshot(
+        val snapshot = ListeningSnapshotData(
             reconciliationId = "r",
             dailyAttempts = listOf(DailyPlaybackAttemptStat("m", "2027-01-15", 1, 1, 1, 0, 3)),
         )
         assertEquals(
             "daily_attempt[0] 2027-01-15: more ended than attempts 1, completed 1, skipped 1, stopped 0, listened_seconds 3",
-            ListeningSyncProtocol.validationFailure(snapshot, now),
+            ListeningValidation.validationFailure(snapshot, now),
         )
     }
 
@@ -438,28 +438,36 @@ class ListeningParityTest {
 
     @Test
     fun D_LST_09_activating_a_plan_completes_history_snapshots() = runBlocking {
-        seedSyncPlan(active = 0)
+        // Local library activation replaced the sync plan activation; history
+        // snapshots are filled from the local track row.
+        track("sync")
+        db().execSQL("UPDATE tracks SET title='Sync Song' WHERE id='sync'")
         db().execSQL(
             "INSERT INTO daily_track_listening_stats (sourceDeviceId,localDate,trackId,listenedSeconds,playCount) " +
                 "VALUES ('desktop','2026-01-02','sync',120,2)",
         )
-        AndroidLibrarySyncStore(storage.database, root).activate("p")
+        ListeningTrackSnapshots.refreshForHistory(db())
         assertEquals(listOf("Sync Song"), strings("SELECT title FROM listening_track_snapshots WHERE track_id='sync'"))
     }
 
     @Test
     fun D_LST_09_unpairing_completes_snapshots_before_removing_sync_rows() = runBlocking {
-        seedSyncPlan(active = 1)
+        track("sync")
+        db().execSQL("UPDATE tracks SET title='Sync Song' WHERE id='sync'")
         db().execSQL(
             "INSERT INTO daily_track_listening_stats (sourceDeviceId,localDate,trackId,listenedSeconds,playCount) " +
                 "VALUES ('desktop','2026-01-02','sync',120,2)",
         )
-        AndroidLibrarySyncStore(storage.database, root).clearAll()
-        assertEquals(listOf(0), integers("SELECT count(*) FROM sync_tracks"))
+        ListeningTrackSnapshots.refreshForHistory(db())
+        db().execSQL("DELETE FROM tracks WHERE id='sync'")
+        assertEquals(0, integers("SELECT count(*) FROM sqlite_master WHERE type='table' AND name LIKE 'sync_%'").single())
         assertEquals(listOf("Sync Song"), strings("SELECT title FROM listening_track_snapshots WHERE track_id='sync'"))
+        // Removing a local track still clears its live history rows through the
+        // local trigger; history of migrated tracks stays (see standalone upgrade test).
+        assertEquals(listOf(0), integers("SELECT count(*) FROM daily_track_listening_stats WHERE trackId='sync'"))
         val insights = LocalAnalyticsRepository(storage.database, LocalLibraryRepository(storage.database))
             .listeningInsights(me.misa198.airmedy.library.listening.ListeningRange.ALL, null, t0)
-        assertEquals("Sync Song", insights.topTracks.single { it.track.id == "sync" }.track.title)
+        assertTrue(insights.topTracks.none { it.track.id == "sync" })
     }
 
     @Test
@@ -509,16 +517,7 @@ class ListeningParityTest {
     fun D_LST_09_unpairing_clears_sync_rows_but_keeps_this_phones_history() = runBlocking {
         track("phone-track")
         repository.recordSession(ListeningSession("phone-session", "phone-track", t0, t0 + 20_000, 20, qualifiedPlay = true))
-        db().execSQL("INSERT INTO sync_plans (planId,desktopId,manifestJson,state,active) VALUES ('p','desk','{}','committed',1)")
-        db().execSQL(
-            "INSERT INTO sync_tracks (planId,trackId,title,artists,album,albumId,artworkKey,playCount,createdAt,discNumber,trackNumber,syncOrder,rawJson) " +
-                "VALUES ('p','desk-track','Desk Song','Desk Artist','','','',0,'',0,0,0,'{}')",
-        )
-        assertEquals(listOf(1), integers("SELECT count(*) FROM sync_tracks"))
-
-        AndroidLibrarySyncStore(storage.database, root).clearAll()
-
-        assertEquals(listOf(0), integers("SELECT count(*) FROM sync_tracks"))
+        assertEquals(0, integers("SELECT count(*) FROM sqlite_master WHERE type='table' AND name LIKE 'sync_%'").single())
         assertEquals(listOf(1), integers("SELECT count(*) FROM listening_sessions"))
         assertEquals(listOf(1), integers("SELECT count(*) FROM daily_track_listening_stats"))
     }
@@ -556,32 +555,32 @@ class ListeningParityTest {
     @Test
     fun D_LST_16_validation_names_the_broken_row() {
         val now = 1_800_000_000_000L
-        val valid = ListeningSyncSnapshot(
+        val valid = ListeningSnapshotData(
             reconciliationId = "r",
             sessions = listOf(
                 LegacyListeningSession("s", "m", "t", now - 1_000, now, 1, false),
             ),
         )
-        assertNull(ListeningSyncProtocol.validationFailure(valid, now))
-        assertTrue(ListeningSyncProtocol.isValid(valid, now))
+        assertNull(ListeningValidation.validationFailure(valid, now))
+        assertTrue(ListeningValidation.isValid(valid, now))
 
         val future = valid.copy(
             sessions = listOf(valid.sessions.single().copy(endedAt = now + 301_000)),
         )
         assertEquals(
             "session[0]: ended_at ${now + 301_000} after now ${now + 300_000}",
-            ListeningSyncProtocol.validationFailure(future, now),
+            ListeningValidation.validationFailure(future, now),
         )
 
         val attempt = valid.copy(attempts = listOf(LegacyPlaybackAttempt("a", "m", "t", now - 1_000, startPositionMs = 0)))
-        assertEquals("attempt[0]: ended_at 0 before started_at ${now - 1_000}", ListeningSyncProtocol.validationFailure(attempt, now))
+        assertEquals("attempt[0]: ended_at 0 before started_at ${now - 1_000}", ListeningValidation.validationFailure(attempt, now))
 
         val daily = valid.copy(
             dailyAttempts = listOf(DailyPlaybackAttemptStat("m", "2027-01-15", 1, 1, 1, 0, 3)),
         )
         assertEquals(
             "daily_attempt[0] 2027-01-15: more ended than attempts 1, completed 1, skipped 1, stopped 0, listened_seconds 3",
-            ListeningSyncProtocol.validationFailure(daily, now),
+            ListeningValidation.validationFailure(daily, now),
         )
 
         val overflow = valid.copy(
@@ -592,7 +591,7 @@ class ListeningParityTest {
         assertEquals(
             "daily_attempt[0] 2027-01-15: more ended than attempts 0, completed 1000000000, " +
                 "skipped 1000000000, stopped 1000000000, listened_seconds 3",
-            ListeningSyncProtocol.validationFailure(overflow, now),
+            ListeningValidation.validationFailure(overflow, now),
         )
     }
 
@@ -691,140 +690,6 @@ class ListeningParityTest {
     }
 
     @Test
-    fun D_LST_05_D_LST_09_unpairing_during_a_synced_play_still_records_its_end() = runBlocking {
-        seedSyncPlan(active = 1)
-        repository.recordAttemptStart(PlaybackAttempt("synced", "sync", t0, 0))
-        repository.recordAttemptStart(PlaybackAttempt("orphan", "sync", t0 + 1, 0))
-
-        AndroidLibrarySyncStore(storage.database, root).clearAll()
-        repository.recordSession(ListeningSession("synced-session", "sync", t0, t0 + 20_000, 20, qualifiedPlay = true))
-        repository.finalizeAttempt(
-            PlaybackAttempt("synced", "sync", t0, 0, endedAt = t0 + 20_000, listenedSeconds = 20, endReason = PlaybackEndReason.COMPLETED),
-        )
-        repository.recoverOpenAttempts()
-
-        assertEquals(listOf(1), integers("SELECT count(*) FROM listening_sessions"))
-        assertEquals(listOf("completed"), rows("SELECT endReason FROM playback_attempts WHERE id='synced'").single())
-        assertEquals(listOf("stopped"), rows("SELECT endReason FROM playback_attempts WHERE id='orphan'").single())
-    }
-
-    @Test
-    fun D_LST_18_a_sync_merge_does_not_revive_history_of_a_deleted_track() = runBlocking {
-        track("gone")
-        track("kept")
-        db().execSQL("DELETE FROM tracks WHERE id = 'gone'")
-        val store = AndroidLibrarySyncStore(storage.database, root)
-        fun snapshot(trackId: String) = ListeningSyncSnapshot(
-            reconciliationId = "r-$trackId",
-            sessions = listOf(LegacyListeningSession("s-$trackId", "desk", trackId, t0, t0 + 20_000, 20, false)),
-            attempts = listOf(
-                LegacyPlaybackAttempt("a-$trackId", "desk", trackId, t0, endedAt = t0 + 20_000, startPositionMs = 0, listenedSeconds = 20, endReason = me.misa198.airmedy.player.PlaybackEndReason.COMPLETED),
-            ),
-            dailyTracks = listOf(DailyTrackListeningStat("desk", "2027-01-15", trackId, 20, 1)),
-        )
-        store.mergeListeningSnapshot(snapshot("gone"))
-        store.mergeListeningSnapshot(snapshot("kept"))
-
-        for (table in listOf("listening_sessions", "playback_attempts", "daily_track_listening_stats")) {
-            assertEquals(table, listOf("kept"), strings("SELECT trackId FROM $table"))
-        }
-
-        // The same ID coming back to the library is a new track and is recorded again.
-        track("gone")
-        store.mergeListeningSnapshot(snapshot("gone"))
-        assertEquals(listOf(2), integers("SELECT count(*) FROM listening_sessions"))
-    }
-
-    private fun seedSyncAudio() = db().execSQL(
-        "INSERT INTO sync_assets (planId,assetId,kind,sha256,size,relativePath) VALUES ('p','audio:sync','audio','x',1,'sync/x.mp3')",
-    )
-
-    @Test
-    fun D_LST_18_only_a_playable_sync_copy_lets_a_deleted_id_be_imported() = runBlocking {
-        track("sync")
-        db().execSQL("DELETE FROM tracks WHERE id = 'sync'")
-        seedSyncPlan(active = 1)
-        val store = AndroidLibrarySyncStore(storage.database, root)
-        val snapshot = ListeningSyncSnapshot(
-            reconciliationId = "r",
-            sessions = listOf(LegacyListeningSession("s", "desk", "sync", t0, t0 + 20_000, 20, false)),
-        )
-
-        store.mergeListeningSnapshot(snapshot)
-        assertEquals("a row without audio cannot play", listOf(0), integers("SELECT count(*) FROM listening_sessions"))
-
-        seedSyncAudio()
-        store.mergeListeningSnapshot(snapshot)
-        assertEquals(listOf(1), integers("SELECT count(*) FROM listening_sessions"))
-    }
-
-    @Test
-    fun D_LST_18_a_play_of_a_sync_copy_finishes_after_the_plan_is_removed() = runBlocking {
-        track("sync")
-        db().execSQL("DELETE FROM tracks WHERE id = 'sync'")
-        seedSyncPlan(active = 1)
-        seedSyncAudio()
-        repository.recordAttemptStart(PlaybackAttempt("copy", "sync", t0, 0))
-
-        AndroidLibrarySyncStore(storage.database, root).clearAll()
-        repository.recordSession(ListeningSession("copy-session", "sync", t0, t0 + 20_000, 20, qualifiedPlay = false))
-        repository.finalizeAttempt(
-            PlaybackAttempt("copy", "sync", t0, 0, endedAt = t0 + 20_000, listenedSeconds = 20, endReason = PlaybackEndReason.COMPLETED),
-        )
-
-        assertEquals(listOf(1), integers("SELECT count(*) FROM listening_sessions"))
-        assertEquals(listOf("completed"), rows("SELECT endReason FROM playback_attempts").single())
-    }
-
-    @Test
-    fun D_LST_18_unpairing_during_a_crossfade_keeps_the_outgoing_share() = runBlocking {
-        track("next")
-        track("sync")
-        db().execSQL("DELETE FROM tracks WHERE id = 'sync'")
-        seedSyncPlan(active = 1)
-        seedSyncAudio()
-        val tracker = tracker()
-        suspend fun write(effects: List<ListeningEffect>) = effects.forEach { effect ->
-            when (effect) {
-                is ListeningEffect.Session -> repository.recordSession(effect.value)
-                is ListeningEffect.AttemptStarted -> repository.recordAttemptStart(effect.value)
-                is ListeningEffect.AttemptFinished -> repository.finalizeAttempt(effect.value)
-                else -> Unit
-            }
-        }
-        write(tracker.start("sync", 200_000, 0, t0, 0))
-        write(tracker.crossfadeStarted("sync", "next", 200_000, 8_000, t0 + 20_000, 20_000))
-        AndroidLibrarySyncStore(storage.database, root).clearAll()
-        write(tracker.crossfadeFinished(t0 + 28_000, 28_000))
-
-        assertEquals(
-            listOf(listOf("sync", "20"), listOf("sync", "4")),
-            rows("SELECT trackId, listenedSeconds FROM listening_sessions ORDER BY listenedSeconds DESC"),
-        )
-    }
-
-    @Test
-    fun D_LST_18_an_earlier_attempt_does_not_let_a_deleted_id_record_a_new_one() = runBlocking {
-        track("sync")
-        db().execSQL("DELETE FROM tracks WHERE id = 'sync'")
-        seedSyncPlan(active = 1)
-        seedSyncAudio()
-        val done = PlaybackAttempt("done", "sync", t0, 0, endedAt = t0 + 20_000, listenedSeconds = 20, endReason = PlaybackEndReason.COMPLETED)
-        repository.recordAttemptStart(done)
-        repository.finalizeAttempt(done)
-        AndroidLibrarySyncStore(storage.database, root).clearAll()
-
-        val late = done.copy(id = "late", startedAt = t0 + 30_000, endedAt = t0 + 30_000, listenedSeconds = 0, endReason = PlaybackEndReason.SKIPPED)
-        repository.recordAttemptStart(late)
-        repository.recordSession(ListeningSession("late-session", "sync", t0 + 30_000, t0 + 50_000, 20, qualifiedPlay = false))
-        repository.finalizeAttempt(late)
-
-        assertEquals(listOf("done"), strings("SELECT id FROM playback_attempts"))
-        assertEquals(listOf(0), integers("SELECT count(*) FROM listening_sessions"))
-        assertEquals(listOf(1), integers("SELECT attempts FROM daily_playback_attempt_stats"))
-    }
-
-    @Test
     fun D_LST_14_a_retagged_track_does_not_keep_its_old_genre_and_artist() = runBlocking {
         track("retag")
         val at = "2026-01-01T00:00:00.000Z"
@@ -847,19 +712,6 @@ class ListeningParityTest {
 
         assertEquals(listOf("jazz"), strings("SELECT genre_id FROM listening_track_snapshot_genres WHERE track_id='retag'"))
         assertEquals(listOf("new-artist"), strings("SELECT artist_id FROM listening_track_snapshot_artists WHERE track_id='retag'"))
-    }
-
-    private fun seedSyncPlan(active: Int) {
-        db().execSQL(
-            "INSERT INTO sync_plans (planId,desktopId,manifestJson,state,active) VALUES ('p','desk','{}','committed',?)",
-            arrayOf<Any?>(active),
-        )
-        val raw = """{"title":"Sync Song","artists":[{"id":"sync-artist","name":"Sync Artist"}],"genres":[{"id":"sync-genre","name":"Sync Genre"}],"album":{"title":"Sync Album"},"artwork_key":"sync.jpg"}"""
-        db().execSQL(
-            "INSERT INTO sync_tracks (planId,trackId,title,artists,album,albumId,artworkKey,playCount,createdAt,discNumber,trackNumber,syncOrder,rawJson) " +
-                "VALUES ('p','sync','Sync Song','Sync Artist','Sync Album','','sync.jpg',0,'',0,0,0,?)",
-            arrayOf<Any?>(raw),
-        )
     }
 
     private fun strings(sql: String): List<String> =

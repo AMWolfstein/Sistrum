@@ -794,14 +794,15 @@ class AnalysisServiceParityTest {
     fun D_ANL_21_analysis_is_local_only() = runBlocking {
         h.folder("/Music")
         val id = h.track("/Music/one.wav")
-        val tables = listOf("sync_plans", "sync_assets", "sync_tracks", "sync_playlists", "sync_documents", "playlist_mutations")
-        val before = tables.map { h.int("SELECT count(*) FROM $it") }
+        val removedTables = listOf("sync_plans", "sync_assets", "sync_tracks", "sync_playlists", "sync_documents", "playlist_mutations")
         val service = h.service(ScriptedAnalyzer(), moodThreshold = 1)
         service.start()
         service.setEnabled(true)
         eventually { h.pending(id) == 0 }
         eventually { h.int("SELECT count(*) FROM track_features WHERE mood_version>0") == 1 }
-        assertEquals(before, tables.map { h.int("SELECT count(*) FROM $it") })
+        for (table in removedTables) {
+            assertEquals("$table must not remain in the standalone schema", 0, h.int("SELECT count(*) FROM sqlite_master WHERE type='table' AND name=?", table))
+        }
         val sources = File(NativeAnalysisParityTest.repoRoot(), "mobile/androidApp/src/main/kotlin/me/misa198/airmedy/library/analysis")
             .listFiles()!!.filter { it.extension == "kt" } +
             File(NativeAnalysisParityTest.repoRoot(), "mobile/androidApp/src/main/kotlin/me/misa198/airmedy/library/storage/LocalAnalysisRepository.kt")

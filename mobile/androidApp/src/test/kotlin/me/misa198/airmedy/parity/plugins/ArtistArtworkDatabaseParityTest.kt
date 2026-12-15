@@ -492,7 +492,7 @@ class ArtistArtworkDatabaseParityTest {
 
     @Test
     fun G_24_a_sync_only_artist_does_not_offer_an_edit_that_cannot_save() {
-        val artist = me.misa198.airmedy.sync.LibraryArtist(id = "artist", name = "Artist", sortName = "Artist")
+        val artist = me.misa198.airmedy.library.model.LibraryArtist(id = "artist", name = "Artist", sortName = "Artist")
         val synced = me.misa198.airmedy.ui.screens.ArtistDetailsUiState()
         assertFalse(me.misa198.airmedy.ui.screens.canEditArtistArtwork(synced, "artist"))
         val local = synced.copy(allArtists = listOf(artist))
@@ -501,7 +501,7 @@ class ArtistArtworkDatabaseParityTest {
 
     @Test
     fun G_24_the_opened_artist_is_resolved_from_the_details_selection_not_the_aggregate() {
-        val artist = me.misa198.airmedy.sync.LibraryArtist(id = "artist", name = "Artist", sortName = "Artist")
+        val artist = me.misa198.airmedy.library.model.LibraryArtist(id = "artist", name = "Artist", sortName = "Artist")
         val state = me.misa198.airmedy.ui.screens.ArtistDetailsUiState(allArtists = listOf(artist))
         assertEquals(
             artist,

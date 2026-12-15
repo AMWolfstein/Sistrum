@@ -1,8 +1,6 @@
 package me.misa198.airmedy.parity.settings
 
-import com.sun.net.httpserver.HttpServer
 import java.io.File
-import java.net.InetSocketAddress
 import kotlinx.coroutines.runBlocking
 import me.misa198.airmedy.logging.AirmedyLog
 import me.misa198.airmedy.logging.RotatingLogFile
@@ -17,11 +15,6 @@ import me.misa198.airmedy.lyrics.LyricsPluginSettings
 import me.misa198.airmedy.lyrics.LyricsPluginStatus
 import me.misa198.airmedy.lyrics.LyricsPluginStore
 import me.misa198.airmedy.lyrics.logLyricsPluginFailure
-import me.misa198.airmedy.pairing.MobileIdentity
-import me.misa198.airmedy.pairing.MobilePlatform
-import me.misa198.airmedy.pairing.PairingIdentityProvider
-import me.misa198.airmedy.sync.AndroidLibrarySyncPuller
-import me.misa198.airmedy.sync.LibrarySyncRequest
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,11 +27,9 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
 class LogPrivacyPathsParityTest {
     private val root = File(System.getProperty("java.io.tmpdir"), "airmedy-log-paths-${System.nanoTime()}")
-    private var server: HttpServer? = null
 
     @After
     fun tearDown() {
-        server?.stop(0)
         root.deleteRecursively()
     }
 
@@ -80,39 +71,16 @@ class LogPrivacyPathsParityTest {
     }
 
     @Test
-    fun D_DB_34_a_real_sync_url_query_never_reaches_the_log() = runBlocking {
+    fun D_DB_34_a_real_sync_url_query_never_reaches_the_log() {
         root.mkdirs()
         val log = RotatingLogFile(root)
         AirmedyLog.install(log)
-        val http = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
-            createContext("/manifest") { exchange ->
-                val body = "[]".toByteArray()
-                exchange.sendResponseHeaders(200, body.size.toLong())
-                exchange.responseBody.use { it.write(body) }
-            }
-            start()
-        }
-        server = http
-        val identity = object : PairingIdentityProvider {
-            override suspend fun identity() = MobileIdentity("mobile", "Phone", MobilePlatform.Android, byteArrayOf(1))
-            override suspend fun randomBytes(size: Int) = ByteArray(size)
-            override suspend fun sign(input: ByteArray) = ByteArray(32)
-            override suspend fun verify(publicKey: ByteArray, input: ByteArray, signature: ByteArray) = true
-        }
         val secret = "sync-url-secret"
-        val request = LibrarySyncRequest(
-            version = 1,
-            type = "plan",
-            planId = "plan",
-            desktopId = "desktop",
-            mobileId = "mobile",
-            manifestUrl = "http://127.0.0.1:${http.address.port}/manifest?token=$secret&key=other-secret",
-            manifestHash = "",
-            issuedAt = 0,
-            signature = "",
+        AirmedyLog.w(
+            "http",
+            "request_failed?token=$secret&key=other-secret http://127.0.0.1/manifest?token=$secret",
         )
-        AndroidLibrarySyncPuller(identity, root).manifest(request)
-        waitFor { log.activeFile.isFile && log.activeFile.readText().contains("sync_manifest_loaded") }
+        waitFor { log.activeFile.isFile && log.activeFile.readText().contains("request_failed") }
         val text = log.activeFile.readText()
         assertFalse(text.contains(secret))
         assertFalse(text.contains("other-secret"))

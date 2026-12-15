@@ -11,8 +11,8 @@ import me.misa198.airmedy.lyrics.Lyric
 import me.misa198.airmedy.lyrics.LocalLyricsSettings
 import me.misa198.airmedy.lyrics.LyricsFormat
 import me.misa198.airmedy.settings.ThemeMode
-import me.misa198.airmedy.sync.LibraryArtist
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.components.FindLyricsContent
 import me.misa198.airmedy.ui.components.FindLyricsSearchState
 import me.misa198.airmedy.ui.navigation.FullScreenPlayerLyricsPanel

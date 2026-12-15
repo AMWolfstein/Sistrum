@@ -39,7 +39,6 @@ class SettingsDeviceTest {
                     onAppearanceSelected = {},
                     onLibrarySelected = {},
                     onPlaybackSelected = {},
-                    onSyncSelected = {},
                     onIntegrationSelected = {},
                     onAboutSelected = {},
                 )

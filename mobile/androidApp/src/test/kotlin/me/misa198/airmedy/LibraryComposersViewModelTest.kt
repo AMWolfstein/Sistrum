@@ -1,6 +1,6 @@
 package me.misa198.airmedy
 
-import me.misa198.airmedy.sync.LibraryComposer
+import me.misa198.airmedy.library.model.LibraryComposer
 import me.misa198.airmedy.ui.screens.ComposerSortOption
 import me.misa198.airmedy.ui.screens.SortOrder
 import me.misa198.airmedy.ui.screens.sortComposers

@@ -29,9 +29,9 @@ import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackRequest
 import me.misa198.airmedy.smart.SmartPlaylistConfig
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.metadataObject
 
 internal data class PlaylistDetailsUiState(
     val playlist: LibraryPlaylist? = null,
@@ -230,7 +230,7 @@ internal class PlaylistDetailsViewModel(
 
 private fun LibraryTrack.withFavorite(favorite: Boolean): LibraryTrack {
     val root = runCatching {
-        me.misa198.airmedy.sync.LibrarySyncProtocol.json.parseToJsonElement(metadataJson) as? JsonObject
+        kotlinx.serialization.json.Json.parseToJsonElement(metadataJson) as? JsonObject
     }.getOrNull() ?: JsonObject(emptyMap())
     return copy(metadataJson = JsonObject(root + ("is_favorite" to JsonPrimitive(favorite))).toString())
 }

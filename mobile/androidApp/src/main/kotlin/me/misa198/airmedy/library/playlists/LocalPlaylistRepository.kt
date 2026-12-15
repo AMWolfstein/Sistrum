@@ -11,7 +11,7 @@ import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.library.storage.LocalLibraryTimestamp
 import me.misa198.airmedy.smart.SmartPlaylistConfig
 import me.misa198.airmedy.smart.SmartPlaylistJson
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 
 /**
  * Desktop `SQLitePlaylists` over the native V006 schema. Every write commits
@@ -19,7 +19,7 @@ import me.misa198.airmedy.sync.SyncDatabase
  * after the transaction returns.
  */
 internal class LocalPlaylistRepository(
-    private val database: SyncDatabase,
+    private val database: AirmedyDatabase,
     private val library: LocalLibraryRepository,
     private val clock: () -> String = { LocalLibraryTimestamp.format() },
     private val now: () -> Instant = Instant::now,

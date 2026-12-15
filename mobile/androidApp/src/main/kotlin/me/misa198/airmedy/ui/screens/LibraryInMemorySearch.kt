@@ -5,8 +5,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.metadataObject
 import me.misa198.airmedy.ui.libraryAlphabeticalComparator
 
 /**

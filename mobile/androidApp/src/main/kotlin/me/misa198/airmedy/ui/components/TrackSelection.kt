@@ -26,8 +26,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 
 /** Which rows of one track list are picked. An empty pick means selection mode is off. */

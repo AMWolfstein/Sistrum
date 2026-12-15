@@ -56,7 +56,7 @@ import me.misa198.airmedy.ui.components.AirmedyPillButtonVariant
 import me.misa198.airmedy.ui.components.trackInfoArtworkSize
 import me.misa198.airmedy.ui.components.liquidGlassBackground
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
-import me.misa198.airmedy.sync.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryPlaylist
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableCollectionItemScope

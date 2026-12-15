@@ -71,15 +71,15 @@ class MainViewModelTest {
         val viewModel = MainViewModel(FakeThemeModeStore())
         activateState(viewModel)
 
-        viewModel.dispatch(AppIntent.OpenPage(AppStackPage.SettingsSync))
-        viewModel.dispatch(AppIntent.OpenPage(AppStackPage.SettingsSyncScanner))
+        viewModel.dispatch(AppIntent.OpenPage(AppStackPage.SettingsLibrary))
+        viewModel.dispatch(AppIntent.OpenPage(AppStackPage.SettingsPlayback))
         viewModel.dispatch(AppIntent.SelectDestination(AppDestination.Library))
-        viewModel.dispatch(AppIntent.ShowPageFromRoot(AppStackPage.SettingsSync))
+        viewModel.dispatch(AppIntent.ShowPageFromRoot(AppStackPage.SettingsLibrary))
         advanceUntilIdle()
 
         assertEquals(AppDestination.Settings, viewModel.uiState.value.selectedDestination)
         assertEquals(
-            listOf(AppStackPage.Root, AppStackPage.SettingsSync),
+            listOf(AppStackPage.Root, AppStackPage.SettingsLibrary),
             viewModel.uiState.value.stackFor(AppDestination.Settings),
         )
     }

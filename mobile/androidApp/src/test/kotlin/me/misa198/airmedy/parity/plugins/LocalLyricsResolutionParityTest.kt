@@ -241,11 +241,9 @@ class LocalLyricsResolutionParityTest {
             override suspend fun read() = value
             override suspend fun save(preferences: LyricsPluginPreferences) { value = preferences }
         }
-        val sync = me.misa198.airmedy.sync.AndroidLibrarySyncStore(storage.database, root)
         val android = me.misa198.airmedy.lyrics.AndroidLyricsService(
-            sync,
+            repository,
             LyricsPluginService(store, settings),
-            repository::lyricsQuery,
         )
         val result = android.search("song", "Song", "Artist").single()
         assertEquals(217, queried?.durationSeconds)

@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import me.misa198.airmedy.sync.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryArtist
 import me.misa198.airmedy.ui.libraryAlphabeticalComparator
 
 enum class ArtistSortOption {

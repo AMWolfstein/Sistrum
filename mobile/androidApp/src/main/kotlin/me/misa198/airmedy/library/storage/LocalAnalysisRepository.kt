@@ -26,7 +26,7 @@ import me.misa198.airmedy.library.analysis.MoodValues
 import me.misa198.airmedy.library.analysis.TrackFeatures
 import me.misa198.airmedy.library.scan.AccessibleFolder
 import me.misa198.airmedy.smart.MoodDensityGrid
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 
 /**
  * Port of desktop `SQLiteStore: AnalysisRepository` and `gainMetrics`
@@ -39,7 +39,7 @@ import me.misa198.airmedy.sync.SyncDatabase
  * [onAnalysisDisabled] runs right after the commit.
  */
 internal class LocalAnalysisRepository(
-    private val database: SyncDatabase,
+    private val database: AirmedyDatabase,
     private val onAnalysisDisabled: suspend () -> Unit = {},
 ) : AnalysisRepository {
     private val db: SupportSQLiteDatabase get() = database.openHelper.writableDatabase

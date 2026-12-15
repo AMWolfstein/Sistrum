@@ -16,12 +16,7 @@ import me.misa198.airmedy.lyrics.LyricLine
 import me.misa198.airmedy.lyrics.LyricWord
 import me.misa198.airmedy.lyrics.LyricsFormat
 import me.misa198.airmedy.lyrics.LyricsTimeline
-import me.misa198.airmedy.lyrics.SyncedLyricsRepository
 import me.misa198.airmedy.parity.storage.StartupGateApplication
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
-import me.misa198.airmedy.sync.SyncDocumentEntity
-import me.misa198.airmedy.sync.SyncPlanEntity
-import me.misa198.airmedy.sync.SyncTrackEntity
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackItem
 import me.misa198.airmedy.player.PlaybackItemResolver
@@ -156,47 +151,23 @@ class PlaybackLyricsParityTest {
 
     @Test
     fun D_LYR_06_new_sync_refreshes_the_current_track() {
-        runBlocking {
-            val dao = app.storage.database.syncDao()
-            dao.insertPlan(SyncPlanEntity("plan", "desktop", "{}", "ready", true))
-            dao.insertTracks(
-                listOf(
-                    SyncTrackEntity(
-                        planId = "plan",
-                        trackId = "synced",
-                        title = "Synced",
-                        artists = "Artist",
-                        artworkKey = null,
-                        rawJson = "{}",
-                    ),
-                ),
-            )
-            dao.insertDocuments(
-                listOf(
-                    SyncDocumentEntity(
-                        planId = "plan",
-                        kind = "lyric",
-                        documentKey = "synced",
-                        rawJson = """{"content":"[00:01.00]desktop","source":"lrclib-synced","format":"LRC"}""",
-                    ),
-                ),
-            )
-        }
+        seedLocalLyric("[00:01.00]desktop", "lrclib-synced")
         service = Robolectric.buildService(PlaybackService::class.java).create()
-        PlaybackService.state.value = PlaybackState.Playing(
-            PlaybackItem("synced", "Synced", "Artist", File(app.filesDir, "synced.flac").path),
-            0L,
-            10_000L,
-        )
+        PlaybackService.state.value = syncedPlaying()
         await { PlaybackService.lyricsState.value.lyric?.content == "[00:01.00]desktop" }
 
-        syncDocument("plan-2", "[00:02.00]synced new", "lrclib-synced")
+        runBlocking {
+            LocalLibraryRepository(app.storage.database).saveLyrics(
+                Lyric("[00:02.00]synced new", "lrclib-synced", LyricsFormat.LRC),
+                "synced",
+            )
+        }
         await { PlaybackService.lyricsState.value.lyric?.content == "[00:02.00]synced new" }
     }
 
     @Test
     fun D_LYR_06_manual_selection_is_not_replaced_by_its_own_cache_write() {
-        syncDocument("plan", "[00:01.00]desktop sidecar", "local-lrc")
+        seedLocalLyric("[00:01.00]desktop sidecar", "local-lrc")
         service = Robolectric.buildService(PlaybackService::class.java).create()
         PlaybackService.state.value = syncedPlaying()
         await { PlaybackService.lyricsState.value.lyric?.content == "[00:01.00]desktop sidecar" }
@@ -204,7 +175,7 @@ class PlaybackLyricsParityTest {
         val selected = Lyric("[00:02.00]selected", "manual", LyricsFormat.LRC)
         runBlocking {
             selectPlaybackLyrics("synced", selected) {
-                AndroidLibrarySyncStore(app.storage.database, app.filesDir).saveProviderLyrics("synced", selected)
+                LocalLibraryRepository(app.storage.database).saveLyrics(selected, "synced", manual = true)
             }
         }
         settle()
@@ -214,7 +185,7 @@ class PlaybackLyricsParityTest {
 
     @Test
     fun D_LPL_27_an_export_failure_does_not_turn_a_saved_selection_into_a_failure() {
-        syncDocument("plan", "[00:01.00]desktop sidecar", "local-lrc")
+        seedLocalLyric("[00:01.00]desktop sidecar", "local-lrc")
         service = Robolectric.buildService(PlaybackService::class.java).create()
         PlaybackService.state.value = syncedPlaying()
         await { PlaybackService.lyricsState.value.lyric?.content == "[00:01.00]desktop sidecar" }
@@ -225,8 +196,8 @@ class PlaybackLyricsParityTest {
                 trackId = "synced",
                 lyric = selected,
                 save = {
-                    AndroidLibrarySyncStore(app.storage.database, app.filesDir)
-                        .saveProviderLyrics("synced", selected)
+                    LocalLibraryRepository(app.storage.database)
+                        .saveLyrics(selected, "synced", manual = true)
                 },
                 export = { throw java.io.IOException("sidecar already exists") },
             )
@@ -240,14 +211,14 @@ class PlaybackLyricsParityTest {
 
     @Test
     fun D_LYR_06_a_sync_between_the_first_read_and_observing_is_not_lost() {
-        syncDocument("plan", "[00:01.00]old plan", "lrclib-synced")
-        val repository = SyncedLyricsRepository(
-            LocalLibraryRepository(app.storage.database),
-            AndroidLibrarySyncStore(app.storage.database, app.filesDir),
-        )
+        seedLocalLyric("[00:01.00]old plan", "lrclib-synced")
+        val repository = LocalLibraryRepository(app.storage.database)
         runBlocking {
             assertEquals("[00:01.00]old plan", repository.lyrics("synced").provider?.content)
-            syncDocument("plan-2", "[00:02.00]new plan", "lrclib-synced")
+            repository.saveLyrics(
+                Lyric("[00:02.00]new plan", "lrclib-synced", LyricsFormat.LRC),
+                "synced",
+            )
             // The observer starts after the change and must still report the current document.
             withTimeout(5_000) { repository.updates("synced").first() }
         }
@@ -331,7 +302,14 @@ class PlaybackLyricsParityTest {
         )
         await { PlaybackService.lyricsState.value.lyric?.content == "Old lyric" }
 
-        runBlocking { repository.persist(track("refresh-lyrics", file, "New lyric")) }
+        // Simulate a local lyric change that has not gone through the repository flow
+        // (for example a sidecar/DB write); the explicit refresh command must reread it.
+        runBlocking {
+            app.storage.database.openHelper.writableDatabase.execSQL(
+                "UPDATE lyrics SET meta_content = ? WHERE track_id = ?",
+                arrayOf<Any?>("New lyric", "refresh-lyrics"),
+            )
+        }
         shadowOf(app).clearStartedServices()
         val controller = PlaybackController(app, PlaybackItemResolver { null })
         controller.refreshLyrics("another-track")
@@ -407,34 +385,16 @@ class PlaybackLyricsParityTest {
         10_000L,
     )
 
-    /** Activates a new desktop plan carrying one lyric document, as a library sync does. */
-    private fun syncDocument(plan: String, content: String, source: String) = runBlocking {
-        val database = app.storage.database
-        database.openHelper.writableDatabase.execSQL("UPDATE sync_plans SET active = 0")
-        val dao = database.syncDao()
-        dao.insertPlan(SyncPlanEntity(plan, "desktop", "{}", "ready", true))
-        dao.insertTracks(
-            listOf(
-                SyncTrackEntity(
-                    planId = plan,
-                    trackId = "synced",
-                    title = "Synced",
-                    artists = "Artist",
-                    artworkKey = null,
-                    rawJson = "{}",
-                ),
-            ),
-        )
-        dao.insertDocuments(
-            listOf(
-                SyncDocumentEntity(
-                    planId = plan,
-                    kind = "lyric",
-                    documentKey = "synced",
-                    rawJson = """{"content":"$content","source":"$source","format":"LRC"}""",
-                ),
-            ),
-        )
+    private fun seedLocalLyric(content: String, source: String) = runBlocking {
+        val library = LocalLibraryRepository(app.storage.database)
+        syncTrack(library)
+        library.saveLyrics(Lyric(content, source, LyricsFormat.LRC), "synced", manual = true)
+    }
+
+    private suspend fun syncTrack(library: LocalLibraryRepository) {
+        if (library.trackPath("synced") != null) return
+        val file = File(app.filesDir, "synced.flac")
+        library.persist(track("synced", file, ""))
     }
 
     private fun settle() {

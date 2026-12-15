@@ -42,9 +42,9 @@ import me.misa198.airmedy.R
 import me.misa198.airmedy.domain.AudioQuality
 import me.misa198.airmedy.ui.components.AirmedyPillButton
 import me.misa198.airmedy.ui.components.AirmedyPillButtonVariant
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
-import me.misa198.airmedy.sync.releaseYear
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.metadataObject
+import me.misa198.airmedy.library.model.releaseYear
 import me.misa198.airmedy.ui.theme.AirmedyColors
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 

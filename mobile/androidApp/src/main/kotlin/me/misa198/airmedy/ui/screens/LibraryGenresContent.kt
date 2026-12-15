@@ -15,7 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import me.misa198.airmedy.R
-import me.misa198.airmedy.sync.LibraryGenre
+import me.misa198.airmedy.library.model.LibraryGenre
 import me.misa198.airmedy.ui.components.GenreRow
 import me.misa198.airmedy.ui.components.HeroCard
 import me.misa198.airmedy.ui.components.menuReadEntries

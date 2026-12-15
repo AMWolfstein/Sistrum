@@ -23,7 +23,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import me.misa198.airmedy.settings.ThemeMode
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.screens.InsightPeriod
 import me.misa198.airmedy.ui.screens.InsightLineChart
 import me.misa198.airmedy.ui.screens.InsightDonut

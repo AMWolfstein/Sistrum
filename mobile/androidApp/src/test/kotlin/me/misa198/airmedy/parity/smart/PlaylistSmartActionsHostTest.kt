@@ -15,8 +15,8 @@ import me.misa198.airmedy.smart.SmartRuleField
 import me.misa198.airmedy.smart.SmartRuleGroup
 import me.misa198.airmedy.smart.SmartRuleOperator
 import me.misa198.airmedy.smart.SmartRuleValue
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import androidx.compose.foundation.lazy.LazyListState
 import me.misa198.airmedy.ui.screens.LibraryPlaylistsContent

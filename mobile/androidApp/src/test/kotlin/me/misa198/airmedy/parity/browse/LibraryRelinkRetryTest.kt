@@ -32,7 +32,6 @@ import me.misa198.airmedy.parity.scan.FixedLibraryRuntime
 import me.misa198.airmedy.parity.scan.ScanTestApplication
 import me.misa198.airmedy.parity.scan.TestLibraryClock
 import me.misa198.airmedy.player.AndroidPlaybackRuntime
-import me.misa198.airmedy.sync.AndroidSyncRuntime
 import me.misa198.airmedy.ui.screens.LibrarySettingsViewModel
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -225,7 +224,6 @@ class LibraryRelinkRetryTest {
     }
 
     private fun initializeRuntimeDependencies(app: ScanTestApplication) {
-        AndroidSyncRuntime.initialize(app)
         AndroidPlaybackRuntime.initialize(app, app)
     }
 

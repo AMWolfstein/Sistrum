@@ -219,7 +219,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: Connected dev-flavor suite.
   - Acceptance: All connected tests pass and no row up to T022 is Device-pending. Rows owned by T022 are done in the status file.
 
-- [ ] T023 — Replace sync and pairing with local authority
+- [x] T023 — Replace sync and pairing with local authority
   - Depends on: T022
   - Files: `mobile/androidApp/src/main/kotlin/me/misa198/airmedy/{sync,pairing}`, manifest, dependencies, migrations
   - Reference: `D-SYN`, existing Android sync code

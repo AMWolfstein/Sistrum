@@ -28,7 +28,7 @@ import me.misa198.airmedy.settings.AppLanguage
 import me.misa198.airmedy.settings.SettingsDefaults
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.settings.ThemeModeStore
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.screens.LibraryTracksUiState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -7,8 +7,11 @@ import androidx.room.withTransaction
 import java.time.Instant
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import me.misa198.airmedy.library.storage.LocalDataInvalidation
 import me.misa198.airmedy.library.storage.LocalLibraryTimestamp
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 
 /**
  * Local listening history in the app-scoped database. Rows already use the
@@ -26,7 +29,7 @@ internal object LocalPlayCountEvents {
 }
 
 internal class LocalListeningRepository(
-    private val database: SyncDatabase,
+    private val database: AirmedyDatabase,
     private val sourceDeviceId: suspend () -> String,
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
@@ -35,8 +38,14 @@ internal class LocalListeningRepository(
 ) : ListeningRepository {
     private val dao = database.localListeningDao()
 
-    val dailyTrackStats: Flow<List<LocalDailyTrackStatRow>> = dao.observeDailyTrackStats()
-    val dailyAttemptStats: Flow<List<LocalDailyAttemptStatRow>> = dao.observeDailyAttemptStats()
+    val dailyTrackStats: Flow<List<LocalDailyTrackStatRow>> =
+        LocalDataInvalidation.observe("daily_track_listening_stats")
+            .map { dao.dailyTrackStats() }
+            .distinctUntilChanged()
+    val dailyAttemptStats: Flow<List<LocalDailyAttemptStatRow>> =
+        LocalDataInvalidation.observe("daily_playback_attempt_stats")
+            .map { dao.dailyAttemptStats() }
+            .distinctUntilChanged()
 
     suspend fun sources(): List<String> = dao.sources().filter(String::isNotBlank).sorted()
 
@@ -84,6 +93,7 @@ internal class LocalListeningRepository(
                 )
             }
         }
+        LocalDataInvalidation.changed("listening_sessions", "daily_track_listening_stats")
     }
 
     override suspend fun recordAttemptStart(attempt: PlaybackAttempt) {
@@ -96,6 +106,7 @@ internal class LocalListeningRepository(
                 countAttempt(source, ListeningDays.key(attempt.startedAt, zone()))
             }
         }
+        LocalDataInvalidation.changed("playback_attempts", "daily_playback_attempt_stats")
     }
 
     override suspend fun finalizeAttempt(attempt: PlaybackAttempt) {
@@ -147,6 +158,7 @@ internal class LocalListeningRepository(
                 ),
             )
         }
+        LocalDataInvalidation.changed("playback_attempts", "daily_playback_attempt_stats", "tracks")
     }
 
     override suspend fun incrementPlayCount(trackId: String) {
@@ -160,13 +172,7 @@ internal class LocalListeningRepository(
             LocalPlayCountEvents.changed()
             return
         }
-        db().execSQL(
-            """
-            UPDATE sync_tracks SET playCount = playCount + 1
-            WHERE trackId = ? AND planId IN (SELECT planId FROM sync_plans WHERE active = 1)
-            """.trimIndent(),
-            arrayOf<Any?>(trackId),
-        )
+        // A track that is not in the local library has no play count to update.
     }
 
     override suspend fun recoverOpenAttempts() {
@@ -201,6 +207,7 @@ internal class LocalListeningRepository(
                 )
             }
         }
+        LocalDataInvalidation.changed("playback_attempts", "daily_playback_attempt_stats")
     }
 
     override suspend fun cleanupListening(before: Long) {
@@ -208,6 +215,7 @@ internal class LocalListeningRepository(
             db().execSQL("DELETE FROM listening_sessions WHERE endedAt < ?", arrayOf<Any?>(before))
             db().execSQL("DELETE FROM playback_attempts WHERE startedAt < ?", arrayOf<Any?>(before))
         }
+        LocalDataInvalidation.changed("listening_sessions", "playback_attempts", "daily_track_listening_stats", "daily_playback_attempt_stats")
     }
 
     suspend fun playCount(trackId: String): Int? = dao.playCount(trackId)

@@ -33,7 +33,7 @@ internal fun LibraryArtistsContent(
     modifier: Modifier = Modifier,
     listState: LazyListState = remember(uiState.sortOption, uiState.sortOrder) { LazyListState() },
     contentPadding: PaddingValues = PaddingValues(),
-    onArtistClick: ((me.misa198.airmedy.sync.LibraryArtist) -> Unit)? = null,
+    onArtistClick: ((me.misa198.airmedy.library.model.LibraryArtist) -> Unit)? = null,
     onFilterQueryChange: (String) -> Unit = {},
     orderedTrackIdsForArtist: suspend (String) -> List<String> = { emptyList() },
     onArtistPlayNext: (List<String>) -> Unit = {},

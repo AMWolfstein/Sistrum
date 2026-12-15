@@ -10,7 +10,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.library.metadata.MetadataFallbacks
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 
 /** Maps a hydrated native track to the display DTO the Compose screens share. */
 internal fun Track.toLibraryTrack(artworkPath: String?): LibraryTrack {
@@ -98,8 +98,8 @@ private val AddedAtFormat = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.S
 /** Fixed width, so the text order of two values is their time order. */
 internal fun addedAt(millis: Long?): String = millis?.let { AddedAtFormat.format(Instant.ofEpochMilli(it)) }.orEmpty()
 
-internal fun me.misa198.airmedy.domain.Album.toLibraryAlbum(artworkPath: String?): me.misa198.airmedy.sync.LibraryAlbum =
-    me.misa198.airmedy.sync.LibraryAlbum(
+internal fun me.misa198.airmedy.domain.Album.toLibraryAlbum(artworkPath: String?): me.misa198.airmedy.library.model.LibraryAlbum =
+    me.misa198.airmedy.library.model.LibraryAlbum(
         id = id,
         title = title,
         artist = artists.joinToString(", ") { it.name },
@@ -116,17 +116,17 @@ internal fun me.misa198.airmedy.domain.Album.toLibraryAlbum(artworkPath: String?
 
 internal fun me.misa198.airmedy.domain.Artist.toLibraryArtist(
     artworkPath: String? = null,
-): me.misa198.airmedy.sync.LibraryArtist =
-    me.misa198.airmedy.sync.LibraryArtist(id = id, name = name, sortName = sortName.ifBlank { name }, artworkPath = artworkPath)
+): me.misa198.airmedy.library.model.LibraryArtist =
+    me.misa198.airmedy.library.model.LibraryArtist(id = id, name = name, sortName = sortName.ifBlank { name }, artworkPath = artworkPath)
 
-internal fun me.misa198.airmedy.domain.Composer.toLibraryComposer(): me.misa198.airmedy.sync.LibraryComposer =
-    me.misa198.airmedy.sync.LibraryComposer(id = id, name = name, sortName = name)
+internal fun me.misa198.airmedy.domain.Composer.toLibraryComposer(): me.misa198.airmedy.library.model.LibraryComposer =
+    me.misa198.airmedy.library.model.LibraryComposer(id = id, name = name, sortName = name)
 
 internal fun me.misa198.airmedy.library.playlists.Playlist.toLibraryPlaylist(
     trackIds: List<String>,
     artworkPath: String?,
     artworkPaths: List<String> = emptyList(),
-): me.misa198.airmedy.sync.LibraryPlaylist = me.misa198.airmedy.sync.LibraryPlaylist(
+): me.misa198.airmedy.library.model.LibraryPlaylist = me.misa198.airmedy.library.model.LibraryPlaylist(
     id = id,
     name = name,
     trackIds = trackIds,

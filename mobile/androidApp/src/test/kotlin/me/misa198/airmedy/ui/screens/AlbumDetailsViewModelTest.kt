@@ -1,8 +1,8 @@
 package me.misa198.airmedy.ui.screens
 
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.metadataObject
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.ui.components.collectionContextShowsAddToQueue
 import org.junit.Assert.assertEquals

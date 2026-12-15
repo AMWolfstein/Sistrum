@@ -24,7 +24,7 @@ internal object AirmedyDatabaseIdentity {
      */
     const val FirstKnownRoomSchemaVersion = 1
     const val LegacyRoomSchemaVersion = 13
-    const val CurrentRoomSchemaVersion = 14
+    const val CurrentRoomSchemaVersion = 15
 
     enum class Kind {
         /** Missing, empty or never-owned file. */

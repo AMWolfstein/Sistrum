@@ -72,7 +72,7 @@ import me.misa198.airmedy.lyrics.LyricsPlaybackContent
 import me.misa198.airmedy.lyrics.LyricsSearchResult
 import me.misa198.airmedy.lyrics.PrepareLyrics
 import me.misa198.airmedy.lyrics.formatLyricsSource
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 
 private data class LyricsPreview(val sourceLines: List<String>, val rendered: LyricsPlaybackContent?)

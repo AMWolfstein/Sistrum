@@ -1,7 +1,7 @@
 package me.misa198.airmedy.ui.components
 
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryPlaylist
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Test

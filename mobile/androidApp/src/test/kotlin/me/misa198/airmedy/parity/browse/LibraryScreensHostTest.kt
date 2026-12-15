@@ -19,9 +19,9 @@ import me.misa198.airmedy.ui.screens.GenreDetailsUiState
 import me.misa198.airmedy.ui.screens.GenreDetailsContent
 import me.misa198.airmedy.ui.screens.ArtistDetailsUiState
 import me.misa198.airmedy.ui.screens.ArtistDetailsContent
-import me.misa198.airmedy.sync.LibraryComposer
-import me.misa198.airmedy.sync.LibraryGenre
-import me.misa198.airmedy.sync.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryComposer
+import me.misa198.airmedy.library.model.LibraryGenre
+import me.misa198.airmedy.library.model.LibraryArtist
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.runtime.setValue
@@ -42,8 +42,8 @@ import androidx.test.core.app.ApplicationProvider
 import me.misa198.airmedy.R
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.settings.ThemeMode
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.components.HomeContent
 import me.misa198.airmedy.ui.screens.AlbumDetailsContent
 import me.misa198.airmedy.ui.screens.AlbumDetailsUiState

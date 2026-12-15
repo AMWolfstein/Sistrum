@@ -19,7 +19,7 @@ import me.misa198.airmedy.player.PlaybackRequest
 import me.misa198.airmedy.player.PlaybackLogTag
 import me.misa198.airmedy.player.MaxCommandTracks
 import me.misa198.airmedy.player.MaxPlaybackQueueSize
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.libraryAlphabeticalComparator
 import java.time.Instant
 import kotlin.random.Random

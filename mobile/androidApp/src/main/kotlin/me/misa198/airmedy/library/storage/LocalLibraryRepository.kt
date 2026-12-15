@@ -8,6 +8,7 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
@@ -46,7 +47,7 @@ import me.misa198.airmedy.lyrics.LyricsFormat
 import me.misa198.airmedy.lyrics.LyricsPluginQuery
 import me.misa198.airmedy.lyrics.LyricsRepository
 import me.misa198.airmedy.lyrics.StoredLyrics
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 
 internal data class LocalLibraryState(
     val settings: LibrarySettings,
@@ -68,7 +69,7 @@ internal data class FolderGrant(
  * works with domain values; SQL stays behind this boundary.
  */
 internal class LocalLibraryRepository(
-    private val database: SyncDatabase,
+    private val database: AirmedyDatabase,
     private val identity: (String) -> String = Md5LibraryIdentity::id,
     private val timestamp: () -> String = { LocalLibraryTimestamp.format() },
     private val beforeLyricsSettingsWrite: suspend () -> Unit = {},
@@ -389,6 +390,10 @@ internal class LocalLibraryRepository(
             currentCoroutineContext().ensureActive()
             after = effectiveAlbumCovers(affectedAlbums)
         }
+        LocalDataInvalidation.changed(
+            "lyrics", "tracks", "albums", "artists", "genres", "composers",
+            "daily_track_listening_stats", "daily_playback_attempt_stats",
+        )
         publishCoverChanges(before, after)
     }
 
@@ -419,6 +424,9 @@ internal class LocalLibraryRepository(
             cleanupEntities()
             after = effectiveAlbumCovers(albumIDs)
             missing = ids.toSet()
+        }
+        if (missing.isNotEmpty()) {
+            LocalDataInvalidation.changed("daily_track_listening_stats", "daily_playback_attempt_stats", "tracks", "albums")
         }
         publishCoverChanges(before, after)
         return missing
@@ -1126,6 +1134,7 @@ internal class LocalLibraryRepository(
 
     override suspend fun saveLyrics(lyric: Lyric, trackId: String, manual: Boolean) {
         currentCoroutineContext().ensureActive()
+        if (dao.trackPath(trackId) == null) throw IllegalStateException("Track is not in the local library")
         val meta = buildJsonObject {
             if (lyric.credit.isNotEmpty()) put("credit", lyric.credit)
         }
@@ -1139,7 +1148,11 @@ internal class LocalLibraryRepository(
             manual = manual,
             now = timestamp(),
         )
+        LocalDataInvalidation.changed("lyrics")
     }
+
+    override fun updates(trackId: String): Flow<Unit> =
+        LocalDataInvalidation.observe("lyrics").map { dao.lyrics(trackId) }.distinctUntilChanged().map { }
 
     /** One transaction, so a reindex cannot land between the metadata check and the write. */
     override suspend fun saveFetchedLyrics(lyric: Lyric, trackId: String, query: LyricsPluginQuery): Boolean =
@@ -1165,6 +1178,7 @@ internal class LocalLibraryRepository(
             manual = false,
             now = timestamp(),
         )
+        LocalDataInvalidation.changed("lyrics")
     }
 
     override suspend fun localLyricsSettings(): LocalLyricsSettings {
@@ -1199,18 +1213,14 @@ internal class LocalLibraryRepository(
             folderUri = updated.folder?.uri.orEmpty(),
         )
         check(result == 1) { "The settings row is missing" }
+        LocalDataInvalidation.changed("app_settings")
         updated
     }
 
-    fun localLyricsSettingsFlow(): Flow<LocalLyricsSettings> = dao.observeLyricsSettings().map { row ->
-        LocalLyricsSettings(
-            preferLocal = row.preferLocal,
-            subfolderEnabled = row.subfolderEnabled,
-            subfolderName = row.subfolderName,
-            folderEnabled = row.folderEnabled,
-            folder = row.folderUri.takeIf(String::isNotEmpty)?.let { LyricsFolder(row.folderPath, it) },
-        )
-    }
+    fun localLyricsSettingsFlow(): Flow<LocalLyricsSettings> =
+        LocalDataInvalidation.observe("app_settings")
+            .map { localLyricsSettings() }
+            .distinctUntilChanged()
 
     override suspend fun trackPath(trackId: String): String? = dao.trackPath(trackId)
 

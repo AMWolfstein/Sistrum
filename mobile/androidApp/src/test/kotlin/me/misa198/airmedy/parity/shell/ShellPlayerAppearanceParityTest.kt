@@ -70,7 +70,7 @@ class ShellPlayerAppearanceParityTest {
                     playbackState = PlaybackState.Paused(item, 0L, 120_000L),
                     queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1"), currentIndex = 0),
                     queueTracks = listOf(
-                        me.misa198.airmedy.sync.LibraryTrack(id = "track-1", title = "Title", artists = "Artist"),
+                        me.misa198.airmedy.library.model.LibraryTrack(id = "track-1", title = "Title", artists = "Artist"),
                     ),
                     lyrics = Lyric("First line", "test"),
                     livingArtworkBackground = livingArtwork,

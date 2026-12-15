@@ -43,7 +43,6 @@ class SettingsHostTest {
                     onAppearanceSelected = {},
                     onLibrarySelected = {},
                     onPlaybackSelected = {},
-                    onSyncSelected = {},
                     onIntegrationSelected = {},
                     onAboutSelected = {},
                 )

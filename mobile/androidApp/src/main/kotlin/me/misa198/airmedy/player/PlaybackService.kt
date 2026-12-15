@@ -79,8 +79,6 @@ import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 import me.misa198.airmedy.lyrics.Lyric
 import me.misa198.airmedy.lyrics.LyricsLibraryService
 import me.misa198.airmedy.lyrics.SafLocalLyricsFiles
-import me.misa198.airmedy.lyrics.SyncedLyricsRepository
-import me.misa198.airmedy.sync.AndroidSyncRuntime
 import me.misa198.airmedy.lastfm.LastFmService
 import me.misa198.airmedy.lastfm.LastFmTrack
 import me.misa198.airmedy.mood.MoodRadioBatchSize
@@ -101,7 +99,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
     }
     private val lyricsLibrary by lazy {
         LyricsLibraryService(
-            repository = SyncedLyricsRepository(localLibrary, AndroidSyncRuntime.syncStore()),
+            repository = localLibrary,
             files = SafLocalLyricsFiles(applicationContext),
             plugins = (application as AirmedyApplication).lyricsPlugins,
         )

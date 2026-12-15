@@ -1,6 +1,7 @@
 package me.misa198.airmedy.library.listening
 
 import android.content.Context
+import java.util.UUID
 import me.misa198.airmedy.logging.AirmedyLog as Log
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -11,10 +12,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
-import me.misa198.airmedy.pairing.PairingPreferences
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 
 /**
  * App-scoped listening authority: one tracker, one ordered writer and one
@@ -23,7 +22,7 @@ import me.misa198.airmedy.sync.SyncDatabase
  */
 internal class ListeningRuntime(
     private val context: Context,
-    database: SyncDatabase,
+    database: AirmedyDatabase,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private val appContext = context.applicationContext
@@ -47,7 +46,11 @@ internal class ListeningRuntime(
         if (startJob != null) return
         startJob = scope.launch {
             val id = try {
-                withTimeoutOrNull(IdentityTimeoutMs) { PairingPreferences(appContext).identity().id } ?: FallbackSource
+                val preferences = appContext.getSharedPreferences(LocalIdentityPreferences, Context.MODE_PRIVATE)
+                preferences.getString(LocalDeviceIdKey, null)?.takeIf { it.isNotBlank() }
+                    ?: UUID.randomUUID().toString().also { newId ->
+                        preferences.edit().putString(LocalDeviceIdKey, newId).apply()
+                    }
             } catch (error: Exception) {
                 Log.w(LogTag, "listening_identity_failed", error)
                 FallbackSource
@@ -63,6 +66,7 @@ internal class ListeningRuntime(
     private companion object {
         const val LogTag = "AirmedyListening"
         const val FallbackSource = "mobile"
-        const val IdentityTimeoutMs = 2_000L
+        const val LocalIdentityPreferences = "airmedy_local_identity"
+        const val LocalDeviceIdKey = "device_id"
     }
 }

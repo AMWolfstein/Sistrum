@@ -1,5 +1,7 @@
 package me.misa198.airmedy.sync
 
+import me.misa198.airmedy.library.model.trackDisplayArtists
+import me.misa198.airmedy.library.model.trackDisplayTitle
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

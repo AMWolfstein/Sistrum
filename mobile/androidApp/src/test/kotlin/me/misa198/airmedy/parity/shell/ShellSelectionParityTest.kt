@@ -24,10 +24,10 @@ import androidx.compose.ui.test.performTextInput
 import me.misa198.airmedy.R
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.settings.ThemeMode
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryArtist
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.components.AnchoredPopupMenuHost
 import me.misa198.airmedy.ui.components.LocalTrackSelectionHost
 import me.misa198.airmedy.ui.components.SelectableTrackList

@@ -28,8 +28,8 @@ import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.lyrics.Lyric
 import me.misa198.airmedy.lyrics.LyricsFormat
 import me.misa198.airmedy.lyrics.LyricsSearchResult
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.theme.AirmedyTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

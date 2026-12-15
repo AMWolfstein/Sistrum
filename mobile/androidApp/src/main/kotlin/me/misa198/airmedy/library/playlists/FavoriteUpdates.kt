@@ -9,8 +9,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import me.misa198.airmedy.library.scan.LibraryService
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.metadataObject
 import me.misa198.airmedy.ui.screens.isFavorite
 
 /**

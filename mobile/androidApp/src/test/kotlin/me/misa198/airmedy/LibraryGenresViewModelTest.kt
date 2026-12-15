@@ -1,6 +1,6 @@
 package me.misa198.airmedy
 
-import me.misa198.airmedy.sync.LibraryGenre
+import me.misa198.airmedy.library.model.LibraryGenre
 import me.misa198.airmedy.ui.screens.GenreSortOption
 import me.misa198.airmedy.ui.screens.SortOrder
 import me.misa198.airmedy.ui.screens.sortGenres

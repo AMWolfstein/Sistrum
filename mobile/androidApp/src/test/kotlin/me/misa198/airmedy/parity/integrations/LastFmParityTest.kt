@@ -27,7 +27,6 @@ import me.misa198.airmedy.library.storage.AirmedyStorage
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.lastfm.LastFmTrack
 import me.misa198.airmedy.player.qualifiesPlayback
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
 import me.misa198.airmedy.lastfm.LastFmCatalog
 import me.misa198.airmedy.lastfm.lastFmSignature
 import org.junit.After
@@ -270,7 +269,6 @@ class LastFmParityTest {
             db.execSQL("INSERT INTO track_artists (track_id,artist_id,position) VALUES ('local','artist',0)")
             val catalog = LastFmCatalog(
                 LocalLibraryRepository(storage.database),
-                AndroidLibrarySyncStore(storage.database, root),
             )
             val track = catalog.resolve("local")
             assertNotNull(track)

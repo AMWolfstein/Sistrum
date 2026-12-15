@@ -70,30 +70,8 @@ import android.view.View
 import me.misa198.airmedy.settings.ThemeMode
 import me.misa198.airmedy.ui.theme.AirmedyTheme
 import me.misa198.airmedy.settings.ThemePreferences
-import me.misa198.airmedy.pairing.AndroidNetworkChanges
-import me.misa198.airmedy.pairing.AndroidPairingClock
-import me.misa198.airmedy.pairing.AndroidPairingIdGenerator
-import me.misa198.airmedy.pairing.HiveMqPairingTransport
-import me.misa198.airmedy.pairing.HiveMqSyncSession
-import me.misa198.airmedy.pairing.MobilePairingUseCase
-import me.misa198.airmedy.pairing.PairingPreferences
-import me.misa198.airmedy.pairing.AndroidTrustedDesktopDiscovery
-import me.misa198.airmedy.sync.AndroidSyncRuntime
-import me.misa198.airmedy.sync.AndroidSyncState
-import me.misa198.airmedy.sync.LibrarySyncAbortVerifier
-import me.misa198.airmedy.sync.LibrarySyncClock
-import me.misa198.airmedy.sync.LibrarySyncService
-import me.misa198.airmedy.sync.LibraryArtist
-import me.misa198.airmedy.sync.AndroidPlaylistReconciliationTransport
-import me.misa198.airmedy.sync.PlaylistReconciliationClock
-import me.misa198.airmedy.sync.PlaylistReconciliationCoordinator
-import me.misa198.airmedy.sync.PlaylistReconciliationPublisher
-import me.misa198.airmedy.sync.PlaylistSyncProtocol
-import me.misa198.airmedy.sync.PlaylistReconciliationOutcome
-import me.misa198.airmedy.sync.PlaylistMutationStatus
+import me.misa198.airmedy.library.model.LibraryArtist
 import me.misa198.airmedy.domain.WatchedFolder
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import me.misa198.airmedy.player.AndroidPlaybackRuntime
 import me.misa198.airmedy.player.AndroidPlaybackSession
 import me.misa198.airmedy.player.PlaybackLibraryEvents
@@ -166,9 +144,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
-        if (bootstrapReady()) syncViewModel.setLocalNetworkAccess(currentLocalNetworkAccess())
-    }
     private var libraryRelinkFolder: WatchedFolder? = null
     private val libraryFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) handleLibraryFolderPicked(uri)
@@ -272,14 +247,11 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    private val reconciliationMutex = Mutex()
     private lateinit var lastFm: LastFmService
-    private var syncForegroundStarted = false
     private var activityStarted = false
     /** A playback command may have stopped the service while storage was failed. */
     private var playbackRestartPending = false
-    private var bootstrapWaitJob: Job? = null
-    /** Undelivered pairing and Last.fm opens; saved across recreation and process death. */
+    /** Undelivered Last.fm opens; saved across recreation and process death. */
     private var pendingLinks = mutableListOf<Intent>()
     private var systemMusicVolumeState by mutableFloatStateOf(0f)
     private val viewModel: MainViewModel by viewModels {
@@ -287,76 +259,6 @@ class MainActivity : ComponentActivity() {
     }
     private val librarySettingsViewModel: LibrarySettingsViewModel by viewModels()
     private val analysisSettingsViewModel: me.misa198.airmedy.ui.screens.AnalysisSettingsViewModel by viewModels()
-    private val syncViewModel: SyncViewModel by viewModels {
-        val preferences = PairingPreferences(applicationContext)
-        val syncSession = HiveMqSyncSession()
-        SyncViewModel.Factory(
-            MobilePairingUseCase(
-                identityProvider = preferences,
-                bindingStore = preferences,
-                transport = HiveMqPairingTransport(),
-                clock = AndroidPairingClock,
-                ids = AndroidPairingIdGenerator,
-            ),
-            mqttSession = syncSession,
-            discovery = AndroidTrustedDesktopDiscovery(applicationContext),
-            onSyncRequest = { payload, endpoint, session -> AndroidSyncRuntime.start(applicationContext, payload, endpoint, session) },
-            onPlaylistReconciliationRequest = { payload ->
-                reconciliationMutex.withLock {
-                AndroidSyncRuntime.awaitNoForegroundSync()
-                if (!hasLocalNetworkAccess()) return@withLock
-                preferences.current()?.let { desktop ->
-                    AndroidSyncRuntime.initialize(applicationContext)
-                    // Reconciliation opens every desktop Sync; keep this session alive with the screen
-                    // off until the library plan it prepares arrives.
-                    AndroidSyncRuntime.awaitPlan(applicationContext, syncSession)
-                    val coordinator = PlaylistReconciliationCoordinator(
-                        identityProvider = preferences,
-                        clock = PlaylistReconciliationClock { System.currentTimeMillis() },
-                        store = AndroidSyncRuntime.syncStore(),
-                        transport = AndroidPlaylistReconciliationTransport(
-                            preferences, applicationContext.filesDir, AndroidSyncRuntime.syncStore(),
-                            listening = AndroidSyncRuntime.syncStore(),
-                        ),
-                        publisher = PlaylistReconciliationPublisher { result ->
-                            val mobileId = preferences.identity().id
-                            syncSession.publish(PlaylistSyncProtocol.resultTopic(desktop.desktopId, mobileId), result)
-                        },
-                    )
-                    when (val outcome = coordinator.handle(payload, desktop)) {
-                        is PlaylistReconciliationOutcome.Completed -> {
-                            val rejected = outcome.results.filter { it.status == PlaylistMutationStatus.REJECTED }.map { it.mutationId }
-                            AndroidSyncRuntime.syncStore().markLocalPlaylistMutationsFailed(rejected)
-                            AndroidSyncRuntime.syncStore().discardLocalPlaylistsForMutations(
-                                outcome.results.filter { it.status == PlaylistMutationStatus.SCOPE_CONFLICT }.map { it.mutationId },
-                            )
-                        }
-                        // The desktop abandons Sync without a reconciliation result; no plan will follow.
-                        else -> AndroidSyncRuntime.stopAwaitingPlan()
-                    }
-                }
-                }
-            },
-            onBeforeUnpair = {
-                LibrarySyncService.cancel(applicationContext)
-                AndroidSyncRuntime.clearAll()
-            },
-            lastSyncedAt = preferences.lastSyncedAt,
-            libraryAnalysis = AndroidSyncRuntime.syncStore().analysisProgress,
-            libraryAnalysisEnabled = AndroidSyncRuntime.syncStore().libraryAnalysisEnabled,
-            initialLocalNetworkAccess = currentLocalNetworkAccess(),
-            onLocalNetworkAccessRevoked = { LibrarySyncService.cancel(applicationContext) },
-            routes = preferences,
-            syncHold = combine(AndroidSyncRuntime.state, AndroidSyncRuntime.awaitingPlanSession) { state, waiting ->
-                state is AndroidSyncState.Running || waiting != null
-            },
-            onSyncAborted = { payload ->
-                val desktop = preferences.current()
-                val verifier = LibrarySyncAbortVerifier(preferences, LibrarySyncClock { System.currentTimeMillis() })
-                if (desktop != null && verifier.accepts(payload, desktop)) AndroidSyncRuntime.stopAwaitingPlan()
-            },
-        )
-    }
     private val libraryDisplayPreferences by lazy { LibraryDisplayPreferences(applicationContext) }
     private val localDetailSnapshots: LocalDetailSnapshots by lazy {
         val runtime = (application as AirmedyApplication).libraryRuntime
@@ -383,7 +285,6 @@ class MainActivity : ComponentActivity() {
             artwork = app.libraryRuntime.artworkCache,
             libraryUpdates = checkNotNull(app.libraryRuntime.service).snapshot.map { },
             playlistChanges = AndroidPlaylistRuntime.service().changes().map { },
-            desktopUpdates = PairingPreferences(applicationContext).pairedDesktop,
         )
     }
     private val artistsViewModel: LibraryArtistsViewModel by viewModels {
@@ -465,42 +366,19 @@ class MainActivity : ComponentActivity() {
         ComposerDetailsViewModel.Factory(localDetailSnapshots, AndroidPlaybackRuntime.controller())
     }
 
-    private val networkChanges by lazy {
-        AndroidNetworkChanges(
-            applicationContext,
-            onChange = { syncViewModel.onNetworkAvailable() },
-            onLost = { syncViewModel.onNetworkLost() },
-        )
-    }
-
     override fun onStart() {
         super.onStart()
         activityStarted = true
         deliverStartedWork()
-        if (bootstrapReady()) {
-            startSyncForegroundWork()
-        } else if (bootstrapWaitJob == null) {
-            bootstrapWaitJob = lifecycleScope.launch {
-                bootstrap().status.collect { if (it is BootstrapStatus.Ready) startSyncForegroundWork() }
-            }
-        }
     }
 
     override fun onStop() {
         activityStarted = false
-        bootstrapWaitJob?.cancel()
-        bootstrapWaitJob = null
-        if (syncForegroundStarted) {
-            networkChanges.stop()
-            syncViewModel.onAppBackground()
-            syncForegroundStarted = false
-        }
         super.onStop()
     }
 
     override fun onResume() {
         super.onResume()
-        if (bootstrapReady()) syncViewModel.setLocalNetworkAccess(currentLocalNetworkAccess())
         // Android may have refused a foreground start while the app was away
         // (for example after a WorkManager scan). Resume is the user-visible
         // moment where a foreground start is allowed again.
@@ -515,35 +393,6 @@ class MainActivity : ComponentActivity() {
 
     /** Test-only view of links still waiting for the Ready state. */
     internal fun pendingLinkCount(): Int = pendingLinks.size
-
-    private fun startSyncForegroundWork() {
-        if (syncForegroundStarted) return
-        syncForegroundStarted = true
-        syncViewModel.onAppForeground()
-        networkChanges.start()
-    }
-
-    private fun currentLocalNetworkAccess(): LocalNetworkAccess = localNetworkAccessState(
-        granted = hasLocalNetworkAccess(),
-        requested = getPreferences(MODE_PRIVATE).getBoolean("local_network_requested", false),
-        showRationale = Build.VERSION.SDK_INT >= 37 && shouldShowRequestPermissionRationale(Manifest.permission.ACCESS_LOCAL_NETWORK),
-    )
-
-    private fun requestLocalNetworkAccess() {
-        if (Build.VERSION.SDK_INT < 37) return
-        val access = currentLocalNetworkAccess()
-        syncViewModel.setLocalNetworkAccess(access)
-        when (access) {
-            LocalNetworkAccess.Granted -> Unit
-            LocalNetworkAccess.Required -> {
-                getPreferences(MODE_PRIVATE).edit { putBoolean("local_network_requested", true) }
-                localNetworkPermission.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
-            }
-            LocalNetworkAccess.Settings -> startActivity(
-                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
-            )
-        }
-    }
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(me.misa198.airmedy.settings.AppLocale.wrap(newBase))
@@ -657,7 +506,6 @@ class MainActivity : ComponentActivity() {
             }
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
             val lastFmStatus by lastFm.status.collectAsStateWithLifecycle()
-            val syncUiState by syncViewModel.uiState.collectAsStateWithLifecycle()
             val activePage = uiState.currentPage
             val activeDestination = uiState.selectedDestination
             val pluginSettings by lyricsPluginSettingsViewModel.uiState.collectAsStateWithLifecycle()
@@ -736,15 +584,15 @@ class MainActivity : ComponentActivity() {
             val normalizationPreferences = remember { me.misa198.airmedy.player.NormalizationPreferences(applicationContext) }
             val equalizerPreferences = remember { me.misa198.airmedy.player.EqualizerPreferences(applicationContext) }
             val lyricsPreferences = remember { LyricsPreferences(applicationContext) }
-            val lyricsLibrary = AndroidSyncRuntime.syncStore()
-            val lyricsService = remember(lyricsLibrary) {
-                val localRepository = me.misa198.airmedy.library.storage.LocalLibraryRepository(
+            val lyricsLibrary = remember {
+                me.misa198.airmedy.library.storage.LocalLibraryRepository(
                     (application as AirmedyApplication).storage.database,
                 )
+            }
+            val lyricsService = remember(lyricsLibrary) {
                 AndroidLyricsService(
                     lyricsLibrary,
                     (application as AirmedyApplication).lyricsPlugins,
-                    localRepository::lyricsQuery,
                 )
             }
             val preferenceScope = rememberCoroutineScope()
@@ -1057,17 +905,6 @@ class MainActivity : ComponentActivity() {
                         onResume = analysisSettingsViewModel::resume,
                         onErrorDismissed = analysisSettingsViewModel::dismissError,
                     ),
-                    syncState = syncUiState,
-                    onRequestLocalNetworkAccess = ::requestLocalNetworkAccess,
-                    onPairingQrScanned = { raw ->
-                        if (!hasLocalNetworkAccess() || !syncViewModel.acceptsQr(raw)) false else {
-                            syncViewModel.pair(raw)
-                            viewModel.dispatch(AppIntent.NavigateBack)
-                            true
-                        }
-                    },
-                    onUnpair = syncViewModel::unpair,
-                    onSyncScreenVisible = syncViewModel::onSyncScreenVisible,
                     lastFmStatus = lastFmStatus,
                     onLastFmConnect = {
                         lastFm.authorizationUrl()?.let { url -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -1156,7 +993,7 @@ class MainActivity : ComponentActivity() {
                         lyric = lyric.lyric,
                         save = {
                             lyricsLibraryViewModel.service.save(lyric.lyric, trackId)
-                            runCatching { lyricsLibrary.saveProviderLyrics(trackId, lyric.lyric) }
+                            runCatching { lyricsLibrary.saveLyrics(lyric.lyric, trackId, manual = true) }
                         },
                         export = if (export) {
                             { lyricsLibraryViewModel.service.export(lyric, trackId) }
@@ -1227,7 +1064,6 @@ class MainActivity : ComponentActivity() {
                     isFullScreenPlayerVisible = visible
                     updateSystemBarAppearance(darkTheme, visible)
                 },
-                onDismissSyncFailure = AndroidSyncRuntime::idle,
                 moodAnalysisEnabled = libraryAnalysisEnabled == true,
                 loadMoodGrid = {
                     me.misa198.airmedy.library.storage.LocalAnalysisRepository((application as AirmedyApplication).storage.database).moodDensityGrid()
@@ -1283,7 +1119,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun openLocalTrack(track: me.misa198.airmedy.sync.LibraryTrack, share: Boolean) {
+    private fun openLocalTrack(track: me.misa198.airmedy.library.model.LibraryTrack, share: Boolean) {
         val path = track.audioPath ?: return
         lifecycleScope.launch {
             val app = application as AirmedyApplication
@@ -1459,17 +1295,7 @@ class MainActivity : ComponentActivity() {
         while (pendingLinks.isNotEmpty()) {
             val link = pendingLinks.removeAt(0)
             handleLastFmIntent(link)
-            handlePairingIntent(link)
         }
-    }
-
-    /** A pairing link copied from Airmedy Desktop is an alternative to scanning its QR code. */
-    private fun handlePairingIntent(intent: Intent?) {
-        val uri = intent?.data ?: return
-        if (uri.scheme != "airmedy" || uri.host != "pair") return
-        intent.data = null
-        viewModel.dispatch(AppIntent.ShowPageFromRoot(AppStackPage.SettingsSync))
-        syncViewModel.openPairingLink(uri.toString())
     }
 
     private fun handleLastFmIntent(intent: Intent?) {

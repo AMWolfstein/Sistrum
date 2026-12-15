@@ -1,13 +1,13 @@
 package me.misa198.airmedy
 
-import me.misa198.airmedy.sync.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryAlbum
 import me.misa198.airmedy.ui.screens.AlbumSortOption
 import me.misa198.airmedy.ui.screens.AlbumLayoutMode
 import me.misa198.airmedy.ui.screens.SortOrder
 import me.misa198.airmedy.ui.screens.sortAlbums
 import me.misa198.airmedy.ui.screens.LibraryAlbumsUiState
 import me.misa198.airmedy.ui.screens.albumCollectionTrackIdsFor
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

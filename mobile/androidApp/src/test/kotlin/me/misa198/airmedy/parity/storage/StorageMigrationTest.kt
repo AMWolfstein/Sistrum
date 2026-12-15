@@ -29,7 +29,7 @@ import me.misa198.airmedy.library.storage.LocalSchemaMigrator
 import me.misa198.airmedy.library.storage.SchemaHistoryException
 import me.misa198.airmedy.library.storage.StoragePaths
 import me.misa198.airmedy.library.storage.StorageStatus
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -101,7 +101,7 @@ class StorageMigrationTest {
         assertSame(storage.database, storage.database)
         assertTrue(file.exists())
         val sources = mainSourceFiles().filter { it.readText().contains("Room.databaseBuilder") }
-        assertEquals(listOf("SyncDatabase.kt"), sources.map(File::getName).distinct())
+        assertEquals(listOf("AirmedyDatabase.kt"), sources.map(File::getName).distinct())
         storage.close()
     }
 
@@ -115,7 +115,7 @@ class StorageMigrationTest {
         assertEquals("wal", (pragmas[2] as String).lowercase())
         assertEquals(1, pragmas[3])
         assertEquals(AirmedyDatabaseIdentity.ApplicationId, pragmas[4])
-        assertEquals(14, pragmas[5])
+        assertEquals(15, pragmas[5])
         storage.close()
     }
 
@@ -166,7 +166,8 @@ class StorageMigrationTest {
         assertTrue(!legacy.exists())
         assertTrue(StoragePaths.databaseFile(root, development = false).exists())
         db(storage) { database ->
-            assertEquals(4, database.count("sync_tracks"))
+            assertEquals(4, database.count("tracks"))
+            assertEquals(0, database.count("sqlite_master WHERE name = 'sync_tracks'"))
             assertEquals(1, database.count("app_settings"))
         }
         storage.close()
@@ -266,7 +267,7 @@ class StorageMigrationTest {
         }
         assertTrue("the production corruption callback must not delete the file", file.exists())
         helper.close()
-        val syncSource = mainSourceFiles().first { it.name == "SyncDatabase.kt" }.readText()
+        val syncSource = mainSourceFiles().first { it.name == "AirmedyDatabase.kt" }.readText()
         assertTrue("the production builder must install the non-deleting helper factory", syncSource.contains("openHelperFactory("))
     }
 
@@ -440,10 +441,12 @@ class StorageMigrationTest {
         runBlocking { bootstrap.retry().join() }
         assertEquals(me.misa198.airmedy.library.storage.BootstrapStatus.Ready, bootstrap.status.value)
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
+            assertEquals(15, database.intPragma("user_version"))
             assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
-            assertEquals(2, database.count("sync_tracks"))
+            assertEquals(2, database.count("tracks"))
+            assertEquals(0, database.count("sqlite_master WHERE name = 'sync_tracks'"))
         }
         bootstrap.close()
         storage.close()
@@ -488,16 +491,15 @@ class StorageMigrationTest {
         open(storage)
         assertEquals(StorageStatus.Ready, storage.status.value)
         db(storage) { database ->
-            assertEquals(14, database.intPragma("user_version"))
+            assertEquals(15, database.intPragma("user_version"))
             assertEquals(AirmedyDatabaseIdentity.ApplicationId, database.intPragma("application_id"))
             assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
-            for ((table, count) in Version13Database.expectedCounts) {
-                assertEquals("$table rows", count, database.query("SELECT count(*) FROM $table").use { cursor ->
-                    cursor.moveToFirst(); cursor.getInt(0)
-                })
-            }
+            assertEquals(2, database.query("SELECT count(*) FROM tracks").use { cursor -> cursor.moveToFirst(); cursor.getInt(0) })
+            assertEquals(3, database.query("SELECT count(*) FROM playlists").use { cursor -> cursor.moveToFirst(); cursor.getInt(0) })
+            assertEquals(1, database.query("SELECT count(*) FROM listening_sessions").use { cursor -> cursor.moveToFirst(); cursor.getInt(0) })
+            assertEquals(0, database.query("SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name LIKE 'sync_%'").use { cursor -> cursor.moveToFirst(); cursor.getInt(0) })
             assertEquals(1, database.query("SELECT count(*) FROM app_settings").use { cursor ->
                 cursor.moveToFirst(); cursor.getInt(0)
             })
@@ -645,31 +647,23 @@ class StorageMigrationTest {
     fun D_DB_01_sync_transaction_refreshes_room_observers() {
         val storage = storage()
         open(storage)
-        val store = me.misa198.airmedy.sync.AndroidLibrarySyncStore(storage.database, root)
         runBlocking(Dispatchers.IO) {
-            val dao = storage.database.syncDao()
-            dao.insertPlan(me.misa198.airmedy.sync.SyncPlanEntity("plan", "desktop", "{}", "committed", true))
-            dao.insertTracks(
-                listOf(
-                    me.misa198.airmedy.sync.SyncTrackEntity(
-                        planId = "plan",
-                        trackId = "track",
-                        title = "Song",
-                        artists = "Artist",
-                        artworkKey = null,
-                        rawJson = "{}",
-                    ),
-                ),
+            val repository = me.misa198.airmedy.library.listening.LocalListeningRepository(
+                storage.database,
+                sourceDeviceId = { "phone" },
             )
             val emissions = async {
-                dao.observeTracks().take(2).toList()
+                repository.dailyTrackStats.take(2).toList()
             }
-            // Let the collector subscribe and receive the populated snapshot.
+            // Let the collector subscribe and receive the current snapshot.
             kotlinx.coroutines.delay(100)
-            store.clearAll()
+            repository.recordSession(
+                me.misa198.airmedy.library.listening.ListeningSession(
+                    "session", "track", 1_700_000_000_000, 1_700_000_020_000, 10, qualifiedPlay = true,
+                ),
+            )
             val seen = kotlinx.coroutines.withTimeout(5_000) { emissions.await() }
-            assertEquals(1, seen.first().size)
-            assertEquals(emptyList<Any>(), seen.last())
+            assertEquals(1, seen.last().size)
         }
         storage.close()
     }
@@ -688,7 +682,8 @@ class StorageMigrationTest {
         open(storage)
         assertEquals(StorageStatus.Ready, storage.status.value)
         db(storage) { database ->
-            assertEquals("Old lyrics", database.query("SELECT content FROM provider_lyrics WHERE trackId = 'track-1'").use { it.moveToFirst(); it.getString(0) })
+            assertEquals(15, database.intPragma("user_version"))
+            assertEquals("Old lyrics", database.query("SELECT content FROM lyrics WHERE track_id = 'track-1'").use { it.moveToFirst(); it.getString(0) })
             assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
@@ -757,7 +752,7 @@ class StorageMigrationTest {
         assertEquals("wal", pragmaText(support, "PRAGMA journal_mode").lowercase())
         assertEquals(1, pragmaInt(support, "PRAGMA synchronous"))
         assertEquals(AirmedyDatabaseIdentity.ApplicationId, pragmaInt(support, "PRAGMA application_id"))
-        assertEquals(14, pragmaInt(support, "PRAGMA user_version"))
+        assertEquals(15, pragmaInt(support, "PRAGMA user_version"))
         // Room's passthrough pool wraps exactly this support database, and the
         // framework opened it with a one-connection pool.
         assertSame(support, roomSupportDatabase(storage))

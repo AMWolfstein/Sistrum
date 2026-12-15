@@ -28,7 +28,6 @@ import me.misa198.airmedy.library.playlists.PlaylistFiles
 import me.misa198.airmedy.library.playlists.PlaylistService
 import me.misa198.airmedy.library.storage.AirmedyStorage
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
-import me.misa198.airmedy.pairing.PairedDesktop
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.ui.screens.InsightPeriod
 import me.misa198.airmedy.ui.screens.InsightSourceFilter
@@ -156,9 +155,9 @@ class InsightRefreshPathTest {
         assertEquals(shown, viewModel.uiState.value.listeningResultSource)
 
         analytics.failListening = true
-        viewModel.setSourceFilter(InsightSourceFilter.Desktop)
+        viewModel.setSourceFilter(InsightSourceFilter.Device("other-phone"))
         awaitState { viewModel.uiState.value.listeningFailed }
-        assertEquals(InsightSourceFilter.Desktop, viewModel.uiState.value.sourceFilter)
+        assertEquals(InsightSourceFilter.Device("other-phone"), viewModel.uiState.value.sourceFilter)
         assertEquals("the figures still belong to the earlier source", shown, viewModel.uiState.value.listeningResultSource)
     }
 
@@ -204,15 +203,15 @@ class InsightRefreshPathTest {
         analytics.blockFirstListening = listeningGate
         val viewModel = viewModel()
         awaitState { analytics.libraryCalls.get() == 1 }
-        viewModel.setSourceFilter(InsightSourceFilter.Desktop)
+        viewModel.setSourceFilter(InsightSourceFilter.Device("other-phone"))
         awaitState { analytics.listeningCalls.get() == 1 }
         libraryGate.complete(Unit)
         delay(200)
         listeningGate.complete(Unit)
         awaitState { viewModel.uiState.value.listening.listenedSeconds == 100 }
-        assertEquals(InsightSourceFilter.Desktop, viewModel.uiState.value.sourceFilter)
+        assertEquals(InsightSourceFilter.Device("other-phone"), viewModel.uiState.value.sourceFilter)
         assertEquals(InsightPeriod.SevenDays, viewModel.uiState.value.listeningResultPeriod)
-        assertTrue(viewModel.uiState.value.sourceOptions.any { it.filter == InsightSourceFilter.Desktop })
+        assertTrue(viewModel.uiState.value.sourceOptions.any { it.filter == InsightSourceFilter.Device("other-phone") })
         assertTrue(viewModel.uiState.value.sourceOptions.any { it.filter == InsightSourceFilter.Device("other-phone") })
         assertTrue(viewModel.uiState.value.sourceOptions.any { it.filter == InsightSourceFilter.Device("old-tablet") })
     }
@@ -224,7 +223,6 @@ class InsightRefreshPathTest {
         artwork = artwork,
         libraryUpdates = flowOf(Unit),
         playlistChanges = service.changes().let { changes -> kotlinx.coroutines.flow.flow { changes.collect { emit(Unit) } } },
-        desktopUpdates = flowOf(PairedDesktop("desktop", "Studio Mac", ByteArray(32))),
     )
 
     private suspend fun awaitState(condition: () -> Boolean) {

@@ -24,9 +24,9 @@ import me.misa198.airmedy.ui.components.AlbumRow
 import me.misa198.airmedy.ui.components.MaterialSymbol
 import me.misa198.airmedy.ui.components.MaterialSymbols
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.metadataObject
 import me.misa198.airmedy.domain.Album
 import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.library.browse.GroupedAlbumTracks

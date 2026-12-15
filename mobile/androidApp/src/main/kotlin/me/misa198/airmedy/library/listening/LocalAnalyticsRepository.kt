@@ -10,11 +10,11 @@ import me.misa198.airmedy.domain.AudioQuality
 import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.library.storage.LocalLibraryTimestamp
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 
 /** Port of the pinned desktop `SQLiteAnalytics` over the local tables. */
 internal class LocalAnalyticsRepository(
-    private val database: SyncDatabase,
+    private val database: AirmedyDatabase,
     private val library: LocalLibraryRepository,
 ) : AnalyticsRepository {
     override suspend fun libraryInsights(range: ListeningRange, now: Long): LibraryInsights {
@@ -317,11 +317,9 @@ internal class LocalAnalyticsRepository(
             SELECT d.trackId, SUM(d.playCount) AS plays, SUM(d.listenedSeconds) AS seconds
             FROM daily_track_listening_stats d
             LEFT JOIN tracks t ON t.id = d.trackId
-            LEFT JOIN sync_tracks st ON st.trackId = d.trackId
-                AND st.planId IN (SELECT planId FROM sync_plans WHERE active = 1)
             LEFT JOIN listening_track_snapshots s ON s.track_id = d.trackId
             $filter GROUP BY d.trackId
-            ORDER BY plays DESC, seconds DESC, COALESCE(t.title, st.title, s.title, d.trackId), d.trackId
+            ORDER BY plays DESC, seconds DESC, COALESCE(t.title, s.title, d.trackId), d.trackId
             LIMIT 50
             """.trimIndent(),
             args,

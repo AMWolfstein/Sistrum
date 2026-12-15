@@ -39,7 +39,7 @@ import me.misa198.airmedy.player.PlaybackSession
 import me.misa198.airmedy.player.PlaybackSessionStore
 import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.player.RepeatMode
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

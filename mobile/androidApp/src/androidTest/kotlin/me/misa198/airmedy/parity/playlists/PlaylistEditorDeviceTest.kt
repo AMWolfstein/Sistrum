@@ -24,7 +24,7 @@ import me.misa198.airmedy.smart.SmartRule
 import me.misa198.airmedy.smart.SmartRuleField
 import me.misa198.airmedy.smart.SmartRuleOperator
 import me.misa198.airmedy.smart.SmartRuleValue
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.components.PlaylistContextMenu
 import me.misa198.airmedy.ui.components.TrackContextMenu
 import me.misa198.airmedy.ui.components.TrackContextMenuActions
@@ -113,7 +113,7 @@ class PlaylistEditorDeviceTest {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
                 PlaylistDetailsContent(
                     uiState = PlaylistDetailsUiState(
-                        playlist = me.misa198.airmedy.sync.LibraryPlaylist(
+                        playlist = me.misa198.airmedy.library.model.LibraryPlaylist(
                             id = "smart",
                             name = "Smart Mix",
                             trackIds = listOf("one"),

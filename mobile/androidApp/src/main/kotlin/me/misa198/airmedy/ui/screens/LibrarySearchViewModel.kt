@@ -28,11 +28,11 @@ import me.misa198.airmedy.library.search.LocalSearchResults
 import me.misa198.airmedy.library.search.PlaylistPreviewProvider
 import me.misa198.airmedy.library.search.SearchProvider
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryArtist
-import me.misa198.airmedy.sync.LibraryComposer
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryComposer
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
 
 data class LibrarySearchUiState(
     val query: String = "",

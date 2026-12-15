@@ -52,7 +52,16 @@ class LegacyDatabaseMoveTest {
     private fun walRows(file: File): Int {
         val database = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
         return try {
-            database.rawQuery("SELECT count(*) FROM sync_tracks WHERE trackId LIKE 'wal-track-%'", null).use { cursor ->
+            val legacy = database.rawQuery(
+                "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sync_tracks' LIMIT 1",
+                null,
+            ).use { it.moveToFirst() }
+            val sql = if (legacy) {
+                "SELECT count(*) FROM sync_tracks WHERE trackId LIKE 'wal-track-%'"
+            } else {
+                "SELECT count(*) FROM tracks WHERE id LIKE 'wal-track-%'"
+            }
+            database.rawQuery(sql, null).use { cursor ->
                 cursor.moveToFirst()
                 cursor.getInt(0)
             }
@@ -242,7 +251,7 @@ class LegacyDatabaseMoveTest {
         Version13Database.create(file)
         val database = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
         try {
-            database.execSQL("PRAGMA user_version = 15")
+            database.execSQL("PRAGMA user_version = 16")
         } finally {
             database.close()
         }

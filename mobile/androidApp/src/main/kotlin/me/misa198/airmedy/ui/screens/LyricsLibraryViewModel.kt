@@ -21,8 +21,6 @@ import me.misa198.airmedy.lyrics.LocalLyricsSettings
 import me.misa198.airmedy.lyrics.LyricsFolder
 import me.misa198.airmedy.lyrics.LyricsLibraryService
 import me.misa198.airmedy.lyrics.SafLocalLyricsFiles
-import me.misa198.airmedy.lyrics.SyncedLyricsRepository
-import me.misa198.airmedy.sync.AndroidSyncRuntime
 
 internal data class LyricsSettingsUiState(
     val settings: LocalLyricsSettings = LocalLyricsSettings(),
@@ -37,7 +35,7 @@ internal class LyricsLibraryViewModel(application: Application) : AndroidViewMod
     private val repository by lazy { LocalLibraryRepository(app.storage.database) }
     val service: LyricsLibraryService by lazy {
         LyricsLibraryService(
-            repository = SyncedLyricsRepository(repository, AndroidSyncRuntime.syncStore()),
+            repository = repository,
             files = SafLocalLyricsFiles(app),
             plugins = app.lyricsPlugins,
         )

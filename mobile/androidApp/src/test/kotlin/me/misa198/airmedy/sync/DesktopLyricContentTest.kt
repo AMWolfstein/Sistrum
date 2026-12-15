@@ -1,5 +1,6 @@
 package me.misa198.airmedy.sync
 
+import me.misa198.airmedy.lyrics.desktopLyric
 import me.misa198.airmedy.lyrics.Lyric
 import me.misa198.airmedy.lyrics.LyricsFormat
 import me.misa198.airmedy.lyrics.LyricsPlaybackContent

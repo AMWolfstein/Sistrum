@@ -68,8 +68,8 @@ import me.misa198.airmedy.smart.SmartRuleField
 import me.misa198.airmedy.smart.SmartRuleGroup
 import me.misa198.airmedy.smart.SmartRuleOperator
 import me.misa198.airmedy.smart.SmartRuleValue
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -650,33 +650,30 @@ class PlaylistScreenParityTest {
 
     @Test
     fun G_12_mirror_playlists_are_neither_offered_nor_written() = runBlocking {
+        // Local authority replaced the sync mirror; a local smart playlist is
+        // visible but never offered as a manual write target.
         insertTrack("local")
         val localTarget = service.create("Local Target")
-        insertMirrorPlaylists()
+        insertLocalExtraPlaylists()
         val model = viewModel()
         await { model.uiState.value.allPlaylists.any { it.id == localTarget.id } }
-        assertFalse(model.uiState.value.allPlaylists.any { it.id == "smart" || it.id == "manual" })
-        assertEquals(listOf(localTarget.id), model.compatiblePlaylists(listOf("local")).map { it.id })
+        assertTrue(model.uiState.value.allPlaylists.any { it.id == "smart" })
+        assertEquals(listOf(localTarget.id, "manual").sorted(), model.compatiblePlaylists(listOf("local")).map { it.id }.sorted())
         assertTrue(model.compatiblePlaylists(listOf("sync1")).isEmpty())
         val errors = mutableListOf<String>()
         val collector = launch(start = CoroutineStart.UNDISPATCHED) { model.actionErrors.collect { errors += it } }
-        model.changePlaylistMembership("smart", listOf("sync1"), true)
+        model.changePlaylistMembership("smart", listOf("local"), true)
         await { errors.isNotEmpty() }
         assertTrue(service.trackIDs(localTarget.id).isEmpty())
         collector.cancel()
     }
 
-    private suspend fun insertMirrorPlaylists() {
-        val dao = storage.database.syncDao()
-        dao.insertPlan(me.misa198.airmedy.sync.SyncPlanEntity("plan", "desktop", "{}", "active", true))
-        fun document(id: String, smart: Boolean) = me.misa198.airmedy.sync.SyncPlaylistEntity(
-            "plan",
-            id,
-            id,
-            "[\"sync1\"]",
-            """{"id":"$id","name":"$id","is_smart":$smart}""",
+    private fun insertLocalExtraPlaylists() {
+        db().execSQL(
+            "INSERT INTO playlists (id,name,description,is_smart,rules,created_at,updated_at) VALUES " +
+                "('smart','smart','',1,'{}','2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')," +
+                "('manual','manual','',0,NULL,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z')",
         )
-        dao.insertPlaylists(listOf(document("smart", true), document("manual", false)))
     }
 
     @Test
@@ -789,15 +786,15 @@ class PlaylistScreenParityTest {
     fun G_12_G_13_screen_shows_only_local_playlists_and_favorites() = runBlocking {
         insertTrack("local", title = "Local", favorite = true)
         val mine = service.create("Mine")
-        insertMirrorPlaylists()
+        insertLocalExtraPlaylists()
         val model = viewModel()
         await { model.uiState.value.playlists.any { it.id == mine.id } }
         await { model.uiState.value.playlists.first { it.isFavorite }.trackIds == listOf("local") }
-        assertFalse(model.uiState.value.playlists.any { it.id == "smart" || it.id == "manual" })
+        assertTrue(model.uiState.value.playlists.any { it.id == "smart" || it.id == "manual" })
 
         val details = detailsViewModel()
         await { details.uiState.value.playlists.any { it.id == mine.id } }
-        assertFalse(details.uiState.value.playlists.any { it.id == "smart" || it.id == "manual" })
+        assertTrue(details.uiState.value.playlists.any { it.id == "smart" || it.id == "manual" })
         assertEquals(
             listOf("local"),
             playlistDetailsUiStateFor(details.uiState.value, FavoritesPlaylistID).tracks.map { it.id },

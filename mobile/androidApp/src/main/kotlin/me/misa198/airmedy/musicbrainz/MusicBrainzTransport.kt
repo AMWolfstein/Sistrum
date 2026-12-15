@@ -6,7 +6,7 @@ import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -17,7 +17,7 @@ internal interface MusicBrainzCache {
     suspend fun delete(key: String)
 }
 
-internal class LocalMusicBrainzCache(private val database: SyncDatabase) : MusicBrainzCache {
+internal class LocalMusicBrainzCache(private val database: AirmedyDatabase) : MusicBrainzCache {
     private fun db() = database.openHelper.writableDatabase
 
     override suspend fun payload(key: String, nowMillis: Long): ByteArray? =

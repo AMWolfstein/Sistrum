@@ -3,7 +3,6 @@ package me.misa198.airmedy.library.listening
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.SkipQueryVerification
-import kotlinx.coroutines.flow.Flow
 
 internal data class LocalDailyTrackStatRow(
     val sourceDeviceId: String,
@@ -27,10 +26,10 @@ internal data class LocalDailyAttemptStatRow(
 @SkipQueryVerification
 internal interface LocalListeningDao {
     @Query("SELECT * FROM daily_track_listening_stats")
-    fun observeDailyTrackStats(): Flow<List<LocalDailyTrackStatRow>>
+    suspend fun dailyTrackStats(): List<LocalDailyTrackStatRow>
 
     @Query("SELECT * FROM daily_playback_attempt_stats")
-    fun observeDailyAttemptStats(): Flow<List<LocalDailyAttemptStatRow>>
+    suspend fun dailyAttemptStats(): List<LocalDailyAttemptStatRow>
 
     @Query(
         """

@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import me.misa198.airmedy.R
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
-import me.misa198.airmedy.sync.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryAlbum
 import me.misa198.airmedy.ui.components.AlbumRow
 import me.misa198.airmedy.ui.components.ArtworkHeroBackdrop
 import me.misa198.airmedy.ui.components.ComposerContextMenu

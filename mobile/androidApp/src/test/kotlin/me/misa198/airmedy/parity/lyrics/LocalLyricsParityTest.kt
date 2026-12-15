@@ -1,5 +1,6 @@
 package me.misa198.airmedy.parity.lyrics
 
+import android.database.sqlite.SQLiteDatabase
 import java.io.ByteArrayInputStream
 import java.io.File
 import kotlinx.coroutines.async
@@ -10,6 +11,9 @@ import me.misa198.airmedy.domain.Track
 import me.misa198.airmedy.domain.TrackImport
 import me.misa198.airmedy.domain.WatchedFolder
 import me.misa198.airmedy.library.storage.AirmedyStorage
+import me.misa198.airmedy.library.storage.StoragePaths
+import me.misa198.airmedy.library.storage.StorageStatus
+import me.misa198.airmedy.parity.storage.Version13Database
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.lyrics.FilesystemLocalLyricsFiles
 import me.misa198.airmedy.lyrics.LocalLyricsSettings
@@ -26,14 +30,9 @@ import me.misa198.airmedy.lyrics.LyricsPluginSettings
 import me.misa198.airmedy.lyrics.LyricsPluginStatus
 import me.misa198.airmedy.lyrics.LyricsPluginStore
 import me.misa198.airmedy.lyrics.RawPluginLyric
-import me.misa198.airmedy.lyrics.SyncedLyricsRepository
 import me.misa198.airmedy.lyrics.completedLyricsFormats
 import me.misa198.airmedy.lyrics.readAtMost
 import me.misa198.airmedy.lyrics.sidecarExtension
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
-import me.misa198.airmedy.sync.SyncDocumentEntity
-import me.misa198.airmedy.sync.SyncPlanEntity
-import me.misa198.airmedy.sync.SyncTrackEntity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -224,8 +223,6 @@ class LocalLyricsParityTest {
 
     @Test
     fun D_LYR_06_manual_selection_failure_is_reported() = runBlocking {
-        val sync = AndroidLibrarySyncStore(storage.database, root)
-        val service = LyricsLibraryService(SyncedLyricsRepository(library, sync), files)
         try {
             service.save(Lyric("[00:02.00]chosen", "manual", LyricsFormat.LRC), "missing")
             throw AssertionError("a selection for a missing track must not report success")
@@ -236,43 +233,36 @@ class LocalLyricsParityTest {
 
     @Test
     fun D_LYR_06_D_DB_20_synced_track_lyrics_and_selection_survive_upgrade() = runBlocking {
-        val sync = AndroidLibrarySyncStore(storage.database, root)
-        val dao = storage.database.syncDao()
-        dao.insertPlan(SyncPlanEntity("plan", "desktop", "{}", "ready", true))
-        dao.insertTracks(
-            listOf(
-                SyncTrackEntity(
-                    planId = "plan",
-                    trackId = "synced",
-                    title = "Synced",
-                    artists = "Artist",
-                    artworkKey = null,
-                    rawJson = "{}",
-                ),
-            ),
-        )
-        dao.insertDocuments(
-            listOf(
-                SyncDocumentEntity(
-                    planId = "plan",
-                    kind = "lyric",
-                    documentKey = "synced",
-                    rawJson = """{"content":"[00:01.00]synced","source":"desktop","format":"LRC","meta":{"credit":"desk"}}""",
-                ),
-            ),
-        )
-        val repository = SyncedLyricsRepository(library, sync)
-        val service = LyricsLibraryService(repository, files)
-        val embedded = service.resolve("synced")
-        assertEquals("[00:01.00]synced", embedded?.content)
-        assertEquals("desk", embedded?.credit)
+        val folder = File(root, "upgrade").apply { mkdirs() }
+        val file = StoragePaths.databaseFile(folder, development = false)
+        Version13Database.create(file)
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
+            // Isolate the desktop lyric document from the mobile provider cache fixture.
+            database.execSQL("DELETE FROM provider_lyrics WHERE trackId = 'track-1'")
+            database.execSQL(
+                "UPDATE sync_documents SET rawJson = ? WHERE kind = 'lyric' AND documentKey = 'track-1'",
+                arrayOf("""{"content":"[00:01.00]synced","source":"desktop","format":"LRC","meta":{"credit":"desk"}}"""),
+            )
+        }
+        val upgraded = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false)
+        try {
+            upgraded.start()
+            assertEquals(StorageStatus.Ready, upgraded.status.value)
+            val repository = LocalLibraryRepository(upgraded.database)
+            val upgradedService = LyricsLibraryService(repository, files)
+            val migrated = upgradedService.resolve("track-1")
+            assertEquals("[00:01.00]synced", migrated?.content)
+            assertEquals("desk", migrated?.credit)
 
-        val selected = Lyric("[00:02.00]chosen", "manual", LyricsFormat.LRC)
-        service.save(selected, "synced")
-        val reloaded = service.resolve("synced")
-        assertEquals(selected, reloaded)
-        assertEquals(selected, repository.lyrics("synced").provider)
-        assertEquals(null, repository.lyrics("synced").embedded)
+            val selected = Lyric("[00:02.00]chosen", "manual", LyricsFormat.LRC)
+            upgradedService.save(selected, "track-1")
+            val reloaded = upgradedService.resolve("track-1")
+            assertEquals(selected, reloaded)
+            assertEquals(selected, repository.lyrics("track-1").provider)
+            assertEquals(null, repository.lyrics("track-1").embedded)
+        } finally {
+            upgraded.close()
+        }
     }
 
     @Test

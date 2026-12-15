@@ -19,7 +19,6 @@ internal fun SettingsContent(
     onAppearanceSelected: () -> Unit,
     onLibrarySelected: () -> Unit,
     onPlaybackSelected: () -> Unit,
-    onSyncSelected: () -> Unit,
     onIntegrationSelected: () -> Unit,
     onAboutSelected: () -> Unit,
     modifier: Modifier = Modifier,
@@ -44,12 +43,6 @@ internal fun SettingsContent(
                     leadingSymbol = MaterialSymbols.Library,
                     leadingIconBackground = SettingsIconTint.Library,
                     onClick = onLibrarySelected,
-                ),
-                ActionListItem(
-                    R.string.settings_sync,
-                    leadingSymbol = MaterialSymbols.Refresh,
-                    leadingIconBackground = SettingsIconTint.Sync,
-                    onClick = onSyncSelected,
                 ),
                 ActionListItem(
                     R.string.settings_playback,

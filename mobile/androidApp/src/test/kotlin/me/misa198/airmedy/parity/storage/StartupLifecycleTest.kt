@@ -20,7 +20,6 @@ import me.misa198.airmedy.player.PlaybackSession
 import me.misa198.airmedy.player.PlaybackSessionStore
 import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.player.RepeatMode
-import me.misa198.airmedy.sync.LibrarySyncService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -91,15 +90,6 @@ class StartupLifecycleTest {
         assertNotNull(shadowOf(service).lastForegroundNotification)
         assertTrue(shadowOf(service).isLastForegroundNotificationAttached)
 
-        val sync = Robolectric.buildService(LibrarySyncService::class.java).create()
-        val syncIntent = Intent(app(), LibrarySyncService::class.java)
-            .putExtra(LibrarySyncService.RequestExtra, "payload")
-            .putExtra(LibrarySyncService.HostExtra, "127.0.0.1")
-            .putExtra(LibrarySyncService.PortExtra, 47832)
-        sync.get().onStartCommand(syncIntent, 0, 1)
-        // A foreground-service start must reach startForeground before stopping.
-        assertNotNull(shadowOf(sync.get()).lastForegroundNotification)
-
         app().releaseStartup()
         awaitReady()
         assertEquals(BootstrapStatus.Ready, app().bootstrap.status.value)
@@ -107,7 +97,6 @@ class StartupLifecycleTest {
         awaitCondition { shadowOf(service).isForegroundStopped }
 
         playback.destroy()
-        sync.destroy()
         controller.pause().stop().destroy()
     }
 
@@ -122,7 +111,7 @@ class StartupLifecycleTest {
 
     @Test
     fun D_APP_02_launch_and_new_intents_survive_activity_recreation() {
-        val launch = Intent(Intent.ACTION_VIEW, Uri.parse("airmedy://pair/v2?desktop=device-1&token=launch"))
+        val launch = Intent(Intent.ACTION_VIEW, Uri.parse("airmedy://lastfm/auth?token=launch"))
         val first = Robolectric.buildActivity(MainActivity::class.java, launch).create().start().resume()
         assertEquals(1, first.get().pendingLinkCount())
 
@@ -147,7 +136,7 @@ class StartupLifecycleTest {
 
     @Test
     fun D_APP_02_same_uri_opened_twice_after_delivery_is_delivered_twice() {
-        val uri = Uri.parse("airmedy://pair/v2?desktop=device-1&token=again")
+        val uri = Uri.parse("airmedy://lastfm/auth?token=again")
         val controller = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
         app().releaseStartup()
         awaitReady()
@@ -168,7 +157,7 @@ class StartupLifecycleTest {
 
     @Test
     fun D_APP_03_links_wait_while_the_activity_is_stopped() {
-        val link = Intent(Intent.ACTION_VIEW, Uri.parse("airmedy://pair/v2?desktop=device-1&token=stopped"))
+        val link = Intent(Intent.ACTION_VIEW, Uri.parse("airmedy://lastfm/auth?token=stopped"))
         val controller = Robolectric.buildActivity(MainActivity::class.java).create()
         controller.newIntent(link)
         app().releaseStartup()

@@ -20,7 +20,6 @@ import kotlinx.coroutines.sync.withLock
 import me.misa198.airmedy.AirmedyApplication
 import me.misa198.airmedy.BuildConfig
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
-import me.misa198.airmedy.sync.AndroidSyncRuntime
 
 internal object AndroidLastFmRuntime {
     private var service: LastFmService? = null
@@ -37,7 +36,6 @@ internal object AndroidLastFmRuntime {
                 store = KeystoreLastFmSessionStore(application),
                 resolveTrack = LastFmCatalog(
                     LocalLibraryRepository(application.storage.database),
-                    AndroidSyncRuntime.syncStore(),
                 )::resolve,
                 avatarDownloader = HttpLastFmAvatarDownloader(application),
             ).also { service = it }

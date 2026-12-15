@@ -22,11 +22,11 @@ import me.misa198.airmedy.logging.AirmedyLog
 import me.misa198.airmedy.library.metadata.DiskArtworkCache
 import me.misa198.airmedy.library.scan.LibrarySnapshot
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryArtist
-import me.misa198.airmedy.sync.LibraryComposer
-import me.misa198.airmedy.sync.LibraryGenre
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryComposer
+import me.misa198.airmedy.library.model.LibraryGenre
+import me.misa198.airmedy.library.model.LibraryTrack
 
 internal data class LocalDetailSnapshot(
     val tracks: List<LibraryTrack> = emptyList(),

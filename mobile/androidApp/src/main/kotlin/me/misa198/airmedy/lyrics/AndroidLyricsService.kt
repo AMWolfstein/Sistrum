@@ -8,7 +8,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
-import me.misa198.airmedy.sync.AndroidLibrarySyncStore
+import me.misa198.airmedy.library.storage.LocalLibraryRepository
 
 internal data class LyricsSearchResult(
     val provider: String,
@@ -19,13 +19,11 @@ internal data class LyricsSearchResult(
 )
 
 internal class AndroidLyricsService(
-    private val library: AndroidLibrarySyncStore,
+    private val library: LocalLibraryRepository,
     private val plugins: LyricsPluginService,
-    /** Imported local tracks are authoritative after import; the sync row may be absent. */
-    private val localQuery: suspend (String) -> LyricsPluginQuery? = { null },
 ) {
     suspend fun fetch(trackId: String) {
-        val query = library.lyricsTrack(trackId) ?: return
+        val query = library.lyricsQuery(trackId) ?: return
         val result = plugins.fetch(query) { candidate ->
             withContext(Dispatchers.Default) {
                 try {
@@ -37,12 +35,12 @@ internal class AndroidLyricsService(
             }
         }.firstOrNull() ?: return
         currentCoroutineContext().ensureActive()
-        library.saveProviderLyrics(trackId, result.toLyric(), replace = false)
+        library.saveFetchedLyrics(result.toLyric(), trackId, query)
     }
 
     suspend fun search(trackId: String, title: String, artist: String): List<LyricsSearchResult> {
         if (title.isBlank()) return emptyList()
-        val track = localQuery(trackId) ?: library.lyricsTrack(trackId) ?: LyricsPluginQuery("")
+        val track = library.lyricsQuery(trackId) ?: LyricsPluginQuery("")
         return plugins.search(track.withSearchTerms(title, artist)).map { candidate ->
             LyricsSearchResult(
                 candidate.providerName ?: candidate.provider,

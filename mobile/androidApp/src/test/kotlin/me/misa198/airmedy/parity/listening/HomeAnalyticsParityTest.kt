@@ -185,18 +185,23 @@ class HomeAnalyticsParityTest {
     @Test
     fun D_LST_09_D_LST_17_migrated_sync_track_keeps_top_lists_and_sources_stay_separate() = runBlocking {
         val now = localDate(2025, 3, 12)
-        addTrack("phone", at = now)
-        db().execSQL("INSERT INTO sync_plans (planId,desktopId,manifestJson,state,active) VALUES ('p','desk','{}','committed',1)")
-        val raw = """
-            {"title":"Sync Song","artists":[{"id":"sync-artist","name":"Sync Artist"}],
-             "genres":[{"id":"sync-genre","name":"Sync Genre"}],
-             "album":{"title":"Sync Album"},"artwork_key":"sync.jpg"}
-        """.trimIndent()
         db().execSQL(
-            "INSERT INTO sync_tracks (planId,trackId,title,artists,album,albumId,artworkKey,playCount,createdAt,discNumber,trackNumber,syncOrder,rawJson) " +
-                "VALUES ('p','sync-track','Sync Song','Sync Artist','Sync Album','','sync.jpg',0,'',0,0,0,?)",
-            arrayOf<Any?>(raw),
+            "INSERT INTO albums (id,title,sort_title,normalization_key,artwork_key,created_at,updated_at) " +
+                "VALUES ('album-sync','Sync Album','Sync Album','album-sync','sync.jpg','2026-01-01','2026-01-01')",
         )
+        db().execSQL(
+            "INSERT INTO artists (id,name,sort_name,normalization_key,created_at,updated_at) VALUES " +
+                "('sync-artist','Sync Artist','Sync Artist','sync-artist','2026-01-01','2026-01-01')," +
+                "('phone','phone','phone','phone','2026-01-01','2026-01-01')",
+        )
+        db().execSQL("INSERT INTO genres (id,name,normalization_key) VALUES ('sync-genre','Sync Genre','sync-genre')")
+        db().execSQL(
+            "INSERT INTO tracks (id,path,title,sort_title,album_id,artwork_key,file_size,mtime,created_at,updated_at,duration) " +
+                "VALUES ('sync-track','/Music/sync-track.mp3','Sync Song','Sync Song','album-sync','sync.jpg',100,0,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z',200), " +
+                "('phone','/Music/phone.mp3','phone','phone',NULL,'',100,0,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z',200)",
+        )
+        db().execSQL("INSERT INTO track_artists (track_id,artist_id,position) VALUES ('sync-track','sync-artist',0)")
+        db().execSQL("INSERT INTO track_genres (track_id,genre_id,position) VALUES ('sync-track','sync-genre',0)")
         addListening("sync-track", "desktop", "2025-03-12", 120, 2)
         addListening("phone", "other-phone", "2025-03-12", 60, 1)
         ListeningTrackSnapshots.refreshForHistory(db())

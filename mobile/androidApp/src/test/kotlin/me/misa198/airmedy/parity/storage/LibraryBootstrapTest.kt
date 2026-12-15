@@ -14,7 +14,7 @@ import me.misa198.airmedy.library.storage.BootstrapStatus
 import me.misa198.airmedy.library.storage.LibraryBootstrap
 import me.misa198.airmedy.library.storage.LibraryStorage
 import me.misa198.airmedy.library.storage.StorageStatus
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -42,9 +42,9 @@ class LibraryBootstrapTest {
         root.deleteRecursively()
     }
 
-    private fun database(name: String): SyncDatabase {
+    private fun database(name: String): AirmedyDatabase {
         val context = RuntimeEnvironment.getApplication()
-        return Room.databaseBuilder(context, SyncDatabase::class.java, File(root, name).absolutePath).build()
+        return Room.databaseBuilder(context, AirmedyDatabase::class.java, File(root, name).absolutePath).build()
     }
 
     @Test
@@ -114,7 +114,7 @@ class LibraryBootstrapTest {
     }
 
     private class FakeStorage(
-        override val database: SyncDatabase,
+        override val database: AirmedyDatabase,
         private val result: suspend () -> StorageStatus,
     ) : LibraryStorage {
         private val _status = MutableStateFlow<StorageStatus>(StorageStatus.Loading)

@@ -1,7 +1,7 @@
 package me.misa198.airmedy
 
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.screens.playlistArtworkPaths
 import me.misa198.airmedy.ui.screens.playlistManualArtworkPath
 import me.misa198.airmedy.ui.screens.playlistsWithFavorites

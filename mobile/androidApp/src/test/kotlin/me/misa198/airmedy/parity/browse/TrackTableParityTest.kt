@@ -2,7 +2,7 @@ package me.misa198.airmedy.parity.browse
 
 import me.misa198.airmedy.player.PlaybackRequest
 import me.misa198.airmedy.player.boundedPlayRequest
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.screens.AlbumColumn
 import me.misa198.airmedy.ui.screens.AlbumTableOptions
 import me.misa198.airmedy.ui.screens.MaxColumnWidth

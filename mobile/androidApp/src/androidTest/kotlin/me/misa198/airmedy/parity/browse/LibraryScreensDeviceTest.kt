@@ -16,11 +16,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import me.misa198.airmedy.R
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.settings.ThemeMode
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryArtist
-import me.misa198.airmedy.sync.LibraryComposer
-import me.misa198.airmedy.sync.LibraryGenre
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryComposer
+import me.misa198.airmedy.library.model.LibraryGenre
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.components.AlbumContextMenu
 import me.misa198.airmedy.ui.components.HomeContent
 import me.misa198.airmedy.ui.components.LibrarySortHeaderButton

@@ -1,8 +1,8 @@
 package me.misa198.airmedy.ui.screens
 
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryGenre
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryGenre
+import me.misa198.airmedy.library.model.LibraryTrack
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

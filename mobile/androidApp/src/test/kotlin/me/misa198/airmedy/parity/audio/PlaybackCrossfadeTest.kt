@@ -272,6 +272,12 @@ class PlaybackCrossfadeTest {
         longTrack("g")
         val library = LocalLibraryRepository(app.storage.database)
         fun write(text: String) = runBlocking { library.saveLyrics(Lyric(text, "manual"), "g") }
+        fun writeStored(text: String) = runBlocking {
+            app.storage.database.openHelper.writableDatabase.execSQL(
+                "UPDATE lyrics SET content = ? WHERE track_id = ?",
+                arrayOf<Any?>(text, "g"),
+            )
+        }
         fun shown() = PlaybackService.lyricsState.value.lyric?.content
         write("first")
         runBlocking { preferences.setCrossfadeSeconds(0) }
@@ -279,7 +285,9 @@ class PlaybackCrossfadeTest {
         command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("g")) }
         await { playing("g") && shown() == "first" }
 
-        write("second")
+        // A stored change without a repository notification: pause/resume keeps the
+        // current play unchanged, while replay/next rereads the local lyric.
+        writeStored("second")
         command(PlaybackService.ActionPause)
         await { state is PlaybackState.Paused }
         command(PlaybackService.ActionResume)
@@ -649,17 +657,15 @@ class PlaybackCrossfadeTest {
 
     @Test
     fun D_LST_05_D_LST_09_sync_only_playback_records_and_recovers_history() {
-        val raw = """{"title":"Sync Song","artists":[{"id":"sync-artist","name":"Sync Artist"}],"genres":[{"id":"sync-genre","name":"Sync Genre"}],"album":{"title":"Sync Album"},"artwork_key":"sync.jpg"}"""
-        app.storage.database.openHelper.writableDatabase.execSQL(
-            "INSERT INTO sync_plans (planId,desktopId,manifestJson,state,active) VALUES ('p','desk','{}','committed',1)",
-        )
-        app.storage.database.openHelper.writableDatabase.execSQL(
-            "INSERT INTO sync_tracks (planId,trackId,title,artists,album,albumId,artworkKey,playCount,createdAt,discNumber,trackNumber,syncOrder,rawJson) " +
-                "VALUES ('p','sync','Sync Song','Sync Artist','Sync Album','','sync.jpg',0,'',0,0,0,?)",
-            arrayOf<Any?>(raw),
-        )
+        // A migrated library track (formerly sync-only) is recorded from the
+        // local table and recovers an interrupted attempt after restart.
         val file = File(app.filesDir, "sync.wav")
         wav(file, 96_000, 4096)
+        app.storage.database.openHelper.writableDatabase.execSQL(
+            "INSERT INTO tracks (id,path,title,sort_title,file_size,mtime,created_at,updated_at,duration) " +
+                "VALUES ('sync',?,'Sync Song','Sync Song',?,0,'2026-01-01T00:00:00.000Z','2026-01-01T00:00:00.000Z',100)",
+            arrayOf<Any?>(file.absolutePath, file.length()),
+        )
         tracks["sync"] = PlaybackItem("sync", "Sync Song", "Sync Artist", file.absolutePath)
         service = Robolectric.buildService(PlaybackService::class.java).create()
         command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf("sync")) }

@@ -26,10 +26,9 @@ import me.misa198.airmedy.library.listening.ListeningRange
 import me.misa198.airmedy.library.listening.ListeningSource
 import me.misa198.airmedy.library.listening.LocalListeningRepository
 import me.misa198.airmedy.library.metadata.DiskArtworkCache
-import me.misa198.airmedy.pairing.PairedDesktop
 import me.misa198.airmedy.player.PlaybackController
 import me.misa198.airmedy.player.PlaybackRequest
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.components.TrackAudioQuality
 
 internal enum class InsightPeriod(val days: Long?) { SevenDays(7), ThirtyDays(30), All(null) }
@@ -149,7 +148,6 @@ internal class InsightViewModel(
     private val artwork: DiskArtworkCache,
     libraryUpdates: Flow<Unit>,
     playlistChanges: Flow<Unit>,
-    desktopUpdates: Flow<PairedDesktop?>,
 ) : ViewModel() {
     class Factory(
         private val analytics: AnalyticsService,
@@ -158,7 +156,6 @@ internal class InsightViewModel(
         private val artwork: DiskArtworkCache,
         private val libraryUpdates: Flow<Unit>,
         private val playlistChanges: Flow<Unit>,
-        private val desktopUpdates: Flow<PairedDesktop?>,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = InsightViewModel(
@@ -168,7 +165,6 @@ internal class InsightViewModel(
             artwork,
             libraryUpdates,
             playlistChanges,
-            desktopUpdates,
         ) as T
     }
 
@@ -182,7 +178,6 @@ internal class InsightViewModel(
     private val libraryLoad = HomeInsightsLoad<InsightPeriod, LibraryInsights>()
     private val listeningLoad = HomeInsightsLoad<ListeningFilter, ListeningInsights>()
     private val requestSequence = AtomicLong(0)
-    private var desktop: PairedDesktop? = null
 
     init {
         viewModelScope.launch {
@@ -196,12 +191,6 @@ internal class InsightViewModel(
         }
         viewModelScope.launch {
             listening.dailyAttemptStats.collect { revision.value += 1 }
-        }
-        viewModelScope.launch {
-            desktopUpdates.collect {
-                desktop = it
-                revision.value += 1
-            }
         }
         viewModelScope.launch {
             combine(libraryPeriod, listeningPeriod, sourceFilter, revision) { library, history, source, tick ->
@@ -242,13 +231,10 @@ internal class InsightViewModel(
         // A read overtaken by a newer request may hold an outdated source list,
         // which must not reset the choice.
         if (sequence != requestSequence.get()) return
-        val paired = desktop
-        val desktopId = paired?.desktopId
-        val otherSources = sources.filter { it != identity && it != desktopId }
+        val otherSources = sources.filter { it != identity }
         val options = buildList<InsightSourceOption> {
             add(InsightSourceOption(InsightSourceFilter.All))
             add(InsightSourceOption(InsightSourceFilter.ThisPhone))
-            if (desktopId != null) add(InsightSourceOption(InsightSourceFilter.Desktop))
             otherSources.forEach { add(InsightSourceOption(InsightSourceFilter.Device(it), it)) }
         }
         val source = request.source.takeIf { selected -> options.any { it.filter == selected } }
@@ -258,7 +244,7 @@ internal class InsightViewModel(
         val listeningSource = when (source) {
             InsightSourceFilter.All -> ListeningSource.All
             InsightSourceFilter.ThisPhone -> ListeningSource.ThisDevice
-            InsightSourceFilter.Desktop -> ListeningSource.Device(checkNotNull(desktopId))
+            InsightSourceFilter.Desktop -> ListeningSource.All
             is InsightSourceFilter.Device -> ListeningSource.Device(source.id)
         }
         val listeningFilter = ListeningFilter(listeningRange, listeningSource, source)
@@ -285,8 +271,8 @@ internal class InsightViewModel(
                 listeningResultSource = listeningSnapshot?.first?.choice,
                 source = source,
                 sourceOptions = options,
-                desktopName = paired?.displayName,
-                hasDesktopSource = desktopId != null,
+                desktopName = null,
+                hasDesktopSource = false,
                 hasOtherSources = otherSources.isNotEmpty(),
                 loading = loading,
                 libraryFailed = libraryFailed,

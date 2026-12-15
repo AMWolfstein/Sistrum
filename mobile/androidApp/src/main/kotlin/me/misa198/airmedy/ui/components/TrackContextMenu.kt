@@ -36,11 +36,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import me.misa198.airmedy.R
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.isSmartDocument
-import me.misa198.airmedy.sync.LibrarySyncProtocol
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.isSmartDocument
+import me.misa198.airmedy.library.model.metadataObject
 import me.misa198.airmedy.ui.screens.isFavorite
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 

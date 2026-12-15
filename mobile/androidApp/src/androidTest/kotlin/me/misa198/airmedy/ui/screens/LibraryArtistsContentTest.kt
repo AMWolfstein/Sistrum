@@ -9,7 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import me.misa198.airmedy.settings.ThemeMode
-import me.misa198.airmedy.sync.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryArtist
 import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
 import me.misa198.airmedy.ui.theme.AirmedyTheme
 import org.junit.Rule

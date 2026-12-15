@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.misa198.airmedy.domain.TrackImport
 import me.misa198.airmedy.library.storage.AirmedyDatabaseIdentity
-import me.misa198.airmedy.sync.SyncDatabase
+import me.misa198.airmedy.library.storage.AirmedyDatabase
 import kotlin.math.ln
 import java.util.Locale
 
@@ -29,7 +29,7 @@ import java.util.Locale
  * index write; a search reads them and ranks the prefix matches inside one read
  * snapshot, so a concurrent rebuild cannot mix two index generations.
  */
-internal class LocalSearchIndex(private val database: SyncDatabase) {
+internal class LocalSearchIndex(private val database: AirmedyDatabase) {
     /** Test seam: runs after the request signal is registered and before the first query. */
     internal var searchSignalHook: ((CancellationSignal) -> Unit)? = null
 

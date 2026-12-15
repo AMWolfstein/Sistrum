@@ -11,8 +11,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import me.misa198.airmedy.settings.ThemeMode
-import me.misa198.airmedy.sync.LibraryAlbum
-import me.misa198.airmedy.sync.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryArtist
 import me.misa198.airmedy.ui.theme.AirmedyTheme
 import me.misa198.airmedy.ui.components.TrackContextBottomSheetRequest
 import org.junit.Assert.assertEquals
@@ -31,7 +31,7 @@ class ArtistDetailsContentTest {
                     uiState = ArtistDetailsUiState(
                         artist = LibraryArtist("artist", "Muse"),
                         albums = listOf(LibraryAlbum("album", "Absolution", "Muse"), LibraryAlbum("album-2", "Origin of Symmetry", "Muse")),
-                        tracks = List(3) { index -> me.misa198.airmedy.sync.LibraryTrack("$index", "Track $index", "Muse") },
+                        tracks = List(3) { index -> me.misa198.airmedy.library.model.LibraryTrack("$index", "Track $index", "Muse") },
                     ),
                     listState = rememberLazyListState(),
                     onAlbumClick = { selectedAlbumId = it.id },
@@ -85,8 +85,8 @@ class ArtistDetailsContentTest {
                     uiState = ArtistDetailsUiState(
                         artist = LibraryArtist("artist", "Muse"),
                         tracks = listOf(
-                            me.misa198.airmedy.sync.LibraryTrack("first", "First", "Muse"),
-                            me.misa198.airmedy.sync.LibraryTrack("second", "Second", "Muse"),
+                            me.misa198.airmedy.library.model.LibraryTrack("first", "First", "Muse"),
+                            me.misa198.airmedy.library.model.LibraryTrack("second", "Second", "Muse"),
                         ),
                     ),
                     listState = rememberLazyListState(),

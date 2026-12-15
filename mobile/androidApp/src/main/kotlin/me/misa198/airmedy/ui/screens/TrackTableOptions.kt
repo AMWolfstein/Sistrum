@@ -2,7 +2,7 @@ package me.misa198.airmedy.ui.screens
 
 import androidx.annotation.StringRes
 import me.misa198.airmedy.R
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 
 /** Desktop `TrackColumn`, without the analytics-only listened time. */
 enum class TrackColumn(

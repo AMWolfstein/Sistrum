@@ -25,7 +25,7 @@ import me.misa198.airmedy.player.PlaybackLibrary
 import me.misa198.airmedy.player.PlaybackQueueSnapshot
 import me.misa198.airmedy.player.PlaybackService
 import me.misa198.airmedy.player.PlaybackState
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 
 internal val targetContext: Context get() = ApplicationProvider.getApplicationContext()
 

@@ -1,5 +1,10 @@
 package me.misa198.airmedy.sync
 
+import me.misa198.airmedy.library.model.LibraryAlbum
+import me.misa198.airmedy.library.model.LibraryArtist
+import me.misa198.airmedy.library.model.LibraryTrackRow
+import me.misa198.airmedy.library.model.libraryArtistsFrom
+import me.misa198.airmedy.library.model.libraryAlbumsFrom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

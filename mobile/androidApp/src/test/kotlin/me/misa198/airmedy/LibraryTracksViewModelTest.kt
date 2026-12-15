@@ -17,7 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import java.io.File
 import android.app.Application
 import androidx.compose.ui.unit.dp
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryTrack
 import me.misa198.airmedy.ui.screens.SortOrder
 import me.misa198.airmedy.ui.screens.TrackSortOption
 import me.misa198.airmedy.ui.screens.HomeUiState

@@ -46,9 +46,9 @@ import me.misa198.airmedy.library.scan.LibraryService
 import me.misa198.airmedy.library.scan.LibrarySnapshot
 import me.misa198.airmedy.library.storage.LocalLibraryRepository
 import me.misa198.airmedy.smart.SmartPlaylistConfig
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.metadataObject
 
 internal data class PlaylistListItem(
     val id: String,
@@ -56,7 +56,6 @@ internal data class PlaylistListItem(
     val trackIds: List<String> = emptyList(),
     val artworkPaths: List<String> = emptyList(),
     val customArtworkPath: String? = null,
-    val syncFailed: Boolean = false,
     val isPinned: Boolean = false,
     val isSmart: Boolean = false,
     val description: String = "",
@@ -596,8 +595,8 @@ internal class LibraryPlaylistsViewModel(
 
 internal const val FavoritesPlaylistId = "favorites"
 
-internal fun PlaylistListItem.toLibraryPlaylist(): me.misa198.airmedy.sync.LibraryPlaylist =
-    me.misa198.airmedy.sync.LibraryPlaylist(
+internal fun PlaylistListItem.toLibraryPlaylist(): me.misa198.airmedy.library.model.LibraryPlaylist =
+    me.misa198.airmedy.library.model.LibraryPlaylist(
         id = id,
         name = name,
         trackIds = trackIds,
@@ -608,18 +607,18 @@ internal fun PlaylistListItem.toLibraryPlaylist(): me.misa198.airmedy.sync.Libra
 
 /** Legacy helpers kept for the sync-mirror picker tests and screens. */
 internal fun playlistsWithFavorites(
-    playlists: List<me.misa198.airmedy.sync.LibraryPlaylist>,
-    tracks: List<me.misa198.airmedy.sync.LibraryTrack> = emptyList(),
-): List<me.misa198.airmedy.sync.LibraryPlaylist> {
+    playlists: List<me.misa198.airmedy.library.model.LibraryPlaylist>,
+    tracks: List<me.misa198.airmedy.library.model.LibraryTrack> = emptyList(),
+): List<me.misa198.airmedy.library.model.LibraryPlaylist> {
     val favorites = playlists.firstOrNull { it.id == FavoritesPlaylistId }
-        ?: me.misa198.airmedy.sync.LibraryPlaylist(FavoritesPlaylistId, "", emptyList(), "{}")
+        ?: me.misa198.airmedy.library.model.LibraryPlaylist(FavoritesPlaylistId, "", emptyList(), "{}")
     val derivedFavorites = favorites.copy(trackIds = tracks.filter { it.isFavorite() }.map { it.id })
     return listOf(derivedFavorites) + playlists.filterNot { it.id == FavoritesPlaylistId }
 }
 
 internal fun playlistArtworkPaths(
-    playlist: me.misa198.airmedy.sync.LibraryPlaylist,
-    tracks: List<me.misa198.airmedy.sync.LibraryTrack>,
+    playlist: me.misa198.airmedy.library.model.LibraryPlaylist,
+    tracks: List<me.misa198.airmedy.library.model.LibraryTrack>,
     artworkPaths: Map<String, String>,
 ): List<String> {
     playlistArtworkKey(playlist.metadataJson)?.let { key ->
@@ -637,12 +636,12 @@ internal fun playlistArtworkPaths(
 }
 
 internal fun playlistManualArtworkPath(
-    playlist: me.misa198.airmedy.sync.LibraryPlaylist,
+    playlist: me.misa198.airmedy.library.model.LibraryPlaylist,
     artworkPaths: Map<String, String>,
 ): String? = playlistArtworkKey(playlist.metadataJson)?.let(artworkPaths::get)
 
 internal fun playlistArtworkKey(metadataJson: String): String? = runCatching {
-    val root = me.misa198.airmedy.sync.LibrarySyncProtocol.json.parseToJsonElement(metadataJson) as? kotlinx.serialization.json.JsonObject
+    val root = kotlinx.serialization.json.Json.parseToJsonElement(metadataJson) as? kotlinx.serialization.json.JsonObject
     val playlist = root?.get("playlist") as? kotlinx.serialization.json.JsonObject ?: root
     (playlist?.get("artwork_key") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
 }.getOrNull()?.takeIf { it.isNotBlank() }

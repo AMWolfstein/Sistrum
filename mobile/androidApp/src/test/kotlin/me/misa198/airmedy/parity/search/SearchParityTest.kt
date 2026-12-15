@@ -671,32 +671,7 @@ class SearchParityTest {
         val artistId = first.artists.first().id
         val composerId = first.composers.first().id
 
-        // A non-empty mirror carries the same album/artist/composer with a
-        // duplicate song under a different ID, exactly how two devices can
-        // disagree about a path-derived ID.
-        val dao = storage.database.syncDao()
-        dao.insertPlan(me.misa198.airmedy.sync.SyncPlanEntity("plan", "desktop", "{}", "committed", true))
-        dao.insertTracks(
-            listOf(
-                me.misa198.airmedy.sync.SyncTrackEntity(
-                    planId = "plan",
-                    trackId = "mirror-only",
-                    title = "Mirror Copy",
-                    artists = "Detail Artist",
-                    album = "Detail Album",
-                    albumId = albumId,
-                    artworkKey = null,
-                    discNumber = 1,
-                    trackNumber = 99,
-                    rawJson = """
-                        {"album":{"id":"$albumId","title":"Detail Album"},
-                         "artists":[{"id":"$artistId","name":"Detail Artist"}],
-                         "composers":[{"id":"$composerId","name":"Detail Writer"}]}
-                    """.trimIndent(),
-                ),
-            ),
-        )
-
+        // The local tables are the single source for search and detail rows.
         val updates = MutableStateFlow(LibrarySnapshot())
         val favoriteChanges = kotlinx.coroutines.flow.MutableSharedFlow<Unit>(extraBufferCapacity = 4)
         val snapshots = LocalDetailSnapshots(library, artwork, updates, favoriteChanges)

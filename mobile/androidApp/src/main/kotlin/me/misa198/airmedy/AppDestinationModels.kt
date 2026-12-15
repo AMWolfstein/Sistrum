@@ -23,8 +23,8 @@ import me.misa198.airmedy.player.PlaybackState
 import me.misa198.airmedy.player.RepeatMode
 import me.misa198.airmedy.settings.AppLanguage
 import me.misa198.airmedy.settings.SettingsDefaults
-import me.misa198.airmedy.sync.LibraryPlaylist
-import me.misa198.airmedy.sync.LibraryTrack
+import me.misa198.airmedy.library.model.LibraryPlaylist
+import me.misa198.airmedy.library.model.LibraryTrack
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -191,9 +191,9 @@ internal data class LibraryDestinationModel(
     val playlists: LibraryPlaylistsModel = LibraryPlaylistsModel(),
     val search: LibrarySearchModel = LibrarySearchModel(),
     val details: LibraryDetailActions = LibraryDetailActions(),
-    val onEditArtistArtwork: (me.misa198.airmedy.sync.LibraryArtist) -> Unit = {},
+    val onEditArtistArtwork: (me.misa198.airmedy.library.model.LibraryArtist) -> Unit = {},
     /** Fired when an artist details page actually opens, with that artist. */
-    val onArtistOpened: (me.misa198.airmedy.sync.LibraryArtist) -> Unit = {},
+    val onArtistOpened: (me.misa198.airmedy.library.model.LibraryArtist) -> Unit = {},
 )
 
 internal data class SettingsDestinationModel(
@@ -225,11 +225,6 @@ internal data class SettingsDestinationModel(
     val onWidgetTheme: (PlayerWidgetTheme) -> Unit = {},
     val libraryAnalysis: AnalysisSettingsUiState? = null,
     val libraryAnalysisActions: LibraryAnalysisActions = LibraryAnalysisActions(),
-    val syncState: SyncUiState = SyncUiState(),
-    val onRequestLocalNetworkAccess: () -> Unit = {},
-    val onPairingQrScanned: (String) -> Boolean = { false },
-    val onUnpair: () -> Unit = {},
-    val onSyncScreenVisible: () -> Unit = {},
     val lastFmStatus: LastFmStatus = LastFmStatus(),
     val onLastFmConnect: () -> Unit = {},
     val onLastFmDisconnect: () -> Unit = {},

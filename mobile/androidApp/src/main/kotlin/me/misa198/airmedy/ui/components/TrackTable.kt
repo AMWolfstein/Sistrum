@@ -38,8 +38,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import me.misa198.airmedy.R
-import me.misa198.airmedy.sync.LibraryTrack
-import me.misa198.airmedy.sync.metadataObject
+import me.misa198.airmedy.library.model.LibraryTrack
+import me.misa198.airmedy.library.model.metadataObject
 import me.misa198.airmedy.ui.screens.TrackColumn
 import me.misa198.airmedy.ui.screens.TrackTableOptions
 import me.misa198.airmedy.ui.screens.columnWidths
