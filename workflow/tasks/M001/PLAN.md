@@ -228,7 +228,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: `parity/standalone`: upgrade keeps data; no sync classes or permissions; network host audit.
   - Acceptance: Clean install works fully offline. Rows owned by T023 are done in the status file.
 
-- [ ] T024 — Device validation on the phone
+- [x] T024 — Device validation on the phone
   - Depends on: T023; a phone with USB debugging
   - Files: `androidApp/src/androidTest`
   - Reference: `REFERENCE.md` tolerances, all `Device-pending` rows
