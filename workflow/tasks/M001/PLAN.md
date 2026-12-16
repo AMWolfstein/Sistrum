@@ -238,7 +238,7 @@ update its rows in `mobile/parity/status.tsv`, pass `check`, get independent rev
   - Tests: Connected dev-flavor suite.
   - Acceptance: No row is Device-pending; all connected tests pass. Rows owned by T024 are done in the status file.
 
-- [ ] T025 — Remove desktop and iOS sources
+- [x] T025 — Remove desktop and iOS sources
   - Depends on: T024 and every row done
   - Files: `Airmedy/`, `AirmedyTests/` (fixtures kept), `AirmedyUITests/`, `Airmedy.xcodeproj`, `Packages/`, `mobile/iosApp/`, `AppIcon.icon`, Apple scripts, shared iOS source sets and targets, docs
   - Reference: The user's requirement: remove desktop and other platforms only after verified parity.

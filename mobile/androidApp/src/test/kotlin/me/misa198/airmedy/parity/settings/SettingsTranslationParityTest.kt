@@ -42,7 +42,7 @@ class SettingsTranslationParityTest {
         val root = File(repoRoot(), "mobile/androidApp/src/main/res")
         val directories = root.listFiles().orEmpty().filter { it.isDirectory && it.name.startsWith("values-") && it.name != "values-en" }
         val catalog = Json.parseToJsonElement(
-            File(repoRoot(), "Airmedy/Resources/Localizable.xcstrings").readText(),
+            gitText(repoRoot(), "show", "e03ae81:Airmedy/Resources/Localizable.xcstrings"),
         ).jsonObject.getValue("strings").jsonObject
         // Android resources cannot use the dotted desktop key names; this map
         // keeps the visible label equal to the desktop source it was ported from.
@@ -112,6 +112,15 @@ class SettingsTranslationParityTest {
                 put(name, node.textContent)
             }
         }
+    }
+
+    private fun gitText(root: File, vararg arguments: String): String {
+        val process = ProcessBuilder(listOf("git", "-C", root.path) + arguments)
+            .redirectErrorStream(true)
+            .start()
+        val output = process.inputStream.readBytes()
+        check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed: ${output.toString(Charsets.UTF_8)}" }
+        return output.toString(Charsets.UTF_8)
     }
 
     private fun repoRoot(): File {

@@ -4,73 +4,35 @@
 
 # Airmedy
 
-**A native macOS music player and library manager for your offline collection.**
+**A local-first Android music player and library manager for your offline collection.**
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-0d1117?style=flat-square)](LICENSE)
-[![Swift](https://img.shields.io/badge/Swift-macOS-F05138?style=flat-square&logo=swift&logoColor=white)](https://swift.org/)
-[![KMP](https://img.shields.io/badge/Kotlin-Multiplatform-%237f52ff?logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Compose-%237f52ff?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
 [![Last.fm](https://img.shields.io/badge/last.fm-da0b0b?style=flat-square&logo=last.fm&logoColor=white)](https://last.fm/)
 
-[![macOS CI](https://github.com/misa198/airmedy/actions/workflows/macos-ci.yml/badge.svg)](https://github.com/misa198/airmedy/actions/workflows/macos-ci.yml)
 [![Android CI](https://github.com/misa198/airmedy/actions/workflows/android-ci.yml/badge.svg)](https://github.com/misa198/airmedy/actions/workflows/android-ci.yml)
-[![iOS CI](https://github.com/misa198/airmedy/actions/workflows/ios-ci.yml/badge.svg)](https://github.com/misa198/airmedy/actions/workflows/ios-ci.yml)
-
-[![macOS](https://shields.io/badge/macOS--9cf?logo=Apple&style=social)](https://airmedy.pages.dev/)
-[![Android](https://custom-icon-badges.demolab.com/badge/Android-A4C639?logo=android&logoColor=white)](https://airmedy.pages.dev/)
-[![iOS](https://custom-icon-badges.demolab.com/badge/iOS-007AFF?logo=apple&logoColor=white)](https://airmedy.pages.dev/)
-
-[![Website](https://custom-icon-badges.demolab.com/badge/Website-0078D6?logo=website&logoColor=white)](https://airmedy.pages.dev/)
-[![Downloads](https://img.shields.io/github/downloads/misa198/airmedy/total?label=Downloads&style=flat-square&color=ba68c8)](https://airmedy.pages.dev/download/)
 
 </div>
 
-<p align="center">
-  <img src="docs/v2-hero-3.webp" alt="Airmedy v2 preview" width="840" />
-</p>
-
 ## Overview
 
-**Airmedy** is built in Swift with SwiftUI and AppKit. Listen in the mini player or full screen, and control playback from the macOS menu bar. The Android and iOS companion apps let you take your library with you.
+**Airmedy** is an Android app for browsing and playing music stored on your phone. Add folders from your device, browse albums, artists, genres and composers, build playlists, read synced lyrics, and listen offline. Library scanning, playback state, playlists, favorites, listening history and settings stay on the device; no desktop app or account is required.
 
 ## Get started
 
-Airmedy runs on **macOS 26 or later**. Open **Settings → Library → Add Folder** and choose where you keep your music. Airmedy indexes the files in place so you can browse, search, and play them offline.
-
-The companion apps require **Android 12 or later** or **iOS 26.1 or later**. See the [download page](https://airmedy.pages.dev/download/) for current releases. **iOS requires sideloading.** Airmedy for iOS is not distributed through the App Store. Install the unsigned IPA yourself with a tool such as AltStore or SideStore.
-
-To sync, connect your Mac and mobile device to the same local network. On your Mac, open **Settings → Mobile** to find the pairing QR code. In Airmedy on Android or iOS, open **Settings → Sync** and scan the code. Choose your whole library or selected playlists on your Mac and start the sync. Synced music is available offline on your mobile device.
-
-**For Android, pairing and sync require Airmedy v2.x on both devices. Data migration from v1 is unavailable.**
-
-<details>
-<summary><strong>Screenshots</strong></summary>
-
-<p align="center">
-  <img src="docs/screenshots/v2-tracks.webp" alt="Airmedy track library on macOS" width="840" /><br />
-  <sub>Track library</sub>
-</p>
-
-<p align="center">
-  <img src="docs/screenshots/v2-fullscreen-player.webp" alt="Airmedy fullscreen player with synced lyrics on macOS" width="840" /><br />
-  <sub>Fullscreen player with synced lyrics</sub><br />
-  <a href="https://airmedy.pages.dev/#features">See more on the Airmedy website</a>
-</p>
-
-
-
-</details>
+Airmedy requires **Android 12 or later** on an **ARM64** device. Install the APK from the [download page](https://airmedy.pages.dev/download/) or a GitHub release, then open **Settings → Library → Add Folder** and choose where you keep your music. Airmedy reads the files in place and keeps your library on the device. On Android 13 and later, allow notifications so playback and scanning controls are visible.
 
 ## Features
 
-- **Library and search** — Browse tracks, albums, artists, genres, and composers. Search your collection, rescan music folders on a schedule, and edit tags or artwork.
-- **Playlists and Favorites** — Arrange tracks in manual playlists, save favorites, and build smart playlists that update as tracks match your rules.
-- **Playback** — Manage your queue with shuffle and repeat. Listen with gapless transitions on compatible tracks or set up crossfade. Switch between the main window, mini player, fullscreen player, and menu bar controls.
-- **Sound controls** — Adjust the 10-band equalizer, preamp, and stereo width. Enable Library Analysis to use loudness normalization and start a Mood Radio queue from a track.
-- **Lyrics** — Read embedded lyrics and local sidecars, or look up lyrics through providers. Follow timed lines, jump to a lyric by clicking it, and show translations or romanizations when available.
-- **Listening insights** — See how much you listen and which tracks and artists you play most. Connect Last.fm to scrobble your listening.
-- **Android and iOS companions** — Browse your synced collection and play downloaded tracks with a queue, fullscreen player, and timed lyrics. Sync playlist changes, favorites, and listening history with your Mac.
+- **Library and search** — Add local folders, browse tracks, albums, artists, genres and composers, rescan on a schedule, edit tags and artwork, and search your collection.
+- **Playlists and Favorites** — Create manual playlists, save favorites, import and export M3U8, and build smart playlists or Mood Radio queues from your local library.
+- **Playback** — Queue, shuffle, repeat, gapless transitions and crossfade. Play through the main app, mini player, fullscreen player, notification, lock screen and home-screen widget.
+- **Sound controls** — 10-band equalizer, preamp, stereo width, and Library Analysis for loudness normalization and Mood Radio.
+- **Lyrics** — Read embedded lyrics and local sidecar files, or look up lyrics through bundled or installed Lua providers. Timed lines follow playback, with translations, romanizations and karaoke word timing when available.
+- **Listening insights and Last.fm** — Track listening history, genres and top artists or tracks on the device, and optionally connect Last.fm for scrobbling.
+- **Customization** — System, Light, Dark and OLED themes; 12 interface languages; tablet and foldable layouts.
 
-### Audio files on macOS
+### Audio formats
 
 | Format            | File extensions |
 | ----------------- | --------------- |
@@ -99,134 +61,62 @@ To sync, connect your Mac and mobile device to the same local network. On your M
 | Lyricify Lines             | `.lyl`            |
 | Plain text                 | `.txt`            |
 
-### macOS keyboard shortcuts
-
-| Shortcut      | Action                 |
-| ------------- | ---------------------- |
-| Space         | Play or pause          |
-| ⌘ → / ⌘ ←     | Next or previous track |
-| ⌘ ⌥ → / ⌘ ⌥ ← | Fast-forward or rewind |
-| ⌘ ↑ / ⌘ ↓     | Raise or lower volume  |
-| ⌘ ⌥ ↓         | Toggle mute            |
-| ⌘ S           | Toggle shuffle         |
-| ⌘ R           | Cycle repeat mode      |
-| ⌘ ,           | Open Settings          |
-
 ## Plugins
 
-Airmedy includes two lyrics providers, **LRCLIB** and **lrc.red**, on macOS, Android, and iOS. They supply lyrics during playback and results in **Find Lyrics**. On macOS, the built-in **Wikimedia** provider supplies images from Wikimedia Commons for automatic lookup and the artwork editor.
-
-On macOS, open **Settings → Integrations**, select **Lyrics** or **Artist Artwork**, and choose **Install ZIP** to add more sources with Lua plugins.
-
-To build your own plugin, start with the [plugin development guide](docs/plugins/plugin.md) for the Lua API, ZIP packaging, and debugging. Follow the [lyrics provider tutorial](docs/plugins/lyrics-provider.md) or the [artist artwork provider tutorial](docs/plugins/artist-artwork-provider.md) for a complete example.
+Airmedy bundles the **LRCLIB** and **lrc.red** lyrics providers and the **Wikimedia** artist artwork provider. Open **Settings → Integrations** and choose **Install plugin** to add a ZIP containing a Lua provider. To build your own plugin, start with the [plugin development guide](docs/plugins/plugin.md), then follow the [lyrics provider tutorial](docs/plugins/lyrics-provider.md) or the [artist artwork provider tutorial](docs/plugins/artist-artwork-provider.md).
 
 ## Build from source
-
-### macOS
-
-| Tool or library              | Version           | Used for                                       |
-| ---------------------------- | ----------------- | ---------------------------------------------- |
-| Xcode and command-line tools | 27.2 in CI        | Building the Swift app with SwiftUI and AppKit |
-| CMake                        | Provided by CI    | Preparing TagLib                               |
-| Python                       | 3                 | Building the audio analysis dependencies       |
-| NASM                         | 3.02 in CI        | FFmpeg x86_64 assembly optimizations           |
-| SQLite                       | Provided by macOS | Local library storage                          |
-| TagLib                       | 2.3.2             | Reading and writing audio metadata             |
-| Lua                          | 5.4.7             | Running provider plugins                       |
-| SFBAudioEngine               | 0.14.0            | Native audio playback                          |
-| FFmpeg                       | 9.0.2             | Audio analysis                                 |
-| aubio                        | 0.4.9             | Audio analysis                                 |
-| FFTW                         | 3.3.11            | Audio analysis                                 |
-| Sparkle                      | 2.10.1            | App updates                                    |
-
-Prepare the native dependencies from the repository root before opening Xcode.
-
-```sh
-bash scripts/fetch-taglib.sh
-bash scripts/fetch-lua.sh macos
-bash scripts/build-analysis-deps.sh
-bash scripts/setup-sfb.sh
-xcodebuild -resolvePackageDependencies -project Airmedy.xcodeproj -scheme Airmedy
-```
-
-The `sfb_libs` directory contains the SFBAudioEngine and codec XCFrameworks for Apple silicon and Intel. See the [SFBAudioEngine setup](Packages/NativeSFB/README.md) and the [macOS CI setup](.github/actions/setup-macos/action.yml) for dependency details.
-
-Open `Airmedy.xcodeproj`, select the shared **Airmedy** scheme, and run the app.
-
-#### Optional integrations
-
-For Last.fm, copy [LastFmSecrets.plist.example](Airmedy/Resources/LastFmSecrets.plist.example) to `Airmedy/Resources/LastFmSecrets.plist` and fill in `APIKey` and `APISecret`. Rebuild, then select **Connect** under **Settings → Integrations → Scrobbling**.
-
-For Sparkle updates in a distribution build, copy [.env.example](.env.example) to `.env`, set `AIRMEDY_SPARKLE_PUBLIC_KEY`, then pass it to Xcode.
-
-```sh
-. ./.env
-xcodebuild -project Airmedy.xcodeproj -scheme Airmedy \
-  AIRMEDY_SPARKLE_PUBLIC_KEY="$AIRMEDY_SPARKLE_PUBLIC_KEY" build
-```
-
-### Android
 
 | Tool or library         | Version       | Used for                                   |
 | ----------------------- | ------------- | ------------------------------------------ |
 | JDK                     | 21            | Running the Android build                  |
-| Android SDK Platform    | 37.1          | Compiling the app                          |
-| Android SDK Build Tools | 36.0.0 in CI  | Packaging the app                          |
+| Android SDK Platform    | 37.1          | Compiling the app (minimum API 31)         |
+| Android SDK Build Tools | 36.0.0        | Packaging the app                          |
 | Android NDK             | 30.0.16248370 | Compiling native audio and plugin code     |
 | CMake                   | 3.22.1        | Building native components                 |
 | Gradle Wrapper          | 9.7.0         | Running build and test tasks               |
 | Android Gradle Plugin   | 9.3.1         | Android build configuration                |
-| Kotlin Multiplatform    | 2.4.21        | App code and shared logic                  |
-| Compose Multiplatform   | 1.13.0        | Android UI                                 |
+| Kotlin                  | 2.4.21        | App code and shared logic                  |
+| Compose                 | 1.13.0        | Android UI                                 |
 | Room                    | 2.8.5         | Local library storage                      |
-| FFmpeg                  | 9.0.2         | Audio decoding for playback through AAudio |
-| Lua                     | 5.4.7         | Running lyrics plugins                     |
+| FFmpeg                  | 9.0.2         | Audio decoding for playback and analysis   |
+| aubio                   | 0.4.9         | Tempo and onset detection                  |
+| FFTW                    | 3.3.11        | Analysis FFT backend                       |
+| TagLib                  | 2.3.2         | Reading and writing audio metadata         |
+| Lua                     | 5.4.7         | Running provider plugins                   |
 
-On a Mac, open `mobile/` in Android Studio or set `sdk.dir` in `mobile/local.properties` before running the commands below from the repository root.
+Prerequisites: JDK 21, an Android SDK with Platform 37.1, Build Tools 36.0.0, NDK 30.0.16248370 and CMake 3.22.1, plus Python 3 with the `venv` module and network access for the first dependency download. See [mobile/local.properties.example](mobile/local.properties.example) for the SDK path and optional Last.fm credentials.
+
+Copy the local properties template, set `sdk.dir` to your Android SDK, then provision the native inputs and build from the repository root:
 
 ```sh
-bash scripts/build-ffmpeg-android.sh arm64-v8a
+cp mobile/local.properties.example mobile/local.properties
+# Edit mobile/local.properties and set sdk.dir=/path/to/Android/Sdk
+bash mobile/tools/provision.sh
 ./mobile/gradlew -p mobile :androidApp:assembleDevDebug
 ./mobile/gradlew -p mobile :androidApp:assembleProdDebug
+```
+
+`provision.sh` downloads and verifies Lua 5.4.7 and FFmpeg 9.0.2, builds the FFmpeg Android libraries, and creates an isolated Python environment with `fonttools` and `brotli` for font subsetting. CMake downloads the pinned TagLib 2.3.2 and analysis dependencies automatically during the Gradle build. All generated native inputs and build outputs are ignored by Git.
+
+The `dev` and `prod` variants have separate application IDs (`me.misa198.airmedy.app.dev` and `me.misa198.airmedy.app`) and can be installed side by side. See the [Android developer guide](mobile/README.md) for test commands, layout notes and release information.
+
+### Tests
+
+```sh
 ./mobile/gradlew -p mobile :sharedLogic:testAndroidHostTest
+cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni
+cmake --build mobile/build/host-jni --parallel 4
+./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest :androidApp:testProdDebugUnitTest \
+  -PlyricsHostLibrary=build/host-jni/libairmedy_lyrics.so -PhostJniDir=build/host-jni
 ```
 
-The `dev` and `prod` variants have separate application IDs and can be installed side by side on an ARM64 device. See the [Android developer guide](mobile/README.md) for more configuration and test commands.
-
-### iOS
-
-| Tool or library              | Version      | Used for                         |
-| ---------------------------- | ------------ | -------------------------------- |
-| Xcode and command-line tools | 27.2 in CI   | Building the iOS app with SwiftUI |
-| JDK                          | 21           | Running Gradle from Xcode        |
-| Gradle Wrapper               | 9.7.0        | Building the shared framework    |
-| Kotlin Multiplatform         | 2.4.21       | Shared app logic                 |
-| Lua                          | 5.4.7        | Running lyrics plugins           |
-| SFBAudioEngine               | 0.14.0       | Native audio playback            |
-
-On an Apple silicon Mac, make JDK 21 available to Xcode, then prepare the dependencies from the repository root.
+Connected Android tests run on a USB-connected ARM64 phone with USB debugging authorized. Only the `dev` flavor is installed for device tests:
 
 ```sh
-bash scripts/fetch-lua.sh mobile
-xcodebuild -resolvePackageDependencies -project mobile/iosApp/iosApp.xcodeproj -scheme Airmedy
+ANDROID_SERIAL=<phone-serial> ./mobile/gradlew -p mobile :androidApp:connectedDevDebugAndroidTest
 ```
-
-Open `mobile/iosApp/iosApp.xcodeproj`, select the shared **Airmedy** scheme, and run the app on an iPhone simulator with iOS 26.1 or later.
-
-To build an unsigned IPA for a physical device, run this from the repository root.
-
-```sh
-bash scripts/build-ios-ipa.sh Release dist/Airmedy-ios-unsigned.ipa
-```
-
-Sideload the resulting IPA with AltStore or SideStore. See the [iOS build guide](mobile/README.md#ios-versioning-and-builds) for build variants and versioning.
-
-## Sponsor
-
-<a href="https://paypal.me/thanhvc198">
-  <img src="docs/paypal-donate-button.png" alt="Donate to Airmedy with PayPal" width="160" />
-</a>
 
 ## License
 
-GPL-3.0 © [misa198](https://github.com/misa198). See [LICENSE](LICENSE) and [third-party notices](NOTICES).
+GPL-3.0 © [misa198](https://github.com/misa198). See [LICENSE](LICENSE) and [third-party notices](NOTICES). The Android APK also bundles these license texts under `assets/licenses/`.

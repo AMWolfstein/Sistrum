@@ -1,6 +1,6 @@
 # Build an artist artwork provider for Airmedy
 
-On Airmedy for macOS, an artist artwork provider supplies image candidates for automatic lookup and the artist artwork editor. For the shared ZIP layout, Lua runtime and log location, see the [plugin development overview](plugin.md).
+On Airmedy for Android, an artist artwork provider supplies image candidates for automatic lookup and the artist artwork editor. For the shared ZIP layout, Lua runtime and log location, see the [plugin development overview](plugin.md).
 
 ## Create the manifest
 
@@ -85,7 +85,7 @@ Both URLs must omit credentials and explicit ports. The attribution page can use
 
 Inside `search`, call your HTTPS API with `host.request(method, url, body?, headers?)`. It returns the status code and response body. Encode parameter values with `host.urlencode` and decode JSON with `host.json_decode`. Handle your API's no-match response with `{}` and raise an error for an unexpected response. [Shared network contract](plugin.md#lua-runtime-and-network-access)
 
-Lua HTTP requests require HTTPS. Image downloads use a separate HTTPS policy with the image host list and up to four redirects. The bundled provider shows how to use resolved Wikidata IDs and return Commons thumbnails with their original source pages. [Image download adapter](../../Airmedy/Infrastructure/Artwork/ArtistArtworkHTTP.swift) · [Wikimedia manifest](../../plugins/ArtistArtworkPlugins.bundle/wikimedia/plugin.json) · [Wikimedia Lua script](../../plugins/ArtistArtworkPlugins.bundle/wikimedia/main.lua)
+Lua HTTP requests require HTTPS. Image downloads use a separate HTTPS policy with the image host list and up to four redirects. The bundled provider shows how to use resolved Wikidata IDs and return Commons thumbnails with their original source pages. [Image download adapter](../../mobile/androidApp/src/main/kotlin/me/misa198/airmedy/artistartwork/ArtistArtworkPluginService.kt) · [Wikimedia manifest](../../plugins/ArtistArtworkPlugins.bundle/wikimedia/plugin.json) · [Wikimedia Lua script](../../plugins/ArtistArtworkPlugins.bundle/wikimedia/main.lua)
 
 The host helper functions are shared with lyrics providers. Here, `host.installation_id` belongs to the artist artwork plugin root and is shared by its providers. [Host helper reference](lyrics-provider.md#connect-your-service)
 

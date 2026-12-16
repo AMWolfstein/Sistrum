@@ -1,0 +1,17 @@
+{
+  "task": "T025",
+  "base": "e03ae81552424d24748762978f81db73bdb41acc",
+  "snapshot": "d8ba861d5b7c8c535328877adf9d47ea0a42c349e4bbf663d5fc6efdb311b32d",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"echo 'c328010bd8d77898e793e2bbe2f4832d70f92672b55ef6663755d93f2e9a8859  workflow/tasks/M001/tools/gate.py' | sha256sum -c - && echo 'd28f7c351ec9ddbc8e41da8e83ff6e61c15fe474df98e900b9f7f0f8b0705aa6  workflow/tasks/M001/tools/ownership.tsv' | sha256sum -c - && echo '2d95acf8feda37f0e90e8508cadb85d45f8c5ed710dccec304ec091889296818  workflow/tasks/M001/PARITY.md' | sha256sum -c - && echo 'ecebe37753c8ce21d00ec11bd2538033800e2bf5887edbdfc5e1286f416e70ee  workflow/tasks/M001/REFERENCE.md' | sha256sum -c - && echo 'f26343d347f0a1a56b37ac3c626667c994f4cfb32771d7017a3196751159e252  workflow/tasks/M001/tools/signals.py' | sha256sum -c - && python3 workflow/tasks/M001/tools/gate.py T025\"]": 0
+  },
+  "review": {
+    "author": "Ptah",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "/home/amwolfstein/OpenBot/Shared/M001-T025-review.md"
+  },
+  "recovery": []
+}

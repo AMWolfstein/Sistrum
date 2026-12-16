@@ -4,25 +4,11 @@ const { execFileSync } = require('node:child_process')
 const repository = 'https://github.com/misa198/airmedy'
 const series = [
   {
-    path: 'CHANGELOG.md',
-    title: 'Desktop',
-    patterns: ['v*'],
-    matches: tag => /^v/.test(tag),
-    paths: ['.', ':(exclude)mobile/**', ':(exclude)CHANGELOG.md'],
-  },
-  {
     path: 'mobile/CHANGELOG.md',
     title: 'Mobile',
     patterns: ['mobile-v*', 'android-v*'],
     matches: tag => /^(?:mobile|android)-v/.test(tag),
-    paths: ['mobile/', 'scripts/build-ffmpeg-android.sh', 'scripts/bump-mobile-version.sh', ':(exclude)mobile/CHANGELOG.md', ':(exclude)mobile/iosApp/CHANGELOG.md'],
-  },
-  {
-    path: 'mobile/iosApp/CHANGELOG.md',
-    title: 'iOS',
-    patterns: ['ios-v*'],
-    matches: tag => /^ios-v/.test(tag),
-    paths: ['mobile/', 'plugins/', 'scripts/fetch-lua.sh', 'scripts/build-ios-ipa.sh', 'scripts/bump-ios-version.sh', ':(exclude)mobile/androidApp/**', ':(exclude)mobile/CHANGELOG.md', ':(exclude)mobile/iosApp/CHANGELOG.md'],
+    paths: ['mobile/', 'scripts/build-ffmpeg-android.sh', 'scripts/bump-mobile-version.sh', ':(exclude)mobile/CHANGELOG.md'],
   },
 ]
 const seriesFor = tag => series.find(entry => entry.matches(tag))
@@ -62,7 +48,6 @@ function listTags(patterns) {
 }
 
 function changelog(tags, title, paths) {
-  // shortcut: two early desktop tags diverge; use reachable commits until exact release reconstruction is needed.
   return renderChangelog(title, tags, range => {
     const output = git('log', range, '--no-merges', '--format=%s (%h)', '--', ...paths)
     return output ? output.split('\n') : []
@@ -80,7 +65,7 @@ function generateFiles() {
 }
 
 async function publish({ github, context, tag }) {
-  const allTags = git('tag', '--list').split('\n').filter(name => /^(?:(?:mobile|android|ios)-)?v\d+\.\d+\.\d+$/.test(name))
+  const allTags = git('tag', '--list').split('\n').filter(name => /^(?:mobile|android)-v\d+\.\d+\.\d+$/.test(name))
   if (tag !== 'all' && !allTags.includes(tag)) {
     throw new Error(`Unknown release tag: ${tag}`)
   }
@@ -125,6 +110,7 @@ async function publish({ github, context, tag }) {
 module.exports = publish
 module.exports.renderChangelog = renderChangelog
 module.exports.releaseNotes = releaseNotes
+module.exports.seriesFor = seriesFor
 
 if (require.main === module) {
   for (const [path, content] of Object.entries(generateFiles())) fs.writeFileSync(path, content)

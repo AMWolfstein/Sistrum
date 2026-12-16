@@ -733,12 +733,12 @@ class SmartPlaylistParityTest {
     @Test
     fun D_TST_04_D_TST_07_ported_suites_match_the_pinned_desktop_test_names() {
         val repo = repoRoot()
-        val playlists = File(repo, "AirmedyTests/PlaylistTests.swift")
-        val mood = File(repo, "AirmedyTests/MoodRadioTests.swift")
-        assertTrue(playlists.isFile)
-        assertTrue(mood.isFile)
-        assertEquals(24, playlists.readText().lineSequence().count { it.trim().startsWith("func test") })
-        assertEquals(6, mood.readText().lineSequence().count { it.trim().startsWith("func test") })
+        val playlists = gitText(repo, "show", "e03ae81:AirmedyTests/PlaylistTests.swift")
+        val mood = gitText(repo, "show", "e03ae81:AirmedyTests/MoodRadioTests.swift")
+        assertTrue(playlists.isNotBlank())
+        assertTrue(mood.isNotBlank())
+        assertEquals(24, playlists.lineSequence().count { it.trim().startsWith("func test") })
+        assertEquals(6, mood.lineSequence().count { it.trim().startsWith("func test") })
         val required = listOf(
             "testSmartConfigDecodesDesktopJSONAndValidates",
             "testEffectiveLimitAndOrder",
@@ -749,14 +749,22 @@ class SmartPlaylistParityTest {
             "testMoodDensityGridBucketsBothAxesAndHandlesMissingFeatures",
             "testM3U8ExportWritesOrderedUTF8MetadataAndSmartResults",
         )
-        val text = playlists.readText()
-        for (name in required) assertTrue(name, text.contains("func $name"))
-        assertTrue(mood.readText().contains("func testSelectionDiversifiesAndRestrictsTheFirstThreeDraws"))
-        assertTrue(mood.readText().contains("func testSQLiteRanksOnlyCompleteTracksAndExcludesBeforeLimit"))
+        for (name in required) assertTrue(name, playlists.contains("func $name"))
+        assertTrue(mood.contains("func testSelectionDiversifiesAndRestrictsTheFirstThreeDraws"))
+        assertTrue(mood.contains("func testSQLiteRanksOnlyCompleteTracksAndExcludesBeforeLimit"))
     }
 
     private fun count(sql: String): Int =
         db().query(sql).use { if (it.moveToFirst()) it.getInt(0) else 0 }
+
+    private fun gitText(root: File, vararg arguments: String): String {
+        val process = ProcessBuilder(listOf("git", "-C", root.path) + arguments)
+            .redirectErrorStream(true)
+            .start()
+        val output = process.inputStream.readBytes()
+        check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed: ${output.toString(Charsets.UTF_8)}" }
+        return output.toString(Charsets.UTF_8)
+    }
 
     private fun repoRoot(): File {
         var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile

@@ -789,7 +789,9 @@ class MetadataEditParityTest {
     @Test
     fun D_TST_03_metadata_edit_test_inventory_ports_the_desktop_cases() {
         val root = repoRoot()
-        assertTrue(File(root, "AirmedyTests/MetadataEditTests.swift").isFile)
+        val original = gitText(root, "show", "e03ae81:AirmedyTests/MetadataEditTests.swift")
+        assertTrue(original.isNotBlank())
+        assertTrue(original.contains("func test"))
         assertTrue(File(root, "mobile/androidApp/src/test/kotlin/me/misa198/airmedy/parity/edit/MetadataEditParityTest.kt").isFile)
         assertTrue(File(root, "mobile/androidApp/src/test/kotlin/me/misa198/airmedy/parity/edit/MetadataEditViewModelTest.kt").isFile)
         assertTrue(File(root, "mobile/androidApp/src/test/kotlin/me/misa198/airmedy/parity/edit/MetadataPlaybackParityTest.kt").isFile)
@@ -1107,6 +1109,15 @@ class MetadataEditParityTest {
 
     private fun fixture(name: String): File =
         File(repoRoot(), "AirmedyTests/LibraryFixtures.bundle/$name").also { assertTrue("$name missing", it.isFile) }
+
+    private fun gitText(root: File, vararg arguments: String): String {
+        val process = ProcessBuilder(listOf("git", "-C", root.path) + arguments)
+            .redirectErrorStream(true)
+            .start()
+        val output = process.inputStream.readBytes()
+        check(process.waitFor() == 0) { "git ${arguments.joinToString(" ")} failed: ${output.toString(Charsets.UTF_8)}" }
+        return output.toString(Charsets.UTF_8)
+    }
 
     private fun repoRoot(): File {
         var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile

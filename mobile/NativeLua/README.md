@@ -1,11 +1,9 @@
 # NativeLua (mobile)
 
-The mobile apps' sandboxed Lua 5.4.7 state for lyrics provider plugins: the C bridge
+Airmedy's Android sandboxed Lua 5.4.7 state for lyrics provider plugins: the C bridge
 (`Sources/NativeLua/NativeLua.c`, public header `include/NativeLua.h`) and the upstream Lua
-sources it compiles. iOS links it as a local Swift package
-(`iosApp/iosApp/Lyrics/Plugins/LuaPluginRuntime.swift`); Android compiles the same files with
-CMake behind its JNI bridge (`androidApp/src/main/cpp/lyrics_plugin_jni.cpp`). It is separate
-from the macOS package.
+sources it compiles. Android compiles these files with CMake behind its JNI bridge
+(`androidApp/src/main/cpp/lyrics_plugin_jni.cpp`).
 
 `Sources/NativeLua/lua/` is generated and ignored by Git. Run from the repository root:
 

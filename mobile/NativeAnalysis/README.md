@@ -1,9 +1,8 @@
 # NativeAnalysis (Android/host)
 
 On-device library analysis (M001 T010). The C sources under
-`Sources/NativeAnalysis/` are byte-identical copies of the desktop package
-`Packages/NativeAnalysis/Sources/NativeAnalysis/` at the pinned commit
-`e03ae81` (the parity test `NativeAnalysisSourceParityTest` compares them with
+`Sources/NativeAnalysis/` are byte-identical copies of the original desktop
+package sources at the pinned commit `e03ae81` (the parity test `NativeAnalysisSourceParityTest` compares them with
 `git show e03ae81:<path>`):
 
 | File | SHA-256 |
@@ -22,9 +21,8 @@ result values; it adds no analysis logic.
 
 ## Dependencies and provenance
 
-`build-android.sh` downloads, verifies and builds the pinned desktop versions
-(desktop `scripts/build-fftw3-darwin.sh`, `build-aubio-darwin.sh`,
-`build-ffmpeg-darwin.sh` at `e03ae81`). Archives are checked against SHA-256
+`build-android.sh` downloads, verifies and builds the pinned versions from the
+original desktop build scripts at `e03ae81`. Archives are checked against SHA-256
 before use; no upstream C source is changed.
 
 | Library | Version | Source | SHA-256 | Licence |

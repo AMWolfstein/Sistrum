@@ -6,26 +6,8 @@ env:
 on:
   workflow_dispatch:
     inputs:
-      desktop:
-        description: Publish macOS update
-        required: false
-        type: boolean
-        default: false
-      macos_version:
-        description: Published macOS version (e.g. 2.0.0, required for macOS)
-        required: false
-        type: string
-      macos_release_notes:
-        description: Markdown release notes shown in Airmedy
-        required: false
-        type: string
       mobile:
         description: Update the Android download version
-        required: false
-        type: boolean
-        default: false
-      ios:
-        description: Publish the iOS update notice
         required: false
         type: boolean
         default: false
@@ -49,23 +31,15 @@ jobs:
       - name: Test download publication logic
         run: node --test scripts/publish-download-versions.test.cjs
 
-      - name: Publish appcast and app update versions
+      - name: Publish Android app update version
         uses: actions/github-script@v7
         env:
-          UPDATE_DESKTOP: ${{ inputs.desktop }}
-          MACOS_VERSION: ${{ inputs.macos_version }}
-          MACOS_RELEASE_NOTES: ${{ inputs.macos_release_notes }}
           UPDATE_MOBILE: ${{ inputs.mobile }}
-          UPDATE_IOS: ${{ inputs.ios }}
         with:
           script: |
             const publish = require('./scripts/publish-download-versions.cjs')
             await publish({
               github,
               context,
-              desktop: process.env.UPDATE_DESKTOP === 'true',
-              macosVersion: process.env.MACOS_VERSION,
-              macosReleaseNotes: process.env.MACOS_RELEASE_NOTES,
               mobile: process.env.UPDATE_MOBILE === 'true',
-              ios: process.env.UPDATE_IOS === 'true',
             })
