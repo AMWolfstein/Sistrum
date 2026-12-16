@@ -2,8 +2,12 @@ package com.amwolfstein.sistrum
 
 import android.os.Build
 
+interface Platform {
+    val name: String
+}
+
 class AndroidPlatform : Platform {
     override val name: String = "Android ${Build.VERSION.SDK_INT}"
 }
 
-actual fun getPlatform(): Platform = AndroidPlatform()
+fun getPlatform(): Platform = AndroidPlatform()

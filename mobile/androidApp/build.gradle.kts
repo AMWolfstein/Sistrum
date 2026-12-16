@@ -106,11 +106,28 @@ kotlin {
         jvmTarget = JvmTarget.JVM_21
     }
 }
+// Some third-party Compose libraries publish Kotlin Multiplatform metadata that
+// pulls JetBrains' Android wrapper artifacts. The app uses AndroidX directly.
+configurations.configureEach {
+    listOf(
+        "org.jetbrains.compose.animation",
+        "org.jetbrains.compose.foundation",
+        "org.jetbrains.compose.material",
+        "org.jetbrains.compose.material3",
+        "org.jetbrains.compose.runtime",
+        "org.jetbrains.compose.ui",
+        "org.jetbrains.androidx.lifecycle",
+        "org.jetbrains.androidx.savedstate",
+    ).forEach { group -> exclude(group = group) }
+}
+
 dependencies {
     implementation(project(":sharedLogic"))
+    implementation(platform(libs.compose.bom))
 
     implementation(libs.androidx.window)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.graphics.shapes)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.androidx.lifecycle.viewmodelKtx)
@@ -137,15 +154,18 @@ dependencies {
     implementation(libs.okhttp)
     ksp(libs.room.compiler)
 
+    testImplementation(platform(libs.compose.bom))
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.room.testing)
     testImplementation(libs.compose.uiTestJunit4)
     testImplementation(libs.compose.uiTestManifest)
+    androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.androidx.testExt.junit)
     androidTestImplementation(libs.compose.uiTestJunit4)
     androidTestImplementation(libs.androidx.espresso.core)
+    debugImplementation(platform(libs.compose.bom))
     debugImplementation(libs.compose.uiTooling)
     debugImplementation(libs.compose.uiTestManifest)
 }

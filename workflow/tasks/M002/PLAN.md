@@ -38,7 +38,7 @@ database schema.
   - Steps: generate adaptive, monochrome, legacy, round and store icons from the approved artwork; delete obsolete Airmedy icon assets.
   - Tests: both suites; rendered previews under circle and rounded-square masks.
   - Acceptance: icon matches the option approved by the user; no old icon remains in the APK.
-- [ ] T005 — Convert Kotlin Multiplatform to a native Android build
+- [x] T005 — Convert Kotlin Multiplatform to a native Android build
   - Phase 3. Depends on: T002.
   - Files: `mobile/sharedLogic/**`, Gradle scripts, version catalog, path-asserting tests.
   - Steps: make `sharedLogic` an Android library, inline expect/actual, switch to AndroidX Compose with BOM and AndroidX Lifecycle, keep module boundaries, keep the old test task name as an alias.

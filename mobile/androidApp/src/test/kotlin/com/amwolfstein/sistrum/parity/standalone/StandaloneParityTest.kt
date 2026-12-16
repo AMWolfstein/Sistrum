@@ -650,8 +650,8 @@ class StandaloneParityTest {
         for (relative in listOf(
             "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/sync",
             "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/pairing",
-            "mobile/sharedLogic/src/commonMain/kotlin/com/amwolfstein/sistrum/sync",
-            "mobile/sharedLogic/src/commonMain/kotlin/com/amwolfstein/sistrum/pairing",
+            "mobile/sharedLogic/src/main/kotlin/com/amwolfstein/sistrum/sync",
+            "mobile/sharedLogic/src/main/kotlin/com/amwolfstein/sistrum/pairing",
         )) {
             assertFalse(relative, File(repoRoot(), relative).exists())
         }
@@ -1019,7 +1019,7 @@ class StandaloneParityTest {
     private fun productionKotlinFiles(): List<File> {
         val roots = listOf(
             File(moduleDir(), "src/main/kotlin"),
-            File(repoRoot(), "mobile/sharedLogic/src/commonMain/kotlin"),
+            File(repoRoot(), "mobile/sharedLogic/src/main/kotlin"),
         )
         return roots.flatMap { root ->
             root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()

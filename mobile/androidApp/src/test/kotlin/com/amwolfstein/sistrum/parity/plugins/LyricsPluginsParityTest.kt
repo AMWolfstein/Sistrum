@@ -618,7 +618,7 @@ class LyricsPluginsParityTest {
             .contains("readPluginArchive"))
         for (name in listOf("LyricsParserTest.kt", "LyricsTimelineTest.kt", "AdditionalLyricsParserTest.kt",
             "LyricsMatchingTest.kt", "LyricsPluginServiceTest.kt")) {
-            assertTrue(name, File(root, "mobile/sharedLogic/src/commonTest/kotlin/com/amwolfstein/sistrum/lyrics/$name").isFile)
+            assertTrue(name, File(root, "mobile/sharedLogic/src/test/kotlin/com/amwolfstein/sistrum/lyrics/$name").isFile)
         }
         assertTrue(File(root, "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/lyrics/AndroidLyricsPluginsTest.kt").isFile)
     }
