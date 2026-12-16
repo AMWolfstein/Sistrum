@@ -1,7 +1,7 @@
 const fs = require('node:fs')
 const { execFileSync } = require('node:child_process')
 
-const repository = 'https://github.com/misa198/airmedy'
+const repository = 'https://github.com/AMWolfstein/Sistrum'
 const series = [
   {
     path: 'mobile/CHANGELOG.md',
@@ -25,7 +25,7 @@ function renderChangelog(title, tags, changes) {
 function releaseNotes(body, tag, previous) {
   const { path } = seriesFor(tag)
   const heading = `## What's Changed\n\nChanges since ${previous || 'repository start'}:`
-  const link = `Full changelog: [${path}](${repository}/blob/master/${path})`
+  const link = `Full changelog: [${path}](${repository}/blob/main/${path})`
   const withoutGeneratedList = body.replace(/\n*## What's Changed\n\n(?:Changes since [^\n]+|All commits):\n\n(?:(?:- (?:feat|fix)[^\n]+\n?)+|No major changes \(features or fixes\) in this release\.)\s*$/, '')
   const withoutOldLink = withoutGeneratedList.replace(/\n*Full changelog(?::| at) \[[^\]]+\]\([^\n]+\)\.?\s*$/, '').trim()
   let notes = withoutOldLink
@@ -75,7 +75,7 @@ async function publish({ github, context, tag }) {
   const changed = Object.entries(files).filter(([path, content]) => !fs.existsSync(path) || fs.readFileSync(path, 'utf8') !== content)
 
   if (changed.length) {
-    const ref = await github.rest.git.getRef({ owner, repo, ref: 'heads/master' })
+    const ref = await github.rest.git.getRef({ owner, repo, ref: 'heads/main' })
     const parent = await github.rest.git.getCommit({ owner, repo, commit_sha: ref.data.object.sha })
     const entries = []
     for (const [path, content] of changed) {
@@ -87,7 +87,7 @@ async function publish({ github, context, tag }) {
       owner, repo, message: `docs: update changelogs through ${tag}`,
       tree: tree.data.sha, parents: [ref.data.object.sha],
     })
-    await github.rest.git.updateRef({ owner, repo, ref: 'heads/master', sha: commit.data.sha, force: false })
+    await github.rest.git.updateRef({ owner, repo, ref: 'heads/main', sha: commit.data.sha, force: false })
   }
 
   for (const releaseTag of tag === 'all' ? allTags : [tag]) {

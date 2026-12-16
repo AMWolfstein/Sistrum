@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the Android FFmpeg decoder used by mobile/androidApp.
-# Source is downloaded to a temporary cache exactly like the desktop scripts;
-# no FFmpeg source or generated library is committed to this repository.
+# Source is downloaded to a temporary cache; no FFmpeg source or generated
+# library is committed to this repository.
 #
 # Usage: bash scripts/build-ffmpeg-android.sh [arm64-v8a]
 set -euo pipefail
@@ -21,7 +21,7 @@ case "$(uname -s)" in
     *) echo "FFmpeg Android builds require macOS or x64 Linux" >&2; exit 1 ;;
 esac
 TOOLCHAIN="${NDK}/toolchains/llvm/prebuilt/${HOST_TAG}"
-BUILD_DIR="${TMPDIR:-/tmp}/ffmpeg-build-airmedy-android-${FFMPEG_VERSION}"
+BUILD_DIR="${TMPDIR:-/tmp}/ffmpeg-build-sistrum-android-${FFMPEG_VERSION}"
 JNI_OUT="${ANDROID_DIR}/src/main/jniLibs"
 INCLUDE_OUT="${ANDROID_DIR}/build/ffmpeg/include"
 API=31

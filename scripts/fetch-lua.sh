@@ -3,14 +3,13 @@ set -euo pipefail
 
 VERSION="5.4.7"
 SHA256="9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30"
-# Usage: fetch-lua.sh [macos|mobile] [destination]
-# macos (default) fills Packages/NativeLua; mobile fills mobile/NativeLua, shared by Android and iOS.
+# Usage: fetch-lua.sh [mobile] [destination]
+# mobile fills mobile/NativeLua/Sources/NativeLua/lua for the Android app.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-TARGET="${1:-macos}"
+TARGET="${1:-mobile}"
 case "$TARGET" in
-    macos) DEFAULT="${ROOT}/Packages/NativeLua/Sources/NativeLua/lua" ;;
     mobile) DEFAULT="${ROOT}/mobile/NativeLua/Sources/NativeLua/lua" ;;
-    *) echo "usage: $0 [macos|mobile] [destination]" >&2; exit 2 ;;
+    *) echo "usage: $0 [mobile] [destination]" >&2; exit 2 ;;
 esac
 DEST="${2:-$DEFAULT}"
 
@@ -41,4 +40,4 @@ done
 mkdir -p "$(dirname "$DEST")"
 rm -rf "$DEST"
 mv "$OUT" "$DEST"
-echo "Lua ${VERSION} ready for ${TARGET} in ${DEST}."
+echo "Lua ${VERSION} ready in ${DEST}."

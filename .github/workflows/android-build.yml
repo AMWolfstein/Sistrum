@@ -111,7 +111,7 @@ jobs:
         if: steps.vars.outputs.variant == 'debug' || steps.vars.outputs.variant == 'both'
         uses: actions/upload-artifact@v4
         with:
-          name: Airmedy-android-dev-debug-arm64
+          name: Sistrum-android-dev-debug-arm64
           path: mobile/androidApp/build/outputs/apk/dev/debug/*.apk
           if-no-files-found: error
 
@@ -143,6 +143,6 @@ jobs:
         if: steps.vars.outputs.variant == 'prod' || steps.vars.outputs.variant == 'both'
         uses: actions/upload-artifact@v4
         with:
-          name: Airmedy-android-prod-release-arm64
+          name: Sistrum-android-prod-release-arm64
           path: mobile/androidApp/build/outputs/apk/prod/release/*.apk
           if-no-files-found: error

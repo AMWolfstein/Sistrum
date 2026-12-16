@@ -27,6 +27,9 @@ jobs:
         with:
           ref: ${{ github.ref_name }}
 
+      - name: Test update manifest publication
+        run: node --test scripts/publish-android-release.test.cjs
+
       - name: Set up JDK
         uses: actions/setup-java@v5
         with:
@@ -108,7 +111,7 @@ jobs:
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libavcodec.so'
           ! unzip -l "$APK" | grep -q 'lib/x86_64/'
           mkdir -p dist
-          cp "$APK" "dist/Airmedy-mobile-${GITHUB_REF_NAME}.apk"
+          cp "$APK" "dist/Sistrum-mobile-${GITHUB_REF_NAME}.apk"
 
       - name: Generate SHA256SUMS
         shell: bash
@@ -129,6 +132,16 @@ jobs:
           files: |
             dist/*.apk
             dist/SHA256SUMS
+
+      - name: Update Android update manifest
+        uses: actions/github-script@v7
+        env:
+          ANDROID_TAG: ${{ github.ref_name }}
+        with:
+          github-token: ${{ github.token }}
+          script: |
+            const publish = require('./scripts/publish-android-release.cjs')
+            await publish({ github, context, tag: process.env.ANDROID_TAG })
 
   changelog:
     needs: release

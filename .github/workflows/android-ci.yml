@@ -6,7 +6,7 @@ env:
 on:
   push:
     branches:
-      - master
+      - main
     paths:
       - 'mobile/**'
       - '!mobile/**/*.md'
@@ -18,7 +18,7 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
     branches:
-      - master
+      - main
     paths:
       - 'mobile/**'
       - '!mobile/**/*.md'
@@ -98,7 +98,7 @@ jobs:
 
       - name: Test Android update checks
         working-directory: mobile
-        run: ./gradlew :androidApp:testDevDebugUnitTest --tests 'me.misa198.airmedy.update.*'
+        run: ./gradlew :androidApp:testDevDebugUnitTest --tests 'com.amwolfstein.sistrum.update.*'
 
       - name: Build Android app
         working-directory: mobile

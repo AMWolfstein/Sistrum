@@ -26,7 +26,7 @@ database schema.
   - Steps: move to `com.amwolfstein.sistrum`, rename JNI symbols and native libraries, update intent actions and reflection strings.
   - Tests: both suites with rebuilt host JNI libraries; minified release build.
   - Acceptance: no `me.misa198.airmedy` in active code outside attribution and history; DB schema files unchanged.
-- [ ] T003 — Repository infrastructure and website removal
+- [x] T003 — Repository infrastructure and website removal
   - Phase 1. Depends on: T002.
   - Files: `.github/`, `scripts/`, `public/`, `releases/`.
   - Steps: CI on `main`, tag rule accepts 1.x, Sistrum artifact names, remove the website and its publishing automation and desktop appcast.
