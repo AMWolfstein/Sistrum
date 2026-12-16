@@ -1,4 +1,4 @@
-package com.amwolfstein.sistrum.sync
+package com.amwolfstein.sistrum.lyrics
 
 import com.amwolfstein.sistrum.lyrics.desktopLyric
 import com.amwolfstein.sistrum.lyrics.Lyric

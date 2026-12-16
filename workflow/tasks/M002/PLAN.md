@@ -44,7 +44,7 @@ database schema.
   - Steps: make `sharedLogic` an Android library, inline expect/actual, switch to AndroidX Compose with BOM and AndroidX Lifecycle, keep module boundaries, keep the old test task name as an alias.
   - Tests: all 171 shared tests and the app suite.
   - Acceptance: no multiplatform plugin or JetBrains Compose artifact remains; test count does not drop.
-- [ ] T006 — Standalone local-file audit
+- [x] T006 — Standalone local-file audit
   - Phase 4. Depends on: T005.
   - Files: manifest, network configuration, remaining `sync` test package, related sources.
   - Steps: remove sync remnants and unneeded permissions, decide cleartext traffic with evidence, verify lyrics, artist artwork and Lua plugins stay, record the animated-artwork finding.

@@ -1,4 +1,4 @@
-package com.amwolfstein.sistrum.sync
+package com.amwolfstein.sistrum.lyrics
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase

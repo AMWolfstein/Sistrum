@@ -1,4 +1,4 @@
-package com.amwolfstein.sistrum.sync
+package com.amwolfstein.sistrum.library.model
 
 import com.amwolfstein.sistrum.library.model.trackDisplayArtists
 import com.amwolfstein.sistrum.library.model.trackDisplayTitle

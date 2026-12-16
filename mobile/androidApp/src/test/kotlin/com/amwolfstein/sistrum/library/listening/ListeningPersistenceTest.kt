@@ -1,4 +1,4 @@
-package com.amwolfstein.sistrum.sync
+package com.amwolfstein.sistrum.library.listening
 
 import com.amwolfstein.sistrum.library.listening.splitListeningByDate
 import java.time.LocalDate

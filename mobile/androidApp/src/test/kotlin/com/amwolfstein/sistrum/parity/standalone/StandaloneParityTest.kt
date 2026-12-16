@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.artwork.PlaylistCover
 import com.amwolfstein.sistrum.domain.ArtworkSize
+import com.amwolfstein.sistrum.domain.WatchedFolder
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
 import com.amwolfstein.sistrum.library.playlists.FavoritesPlaylistID
 import com.amwolfstein.sistrum.library.playlists.LocalPlaylistRepository
@@ -26,9 +27,14 @@ import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
 import com.amwolfstein.sistrum.library.listening.ListeningSnapshotData
 import com.amwolfstein.sistrum.library.listening.ListeningValidation
+import com.amwolfstein.sistrum.lyrics.FilesystemLocalLyricsFiles
+import com.amwolfstein.sistrum.lyrics.LyricsLibraryService
 import com.amwolfstein.sistrum.lyrics.checkPluginUri
 import com.amwolfstein.sistrum.parity.storage.Version13Database
 import com.amwolfstein.sistrum.player.DailyPlaybackAttemptStat
+import com.amwolfstein.sistrum.player.LocalPlaybackLibrary
+import com.amwolfstein.sistrum.player.PlaybackQueue
+import com.amwolfstein.sistrum.player.PlaybackRequest
 import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
 import com.amwolfstein.sistrum.smart.SmartPlaylistJson
 import org.junit.Assert.assertArrayEquals
@@ -652,9 +658,22 @@ class StandaloneParityTest {
             "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/pairing",
             "mobile/sharedLogic/src/main/kotlin/com/amwolfstein/sistrum/sync",
             "mobile/sharedLogic/src/main/kotlin/com/amwolfstein/sistrum/pairing",
+            "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/sync",
+            "mobile/androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/sync",
         )) {
             assertFalse(relative, File(repoRoot(), relative).exists())
         }
+        val testSources = listOf(
+            File(moduleDir(), "src/test/kotlin"),
+            File(moduleDir(), "src/androidTest/kotlin"),
+        ).flatMap { root -> if (root.isDirectory) root.walkTopDown().filter { it.isFile && it.extension == "kt" }.toList() else emptyList() }
+        assertTrue("test sources must exist", testSources.isNotEmpty())
+        assertTrue(
+            "test source still declares the removed sync package",
+            testSources.none { file ->
+                file.useLines { lines -> lines.firstOrNull { it.startsWith("package ") } } == "package com.amwolfstein.sistrum.sync"
+            },
+        )
         val classes = productionClassNames()
         assertTrue("compiled production classes must exist", classes.isNotEmpty())
         assertTrue(
@@ -744,6 +763,19 @@ class StandaloneParityTest {
         val librarySettings = File(moduleDir(), "src/main/kotlin/com/amwolfstein/sistrum/ui/screens/LibrarySettingsContent.kt").readText()
         assertTrue(librarySettings.contains("onSync"))
         assertTrue(librarySettings.contains("library_sync_library"))
+
+        val stringFiles = File(moduleDir(), "src/main/res").listFiles().orEmpty()
+            .filter { it.name.startsWith("values") }
+            .map { File(it, "strings.xml") }
+            .filter { it.isFile }
+        assertTrue("localized string resources must exist", stringFiles.isNotEmpty())
+        for (file in stringFiles) {
+            val text = file.readText()
+            val label = file.parentFile?.name ?: file.name
+            assertFalse("$label still has removed sync strings", text.contains("name=\"sync_"))
+            assertFalse("$label still has settings_sync", text.contains("name=\"settings_sync\""))
+            assertFalse("$label still has playlist_sync_failed", text.contains("name=\"playlist_sync_failed\""))
+        }
     }
 
     @Test
@@ -945,6 +977,38 @@ class StandaloneParityTest {
             assertTrue(ranks[0] < ranks[1])
             repository.setArtwork("p", "custom-cover")
             assertEquals("custom-cover", repository.playlist("p")?.artworkKey)
+        }
+    }
+
+    @Test
+    fun offline_local_library_lyrics_and_playback_work_from_local_files_only() = withStorage { storage ->
+        val music = tempDir("standalone-offline")
+        try {
+            val audio = File(music, "Song.flac").apply { writeBytes("fLaC-local-file".toByteArray()) }
+            File(music, "Song.lrc").writeText("[00:01.00]offline line")
+            val library = LocalLibraryRepository(storage.database)
+            library.addFolder(WatchedFolder("offline-music", music.path), "grant".toByteArray())
+            storage.database.openHelper.writableDatabase.execSQL(
+                "INSERT INTO tracks (id,path,title,sort_title,mtime,created_at,updated_at) VALUES (?,?,?,?,0,'2026-01-01','2026-01-01')",
+                arrayOf<Any?>("offline", audio.path, "Song", "song"),
+            )
+
+            val playbackLibrary = LocalPlaybackLibrary(app, library, DiskArtworkCache(File(music, "artwork")))
+            val item = runBlocking { playbackLibrary.item("offline") }
+            assertNotNull("local track resolves for playback", item)
+            assertEquals(audio.absolutePath, item!!.audioPath)
+            assertTrue("local audio file exists", File(item.audioPath).isFile)
+
+            val queue = PlaybackQueue()
+            queue.play(PlaybackRequest(listOf(item.trackId)))
+            assertEquals("offline", queue.snapshot().currentTrackId)
+
+            val lyric = runBlocking { LyricsLibraryService(library, FilesystemLocalLyricsFiles()).resolve("offline") }
+            assertNotNull("local sidecar lyrics resolve without plugins", lyric)
+            assertEquals("[00:01.00]offline line", lyric!!.content)
+            assertEquals("local-lrc", lyric.source)
+        } finally {
+            music.deleteRecursively()
         }
     }
 

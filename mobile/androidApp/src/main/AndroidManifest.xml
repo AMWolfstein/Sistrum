@@ -2,16 +2,26 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Update checker, Last.fm, MusicBrainz, release-notes images, and Lua lyrics/artist artwork plugins. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Foreground library scans/analysis and background playback. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <!-- Android 14+ dataSync type for local library scan/analysis and the WorkManager fallback. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Android 14+ mediaPlayback type for background playback. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <!-- Android 13+ permission for playback and library scan/analysis notifications. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Partial wake lock held by background playback. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- WorkManager's library manifest adds network-state access; the app schedules
          only unconstrained local scans, so it does not need the permission. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
+    <!-- T006 audit: retained because plain HTTP is an allowed lyrics-plugin transport
+         on declared hosts, and release-notes images are fetched with HttpURLConnection
+         from both http and https URLs. Artist artwork, Last.fm, MusicBrainz, update
+         checks, and the bundled plugins use HTTPS only. No sync/LAN code remains. -->
     <application
         android:name=".AirmedyApplication"
         android:allowBackup="true"
