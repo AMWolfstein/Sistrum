@@ -65,7 +65,7 @@ plugins {
 
 val subsetMaterialSymbolsFont =
     tasks.register<SubsetMaterialSymbolsFontTask>("subsetMaterialSymbolsFont") {
-        symbolsKt = file("src/main/kotlin/me/misa198/airmedy/ui/components/MaterialSymbols.kt")
+        symbolsKt = file("src/main/kotlin/com/amwolfstein/sistrum/ui/components/MaterialSymbols.kt")
         sourceFont = rootProject.file("tools/fonts/material_symbols_rounded.ttf")
         subsetScript = rootProject.file("tools/font-subset/subset_font.py")
         outputFont = file("src/main/res/font/material_symbols_rounded.ttf")
@@ -89,15 +89,15 @@ val artistArtworkPluginAssets = tasks.register<Sync>("artistArtworkPluginAssets"
 tasks.named("preBuild") { dependsOn(subsetMaterialSymbolsFont, lyricsPluginAssets, artistArtworkPluginAssets) }
 
 tasks.withType<Test>().configureEach {
-    systemProperty("airmedy.lyrics.bundle", rootProject.file("../plugins/LyricsPlugins.bundle").absolutePath)
-    systemProperty("airmedy.artistArtwork.bundle", rootProject.file("../plugins/ArtistArtworkPlugins.bundle").absolutePath)
+    systemProperty("sistrum.lyrics.bundle", rootProject.file("../plugins/LyricsPlugins.bundle").absolutePath)
+    systemProperty("sistrum.artistArtwork.bundle", rootProject.file("../plugins/ArtistArtworkPlugins.bundle").absolutePath)
     providers.gradleProperty("lyricsHostLibrary").orNull?.let {
-        systemProperty("airmedy.lyrics.hostLibrary", rootProject.file(it).absolutePath)
+        systemProperty("sistrum.lyrics.hostLibrary", rootProject.file(it).absolutePath)
     }
     providers.gradleProperty("hostJniDir").orNull?.let {
-        systemProperty("airmedy.player.hostLibrary", rootProject.file("$it/libairmedy_player.so").absolutePath)
-        systemProperty("airmedy.tags.hostLibrary", rootProject.file("$it/libairmedy_tags.so").absolutePath)
-        systemProperty("airmedy.analysis.hostLibrary", rootProject.file("$it/libairmedy_analysis.so").absolutePath)
+        systemProperty("sistrum.player.hostLibrary", rootProject.file("$it/libsistrum_player.so").absolutePath)
+        systemProperty("sistrum.tags.hostLibrary", rootProject.file("$it/libsistrum_tags.so").absolutePath)
+        systemProperty("sistrum.analysis.hostLibrary", rootProject.file("$it/libsistrum_analysis.so").absolutePath)
     }
 }
 
@@ -159,7 +159,7 @@ android {
     // T010 device analysis tests: the shared fixtures and their host reference outputs (test APK only).
     sourceSets.getByName("androidTest").assets.directories.add(rootProject.file("../AirmedyTests/LibraryFixtures.bundle").path)
     sourceSets.getByName("androidTest").assets.directories.add(file("src/test/resources/parity/analysis").path)
-    namespace = "me.misa198.airmedy"
+    namespace = "com.amwolfstein.sistrum"
     compileSdk {
         version = release(libs.versions.android.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()

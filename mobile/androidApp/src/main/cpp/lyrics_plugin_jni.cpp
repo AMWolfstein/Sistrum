@@ -268,7 +268,7 @@ jobjectArray readArtistImages(JNIEnv *env, const Host &host, am_lua *state, bool
 }  // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_me_misa198_airmedy_lyrics_LuaPluginNative_run(JNIEnv *env, jobject, jobject callback,
+Java_com_amwolfstein_sistrum_lyrics_LuaPluginNative_run(JNIEnv *env, jobject, jobject callback,
                                                   jbyteArray script, jbyteArray installationId,
                                                   jobjectArray fields, jint durationSeconds) {
     const auto hostClass = env->GetObjectClass(callback);
@@ -312,7 +312,7 @@ Java_me_misa198_airmedy_lyrics_LuaPluginNative_run(JNIEnv *env, jobject, jobject
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_me_misa198_airmedy_artistartwork_LuaArtistNative_run(JNIEnv *env, jobject, jobject callback,
+Java_com_amwolfstein_sistrum_artistartwork_LuaArtistNative_run(JNIEnv *env, jobject, jobject callback,
                                                          jbyteArray script, jbyteArray installationId,
                                                          jbyteArray artistName, jbyteArray musicBrainzArtistID,
                                                          jbyteArray disambiguation, jbyteArray wikidataID,

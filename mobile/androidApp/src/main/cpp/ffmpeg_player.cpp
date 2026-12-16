@@ -428,7 +428,7 @@ void stop(PlaybackEngine &e) {
 }
 } // namespace
 
-#define JNI_PLAYER(name) Java_me_misa198_airmedy_player_FfmpegDecoder_native##name
+#define JNI_PLAYER(name) Java_com_amwolfstein_sistrum_player_FfmpegDecoder_native##name
 #define ENTRY(type, name) extern "C" JNIEXPORT type JNICALL JNI_PLAYER(name)
 
 ENTRY(jlong, Create)(JNIEnv *env, jclass) {

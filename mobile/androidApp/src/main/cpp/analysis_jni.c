@@ -12,7 +12,7 @@
 #include "NativeAnalysis.h"
 
 JNIEXPORT jlong JNICALL
-Java_me_misa198_airmedy_library_analysis_NativeAnalysisBridge_nativeCreateFlag(JNIEnv *env, jclass type) {
+Java_com_amwolfstein_sistrum_library_analysis_NativeAnalysisBridge_nativeCreateFlag(JNIEnv *env, jclass type) {
     (void)env;
     (void)type;
     int32_t *flag = calloc(1, sizeof(int32_t));
@@ -20,21 +20,21 @@ Java_me_misa198_airmedy_library_analysis_NativeAnalysisBridge_nativeCreateFlag(J
 }
 
 JNIEXPORT void JNICALL
-Java_me_misa198_airmedy_library_analysis_NativeAnalysisBridge_nativeCancel(JNIEnv *env, jclass type, jlong handle) {
+Java_com_amwolfstein_sistrum_library_analysis_NativeAnalysisBridge_nativeCancel(JNIEnv *env, jclass type, jlong handle) {
     (void)env;
     (void)type;
     if (handle != 0) native_cancel((volatile int32_t *)(intptr_t)handle);
 }
 
 JNIEXPORT void JNICALL
-Java_me_misa198_airmedy_library_analysis_NativeAnalysisBridge_nativeFreeFlag(JNIEnv *env, jclass type, jlong handle) {
+Java_com_amwolfstein_sistrum_library_analysis_NativeAnalysisBridge_nativeFreeFlag(JNIEnv *env, jclass type, jlong handle) {
     (void)env;
     (void)type;
     free((void *)(intptr_t)handle);
 }
 
 JNIEXPORT jint JNICALL
-Java_me_misa198_airmedy_library_analysis_NativeAnalysisBridge_nativeAnalyze(
+Java_com_amwolfstein_sistrum_library_analysis_NativeAnalysisBridge_nativeAnalyze(
     JNIEnv *env, jclass type, jbyteArray path, jint components, jlong handle, jdoubleArray out
 ) {
     (void)type;

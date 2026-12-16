@@ -1,0 +1,178 @@
+package com.amwolfstein.sistrum.ui.screens
+
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
+import com.amwolfstein.sistrum.settings.ThemeMode
+import com.amwolfstein.sistrum.library.model.LibraryAlbum
+import com.amwolfstein.sistrum.library.model.LibraryTrack
+import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
+import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
+import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
+import org.junit.Rule
+import org.junit.Test
+import org.junit.Assert.assertTrue
+
+class AlbumDetailsContentTest {
+    @get:Rule val composeTestRule = createComposeRule()
+
+    @Test
+    fun displaysPublishedYearTrackCountAndTotalDurationInHeroMetadata() {
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+                AlbumDetailsContent(
+                    AlbumDetailsUiState(
+                        album = LibraryAlbum("album", "Absolution", "Muse", releaseDate = "2003-09-15"),
+                        tracks = listOf(
+                            LibraryTrack("one", "One", "Muse", metadataJson = """{"duration":61}"""),
+                            LibraryTrack("two", "Two", "Muse", metadataJson = """{"duration":120}"""),
+                        ),
+                    ),
+                )
+} }
+        }
+
+        composeTestRule.onAllNodesWithText("Muse").onFirst().assertExists()
+        composeTestRule.onNodeWithText("2003 · 2 tracks · 3:01").assertExists()
+        composeTestRule.onAllNodesWithTag("album-detail-track-divider").assertCountEquals(3)
+    }
+
+    @Test
+    fun displaysCopyrightBelowTheTrackListWhenPresent() {
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+                AlbumDetailsContent(
+                    AlbumDetailsUiState(
+                        album = LibraryAlbum("album", "Absolution", "Muse", copyright = "© 2003 Taste Media"),
+                        tracks = listOf(LibraryTrack("one", "One", "Muse")),
+                    ),
+                )
+} }
+        }
+
+        composeTestRule.onNodeWithText("© 2003 Taste Media").assertExists()
+    }
+
+    @Test
+    fun trackOverflowShowsContextMenuWithoutGoToAlbum() {
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    AlbumDetailsContent(
+                        uiState = AlbumDetailsUiState(
+                            album = LibraryAlbum("album", "Absolution", "Muse"),
+                            tracks = listOf(LibraryTrack("one", "One", "Muse")),
+                        ),
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNode(hasContentDescription("Track options")).performClick()
+        composeTestRule.onNodeWithText("Play next").assertExists()
+        composeTestRule.onAllNodesWithText("Go to album").assertCountEquals(0)
+    }
+
+    @Test
+    fun holdingTrackOpensContextMenu() {
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    AlbumDetailsContent(
+                        uiState = AlbumDetailsUiState(
+                            album = LibraryAlbum("album", "Absolution", "Muse"),
+                            tracks = listOf(LibraryTrack("one", "One", "Muse")),
+                        ),
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("One").performTouchInput { longClick() }
+
+        composeTestRule.onNodeWithText("Track info").assertExists()
+    }
+
+    @Test
+    fun heroOverflowShowsAlbumActionsAndAddsOnlyNonFavoriteTracks() {
+        var favoriteIds = emptyList<String>()
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    AlbumDetailsContent(
+                        uiState = AlbumDetailsUiState(
+                            album = LibraryAlbum("album", "Absolution", "Muse"),
+                            tracks = listOf(
+                                LibraryTrack("one", "One", "Muse"),
+                                LibraryTrack("two", "Two", "Muse", metadataJson = """{"is_favorite":true}"""),
+                            ),
+                        ),
+                        onAlbumAddToFavorites = { favoriteIds = it },
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNode(hasContentDescription("Album options")).performClick()
+        composeTestRule.onNodeWithText("Play next").assertExists()
+        composeTestRule.onNodeWithText("Add to queue").assertExists()
+        composeTestRule.onNodeWithText("Add to favorites").performClick()
+
+        org.junit.Assert.assertEquals(listOf("one"), favoriteIds)
+    }
+
+    @Test
+    fun heroOverflowMenuIsAnchoredToAlbumOptions() {
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    AlbumDetailsContent(
+                        uiState = AlbumDetailsUiState(
+                            album = LibraryAlbum("album", "Absolution", "Muse"),
+                            tracks = listOf(LibraryTrack("one", "One", "Muse")),
+                        ),
+                    )
+                }
+            }
+        }
+
+        val options = composeTestRule.onNode(hasContentDescription("Album options"))
+        val optionsBounds = options.fetchSemanticsNode().boundsInRoot
+        options.performClick()
+        val menuBounds = composeTestRule.onNodeWithText("Play next").fetchSemanticsNode().boundsInRoot
+
+        assertTrue(menuBounds.top >= optionsBounds.bottom)
+    }
+
+    @Test
+    fun heroOverflowHidesAddToQueueAndRequestsPlaylistPicker() {
+        var request: TrackContextBottomSheetRequest? = null
+        composeTestRule.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                AnchoredPopupMenuHost(hazeState = null) {
+                    AlbumDetailsContent(
+                        uiState = AlbumDetailsUiState(
+                            album = LibraryAlbum("album", "Absolution", "Muse"),
+                            tracks = listOf(LibraryTrack("one", "One", "Muse")),
+                        ),
+                        playbackQueue = PlaybackQueueSnapshot(activeTrackIds = listOf("one")),
+                        onTrackContextBottomSheet = { request = it },
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNode(hasContentDescription("Album options")).performClick()
+        composeTestRule.onAllNodesWithText("Add to queue").assertCountEquals(0)
+        composeTestRule.onNodeWithText("Add to playlist").performClick()
+                org.junit.Assert.assertEquals(TrackContextBottomSheetRequest.Playlist(listOf("one"), addOnly = true), request)
+    }
+}

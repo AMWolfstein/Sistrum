@@ -20,7 +20,7 @@ database schema.
   - Steps: name, both applicationIds, version, deep link scheme, storage ids, user agents; point updates and links to `AMWolfstein/Sistrum`.
   - Tests: both suites; updated assertions for URLs and ids.
   - Acceptance: both variants build with the new ids; no runtime request targets `misa198/airmedy`.
-- [ ] T002 — Package, namespace, JNI and CMake rename
+- [x] T002 — Package, namespace, JNI and CMake rename
   - Phase 1. Depends on: T001.
   - Files: all Kotlin sources and tests, C/C++ JNI sources, CMake files, ProGuard rules, path-asserting tests.
   - Steps: move to `com.amwolfstein.sistrum`, rename JNI symbols and native libraries, update intent actions and reflection strings.

@@ -2,7 +2,7 @@
 // entry points, worker threads, FFmpeg decoding and render path as Android.
 #include "ffmpeg_player.cpp"
 
-extern "C" JNIEXPORT jfloatArray JNICALL Java_me_misa198_airmedy_parity_audio_AudioHost_render(JNIEnv *env,
+extern "C" JNIEXPORT jfloatArray JNICALL Java_com_amwolfstein_sistrum_parity_audio_AudioHost_render(JNIEnv *env,
                                                                                                jobject,
                                                                                                jlong handle,
                                                                                                jint frames) {
@@ -21,13 +21,13 @@ extern "C" JNIEXPORT jfloatArray JNICALL Java_me_misa198_airmedy_parity_audio_Au
     env->SetFloatArrayRegion(result, 0, samples.size(), samples.data());
     return result;
 }
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_parity_audio_AudioHost_rejectStart(JNIEnv *,
+extern "C" JNIEXPORT void JNICALL Java_com_amwolfstein_sistrum_parity_audio_AudioHost_rejectStart(JNIEnv *,
                                                                                              jobject,
                                                                                              jlong handle) {
     reinterpret_cast<PlaybackEngine *>(handle)->reject_start = true;
 }
 
-extern "C" JNIEXPORT void JNICALL Java_me_misa198_airmedy_parity_audio_AudioHost_disconnect(JNIEnv *, jobject, jlong handle) {
+extern "C" JNIEXPORT void JNICALL Java_com_amwolfstein_sistrum_parity_audio_AudioHost_disconnect(JNIEnv *, jobject, jlong handle) {
     auto &engine = *reinterpret_cast<PlaybackEngine *>(handle);
     engine.output_disconnected = true;
     engine.playing = false;

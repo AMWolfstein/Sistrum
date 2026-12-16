@@ -6,7 +6,7 @@ using namespace audio;
     if (!(condition))                                                                                        \
     return __LINE__
 
-extern "C" JNIEXPORT jint JNICALL Java_me_misa198_airmedy_parity_audio_AudioHost_ring(JNIEnv *, jobject) {
+extern "C" JNIEXPORT jint JNICALL Java_com_amwolfstein_sistrum_parity_audio_AudioHost_ring(JNIEnv *, jobject) {
     CHECK(chunkFrames == 4096 && ringFrames == 131072);
     Ring ring(8);
     float data[12], output[12];
@@ -27,7 +27,7 @@ extern "C" JNIEXPORT jint JNICALL Java_me_misa198_airmedy_parity_audio_AudioHost
     return 0;
 }
 
-extern "C" JNIEXPORT jint JNICALL Java_me_misa198_airmedy_parity_audio_AudioHost_timeline(JNIEnv *, jobject) {
+extern "C" JNIEXPORT jint JNICALL Java_com_amwolfstein_sistrum_parity_audio_AudioHost_timeline(JNIEnv *, jobject) {
     Timeline t;
     t.begin(1, 0, 0, 10);
     t.finish(30);
@@ -45,7 +45,7 @@ extern "C" JNIEXPORT jint JNICALL Java_me_misa198_airmedy_parity_audio_AudioHost
     return 0;
 }
 
-extern "C" JNIEXPORT jint JNICALL Java_me_misa198_airmedy_parity_audio_AudioHost_ramp(JNIEnv *, jobject) {
+extern "C" JNIEXPORT jint JNICALL Java_com_amwolfstein_sistrum_parity_audio_AudioHost_ramp(JNIEnv *, jobject) {
     Ramp in(7, Ramp::In, 1000), out(8, Ramp::Out, 1000);
     CHECK(in.packed == (uint64_t(7) << 48 | uint64_t(1) << 40 | 1000));
     CHECK(in.gain(0) == 0 && out.gain(0) == 1 && in.gain(1000) == 1 && out.gain(5000) == 0);

@@ -388,7 +388,7 @@ jboolean writeTags(
 }  // namespace
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_me_misa198_airmedy_library_metadata_NativeTagLib_nativeRead(
+Java_com_amwolfstein_sistrum_library_metadata_NativeTagLib_nativeRead(
     JNIEnv *env, jobject /* receiver */, jbyteArray pathBytes) {
     try {
         return readTags(env, pathBytes, -1);
@@ -403,7 +403,7 @@ Java_me_misa198_airmedy_library_metadata_NativeTagLib_nativeRead(
 }
 
 extern "C" JNIEXPORT jobjectArray JNICALL
-Java_me_misa198_airmedy_library_metadata_NativeTagLib_nativeReadTyped(
+Java_com_amwolfstein_sistrum_library_metadata_NativeTagLib_nativeReadTyped(
     JNIEnv *env, jobject /* receiver */, jbyteArray pathBytes, jint fileType) {
     try {
         return readTags(env, pathBytes, fileType);
@@ -418,7 +418,7 @@ Java_me_misa198_airmedy_library_metadata_NativeTagLib_nativeReadTyped(
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_me_misa198_airmedy_library_metadata_NativeTagLib_nativeWrite(
+Java_com_amwolfstein_sistrum_library_metadata_NativeTagLib_nativeWrite(
     JNIEnv *env, jobject /* receiver */, jbyteArray pathBytes, jint fileType,
     jobjectArray keys, jobjectArray values, jbyteArray artworkBytes,
     jstring mimeValue, jboolean removeArtwork) {

@@ -21,7 +21,7 @@
 #-renamesourcefileattribute SourceFile
 
 # WorkManager records the worker class name and constructs it reflectively.
--keep class me.misa198.airmedy.library.scan.LibraryScanWorker {
+-keep class com.amwolfstein.sistrum.library.scan.LibraryScanWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
@@ -29,7 +29,7 @@
 -keepclasseswithmembernames class * {
     native <methods>;
 }
--keepclassmembers class me.misa198.airmedy.lyrics.LuaPluginHost {
+-keepclassmembers class com.amwolfstein.sistrum.lyrics.LuaPluginHost {
     boolean shouldStop();
     byte[] transform(int, byte[]);
     byte[] request(byte[], byte[], byte[], byte[][]);
