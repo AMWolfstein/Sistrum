@@ -32,7 +32,7 @@ database schema.
   - Steps: CI on `main`, tag rule accepts 1.x, Sistrum artifact names, remove the website and its publishing automation and desktop appcast.
   - Tests: both suites; static check of workflow YAML and scripts.
   - Acceptance: no workflow references `master` or removed paths; required secrets are documented.
-- [ ] T004 — Application icons
+- [x] T004 — Application icons
   - Phase 2. Depends on: T002.
   - Files: `res/drawable*`, `res/mipmap-*`, `ic_launcher-playstore.png`, About and splash assets.
   - Steps: generate adaptive, monochrome, legacy, round and store icons from the approved artwork; delete obsolete Airmedy icon assets.

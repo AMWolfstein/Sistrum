@@ -79,7 +79,7 @@ internal fun AboutContent(
         ) {
             IconTile(tint = colors.primary, size = 64.dp) {
                 Image(
-                    painter = painterResource(R.drawable.airmedy_about_app_icon),
+                    painter = painterResource(R.drawable.sistrum_about_app_icon),
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                 )
