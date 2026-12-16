@@ -374,7 +374,7 @@
     <string name="lyrics_source_auto_fetch">自动获取</string>
     <string name="lyrics_info_action">歌词信息</string>
     <string name="lyrics_info_title">歌词数据源</string>
-    <string name="lyrics_info_description">你可以选择优先使用桌面端的歌词，或自动获取歌词。在移动端自动获取的歌词不会同步回桌面端。</string>
+    <string name="lyrics_info_description">你可以选择优先使用本地歌词，或从歌词提供方自动获取歌词。</string>
     <string name="player_layout_square">Square player layout</string>
     <string name="player_layout_wide">Wide player layout</string>
     <string name="player_posture_normal">Normal</string>

@@ -50,7 +50,7 @@ database schema.
   - Steps: remove sync remnants and unneeded permissions, decide cleartext traffic with evidence, verify lyrics, artist artwork and Lua plugins stay, record the animated-artwork finding.
   - Tests: both suites; offline behavior tests.
   - Acceptance: core playback and library work without network; every remaining permission has a stated user.
-- [ ] T007 — Documentation audit and rewrite
+- [x] T007 — Documentation audit and rewrite
   - Phase 5. Depends on: T003, T006.
   - Files: `README.md`, `docs/`, `mobile/*.md`, `mobile/catalog/`, plugin and native READMEs.
   - Steps: rewrite for Sistrum, retire desktop/sync docs, keep attribution and licenses.

@@ -1,11 +1,12 @@
 # NativeLua (mobile)
 
-Airmedy's Android sandboxed Lua 5.4.7 state for lyrics provider plugins: the C bridge
-(`Sources/NativeLua/NativeLua.c`, public header `include/NativeLua.h`) and the upstream Lua
-sources it compiles. Android compiles these files with CMake behind its JNI bridge
-(`androidApp/src/main/cpp/lyrics_plugin_jni.cpp`).
+Sistrum's Android sandboxed Lua 5.4.7 state for lyrics and artist artwork provider plugins:
+the C bridge (`Sources/NativeLua/NativeLua.c`, public header `include/NativeLua.h`) and the
+upstream Lua sources it compiles. Android compiles these files with CMake behind its JNI bridge
+(`mobile/androidApp/src/main/cpp/lyrics_plugin_jni.cpp`).
 
-`Sources/NativeLua/lua/` is generated and ignored by Git. Run from the repository root:
+`Sources/NativeLua/lua/` is downloaded when missing and ignored by Git. Run from the repository
+root:
 
 ```bash
 bash scripts/fetch-lua.sh mobile

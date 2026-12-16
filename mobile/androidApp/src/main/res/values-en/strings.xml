@@ -382,7 +382,7 @@
     <string name="lyrics_source_auto_fetch">Auto fetch</string>
     <string name="lyrics_info_action">Lyrics information</string>
     <string name="lyrics_info_title">Lyrics sources</string>
-    <string name="lyrics_info_description">You can choose to prioritize lyrics from desktop or fetch them automatically. Lyrics fetched automatically on mobile are not synced back to desktop.</string>
+    <string name="lyrics_info_description">You can choose to prefer local lyrics or fetch them automatically from lyrics providers.</string>
     <string name="player_layout_square">Square player layout</string>
     <string name="player_layout_wide">Wide player layout</string>
     <string name="player_posture_normal">Normal</string>

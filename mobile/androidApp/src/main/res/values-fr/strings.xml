@@ -382,7 +382,7 @@
     <string name="lyrics_source_auto_fetch">Récupération automatique</string>
     <string name="lyrics_info_action">Informations sur les paroles</string>
     <string name="lyrics_info_title">Sources des paroles</string>
-    <string name="lyrics_info_description">Vous pouvez choisir de privilégier les paroles du bureau ou de les récupérer automatiquement. Les paroles récupérées automatiquement sur mobile ne sont pas synchronisées vers le bureau.</string>
+    <string name="lyrics_info_description">Vous pouvez choisir de privilégier les paroles locales ou de les récupérer automatiquement auprès de fournisseurs de paroles.</string>
     <string name="player_layout_square">Square player layout</string>
     <string name="player_layout_wide">Wide player layout</string>
     <string name="player_posture_normal">Normal</string>

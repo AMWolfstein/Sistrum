@@ -1,36 +1,37 @@
 <div align="center">
 
-<img src="docs/airmedy-v2.webp" alt="Airmedy app icon" width="96" height="96" />
+<img src="mobile/androidApp/src/main/ic_launcher-playstore.png" alt="Sistrum app icon" width="96" height="96" />
 
-# Airmedy
+# Sistrum
 
 **A local-first Android music player and library manager for your offline collection.**
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-0d1117?style=flat-square)](LICENSE)
-[![Kotlin](https://img.shields.io/badge/Kotlin-Compose-%237f52ff?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-[![Last.fm](https://img.shields.io/badge/last.fm-da0b0b?style=flat-square&logo=last.fm&logoColor=white)](https://last.fm/)
-
-[![Android CI](https://github.com/misa198/airmedy/actions/workflows/android-ci.yml/badge.svg)](https://github.com/misa198/airmedy/actions/workflows/android-ci.yml)
+[![Kotlin](https://img.shields.io/badge/Kotlin-Android-%237f52ff?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
+[![Last.fm](https://img.shields.io/badge/last.fm-da0b0b?style=flat-square&logo=last.fm&logoColor=white)](https://www.last.fm/)
 
 </div>
 
 ## Overview
 
-**Airmedy** is an Android app for browsing and playing music stored on your phone. Add folders from your device, browse albums, artists, genres and composers, build playlists, read synced lyrics, and listen offline. Library scanning, playback state, playlists, favorites, listening history and settings stay on the device; no desktop app or account is required.
+**Sistrum** is a standalone Android app for browsing and playing music stored on your phone. Add folders from your device, browse albums, artists, genres and composers, build playlists, read synced lyrics, and listen offline. Library scanning, playback state, playlists, favorites, listening history and settings stay on the device; no desktop app, sync server or account is required.
 
 ## Get started
 
-Airmedy requires **Android 12 or later** on an **ARM64** device. Install the APK from the [download page](https://airmedy.pages.dev/download/) or a GitHub release, then open **Settings → Library → Add Folder** and choose where you keep your music. Airmedy reads the files in place and keeps your library on the device. On Android 13 and later, allow notifications so playback and scanning controls are visible.
+Sistrum requires **Android 12 or later** on an **ARM64** device. Install an APK from a [GitHub release](https://github.com/AMWolfstein/Sistrum/releases) or build it from source below, then open **Settings → Library → Add folder** and choose where you keep your music. Sistrum reads the files in place and keeps its library database on the device. On Android 13 and later, allow notifications so playback and scanning controls are visible.
+
+Sistrum uses the application IDs `com.amwolfstein.sistrum` (prod) and `com.amwolfstein.sistrum.dev` (dev). These are new apps to Android; they install beside Airmedy and do not inherit Airmedy's library, playlists, favorites or settings.
 
 ## Features
 
-- **Library and search** — Add local folders, browse tracks, albums, artists, genres and composers, rescan on a schedule, edit tags and artwork, and search your collection.
-- **Playlists and Favorites** — Create manual playlists, save favorites, import and export M3U8, and build smart playlists or Mood Radio queues from your local library.
+- **Library and search** — Add local folders through the system folder picker, browse tracks, albums, artists, genres and composers, rescan on a schedule, edit tags and artwork, and search your collection.
+- **Playlists and Favorites** — Create and edit manual playlists, save favorites, pin playlists, import and export M3U8, and build rule-based smart playlists or Mood Radio queues from your local library.
 - **Playback** — Queue, shuffle, repeat, gapless transitions and crossfade. Play through the main app, mini player, fullscreen player, notification, lock screen and home-screen widget.
-- **Sound controls** — 10-band equalizer, preamp, stereo width, and Library Analysis for loudness normalization and Mood Radio.
-- **Lyrics** — Read embedded lyrics and local sidecar files, or look up lyrics through bundled or installed Lua providers. Timed lines follow playback, with translations, romanizations and karaoke word timing when available.
-- **Listening insights and Last.fm** — Track listening history, genres and top artists or tracks on the device, and optionally connect Last.fm for scrobbling.
-- **Customization** — System, Light, Dark and OLED themes; 12 interface languages; tablet and foldable layouts.
+- **Sound controls** — 10-band equalizer with preamp and stereo width, volume normalization, and Library Analysis for loudness and mood features.
+- **Lyrics** — Read embedded lyrics, local sidecar files and a chosen lyrics folder, or look up lyrics through bundled or installed Lua providers. Timed lines follow playback, with translations, romanizations and karaoke word timing when available.
+- **Artist artwork** — Edit artist artwork manually or use bundled and installed Lua providers for online artist images.
+- **Listening insights and Last.fm** — Track listening history, genres and top artists or tracks on the device, and optionally connect Last.fm for scrobbling and favorite sync.
+- **Customization** — System, Light, Dark and OLED themes, custom accent color, 12 interface languages, and tablet and foldable layouts.
 
 ### Audio formats
 
@@ -63,7 +64,7 @@ Airmedy requires **Android 12 or later** on an **ARM64** device. Install the APK
 
 ## Plugins
 
-Airmedy bundles the **LRCLIB** and **lrc.red** lyrics providers and the **Wikimedia** artist artwork provider. Open **Settings → Integrations** and choose **Install plugin** to add a ZIP containing a Lua provider. To build your own plugin, start with the [plugin development guide](docs/plugins/plugin.md), then follow the [lyrics provider tutorial](docs/plugins/lyrics-provider.md) or the [artist artwork provider tutorial](docs/plugins/artist-artwork-provider.md).
+Sistrum bundles the **LRCLIB** and **lrc.red** lyrics providers and the **Wikimedia** artist artwork provider. Open **Settings → Integration → Lyrics** or **Artist Artwork** and choose **Install plugin** to add a ZIP containing a Lua provider. To build your own plugin, start with the [plugin development guide](docs/plugins/plugin.md), then follow the [lyrics provider tutorial](docs/plugins/lyrics-provider.md) or the [artist artwork provider tutorial](docs/plugins/artist-artwork-provider.md).
 
 ## Build from source
 
@@ -77,7 +78,7 @@ Airmedy bundles the **LRCLIB** and **lrc.red** lyrics providers and the **Wikime
 | Gradle Wrapper          | 9.7.0         | Running build and test tasks               |
 | Android Gradle Plugin   | 9.3.1         | Android build configuration                |
 | Kotlin                  | 2.4.21        | App code and shared logic                  |
-| Compose                 | 1.13.0        | Android UI                                 |
+| Compose BOM             | 2026.11.01    | Android UI                                 |
 | Room                    | 2.8.5         | Local library storage                      |
 | FFmpeg                  | 9.0.2         | Audio decoding for playback and analysis   |
 | aubio                   | 0.4.9         | Tempo and onset detection                  |
@@ -99,7 +100,7 @@ bash mobile/tools/provision.sh
 
 `provision.sh` downloads and verifies Lua 5.4.7 and FFmpeg 9.0.2, builds the FFmpeg Android libraries, and creates an isolated Python environment with `fonttools` and `brotli` for font subsetting. CMake downloads the pinned TagLib 2.3.2 and analysis dependencies automatically during the Gradle build. All generated native inputs and build outputs are ignored by Git.
 
-The `dev` and `prod` variants have separate application IDs (`me.misa198.airmedy.app.dev` and `me.misa198.airmedy.app`) and can be installed side by side. See the [Android developer guide](mobile/README.md) for test commands, layout notes and release information.
+The `dev` and `prod` variants have separate application IDs (`com.amwolfstein.sistrum.dev` and `com.amwolfstein.sistrum`) and can be installed side by side. See the [Android developer guide](mobile/README.md) for architecture, test commands, layout notes and release information.
 
 ### Tests
 
@@ -108,15 +109,17 @@ The `dev` and `prod` variants have separate application IDs (`me.misa198.airmedy
 cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni
 cmake --build mobile/build/host-jni --parallel 4
 ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest :androidApp:testProdDebugUnitTest \
-  -PlyricsHostLibrary=build/host-jni/libairmedy_lyrics.so -PhostJniDir=build/host-jni
+  -PlyricsHostLibrary=build/host-jni/libsistrum_lyrics.so -PhostJniDir=build/host-jni
 ```
 
-Connected Android tests run on a USB-connected ARM64 phone with USB debugging authorized. Only the `dev` flavor is installed for device tests:
+The connected device suite under `mobile/androidApp/src/androidTest` requires an authorized USB-connected ARM64 phone. Only the `dev` flavor is installed for device tests:
 
 ```sh
 ANDROID_SERIAL=<phone-serial> ./mobile/gradlew -p mobile :androidApp:connectedDevDebugAndroidTest
 ```
 
+**Verification status:** the host suites are the checks that have been run for this repository: 171 shared-logic tests and 1,205 app tests pass locally. Connected device tests, full lint, signed release builds and remote GitHub Actions runs have not been executed.
+
 ## License
 
-GPL-3.0 © [misa198](https://github.com/misa198). See [LICENSE](LICENSE) and [third-party notices](NOTICES). The Android APK also bundles these license texts under `assets/licenses/`.
+GPL-3.0. Copyright © misa198 (Airmedy). Sistrum changes © AMWolfstein. Sistrum is based on Airmedy by [misa198](https://github.com/misa198); [LICENSE](LICENSE) holds the license text and [NOTICES](NOTICES) lists third-party notices. The Android APK also bundles the license texts under `assets/licenses/`.

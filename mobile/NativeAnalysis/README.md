@@ -1,8 +1,8 @@
 # NativeAnalysis (Android/host)
 
-On-device library analysis (M001 T010). The C sources under
-`Sources/NativeAnalysis/` are byte-identical copies of the original desktop
-package sources at the pinned commit `e03ae81` (the parity test `NativeAnalysisSourceParityTest` compares them with
+On-device library analysis. The C sources under
+`Sources/NativeAnalysis/` are byte-identical copies of the pinned original
+analysis sources at commit `e03ae81` (the parity test `NativeAnalysisParityTest` compares them with
 `git show e03ae81:<path>`):
 
 | File | SHA-256 |
@@ -14,15 +14,14 @@ package sources at the pinned commit `e03ae81` (the parity test `NativeAnalysisS
 | `include/NativeAnalysis.h` | `6c46e729048edc423ddf6930ec264457cee4f73fd70f3428c17b14cfa94d0877` |
 
 The only new native code is the JNI wrapper
-`mobile/androidApp/src/main/cpp/analysis_jni.c`. It calls
-`airmedy_analysis_create_flag`, `airmedy_analysis_cancel`,
-`airmedy_analysis_free_flag` and `airmedy_analyze` and copies the twelve
+`mobile/androidApp/src/main/cpp/analysis_jni.c`. It allocates the cancellation flag for
+the Kotlin bridge, calls `native_analyze` and `native_cancel`, and copies the twelve
 result values; it adds no analysis logic.
 
 ## Dependencies and provenance
 
 `build-android.sh` downloads, verifies and builds the pinned versions from the
-original desktop build scripts at `e03ae81`. Archives are checked against SHA-256
+original build scripts at `e03ae81`. Archives are checked against SHA-256
 before use; no upstream C source is changed.
 
 | Library | Version | Source | SHA-256 | Licence |
@@ -34,16 +33,16 @@ before use; no upstream C source is changed.
 Build adaptations, all outside the upstream sources:
 
 - aubio's waf gets the same two Python 3.11+ compatibility fixes that the
-  desktop script applies.
-- The JNI library compiles the desktop sources with
+  original build script applies.
+- The JNI library compiles the pinned sources with
   `-ftrivial-auto-var-init=zero`, the same adaptation the T001 host harness
   uses: `ffmpeg_analyzer.h` leaves `AVChannelLayout` locals uninitialized
   before `av_channel_layout_copy()`.
-- The analysis FFmpeg is a separate static build with the desktop filter,
+- The analysis FFmpeg is a separate static build with the original filter,
   decoder, demuxer, parser and protocol lists, linked only into
-  `libairmedy_analysis.so`. The player keeps its own shared LGPL FFmpeg from
+  `libsistrum_analysis.so`. The player keeps its own shared LGPL FFmpeg from
   `scripts/build-ffmpeg-android.sh`, which has filters disabled and lives
-  outside `mobile/` (see `mobile/parity/followups.md`).
+  outside `mobile/`.
 
 Android outputs go to `mobile/build/analysis-android/<abi>/` (ignored by Git)
 with `provenance.txt` recording the commit, versions, hashes, ABI, API level

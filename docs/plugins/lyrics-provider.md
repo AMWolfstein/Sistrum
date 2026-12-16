@@ -1,6 +1,6 @@
-# Build a lyrics provider for Airmedy
+# Build a lyrics provider for Sistrum
 
-On Android, an Airmedy lyrics provider supplies lyrics during playback and candidates in **Find Lyrics**. For the shared ZIP layout, Lua runtime and log location, see the [plugin development overview](plugin.md).
+On Android, a Sistrum lyrics provider supplies lyrics during playback and candidates in **Find Lyrics**. For the shared ZIP layout, Lua runtime and log location, see the [plugin development overview](plugin.md).
 
 ## Create the manifest
 
@@ -22,11 +22,11 @@ Create a folder named `example-lyrics` and save this as `plugin.json`.
 
 - Keep `api_version`, `type` and `entry` as shown. Set `name` to a nonempty display name. Set `version` to a nonblank release string such as `1.0.0` to show it after the provider type.
 - Set the optional `homepage` string to show an underlined link in Settings. Use an HTTP or HTTPS URL with a host and no credentials. An omitted, `null` or invalid URL hides the link without disabling the plugin. This URL does not grant Lua network access.
-- Choose a stable, unique `id` matching `[a-z0-9][a-z0-9_-]{0,63}`. Airmedy reserves `lrc-red` and `lrclib`.
+- Choose a stable, unique `id` matching `[a-z0-9][a-z0-9_-]{0,63}`. Sistrum reserves `lrc-red` and `lrclib`.
 - List at least one lowercase hostname in `allowed_hosts`. For a live provider, include the exact host of each request and each GET redirect destination. Use bare hostnames without schemes, ports, paths or wildcards.
-- List the formats your provider returns, without duplicates. The accepted values on Android are `TTML`, `LQE` (Lyricify Quick Export), `LYS` (Lyricify Syllable), `YRC` (NetEase YRC), `QRC` (QQ QRC text), `SPL` (Salt Player Lyrics), `LRC`, `LYL` (Lyricify Lines), and `PLAIN_TEXT`. For example, to return QRC text, add `"QRC"` to `formats` in the manifest and set `format = "QRC"` on the returned row.
+- List the formats your provider returns, without duplicates. The accepted values are `TTML`, `LQE` (Lyricify Quick Export), `LYS` (Lyricify Syllable), `YRC` (NetEase YRC), `QRC` (QQ QRC text), `SPL` (Salt Player Lyrics), `LRC`, `LYL` (Lyricify Lines), and `PLAIN_TEXT`. For example, to return QRC text, add `"QRC"` to `formats` in the manifest and set `format = "QRC"` on the returned row.
 
-Airmedy supports only **W3C TTML** and **Apple Music TTML**. If your source uses another TTML variant, convert its lyric content to one of these two forms before returning it with `format = "TTML"`.
+Sistrum supports only **W3C TTML** and **Apple Music TTML**. If your source uses another TTML variant, convert its lyric content to one of these two forms before returning it with `format = "TTML"`.
 
 ## Implement `main.lua`
 
@@ -65,12 +65,12 @@ Export both functions from the table returned by the script.
 
 | Function | Input | Return value |
 | --- | --- | --- |
-| `fetch(track)` | `title`, `artist`, `album`, `isrc` and `duration_seconds`. For artist metadata, Airmedy uses the first credited artist when available. | Up to nine variants on Android for one matched song, at most one per format. Use the ISRC, title, artist and duration to choose the recording before returning its variants. |
+| `fetch(track)` | `title`, `artist`, `album`, `isrc` and `duration_seconds`. For artist metadata, Sistrum uses the first credited artist when available. | Up to nine variants for one matched song, at most one per format. Use the ISRC, title, artist and duration to choose the recording before returning its variants. |
 | `search(query)` | `title` and `artist` from Find Lyrics, plus `isrc` and `duration_seconds` from the selected track. | Up to 50 candidates. Multiple recordings and formats can appear so the user can choose. |
 
 `title`, `artist`, `album` and `isrc` are strings when supplied. Handle empty metadata strings. `duration_seconds` is an integer in seconds. The input strings together are capped at 8 KiB.
 
-Both functions return a Lua array indexed consecutively from 1. Return `{}` for a clean miss. A Lua error or invalid row structure fails the entire call. Both functions skip individual timed variants when the content does not match its declared format or contains no playable timed text. For example, if a call returns malformed TTML and valid LRC, Airmedy keeps the LRC. Each row uses the following fields.
+Both functions return a Lua array indexed consecutively from 1. Return `{}` for a clean miss. A Lua error or invalid row structure fails the entire call. Both functions skip individual timed variants when the content does not match its declared format or contains no playable timed text. For example, if a call returns malformed TTML and valid LRC, Sistrum keeps the LRC. Each row uses the following fields.
 
 | Field | Contract |
 | --- | --- |
@@ -80,7 +80,7 @@ Both functions return a Lua array indexed consecutively from 1. Return `{}` for 
 | `content` | Required UTF-8 lyric text, up to 1 MiB, with at least one non-whitespace character. Use the actual syntax for the declared format. |
 | `id`, `credit` | Optional strings, up to 1 KiB each. Use a stable candidate ID and any attribution required by your source. |
 
-Airmedy ranks lyrics by the user's format order before provider priority. The matched variant that ranks highest can be saved for the track during playback. Find Lyrics lets the user select a candidate. Use lyrics you have permission to distribute and return attribution where required.
+Sistrum ranks lyrics by the user's format order before provider priority. The matched variant that ranks highest can be saved for the track during playback. Find Lyrics lets the user select a candidate. Use lyrics you have permission to distribute and return attribution where required.
 
 ## Connect your service
 
@@ -105,8 +105,8 @@ zip ../example-lyrics.zip plugin.json main.lua
 unzip -l ../example-lyrics.zip
 ```
 
-1. In Airmedy, open **Settings → Integrations → Lyrics**, select **Install ZIP** and choose the archive. Confirm that the provider is installed and enabled.
-2. Right-click a track in the library and choose **Find Lyrics**. Search for **Example Song** by **Example Artist**. The fixture should show a timed and a plain result. Try a different title to check the clean miss. Temporarily disable other providers if you need to isolate this plugin.
+1. In Sistrum, open **Settings → Integration → Lyrics**, select **Install plugin** and choose the archive. Confirm that the provider is installed and enabled.
+2. Open a track's menu in the library and choose **Find Lyrics**. Search for **Example Song** by **Example Artist**. The fixture should show a timed and a plain result. Try a different title to check the clean miss. Temporarily disable other providers if you need to isolate this plugin.
 3. For `fetch`, play a test track tagged with the fixture title and artist. Choose **Refresh Lyrics** for the playing track and check the provider lyric. With only this plugin enabled and LRC ahead of plain text, its LRC variant ranks first.
 4. After connecting a live service, repeat the matching and no-match checks against that service.
 
@@ -115,4 +115,3 @@ unzip -l ../example-lyrics.zip
 Filter the [debug log](plugin.md#read-debug-logs) for `category=lyrics`.
 
 The app logs the provider ID, Lua method and input metadata, HTTP requests and responses, returned rows and errors. Use the `call` ID to follow one Lua invocation. Review logs before sharing them because they can include response bodies, request headers and lyric text.
-

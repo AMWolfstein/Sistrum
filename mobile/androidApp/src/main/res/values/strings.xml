@@ -307,7 +307,7 @@
     <string name="lyrics_selected_folder">Selected folder</string>
     <string name="lyrics_info_action">Lyrics information</string>
     <string name="lyrics_info_title">Lyrics sources</string>
-    <string name="lyrics_info_description">You can choose to prioritize lyrics from desktop or fetch them automatically. Lyrics fetched automatically on mobile are not synced back to desktop.</string>
+    <string name="lyrics_info_description">You can choose to prefer local lyrics or fetch them automatically from lyrics providers.</string>
     <string name="artist_artwork_title">Artist artwork</string>
     <string name="artist_artwork_description">Lua providers for online artist images</string>
     <string name="artist_artwork_edit">Edit artist artwork</string>

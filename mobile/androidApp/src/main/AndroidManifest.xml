@@ -18,10 +18,9 @@
          only unconstrained local scans, so it does not need the permission. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
-    <!-- T006 audit: retained because plain HTTP is an allowed lyrics-plugin transport
-         on declared hosts, and release-notes images are fetched with HttpURLConnection
-         from both http and https URLs. Artist artwork, Last.fm, MusicBrainz, update
-         checks, and the bundled plugins use HTTPS only. No sync/LAN code remains. -->
+    <!-- Retained because release-note images are fetched with HttpURLConnection from
+         both http and https URLs. Artist artwork, Last.fm, MusicBrainz, update checks,
+         and the bundled plugins use HTTPS only. -->
     <application
         android:name=".AirmedyApplication"
         android:allowBackup="true"

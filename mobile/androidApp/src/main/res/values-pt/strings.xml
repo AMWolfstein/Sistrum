@@ -382,7 +382,7 @@
     <string name="lyrics_source_auto_fetch">Obter automaticamente</string>
     <string name="lyrics_info_action">Informações das letras</string>
     <string name="lyrics_info_title">Fontes das letras</string>
-    <string name="lyrics_info_description">Pode escolher entre dar prioridade às letras do desktop ou obtê-las automaticamente. As letras obtidas automaticamente no telemóvel não são sincronizadas de volta para o desktop.</string>
+    <string name="lyrics_info_description">Pode escolher entre dar prioridade às letras locais ou obtê-las automaticamente através de fornecedores de letras.</string>
     <string name="player_layout_square">Square player layout</string>
     <string name="player_layout_wide">Wide player layout</string>
     <string name="player_posture_normal">Normal</string>

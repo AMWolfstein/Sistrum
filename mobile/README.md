@@ -1,17 +1,20 @@
-# Airmedy Mobile
+# Sistrum Mobile
 
-Airmedy's Android app: a standalone, offline-first music player and library
+Sistrum's Android app: a standalone, offline-first music player and library
 manager built with Jetpack Compose and Kotlin.
 
 ## Status
 
 - Android is the only supported target. It supports Android 12 (API 31) and
   newer, compiles against API 37.1, targets API 37, and ships `arm64-v8a`.
-- `sharedLogic` holds platform-neutral Kotlin models, policies, parsers and
-  shared use cases used by the Android app.
+- `sharedLogic` is an Android library holding domain models, policies, parsers
+  and shared use cases used by `androidApp`.
 - Library scanning, storage, playlists, favorites, playback, listening history
   and settings are local to the device. Sync, pairing, MQTT, QR scanning and
-  remote control were removed in M001-T023.
+  remote control are not part of the app.
+- Cover artwork is decoded as static single-bitmap images (JPEG, PNG or WebP).
+  The fullscreen "Living artwork" setting animates a background derived from a
+  static cover; it is not an animated-artwork file format.
 
 See [AIRMEDY-MOBILE-REFERENCE.md](AIRMEDY-MOBILE-REFERENCE.md) for architecture
 and conventions, and the [mobile feature catalog](catalog/README.md) for feature
@@ -25,29 +28,28 @@ androidApp
       |
       v
 sharedLogic
-  Common models, use cases, ports, validation, and business rules
+  Platform-neutral models, use cases, parsers, validation, and business rules
 ```
 
-`sharedLogic` stays UI- and platform-neutral. Android implements its ports in
-`androidApp` and owns the composition root.
+`sharedLogic` stays UI- and Android-free. `androidApp` implements its ports and
+owns the composition root.
 
 ## UI overview
 
 - **Navigation** — Floating Home, Insight, Library, and Settings destinations
   each own an independent Android UI stack. Switching destinations preserves the
   open page in every other stack.
-- **Appearance** — System, Light, Dark, and OLED themes. OLED keeps Dark's
-  foreground and accent colors, uses pure black app and player backgrounds, and
-  darkens card and glass surfaces. The selection persists locally.
+- **Appearance** — System, Light, Dark, and OLED themes, preset or custom accent
+  color, and Reduce transparency. OLED keeps Dark's foreground colors and uses
+  pure black app and player backgrounds. Selections persist locally.
 - **Fullscreen player** — Playback Settings offers Solid and Living artwork
   (default) backgrounds. The player adapts to its window size after insets:
   Square for small near-square windows and landscape windows without room for
   two columns, Phone for large square and portrait windows, and Wide for
   landscape windows at least 840dp wide and 400dp high. Wide places artwork,
   metadata and controls on the left and Lyrics or Queue on the right. Phone and
-  Wide show the volume slider and output switcher; Square keeps a persistent
-  drag handle and Lyrics/Queue buttons. Lyrics/Queue panels and Main support
-  the documented swipe gestures and haptics.
+  Wide show the output switcher; Square keeps a persistent drag handle and
+  Lyrics/Queue buttons.
 - **Orientation** — The app stays portrait below 600dp smallest width. At
   600dp and above (tablets and large foldables) it follows the system
   auto-rotate setting, including fullscreen playback.
@@ -58,8 +60,8 @@ sharedLogic
 ## Prerequisites
 
 - JDK 21. The [Gradle Wrapper](gradle/wrapper/gradle-wrapper.properties) pins
-  Gradle, and the [version catalog](gradle/libs.versions.toml) pins AGP, Kotlin,
-  Compose, and the app libraries.
+  Gradle 9.7.0, and the [version catalog](gradle/libs.versions.toml) pins AGP,
+  Kotlin, Compose BOM, and the app libraries.
 - Android SDK Platform 37.1, Build Tools 36.0.0, NDK 30.0.16248370, and CMake
   3.22.1. Install these with Android Studio's SDK Manager or run
   `sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0' 'ndk;30.0.16248370' 'cmake;3.22.1'`.
@@ -90,40 +92,50 @@ To run Android host unit tests, build the host JNI libraries first:
 cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni
 cmake --build mobile/build/host-jni --parallel 4
 ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest :androidApp:testProdDebugUnitTest \
-  -PlyricsHostLibrary=build/host-jni/libairmedy_lyrics.so -PhostJniDir=build/host-jni
+  -PlyricsHostLibrary=build/host-jni/libsistrum_lyrics.so -PhostJniDir=build/host-jni
 ```
 
-The connected device suite runs on a USB-connected ARM64 phone with USB
-debugging authorized. Use the `dev` flavor only (application ID
-`me.misa198.airmedy.app.dev`) and keep media volume muted if you do not want
-audio during playback tests:
+The connected device suite under `src/androidTest` runs on a USB-connected
+ARM64 phone with USB debugging authorized. Use the `dev` flavor only
+(application ID `com.amwolfstein.sistrum.dev`) and keep media volume muted if
+you do not want audio during playback tests:
 
 ```bash
 ANDROID_SERIAL=<phone-serial> ./mobile/gradlew -p mobile :androidApp:connectedDevDebugAndroidTest
 ```
 
 The Android app has two installable variants: `dev` uses application ID
-`me.misa198.airmedy.app.dev`; `prod` uses `me.misa198.airmedy.app`. They can be
-installed side by side. Both are distinct from legacy app IDs
-(`me.misa198.airmedy`, `me.misa198.airmedy.dev`) and do not migrate data from
-them. The Kotlin namespace stays `me.misa198.airmedy`.
+`com.amwolfstein.sistrum.dev`; `prod` uses `com.amwolfstein.sistrum`. They can be
+installed side by side. They are distinct from legacy Airmedy app IDs and do
+not migrate data from them. The Kotlin namespace is `com.amwolfstein.sistrum`.
 
 ### Android versioning
 
 Android CI, Android Build, and Android Release run on GitHub's `ubuntu-26.04`
 x64 runner and cross-compile native libraries for `arm64-v8a` Android devices.
+CI runs on `main`.
 
 Android releases use a three-part `versionName` and a monotonically increasing
-`versionCode`. Bump both from the repository root with:
+`versionCode`. The current version is `1.0.0` with version code `10000`
+(`major * 10000 + minor * 100 + patch`). Bump both from the repository root
+with:
 
 ```bash
-bash scripts/bump-mobile-version.sh 2.0.2
+bash scripts/bump-mobile-version.sh 1.0.1
 ```
 
-The command accepts only `X.Y.Z` versions and increments `versionCode` by one.
-The Android Tag workflow accepts Android 2.0.0 and later, commits the version
-bump to `master`, creates an `android-vX.Y.Z` tag, and dispatches Android
-Release for that tag. Published 1.x releases retain their `mobile-vX.Y.Z` tags.
+The command accepts only `X.Y.Z` versions and derives the new version code.
+The Android Tag workflow runs on `main`, accepts `1.0.0` and later, commits the
+version bump (or tags the current commit when the version already matches),
+creates an `android-vX.Y.Z` tag, and dispatches Android Release for that tag.
+Android Release builds `prodRelease`, checks the signature and arm64 FFmpeg
+packaging, publishes a prerelease containing `Sistrum-mobile-android-vX.Y.Z.apk`
+and `SHA256SUMS`, and updates `releases/latest-release.json` on `main`. The
+Publish Changelog workflow updates `mobile/CHANGELOG.md` and the release notes.
+Required GitHub Actions secrets are listed in [.github/SECRETS.md](../.github/SECRETS.md).
+
+Remote workflow runs, signed release builds, and connected device tests were
+not executed for the M002 local verification pass.
 
 ### FFmpeg player build
 

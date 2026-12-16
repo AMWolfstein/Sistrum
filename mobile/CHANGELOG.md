@@ -1,5 +1,9 @@
 # Mobile changelog
 
+> Historical entries below are kept as released. They include iOS, desktop and
+> sync work from before Sistrum 1.0.0; those targets and features are not part
+> of the current Android-only app.
+
 ## android-v2.0.1
 
 Changes since android-v2.0.0.
