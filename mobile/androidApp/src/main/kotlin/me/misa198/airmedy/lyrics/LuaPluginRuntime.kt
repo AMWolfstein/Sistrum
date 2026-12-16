@@ -143,7 +143,7 @@ internal class LuaPluginHost(
         val method = PluginHttpMethod.valueOf(verb.decodeToString())
         require(method != PluginHttpMethod.GET || body == null) { "GET cannot have a request body" }
         require(body == null || body.size <= MaxLyricBytes) { "HTTP request body too large" }
-        val headers = linkedMapOf("User-Agent" to "Airmedy/1.0")
+        val headers = linkedMapOf("User-Agent" to "Sistrum/1.0")
         for (index in pairs.indices step 2) {
             val name = when (pairs[index].decodeToString().lowercase()) {
                 "user-agent" -> "User-Agent"

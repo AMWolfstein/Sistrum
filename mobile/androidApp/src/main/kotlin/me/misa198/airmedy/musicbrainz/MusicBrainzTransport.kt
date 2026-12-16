@@ -62,7 +62,7 @@ internal class MusicBrainzHttpClient(
         .followRedirects(false)
         .followSslRedirects(false)
         .build(),
-    private val userAgent: String = "Airmedy/2.0.1 (https://github.com/misa198/airmedy)",
+    private val userAgent: String = "Sistrum/1.0.0 (https://github.com/AMWolfstein/Sistrum)",
 ) : MusicBrainzTransport {
     @Volatile private var active: okhttp3.Call? = null
 

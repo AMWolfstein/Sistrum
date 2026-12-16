@@ -38,7 +38,7 @@ class MediaResumptionService : MediaBrowserService() {
 
     override fun onCreate() {
         super.onCreate()
-        session = MediaSession(this, "AirmedyResumption").apply {
+        session = MediaSession(this, "SistrumResumption").apply {
             // Opening the card opens the app, which shows the saved track.
             setSessionActivity(
                 PendingIntent.getActivity(
@@ -186,7 +186,7 @@ class MediaResumptionService : MediaBrowserService() {
     internal companion object {
         const val ResumeNotificationId = 2010
         private const val ResumeRequestCode = 2010
-        private const val ResumptionRootId = "airmedy-resumption"
+        private const val ResumptionRootId = "sistrum-resumption"
         private const val SystemUiPackage = "com.android.systemui"
         private const val ArtworkSizePx = 512
         private const val AppIconSizePx = 96

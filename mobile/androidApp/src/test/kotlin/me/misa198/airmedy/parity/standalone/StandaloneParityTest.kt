@@ -57,7 +57,6 @@ class StandaloneParityTest {
     private val app get() = RuntimeEnvironment.getApplication()
 
     private val approvedHosts = setOf(
-        "airmedy.pages.dev",
         "api.github.com",
         "commons.wikimedia.org",
         "github.com",
@@ -388,7 +387,7 @@ class StandaloneParityTest {
             val artworkKey = database.string("SELECT artwork_key FROM playlists WHERE id = 'local-1'")
             assertEquals("$digest.jpg", artworkKey)
             assertEquals(0, database.int("SELECT count(*) FROM sqlite_master WHERE name = 'playlist_artwork_staging'"))
-            val cache = DiskArtworkCache(File(folder, "misa198.airmedy/artwork"))
+            val cache = DiskArtworkCache(File(folder, "amwolfstein.sistrum/artwork"))
             val cacheFile = cache.artworkFile(artworkKey, ArtworkSize.Medium)
             assertNotNull("migrated artwork must resolve in the local cache", cacheFile)
             assertArrayEquals(bytes, cacheFile!!.readBytes())
@@ -412,7 +411,7 @@ class StandaloneParityTest {
             parentFile?.mkdirs()
             writeBytes(bytes)
         }
-        val artworkDir = File(folder, "misa198.airmedy/artwork")
+        val artworkDir = File(folder, "amwolfstein.sistrum/artwork")
         try {
             Version13Database.create(StoragePaths.databaseFile(folder, development = false))
             SQLiteDatabase.openDatabase(
@@ -468,7 +467,7 @@ class StandaloneParityTest {
                 val database = retry.database.openHelper.readableDatabase
                 assertEquals("$digest.jpg", database.string("SELECT artwork_key FROM playlists WHERE id = 'local-1'"))
                 assertEquals(0, database.int("SELECT count(*) FROM sqlite_master WHERE name = 'playlist_artwork_staging'"))
-                val cache = DiskArtworkCache(File(folder, "misa198.airmedy/artwork"))
+                val cache = DiskArtworkCache(File(folder, "amwolfstein.sistrum/artwork"))
                 val cacheFile = cache.artworkFile("$digest.jpg", ArtworkSize.Medium)
                 assertNotNull("deferred artwork must resolve in the local cache once writable", cacheFile)
                 assertArrayEquals(bytes, cacheFile!!.readBytes())

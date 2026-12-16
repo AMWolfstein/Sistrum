@@ -84,8 +84,8 @@ internal class ServiceForegroundScanOwner(context: Context) : ForegroundScanOwne
 }
 
 internal object ScanWorkNames {
-    const val Periodic = "airmedy-library-scan-periodic"
-    const val Fallback = "airmedy-library-scan-now"
+    const val Periodic = "sistrum-library-scan-periodic"
+    const val Fallback = "sistrum-library-scan-now"
 }
 
 /** Intent encoding for the foreground service; kept beside the request model. */

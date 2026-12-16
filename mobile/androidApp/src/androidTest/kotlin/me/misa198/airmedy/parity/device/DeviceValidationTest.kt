@@ -98,7 +98,7 @@ class DeviceValidationTest {
 
     @Test
     fun M001_cleanInstall() {
-        assertEquals("me.misa198.airmedy.app.dev", context.packageName)
+        assertEquals("com.amwolfstein.sistrum.dev", context.packageName)
         val app = app()
         val database = waitAppReady(app)
         assertEquals(15, database.int("PRAGMA user_version"))

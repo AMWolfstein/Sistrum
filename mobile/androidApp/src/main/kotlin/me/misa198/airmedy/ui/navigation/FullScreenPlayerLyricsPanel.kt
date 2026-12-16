@@ -202,7 +202,7 @@ internal fun FullScreenPlayerLyricsPanel(
                     throw error
                 } catch (error: Exception) {
                     // Never log lyric text, the parse error or its cause.
-                    Log.w("AirmedyLyrics", "lyrics_parse_failed", error)
+                    Log.w("SistrumLyrics", "lyrics_parse_failed", error)
                     PreparedLyrics.Invalid
                 }
             }

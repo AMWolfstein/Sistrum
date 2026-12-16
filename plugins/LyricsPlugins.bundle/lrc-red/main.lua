@@ -1,5 +1,5 @@
 local base = "https://lrc.red"
-local client_id = "Airmedy (https://github.com/misa198/airmedy; airmedy@proton.me; installation=" .. host.installation_id .. ")"
+local client_id = "Sistrum (https://github.com/AMWolfstein/Sistrum; installation=" .. host.installation_id .. ")"
 
 local function get(url)
     if type(url) ~= "string" or not url:match("^https://lrc%.red/") then

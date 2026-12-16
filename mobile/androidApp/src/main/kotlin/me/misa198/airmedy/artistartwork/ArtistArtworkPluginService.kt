@@ -266,7 +266,7 @@ internal class OkHttpArtistArtworkDownload(
                             return
                         }
                         val request = Request.Builder().url(target.toASCIIString())
-                            .header("User-Agent", "Airmedy/1.0")
+                            .header("User-Agent", "Sistrum/1.0")
                             .header("Accept-Encoding", "identity")
                             .build()
                         val call = newCall(client, request)

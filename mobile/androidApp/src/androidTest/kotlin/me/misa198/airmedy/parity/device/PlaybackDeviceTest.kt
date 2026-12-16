@@ -232,7 +232,7 @@ class PlaybackDeviceTest {
         throw AssertionError("Timed out waiting for $message; ${PlaybackService.state.value}")
     }
 
-    private fun wakeLockHeld(): Boolean = activeWakeLocks().any { it.contains("Airmedy:Playback") }
+    private fun wakeLockHeld(): Boolean = activeWakeLocks().any { it.contains("Sistrum:Playback") }
 
     private fun activeWakeLocks(): List<String> {
         val descriptor = instrumentation.uiAutomation.executeShellCommand("dumpsys power")

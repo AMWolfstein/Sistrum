@@ -145,7 +145,7 @@ class StandaloneDeviceTest {
     @Test
     fun standaloneInstalledDevAppHasNoSyncPairingPermissionsComponentsOrDexClasses() {
         val packageName = context.packageName
-        assertTrue("device test must target the dev package: $packageName", packageName == "me.misa198.airmedy.app.dev" || packageName.endsWith(".dev"))
+        assertTrue("device test must target the dev package: $packageName", packageName == "com.amwolfstein.sistrum.dev" || packageName.endsWith(".dev"))
         val info = context.packageManager.getPackageInfo(packageName, PackageManager.GET_PERMISSIONS or PackageManager.GET_ACTIVITIES or PackageManager.GET_SERVICES or PackageManager.GET_RECEIVERS)
         val requested = info.requestedPermissions.orEmpty().toSet()
         val forbidden = setOf(

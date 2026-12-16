@@ -31,7 +31,7 @@ internal class PlaybackNormalization(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Log.w("AirmedyPlayback", "Unable to save the normalization-off preference", error)
+                Log.w("SistrumPlayback", "Unable to save the normalization-off preference", error)
             }
             return 0f
         }

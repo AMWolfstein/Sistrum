@@ -10,7 +10,7 @@ import me.misa198.airmedy.BuildConfig
  * playback never waits for disk (D-DB-34/35).
  */
 internal object AirmedyLog {
-    const val Subsystem = "misa198.airmedy"
+    const val Subsystem = "amwolfstein.sistrum"
 
     // android.util.Log constants, so call sites can use this object as `Log`.
     const val VERBOSE = 2

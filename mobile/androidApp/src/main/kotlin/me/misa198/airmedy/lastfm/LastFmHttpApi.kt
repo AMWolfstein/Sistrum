@@ -28,7 +28,7 @@ internal data class LastFmCredentials(val apiKey: String, val apiSecret: String)
 internal object LastFmWire {
     const val ApiBase = "https://ws.audioscrobbler.com/2.0/"
     const val AuthBase = "https://www.last.fm/api/auth/"
-    const val Callback = "airmedy://auth"
+    const val Callback = "sistrum://auth"
 
     fun signature(params: Map<String, String>, secret: String): String {
         val input = params
@@ -88,9 +88,9 @@ internal object LastFmWire {
 internal fun lastFmSignature(params: Map<String, String>, secret: String): String =
     LastFmWire.signature(params, secret)
 
-/** Accepts the desktop `airmedy://auth` callback and the legacy `airmedy://lastfm/auth`. */
+/** Accepts the `sistrum://auth` callback and the legacy `sistrum://lastfm/auth`. */
 internal fun isLastFmAuthRoute(scheme: String?, host: String?, path: String?): Boolean =
-    scheme.equals("airmedy", ignoreCase = true) && when {
+    scheme.equals("sistrum", ignoreCase = true) && when {
         host.equals("auth", ignoreCase = true) && path.isNullOrEmpty() -> true
         host.equals("lastfm", ignoreCase = true) && path == "/auth" -> true
         else -> false

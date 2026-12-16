@@ -39,8 +39,7 @@ import me.misa198.airmedy.ui.components.HeroCard
 import me.misa198.airmedy.ui.components.IconTile
 import me.misa198.airmedy.ui.theme.LocalAirmedyColors
 
-private const val AirmedyGithubUrl = "https://github.com/misa198/airmedy"
-private const val AirmedySponsorUrl = "https://airmedy.pages.dev/sponsor"
+private const val SistrumGithubUrl = "https://github.com/AMWolfstein/Sistrum"
 
 @Composable
 internal fun AboutContent(
@@ -100,11 +99,7 @@ internal fun AboutContent(
                 ),
                 ActionListItem(
                     labelRes = R.string.about_github,
-                    onClick = { onOpenExternalUrl(AirmedyGithubUrl) },
-                ),
-                ActionListItem(
-                    labelRes = R.string.about_sponsor,
-                    onClick = { onOpenExternalUrl(AirmedySponsorUrl) },
+                    onClick = { onOpenExternalUrl(SistrumGithubUrl) },
                 ),
                 ActionListItem(
                     labelRes = R.string.about_data_usage,

@@ -26,7 +26,7 @@ internal data class FileLogEntry(
 )
 
 /**
- * Port of desktop `RotatingLogFile` (D-DB-33): `logs/airmedy.log`, rotated at
+ * Port of desktop `RotatingLogFile` (D-DB-33): `logs/sistrum.log`, rotated at
  * 10 MiB, archives gzip-compressed and retained for 7 days or at most 7 files.
  * Writes are serialized off the caller's thread; a failed write is swallowed so
  * logging can never fail playback or the UI (D-DB-35).
@@ -145,7 +145,7 @@ internal class RotatingLogFile(
         var stamp = timestamp
         var archive: File
         do {
-            archive = File(directory, "airmedy-${ArchiveFormatter.format(Instant.ofEpochMilli(stamp))}.log")
+            archive = File(directory, "sistrum-${ArchiveFormatter.format(Instant.ofEpochMilli(stamp))}.log")
             stamp += 1
         } while (archive.exists() || File(archive.path + ".gz").exists())
         if (!active.renameTo(archive)) error("Could not move the active log")
@@ -208,10 +208,10 @@ internal class RotatingLogFile(
         const val DefaultRetentionMillis = 7L * 24 * 60 * 60 * 1000
         const val DefaultMaxArchives = 7
         const val DefaultDayMillis = 24L * 60 * 60 * 1000
-        private const val ActiveName = "airmedy.log"
+        private const val ActiveName = "sistrum.log"
         private val ArchiveFormatter = DateTimeFormatter
             .ofPattern("yyyy-MM-dd'T'HH-mm-ss.SSS")
             .withZone(ZoneOffset.UTC)
-        private val ArchiveName = Regex("""airmedy-(.+)\.log(?:\.gz)?""")
+        private val ArchiveName = Regex("""sistrum-(.+)\.log(?:\.gz)?""")
     }
 }

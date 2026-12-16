@@ -49,7 +49,7 @@ class RotatingLogFileParityTest {
             now += 1_000
             assertTrue(log.append(FileLogEntry("INFO", "playback", "line ${it} " + "x".repeat(120))))
         }
-        val archives = directory.listFiles().orEmpty().filter { it.name.startsWith("airmedy-") }
+        val archives = directory.listFiles().orEmpty().filter { it.name.startsWith("sistrum-") }
         assertTrue("at least one archive", archives.isNotEmpty())
         assertTrue("at most seven archives", archives.size <= 7)
         assertTrue("archives are gzip files", archives.all { it.name.endsWith(".log.gz") })
@@ -62,7 +62,7 @@ class RotatingLogFileParityTest {
 
     @Test
     fun D_DB_33_archives_older_than_seven_days_are_deleted() {
-        val old = File(directory, "airmedy-2020-01-01T00-00-00.000.log").apply { writeText("old") }
+        val old = File(directory, "sistrum-2020-01-01T00-00-00.000.log").apply { writeText("old") }
         val log = RotatingLogFile(directory, clock = { now })
         log.maintainArchives(now)
         assertFalse(old.exists())
@@ -97,7 +97,7 @@ class RotatingLogFileParityTest {
     fun D_DB_33_date_rotation_runs_on_the_log_worker_without_a_size_overflow() = runBlocking {
         var now = 1_700_000_000_000L
         var sleeps = 0
-        val old = File(directory, "airmedy-2020-01-01T00-00-00.000.log").apply { writeText("old") }
+        val old = File(directory, "sistrum-2020-01-01T00-00-00.000.log").apply { writeText("old") }
         val log = RotatingLogFile(
             directory = directory,
             maxBytes = RotatingLogFile.DefaultMaxBytes,
@@ -135,7 +135,7 @@ class RotatingLogFileParityTest {
     fun D_DB_33_reopening_an_active_log_older_than_seven_days_rotates_and_retains_correctly() = runBlocking {
         now = 1_700_000_000_000L
         val timestamp = DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(now - 8L * 24 * 60 * 60 * 1000))
-        File(directory, "airmedy.log").writeText("$timestamp level=INFO category=old msg=\"old\"\n")
+        File(directory, "sistrum.log").writeText("$timestamp level=INFO category=old msg=\"old\"\n")
         val log = RotatingLogFile(directory, clock = { now })
         assertTrue(log.append(FileLogEntry("INFO", "app", "new session")))
         val active = log.activeFile.readText()

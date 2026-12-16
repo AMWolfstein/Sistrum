@@ -26,9 +26,9 @@ class LastFmServiceTest {
 
     @Test
     fun `auth callback requires the registered route and a token`() {
-        assertTrue(isLastFmAuthCallback("airmedy", "lastfm", "/auth", "token"))
+        assertTrue(isLastFmAuthCallback("sistrum", "lastfm", "/auth", "token"))
         assertFalse(isLastFmAuthCallback("https", "lastfm", "/auth", "token"))
-        assertFalse(isLastFmAuthCallback("airmedy", "lastfm", "/auth", ""))
+        assertFalse(isLastFmAuthCallback("sistrum", "lastfm", "/auth", ""))
     }
 
     @Test

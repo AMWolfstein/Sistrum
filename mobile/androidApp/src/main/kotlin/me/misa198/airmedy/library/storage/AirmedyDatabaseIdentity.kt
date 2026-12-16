@@ -145,7 +145,7 @@ internal object AirmedyDatabaseIdentity {
             db.execSQL("PRAGMA application_id = $ApplicationId")
         } else if (current != ApplicationId) {
             throw SchemaHistoryException(
-                "This is not an Airmedy native database; desktop import is not supported",
+                "This is not a Sistrum native database; desktop import is not supported",
             )
         }
     }

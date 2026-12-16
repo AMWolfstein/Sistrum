@@ -1,4 +1,4 @@
-local headers = {["User-Agent"] = "Airmedy-Wikimedia/1.0 (https://github.com/misa198/airmedy)"}
+local headers = {["User-Agent"] = "Sistrum-Wikimedia/1.0 (https://github.com/AMWolfstein/Sistrum)"}
 
 local function get_json(url, missing_code)
     local status, body = host.request("GET", url, nil, headers)

@@ -382,7 +382,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
         }
         audioManager = getSystemService(AudioManager::class.java)
         wakeLock = getSystemService(PowerManager::class.java)
-            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Airmedy:Playback")
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Sistrum:Playback")
             .apply { setReferenceCounted(false) }
         registerNoisyAudioReceiver()
         focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -397,7 +397,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
                 }
             }
             .build()
-        mediaSession = MediaSession(this, "AirmedyPlayback").apply {
+        mediaSession = MediaSession(this, "SistrumPlayback").apply {
             setCallback(object : MediaSession.Callback() {
                 override fun onPlay() { dispatch(ActionResume) }
                 override fun onPause() { dispatch(ActionPause) }
@@ -2590,7 +2590,7 @@ class PlaybackService : Service(), me.misa198.airmedy.library.metadata.MetadataP
             requestCode,
             intent(this, action)
                 .putExtra(RemoteExtra, true)
-                .setData(Uri.parse("airmedy-notification:$action")),
+                .setData(Uri.parse("sistrum-notification:$action")),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 

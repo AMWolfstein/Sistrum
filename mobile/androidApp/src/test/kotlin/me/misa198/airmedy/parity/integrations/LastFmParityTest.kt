@@ -155,11 +155,11 @@ class LastFmParityTest {
         val store = InMemoryLastFmSessionStore()
         val service = LastFmService(api, store, { null }, scope = scope)
         withTimeout(5_000) { while (service.status.value.working) delay(10) }
-        service.completeAuthorization(Uri.parse("airmedy://auth?token=unexpected"))
+        service.completeAuthorization(Uri.parse("sistrum://auth?token=unexpected"))
         assertEquals("", service.status.value.username)
 
         assertNotNull(service.authorizationUrl())
-        service.completeAuthorization(Uri.parse("airmedy://auth?token=abc123"))
+        service.completeAuthorization(Uri.parse("sistrum://auth?token=abc123"))
         withTimeout(5_000) { while (!service.status.value.connected) delay(10) }
         assertEquals("listener", service.status.value.username)
         assertEquals("sk", store.load()?.key)
@@ -230,8 +230,8 @@ class LastFmParityTest {
         withTimeout(5_000) { while (service.status.value.working) delay(10) }
         assertNotNull(service.authorizationUrl())
         val caller = Thread.currentThread()
-        service.completeAuthorization(Uri.parse("airmedy://auth?token=good"))
-        service.completeAuthorization(Uri.parse("airmedy://auth?token=good"))
+        service.completeAuthorization(Uri.parse("sistrum://auth?token=good"))
+        service.completeAuthorization(Uri.parse("sistrum://auth?token=good"))
         withTimeout(5_000) { while (!api.started.isCompleted) delay(10) }
         assertNotEquals(caller, api.thread)
         api.release.complete(Unit)
@@ -243,7 +243,7 @@ class LastFmParityTest {
         val malformed = LastFmService(RecordingApi(), InMemoryLastFmSessionStore(), { null }, scope = scope)
         withTimeout(5_000) { while (malformed.status.value.working) delay(10) }
         assertNotNull(malformed.authorizationUrl())
-        malformed.completeAuthorization(Uri.parse("airmedy://auth?token=bad token"))
+        malformed.completeAuthorization(Uri.parse("sistrum://auth?token=bad token"))
         withTimeout(5_000) { while (malformed.status.value.working) delay(10) }
         assertTrue(malformed.status.value.failed)
         assertFalse(malformed.status.value.connected)
@@ -385,7 +385,7 @@ class LastFmParityTest {
         service.disconnect()
         assertFalse(service.status.value.connected)
         assertNotNull(service.authorizationUrl())
-        service.completeAuthorization(Uri.parse("airmedy://auth?token=b"))
+        service.completeAuthorization(Uri.parse("sistrum://auth?token=b"))
         api.release.complete(Unit)
         withTimeout(5_000) { while (!service.status.value.connected) delay(10) }
         delay(100)
@@ -400,7 +400,7 @@ class LastFmParityTest {
         val service = LastFmService(api, store, { null }, scope = scope)
         withTimeout(5_000) { while (service.status.value.working) delay(10) }
         assertNotNull(service.authorizationUrl())
-        service.completeAuthorization(Uri.parse("airmedy://auth?token=good"))
+        service.completeAuthorization(Uri.parse("sistrum://auth?token=good"))
         withTimeout(5_000) { while (!api.started.isCompleted) delay(10) }
         val disconnect = this.async(Dispatchers.Default) { service.disconnect() }
         delay(100)
@@ -475,7 +475,7 @@ class LastFmParityTest {
         withTimeout(5_000) { while (service.status.value.connected) delay(10) }
         assertNotNull(service.authorizationUrl())
         delay(100)
-        service.completeAuthorization(Uri.parse("airmedy://auth?token=good"))
+        service.completeAuthorization(Uri.parse("sistrum://auth?token=good"))
         withTimeout(5_000) { while (!service.status.value.connected) delay(10) }
         assertEquals(1, deletes.get())
         service.shutdown()

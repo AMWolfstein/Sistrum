@@ -75,7 +75,7 @@ class AndroidPlaybackRuntimeTest {
 
     @Test
     fun `resolves synced relative audio path under app files directory`() {
-        val filesDir = File("/data/user/0/me.misa198.airmedy/files")
+        val filesDir = File("/data/user/0/com.amwolfstein.sistrum/files")
 
         assertEquals(
             File(filesDir, "library-sync/assets/audio-file").path,

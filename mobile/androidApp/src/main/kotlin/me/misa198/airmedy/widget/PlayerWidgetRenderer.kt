@@ -174,7 +174,7 @@ private fun pending(context: Context, intent: Intent): PendingIntent = PendingIn
 
 private fun command(context: Context, action: String, trackId: String?): PendingIntent {
     val data = Uri.Builder()
-        .scheme("airmedy-widget")
+        .scheme("sistrum-widget")
         .authority("command")
         .appendPath(action)
         .apply { trackId?.let(::appendPath) }
@@ -189,7 +189,7 @@ private fun seek(context: Context, segment: Int, trackId: String, positionMs: Lo
     serviceIntent(context, PlaybackService.ActionSeek)
         .setData(
             Uri.Builder()
-                .scheme("airmedy-widget")
+                .scheme("sistrum-widget")
                 .authority("seek")
                 .appendPath(trackId)
                 .appendPath(segment.toString())

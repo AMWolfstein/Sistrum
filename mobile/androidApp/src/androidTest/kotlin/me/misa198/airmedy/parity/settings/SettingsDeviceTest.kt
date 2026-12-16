@@ -112,7 +112,7 @@ class SettingsDeviceTest {
         compose.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AppUpdateDialog(
-                    update = AppUpdate("2.0.0", "Notes", "https://github.com/misa198/airmedy/releases/tag/android-v2.0.0"),
+                    update = AppUpdate("2.0.0", "Notes", "https://github.com/AMWolfstein/Sistrum/releases/tag/android-v2.0.0"),
                     onDismiss = {},
                     onUpdate = { opened = it },
                 )
@@ -120,7 +120,7 @@ class SettingsDeviceTest {
         }
         compose.onNodeWithText(context.getString(R.string.app_update_action)).performClick()
         compose.runOnIdle {
-            assertEquals("https://github.com/misa198/airmedy/releases/tag/android-v2.0.0", opened)
+            assertEquals("https://github.com/AMWolfstein/Sistrum/releases/tag/android-v2.0.0", opened)
         }
     }
 }

@@ -25,11 +25,11 @@ class StoragePathsTest {
     @Test
     fun D_DB_04_database_path_uses_development_and_product_directories() {
         assertEquals(
-            File(root, "misa198.airmedy-dev/airmedy.sqlite"),
+            File(root, "amwolfstein.sistrum-dev/sistrum.sqlite"),
             StoragePaths.databaseFile(root, development = true),
         )
         assertEquals(
-            File(root, "misa198.airmedy/airmedy.sqlite"),
+            File(root, "amwolfstein.sistrum/sistrum.sqlite"),
             StoragePaths.databaseFile(root, development = false),
         )
     }
@@ -47,7 +47,7 @@ class StoragePathsTest {
         assertEquals(0, File(root, StoragePaths.ProductDirectory).listFiles()?.size ?: 0)
 
         assertTrue(StoragePaths.moveLegacyStorage(root, development = false))
-        assertEquals("legacy", File(root, "misa198.airmedy/airmedy.sqlite").readText())
+        assertEquals("legacy", File(root, "amwolfstein.sistrum/sistrum.sqlite").readText())
         assertEquals("dev", File(dev, StoragePaths.DatabaseName).readText())
     }
 

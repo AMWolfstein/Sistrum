@@ -151,7 +151,7 @@ internal class AirmedyStorage(
         val inspection = AirmedyDatabaseIdentity.inspect(file)
         when (inspection.kind) {
             AirmedyDatabaseIdentity.Kind.Foreign -> throw SchemaHistoryException(
-                "This is not an Airmedy native database; desktop import is not supported",
+                "This is not a Sistrum native database; desktop import is not supported",
             )
             AirmedyDatabaseIdentity.Kind.Unreadable -> throw inspection.failure
                 ?: SchemaHistoryException("The database file cannot be read")

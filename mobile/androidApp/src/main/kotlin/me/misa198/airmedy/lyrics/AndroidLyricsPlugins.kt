@@ -38,7 +38,7 @@ internal fun createLyricsPluginService(context: Context): LyricsPluginService {
 
 /** Shared with the parity test: provider error text is deliberately dropped. */
 internal fun logLyricsPluginFailure(message: String) {
-    me.misa198.airmedy.logging.AirmedyLog.w("AirmedyLyricsPlugin", message)
+    me.misa198.airmedy.logging.AirmedyLog.w("SistrumLyricsPlugin", message)
 }
 
 internal suspend fun readLyricsPluginArchive(context: Context, uri: Uri): ByteArray = withContext(Dispatchers.IO) {

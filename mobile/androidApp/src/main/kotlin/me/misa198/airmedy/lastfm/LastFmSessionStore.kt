@@ -26,7 +26,7 @@ internal interface LastFmSessionCipher {
 
 /** Android Keystore replaces the desktop Keychain (D-DEP-25). */
 internal class AndroidKeystoreLastFmCipher(
-    private val alias: String = "airmedy.mobile.lastfm.session.v1",
+    private val alias: String = "sistrum.mobile.lastfm.session.v1",
 ) : LastFmSessionCipher {
     override fun encrypt(value: String): ByteArray {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")

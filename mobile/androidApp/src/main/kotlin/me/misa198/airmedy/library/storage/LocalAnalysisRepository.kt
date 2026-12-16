@@ -87,7 +87,7 @@ internal class LocalAnalysisRepository(
                     // Playback normalization also turns itself off lazily when
                     // it reads `analysisEnabled`; a DataStore failure must not
                     // skip the worker stop that follows this commit.
-                    Log.w("AirmedyAnalysis", "Unable to turn playback normalization off", error)
+                    Log.w("SistrumAnalysis", "Unable to turn playback normalization off", error)
                 }
             }
         }

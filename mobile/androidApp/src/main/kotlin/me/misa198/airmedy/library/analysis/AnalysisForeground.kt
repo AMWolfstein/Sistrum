@@ -35,7 +35,7 @@ import me.misa198.airmedy.library.scan.LibraryRuntimeHost
 internal object AnalysisForeground {
     const val ChannelId = "library_analysis"
     const val NotificationId = 0x11C0
-    private const val Tag = "AirmedyAnalysis"
+    private const val Tag = "SistrumAnalysis"
     private const val AdmissionTimeoutMs = 10_000L
 
     @Volatile internal var latest: AnalysisProgress = AnalysisProgress()
@@ -221,7 +221,7 @@ internal class LibraryAnalysisService : Service() {
                 if (AnalysisForeground.admitted(starting)) request = starting else stop(startId)
             }
         } catch (error: Exception) {
-            Log.w("AirmedyAnalysis", "Analysis foreground promotion failed", error)
+            Log.w("SistrumAnalysis", "Analysis foreground promotion failed", error)
             AnalysisForeground.refused(starting)
             stopSelf(startId)
         }

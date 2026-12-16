@@ -11,9 +11,9 @@ import java.io.File
  * two platforms still follows the same identity convention.
  */
 internal object StoragePaths {
-    const val ProductDirectory = "misa198.airmedy"
-    const val DevelopmentDirectory = "misa198.airmedy-dev"
-    const val DatabaseName = "airmedy.sqlite"
+    const val ProductDirectory = "amwolfstein.sistrum"
+    const val DevelopmentDirectory = "amwolfstein.sistrum-dev"
+    const val DatabaseName = "sistrum.sqlite"
     const val LegacyDirectory = "AirmedyNative"
     const val LegacyRoomDatabaseName = "library-sync.db"
 

@@ -138,7 +138,7 @@ internal class PlainHttpPluginClient(
     companion object {
         const val MaxHeaderBytes = 64 shl 10
         private val BlockingExecutor = java.util.concurrent.Executors.newCachedThreadPool { work ->
-            Thread(work, "airmedy-plain-http").apply { isDaemon = true }
+            Thread(work, "sistrum-plain-http").apply { isDaemon = true }
         }
 
         fun request(
@@ -149,7 +149,7 @@ internal class PlainHttpPluginClient(
         ): ByteArray {
             var target = uri.rawPath?.takeIf(String::isNotEmpty) ?: "/"
             uri.rawQuery?.let { target += "?$it" }
-            val fields = linkedMapOf("Host" to (uri.host ?: ""), "User-Agent" to "Airmedy/1.0")
+            val fields = linkedMapOf("Host" to (uri.host ?: ""), "User-Agent" to "Sistrum/1.0")
             headers.toSortedMap(String.CASE_INSENSITIVE_ORDER).forEach { (name, value) ->
                 val existing = fields.keys.firstOrNull { it.equals(name, ignoreCase = true) }
                 if (existing != null) fields[existing] = value else fields[name] = value

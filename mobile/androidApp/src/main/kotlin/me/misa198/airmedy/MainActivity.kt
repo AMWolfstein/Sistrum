@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity() {
                 ReleaseChannel.Android,
             ),
             BuildConfig.VERSION_NAME,
-            { error -> me.misa198.airmedy.logging.AirmedyLog.w("AirmedyUpdate", "Update check failed", error) },
+            { error -> me.misa198.airmedy.logging.AirmedyLog.w("SistrumUpdate", "Update check failed", error) },
         )
     }
     private val lyricsPluginSettingsViewModel: LyricsPluginSettingsViewModel by viewModels {
@@ -956,7 +956,7 @@ class MainActivity : ComponentActivity() {
                                 throw cancelled
                             } catch (error: Exception) {
                                 // Desktop rejects enabling without analysis and invalid targets.
-                                Log.w("AirmedyNormalization", "Normalization change rejected", error)
+                                Log.w("SistrumNormalization", "Normalization change rejected", error)
                             }
                         }
                     },

@@ -68,7 +68,7 @@ internal class FilesystemLocalLyricsFiles : LocalLyricsFiles {
         }
         val destination = File(directory, audio.nameWithoutExtension + "." + format.sidecarExtension)
         if (destination.exists()) throw IllegalArgumentException("The sidecar already exists")
-        val staging = File.createTempFile(".airmedy-lyrics", ".tmp", directory)
+        val staging = File.createTempFile(".sistrum-lyrics", ".tmp", directory)
         try {
             staging.writeText(content, Charsets.UTF_8)
             currentCoroutineContext().ensureActive()

@@ -111,11 +111,11 @@ class StartupLifecycleTest {
 
     @Test
     fun D_APP_02_launch_and_new_intents_survive_activity_recreation() {
-        val launch = Intent(Intent.ACTION_VIEW, Uri.parse("airmedy://lastfm/auth?token=launch"))
+        val launch = Intent(Intent.ACTION_VIEW, Uri.parse("sistrum://lastfm/auth?token=launch"))
         val first = Robolectric.buildActivity(MainActivity::class.java, launch).create().start().resume()
         assertEquals(1, first.get().pendingLinkCount())
 
-        val lastFm = Intent(Intent.ACTION_VIEW, Uri.parse("airmedy://lastfm/auth?token=token-2"))
+        val lastFm = Intent(Intent.ACTION_VIEW, Uri.parse("sistrum://lastfm/auth?token=token-2"))
         first.newIntent(lastFm)
         assertEquals(2, first.get().pendingLinkCount())
         val state = Bundle()
@@ -136,7 +136,7 @@ class StartupLifecycleTest {
 
     @Test
     fun D_APP_02_same_uri_opened_twice_after_delivery_is_delivered_twice() {
-        val uri = Uri.parse("airmedy://lastfm/auth?token=again")
+        val uri = Uri.parse("sistrum://lastfm/auth?token=again")
         val controller = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
         app().releaseStartup()
         awaitReady()
@@ -157,7 +157,7 @@ class StartupLifecycleTest {
 
     @Test
     fun D_APP_03_links_wait_while_the_activity_is_stopped() {
-        val link = Intent(Intent.ACTION_VIEW, Uri.parse("airmedy://lastfm/auth?token=stopped"))
+        val link = Intent(Intent.ACTION_VIEW, Uri.parse("sistrum://lastfm/auth?token=stopped"))
         val controller = Robolectric.buildActivity(MainActivity::class.java).create()
         controller.newIntent(link)
         app().releaseStartup()

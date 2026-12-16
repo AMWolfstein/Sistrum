@@ -14,7 +14,7 @@ database schema.
 
 ## Execution tasks
 
-- [ ] T001 — App identity, links and version 1.0.0
+- [x] T001 — App identity, links and version 1.0.0
   - Phase 1. Depends on: none.
   - Files: `mobile/androidApp/build.gradle.kts`, `mobile/settings.gradle.kts`, `res/values*/strings.xml`, manifest, update/About sources, storage and log identifiers, plugin manifests and client ids, `scripts/bump-mobile-version.sh`.
   - Steps: name, both applicationIds, version, deep link scheme, storage ids, user agents; point updates and links to `AMWolfstein/Sistrum`.

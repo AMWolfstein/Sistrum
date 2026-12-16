@@ -76,7 +76,7 @@
 
                 <data
                     android:host="auth"
-                    android:scheme="airmedy" />
+                    android:scheme="sistrum" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -87,7 +87,7 @@
                 <data
                     android:host="lastfm"
                     android:path="/auth"
-                    android:scheme="airmedy" />
+                    android:scheme="sistrum" />
             </intent-filter>
         </activity>
         <receiver

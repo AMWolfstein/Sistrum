@@ -17,8 +17,12 @@ class GitHubAppReleaseSourceTest {
         val update = source.publishedRelease(tag)!!
         assertEquals("1.10.0", update.version)
         assertEquals("New features", update.notes)
-        assertEquals("https://github.com/misa198/airmedy/releases/tag/android-v1.10.0", update.releaseUrl)
-        assertEquals("https://api.github.com/repos/misa198/airmedy/releases/tags/android-v1.10.0", urls.last())
+        assertEquals("https://github.com/AMWolfstein/Sistrum/releases/tag/android-v1.10.0", update.releaseUrl)
+        assertEquals("https://api.github.com/repos/AMWolfstein/Sistrum/releases/tags/android-v1.10.0", urls.last())
+        assertEquals(
+            "https://raw.githubusercontent.com/AMWolfstein/Sistrum/main/releases/latest-release.json",
+            GitHubAppReleaseSource.ManifestUrl,
+        )
     }
 
     @Test fun acceptsPrereleasesAndEmptyNotes() = runTest {

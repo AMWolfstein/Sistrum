@@ -77,7 +77,7 @@ internal object PlayerWidget {
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                Log.w("AirmedyWidget", "Unable to update the player widget", error)
+                Log.w("SistrumWidget", "Unable to update the player widget", error)
             }
         }
     }

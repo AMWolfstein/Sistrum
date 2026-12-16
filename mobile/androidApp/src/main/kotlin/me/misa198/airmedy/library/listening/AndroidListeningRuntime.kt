@@ -64,9 +64,9 @@ internal class ListeningRuntime(
     suspend fun awaitSourceDeviceId(): String = sourceReady.await()
 
     private companion object {
-        const val LogTag = "AirmedyListening"
+        const val LogTag = "SistrumListening"
         const val FallbackSource = "mobile"
-        const val LocalIdentityPreferences = "airmedy_local_identity"
+        const val LocalIdentityPreferences = "sistrum_local_identity"
         const val LocalDeviceIdKey = "device_id"
     }
 }

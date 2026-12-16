@@ -3,7 +3,7 @@ package me.misa198.airmedy.player
 import android.media.AudioManager
 import me.misa198.airmedy.lyrics.Lyric
 
-internal const val PlaybackLogTag = "AirmedyPlayback"
+internal const val PlaybackLogTag = "SistrumPlayback"
 
 internal fun clampSeekPosition(positionMs: Long, durationMs: Long): Long =
     positionMs.coerceAtLeast(0L).let { position -> if (durationMs > 0L) position.coerceAtMost(durationMs) else position }

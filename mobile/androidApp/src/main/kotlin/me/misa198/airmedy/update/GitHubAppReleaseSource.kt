@@ -22,12 +22,12 @@ internal class GitHubAppReleaseSource(
         val release = json.decodeFromString<GitHubRelease>(fetch("$ReleasesUrl/$tag"))
         if (release.tag != tag || release.draft || release.publishedAt.isNullOrBlank()) return null
         if (release.assets.none { it.state == "uploaded" && it.name.endsWith(".apk") }) return null
-        return AppUpdate(version, release.body.orEmpty(), "https://github.com/misa198/airmedy/releases/tag/$tag")
+        return AppUpdate(version, release.body.orEmpty(), "https://github.com/AMWolfstein/Sistrum/releases/tag/$tag")
     }
 
     companion object {
-        const val ManifestUrl = "https://raw.githubusercontent.com/misa198/airmedy/master/releases/latest-release.json"
-        private const val ReleasesUrl = "https://api.github.com/repos/misa198/airmedy/releases/tags"
+        const val ManifestUrl = "https://raw.githubusercontent.com/AMWolfstein/Sistrum/main/releases/latest-release.json"
+        private const val ReleasesUrl = "https://api.github.com/repos/AMWolfstein/Sistrum/releases/tags"
     }
 }
 
@@ -55,7 +55,7 @@ private suspend fun fetchReleaseJson(address: String): String = withContext(Disp
         connectTimeout = 10_000
         readTimeout = 10_000
         setRequestProperty("Accept", "application/vnd.github+json")
-        setRequestProperty("User-Agent", "Airmedy-Android")
+        setRequestProperty("User-Agent", "Sistrum-Android")
     }
     try {
         check(connection.responseCode == HttpURLConnection.HTTP_OK) { "Update check HTTP ${connection.responseCode}" }
