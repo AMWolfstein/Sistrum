@@ -1,0 +1,17 @@
+{
+  "task": "FINAL",
+  "base": "5f410cbd7f0b03f8d7e3e675c152f2ab90be1f6e",
+  "snapshot": "63ac87e78596d23815de375f6f5b1b3fe0c35dd395a3c28d5d400351cdf7672f",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:assembleDebug": 0,
+    "[\"bash\", \"-c\", \"set -e; rm -f mobile/build/host-jni/*.so; cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni; cmake --build mobile/build/host-jni --parallel 4; l=$(ls mobile/build/host-jni/lib*_lyrics.so); ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest -PlyricsHostLibrary=build/host-jni/$(basename $l) -PhostJniDir=build/host-jni\"]": 0
+  },
+  "review": {
+    "author": "Ptah",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "/home/amwolfstein/OpenBot/Shared/M003-FINAL-review.md"
+  },
+  "recovery": []
+}
