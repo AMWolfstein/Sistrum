@@ -65,4 +65,4 @@ Run focused suites from the repository root when changing selection or playback 
 ```
 
 - The shared suite checks missing metrics, queue exclusion, and the 80-candidate cap. Android parity tests cover analysis feature derivation and playback service commands. [MoodRadioTest](../../sharedLogic/src/test/kotlin/com/amwolfstein/sistrum/mood/MoodRadioTest.kt) · [AnalysisMoodParityTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisMoodParityTest.kt) · [PlaybackServiceCommandTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/playback/PlaybackServiceCommandTest.kt)
-- For changes to menus or analysis settings, check the eligible and ineligible menu states and the Queue indicator on an authorized device. Device tests were not run for the M002 local verification pass.
+- For changes to menus or analysis settings, check the eligible and ineligible menu states and the Queue indicator on an authorized device. The connected device suite ran on an Android 15 ARM64 phone for the M002 local verification pass; the manual menu and analysis-settings check above was not performed.

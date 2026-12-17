@@ -101,4 +101,4 @@ cmake --build mobile/build/host-jni --parallel 4
   -PlyricsHostLibrary=build/host-jni/libsistrum_lyrics.so -PhostJniDir=build/host-jni
 ```
 
-On an authorized device, use a known-valid ZIP to verify picker access, priority changes after relaunch, removal, and Find Lyrics. Device plugin tests were not run for the M002 local verification pass. [Android plugin controls test](../../androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/ui/screens/IntegrationContentTest.kt) · [Plugin installation ID test](../../androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/lyrics/LyricsPluginInstallationIdTest.kt)
+On an authorized device, use a known-valid ZIP to verify picker access, priority changes after relaunch, removal, and Find Lyrics. The connected device suite ran on an Android 15 ARM64 phone for the M002 local verification pass; these manual plugin steps were not performed. [Android plugin controls test](../../androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/ui/screens/IntegrationContentTest.kt) · [Plugin installation ID test](../../androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/lyrics/LyricsPluginInstallationIdTest.kt)

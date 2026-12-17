@@ -18,7 +18,7 @@
 
 ## Get started
 
-Sistrum requires **Android 12 or later** on an **ARM64** device. Install an APK from a [GitHub release](https://github.com/AMWolfstein/Sistrum/releases) or build it from source below, then open **Settings → Library → Add folder** and choose where you keep your music. Sistrum reads the files in place and keeps its library database on the device. On Android 13 and later, allow notifications so playback and scanning controls are visible.
+Sistrum requires **Android 12 or later** on an **ARM64** device. No signed APK has been published yet: the [GitHub releases page](https://github.com/AMWolfstein/Sistrum/releases) has no releases and the `android-v1.0.0` tag does not exist. Until a release is published (which requires the signing and Last.fm secrets in [.github/SECRETS.md](.github/SECRETS.md)), build from source below. After installing Sistrum, open **Settings → Library → Add folder** and choose where you keep your music. Sistrum reads the files in place and keeps its library database on the device. On Android 13 and later, allow notifications so playback and scanning controls are visible.
 
 Sistrum uses the application IDs `com.amwolfstein.sistrum` (prod) and `com.amwolfstein.sistrum.dev` (dev). These are new apps to Android; they install beside Airmedy and do not inherit Airmedy's library, playlists, favorites or settings.
 
@@ -118,7 +118,7 @@ The connected device suite under `mobile/androidApp/src/androidTest` requires an
 ANDROID_SERIAL=<phone-serial> ./mobile/gradlew -p mobile :androidApp:connectedDevDebugAndroidTest
 ```
 
-**Verification status:** the host suites are the checks that have been run for this repository: 171 shared-logic tests and 1,205 app tests pass locally. Connected device tests, full lint, signed release builds and remote GitHub Actions runs have not been executed.
+**Verification status:** the 171 shared-logic tests and 1,205 app tests pass locally, and the 385-test connected device suite passed on an Android 15 ARM64 phone. Full lint did not complete: it was stopped after about 5 hours with no report. Signed release builds and remote GitHub Actions runs have not been executed.
 
 ## License
 

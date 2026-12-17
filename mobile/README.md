@@ -84,7 +84,10 @@ bash mobile/tools/provision.sh
 9.1 (`scripts/build-ffmpeg-android.sh arm64-v8a`) with fixed SHA-256 checks,
 and creates `mobile/build/provision-python` with `fonttools` and `brotli` for
 the Material Symbols font subset task. It is safe to rerun. CMake fetches TagLib
-2.3.2 and builds the analysis dependencies during the Gradle build.
+2.3.2 and builds the analysis dependencies during the Gradle build. After
+`./mobile/gradlew -p mobile clean`, rerun `bash mobile/tools/provision.sh`
+before building: clean removes the generated FFmpeg headers under
+`mobile/androidApp/build/ffmpeg/include`, and provisioning restores them.
 
 To run Android host unit tests, build the host JNI libraries first:
 
@@ -103,6 +106,14 @@ you do not want audio during playback tests:
 ```bash
 ANDROID_SERIAL=<phone-serial> ./mobile/gradlew -p mobile :androidApp:connectedDevDebugAndroidTest
 ```
+
+Some vendor builds (for example ColorOS on Android 15) refuse runtime
+permission grants from an instrumentation process. On such a phone, install the
+dev APK with `adb install -g` so the notification permission is granted at
+install time, install the matching androidTest APK, and run the same
+instrumentation directly:
+`adb shell am instrument -w com.amwolfstein.sistrum.dev.test/androidx.test.runner.AndroidJUnitRunner`.
+On the reference OPPO CPH2307 phone this let all 385 device tests pass.
 
 The Android app has two installable variants: `dev` uses application ID
 `com.amwolfstein.sistrum.dev`; `prod` uses `com.amwolfstein.sistrum`. They can be
@@ -134,8 +145,14 @@ and `SHA256SUMS`, and updates `releases/latest-release.json` on `main`. The
 Publish Changelog workflow updates `mobile/CHANGELOG.md` and the release notes.
 Required GitHub Actions secrets are listed in [.github/SECRETS.md](../.github/SECRETS.md).
 
-Remote workflow runs, signed release builds, and connected device tests were
-not executed for the M002 local verification pass.
+No `android-v1.0.0` tag or GitHub release exists yet. A local unsigned
+`prodRelease` build of `1.0.0` measured 11,518,503 bytes (10.98 MiB) with
+`arm64-v8a` native libraries; compressed native libraries and dex cut the
+download size but add roughly 17 MB of extracted libraries and dex to installed
+storage. Remote workflow runs and signed release builds were not executed for
+the M002 local verification pass; the host and connected device suites were run
+locally. Full lint did not complete: it was stopped after about 5 hours with no
+report.
 
 ### FFmpeg player build
 

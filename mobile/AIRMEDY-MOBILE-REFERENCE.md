@@ -160,8 +160,9 @@ surfaces. Preserve the same visual intent using native Android Compose.
 
 5. Run connected device tests only on an authorized ARM64 phone, with the `dev`
    flavor (`com.amwolfstein.sistrum.dev`) and `ANDROID_SERIAL` set. Never touch
-   the production app or user media when running tests. Device tests have not
-   been run in the M002 verification pass so far.
+   the production app or user media when running tests. Device tests ran on a
+   connected Android 15 ARM64 phone in the M002 verification pass (385 tests
+   passed).
 6. Update this guide and `README.md` whenever the mobile module graph, shared
    contracts, platform boundary, commands, or supported targets change.
 

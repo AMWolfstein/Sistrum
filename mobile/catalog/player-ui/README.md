@@ -102,4 +102,4 @@ Focused Android host tests exercise safe-window thresholds, orientation requests
 ./mobile/gradlew -p mobile :androidApp:assembleDevDebugAndroidTest
 ```
 
-Device checks cover GPU appearance and frame pacing during a cover blend, Haze clipping during panel motion, real window resizing and folding, system volume and route changes, and TalkBack. Android emulator and device test runs require explicit authorization and were not run for the M002 local verification pass. [Mobile verification rules](../../AIRMEDY-MOBILE-REFERENCE.md#workflow-and-verification)
+Device checks cover GPU appearance and frame pacing during a cover blend, Haze clipping during panel motion, real window resizing and folding, system volume and route changes, and TalkBack. The connected device suite ran on an Android 15 ARM64 phone for the M002 local verification pass; manual GPU appearance and frame-pacing, folding, system volume and route, and TalkBack checks were not performed. [Mobile verification rules](../../AIRMEDY-MOBILE-REFERENCE.md#workflow-and-verification)

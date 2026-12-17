@@ -68,7 +68,7 @@ database schema.
   - Steps: measure baseline release APK, inspect Looper source, apply measured optimizations one at a time, keep all codecs and 16 KB page support.
   - Tests: both suites, codec fixtures, ELF alignment check.
   - Acceptance: before/after size table with per-change attribution; no codec or feature lost.
-- [ ] T010 — Final regression, documentation revalidation and closure report
+- [x] T010 — Final regression, documentation revalidation and closure report
   - Phase 8. Depends on: T001-T009.
   - Files: docs touched by T008-T009, M002 reports under this folder.
   - Steps: clean build of both variants, full suites, device suite if a phone is connected, revalidate docs, write closure report.

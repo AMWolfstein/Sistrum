@@ -52,4 +52,4 @@ Use focused checks from the repository root for changes to the corresponding beh
 ```
 
 - Shared tests cover session timing, qualification, checkpoints, and crossfade accounting. Android host tests cover local persistence, recovery, and midnight allocation. [Tracker tests](../../sharedLogic/src/test/kotlin/com/amwolfstein/sistrum/player/ListeningTrackerTest.kt) · [Persistence test](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/library/listening/ListeningPersistenceTest.kt) · [Listening parity tests](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/listening/ListeningParityTest.kt)
-- Verify recording remains available offline and appears in Insight on the device; device verification was not run for the M002 local verification pass.
+- Verify recording remains available offline and appears in Insight on the device; the offline airplane-mode device scenario passed in the connected device suite on an Android 15 phone, while a manual listening-history check was not performed.
