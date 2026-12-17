@@ -70,7 +70,7 @@ target_include_directories(sistrum_analysis PRIVATE
     "${NATIVE_ANALYSIS}"
     "${ANALYSIS_DEPS}/ffmpeg/include"
     "${ANALYSIS_DEPS}/aubio/include")
-target_compile_options(sistrum_analysis PRIVATE -O2 -ftrivial-auto-var-init=zero)
+target_compile_options(sistrum_analysis PRIVATE -Oz -ffunction-sections -fdata-sections -fvisibility=hidden -ftrivial-auto-var-init=zero)
 target_link_libraries(sistrum_analysis PRIVATE
     -Wl,--start-group
     "${ANALYSIS_DEPS}/ffmpeg/lib/libavfilter.a"
@@ -105,11 +105,12 @@ if(NOT ANDROID)
     return()
 endif()
 target_compile_options(sistrum_lyrics PRIVATE -Oz -ffunction-sections -fdata-sections -fvisibility=hidden)
-target_link_options(sistrum_lyrics PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
+target_link_options(sistrum_lyrics PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384)
 target_link_libraries(sistrum_lyrics m)
 target_compile_options(sistrum_tags PRIVATE -Oz -ffunction-sections -fdata-sections -fvisibility=hidden)
-target_link_options(sistrum_tags PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
-target_link_options(sistrum_analysis PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
+target_link_options(sistrum_tags PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384)
+target_compile_options(sistrum_analysis PRIVATE -fno-asynchronous-unwind-tables -fno-unwind-tables)
+target_link_options(sistrum_analysis PRIVATE -Wl,--gc-sections -Wl,--no-eh-frame-hdr -Wl,-z,max-page-size=16384)
 
 set(FFMPEG_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../jniLibs/${ANDROID_ABI}")
 set(FFMPEG_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/../../../build/ffmpeg/include")
@@ -126,6 +127,6 @@ endforeach()
 add_library(sistrum_player SHARED ffmpeg_player.cpp)
 target_compile_features(sistrum_player PRIVATE cxx_std_17)
 target_include_directories(sistrum_player PRIVATE "${FFMPEG_INCLUDE}")
-target_compile_options(sistrum_player PRIVATE -Oz -ffunction-sections -fdata-sections)
-target_link_options(sistrum_player PRIVATE -Wl,--gc-sections -Wl,-z,max-page-size=16384)
+target_compile_options(sistrum_player PRIVATE -Oz -ffunction-sections -fdata-sections -fvisibility=hidden)
+target_link_options(sistrum_player PRIVATE -Wl,--gc-sections -Wl,--exclude-libs,ALL -Wl,-z,max-page-size=16384)
 target_link_libraries(sistrum_player avformat avcodec swresample avutil aaudio android log)

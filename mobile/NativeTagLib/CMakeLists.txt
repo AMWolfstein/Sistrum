@@ -21,6 +21,14 @@ set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 set(BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(BUILD_BINDINGS ON CACHE BOOL "" FORCE)
 set(WITH_ZLIB ON CACHE BOOL "" FORCE)
+# Sistrum indexes MP3, FLAC, M4A, WAV/AIFF, Ogg Vorbis, Opus, APE, WavPack,
+# DSF and DSDIFF only. Leave out TagLib parsers for formats the scanner never
+# accepts (WMA/ASF, Matroska, tracker modules, Shorten, TrueAudio).
+set(WITH_ASF OFF CACHE BOOL "" FORCE)
+set(WITH_MATROSKA OFF CACHE BOOL "" FORCE)
+set(WITH_MOD OFF CACHE BOOL "" FORCE)
+set(WITH_SHORTEN OFF CACHE BOOL "" FORCE)
+set(WITH_TRUEAUDIO OFF CACHE BOOL "" FORCE)
 # The static archives are linked into the JNI shared libraries.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON CACHE BOOL "" FORCE)
 add_subdirectory("${TAGLIB_SOURCE}" "${CMAKE_CURRENT_BINARY_DIR}/taglib")
@@ -29,6 +37,13 @@ add_library(NativeTagLib STATIC Sources/NativeTagLib/Properties.cpp)
 set_target_properties(NativeTagLib PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_definitions(NativeTagLib PRIVATE TAGLIB_STATIC)
 target_compile_features(NativeTagLib PRIVATE cxx_std_17)
+
+# Compile TagLib, its C binding and the desktop shim for size with per-function
+# sections, and let the linker discard everything the app never calls.
+foreach(taglib_target tag tag_c NativeTagLib)
+    target_compile_options(${taglib_target} PRIVATE
+        -Oz -ffunction-sections -fdata-sections -fvisibility=hidden)
+endforeach()
 target_include_directories(NativeTagLib
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/Sources/NativeTagLib/include"
     PRIVATE "${TAGLIB_SOURCE}/taglib"

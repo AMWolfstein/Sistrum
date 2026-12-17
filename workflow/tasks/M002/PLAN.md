@@ -62,7 +62,7 @@ database schema.
   - Steps: upgrade in small groups from official sources, stable only, record each decision.
   - Tests: both suites after each group; both variants build.
   - Acceptance: every dependency is either at latest stable or has a recorded reason.
-- [ ] T009 — APK size optimization and Looper evaluation
+- [x] T009 — APK size optimization and Looper evaluation
   - Phase 7. Depends on: T008.
   - Files: build scripts, FFmpeg configuration, resources, evidence report.
   - Steps: measure baseline release APK, inspect Looper source, apply measured optimizations one at a time, keep all codecs and 16 KB page support.

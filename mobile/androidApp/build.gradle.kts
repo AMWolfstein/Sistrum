@@ -227,6 +227,15 @@ android {
         }
     }
     packaging {
+        jniLibs {
+            // Store native libraries compressed in the APK; the installer
+            // extracts them to app storage. ELF LOAD segments stay 16 KB aligned.
+            useLegacyPackaging = true
+        }
+        dex {
+            // Compress classes.dex in the APK; ART extracts it at install.
+            useLegacyPackaging = true
+        }
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
             excludes += "/META-INF/INDEX.LIST"

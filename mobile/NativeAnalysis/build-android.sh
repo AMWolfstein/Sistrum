@@ -119,7 +119,7 @@ FFTW_FLAGS=(
     --disable-shared --enable-static --with-pic --enable-single
     --disable-fortran --disable-doc
 )
-FFTW_CFLAGS="-O2 -fPIC"
+FFTW_CFLAGS="-Oz -fPIC -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables"
 FFTW_STAMP="fftw=${FFTW_VERSION}/${FFTW_SHA256} flags=$(hash_words "${FFTW_FLAGS[@]}" "${FFTW_CFLAGS}") cc=${CC_VERSION}"
 if ! stamp_matches "${OUT}/.stamp-fftw" "${FFTW_STAMP}" || [[ ! -f "${OUT}/fftw/lib/libfftw3f.a" ]]; then
     echo "==> Building FFTW ${FFTW_VERSION} for ${ABI}"
@@ -159,7 +159,7 @@ AUBIO_FLAGS=(
     --with-target-platform=android
     --prefix="${OUT}/aubio"
 )
-AUBIO_CFLAGS="-O2 -fPIC -I${OUT}/fftw/include"
+AUBIO_CFLAGS="-Oz -fPIC -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables -I${OUT}/fftw/include"
 AUBIO_LDFLAGS="-L${OUT}/fftw/lib"
 AUBIO_STAMP="aubio=${AUBIO_VERSION}/${AUBIO_SHA256} flags=$(hash_words "${AUBIO_FLAGS[@]}" "${AUBIO_CFLAGS}" "${AUBIO_LDFLAGS}") fftw=$(hash_file "${OUT}/fftw/lib/libfftw3f.a") cc=${CC_VERSION} python=$(python3 --version)"
 if ! stamp_matches "${OUT}/.stamp-aubio" "${AUBIO_STAMP}" \
@@ -247,7 +247,7 @@ FFMPEG_FLAGS=(
     --enable-parser=vorbis
     --enable-parser=opus
     --enable-protocol=file
-    --extra-cflags="-O2 -fPIC"
+    --extra-cflags="-Oz -fPIC -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables"
 )
 FFMPEG_STAMP="ffmpeg=${FFMPEG_VERSION}/${FFMPEG_SHA256} flags=$(hash_words "${FFMPEG_FLAGS[@]}") cc=${CC_VERSION}"
 if ! stamp_matches "${OUT}/.stamp-ffmpeg" "${FFMPEG_STAMP}" || [[ ! -f "${OUT}/ffmpeg/lib/libavfilter.a" ]]; then

@@ -67,12 +67,12 @@ build_arch() {
         --cxx="${TOOLCHAIN}/bin/${TRIPLE}${API}-clang++" \
         --ar="${TOOLCHAIN}/bin/llvm-ar" --ranlib="${TOOLCHAIN}/bin/llvm-ranlib" --strip="${TOOLCHAIN}/bin/llvm-strip" \
         --disable-everything --disable-autodetect --disable-programs --disable-doc --disable-debug --disable-network \
-        --enable-shared --disable-static --enable-small --enable-pic \
+        --enable-shared --disable-static --enable-small --enable-pic --enable-lto \
         --enable-avutil --enable-avcodec --enable-avformat --enable-swresample \
         --enable-protocol=file --enable-decoders --enable-demuxers --enable-parsers \
         --disable-avdevice --disable-avfilter --disable-swscale \
-        --extra-cflags="-Oz -ffunction-sections -fdata-sections" \
-        --extra-ldflags="-Wl,--gc-sections -Wl,-z,max-page-size=16384"
+        --extra-cflags="-Oz -ffunction-sections -fdata-sections -fno-asynchronous-unwind-tables -fno-unwind-tables" \
+        --extra-ldflags="-Wl,--gc-sections -Wl,--no-eh-frame-hdr -Wl,-z,max-page-size=16384"
     make -j"$(getconf _NPROCESSORS_ONLN)"
     make install
     popd >/dev/null
