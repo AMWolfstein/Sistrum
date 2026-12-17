@@ -23,7 +23,7 @@ Remove Last.fm, simplify Insight, apply the new logo, produce a code-quality rep
   - Steps: remove the source selector, its state and strings; always query this phone.
   - Tests: both suites; Insight assertions updated.
   - Acceptance: no All devices / This phone option anywhere in Insight; no data deleted.
-- [ ] T003 — Insight range labels
+- [x] T003 — Insight range labels
   - Depends on: T002.
   - Files: `res/values*/strings.xml`, Insight tests.
   - Steps: `7D` to `7 Days`, `30D` to `30 Days`, natural equivalents in other locales.

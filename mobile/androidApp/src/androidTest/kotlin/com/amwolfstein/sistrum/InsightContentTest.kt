@@ -74,10 +74,10 @@ class InsightContentTest {
         val playlistWidth = composeTestRule.onNodeWithTag("insight-playlists").fetchSemanticsNode().boundsInRoot.width
         assertTrue(libraryWidth > playlistWidth)
         composeTestRule.onAllNodesWithText("Insight will appear here.").assertCountEquals(0)
-        // The listening filters are in a later lazy item; the first "7D" belongs to the library section.
+        // The listening filters are in a later lazy item; the first "7 Days" belongs to the library section.
         composeTestRule.onNodeWithTag("insight-page").performScrollToNode(hasTestTag("insight-listening-period"))
         composeTestRule.onNodeWithTag("insight-listening-period").performClick()
-        composeTestRule.onNodeWithText("30D").performClick()
+        composeTestRule.onNodeWithText("30 Days").performClick()
         assertEquals(InsightPeriod.ThirtyDays, state.listeningPeriod)
         composeTestRule.onNodeWithTag("insight-source-filter").assertDoesNotExist()
         composeTestRule.onAllNodesWithText("All devices").assertCountEquals(0)
