@@ -35,7 +35,7 @@ Remove Last.fm, simplify Insight, apply the new logo, produce a code-quality rep
   - Steps: replace both icons with the supplied wordmark, aspect ratio kept, app asset compressed.
   - Tests: both suites; rendered preview of About and README.
   - Acceptance: both places show the supplied logo; launcher icon unchanged.
-- [ ] T005 — Desloppify report
+- [x] T005 — Desloppify report
   - Depends on: T001-T004.
   - Files: `workflow/tasks/M003/T005-desloppify-report.md` only.
   - Steps: run desloppify on app code, summarize findings by impact. No fixes.
