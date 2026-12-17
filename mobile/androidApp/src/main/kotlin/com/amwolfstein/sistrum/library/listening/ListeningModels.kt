@@ -61,16 +61,6 @@ internal enum class ListeningRange(val wireValue: String, val dayCount: Int?) {
     ALL("all", null),
 }
 
-/** Desktop `ListeningSource`; [THIS_DEVICE] is this phone, [device] another source. */
-internal sealed interface ListeningSource {
-    data object All : ListeningSource
-    data object ThisDevice : ListeningSource
-    data class Device(val id: String) : ListeningSource
-
-    /** Android form of the desktop device picker: every source outside this device and its desktop. */
-    data class Others(val ids: Set<String>) : ListeningSource
-}
-
 internal data class AnalyticsPoint(val date: String, val value: Int)
 
 internal enum class AnalyticsQuality { Lossy, Lossless, HiRes, Dsd, Unknown }
@@ -131,13 +121,6 @@ internal class AnalyticsService(
     suspend fun libraryInsights(range: ListeningRange): LibraryInsights =
         repository.libraryInsights(range, now())
 
-    suspend fun listeningInsights(range: ListeningRange, source: ListeningSource, thisDeviceId: String): ListeningInsights {
-        val sourceIds = when (source) {
-            ListeningSource.All -> null
-            ListeningSource.ThisDevice -> setOf(thisDeviceId)
-            is ListeningSource.Device -> setOf(source.id)
-            is ListeningSource.Others -> source.ids
-        }
-        return repository.listeningInsights(range, sourceIds, now())
-    }
+    suspend fun listeningInsights(range: ListeningRange, thisDeviceId: String): ListeningInsights =
+        repository.listeningInsights(range, setOf(thisDeviceId), now())
 }

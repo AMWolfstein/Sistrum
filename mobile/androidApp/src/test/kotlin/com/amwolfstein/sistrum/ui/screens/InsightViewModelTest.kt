@@ -57,7 +57,6 @@ class InsightViewModelTest {
             listening,
             InsightPeriod.SevenDays,
             InsightPeriod.SevenDays,
-            InsightSourceFilter.All,
         )
 
         assertEquals(960, state.listening.listenedSeconds)
@@ -72,23 +71,16 @@ class InsightViewModelTest {
     }
 
     @Test
-    fun sourceFilterAndLibraryProjectionUseTheMirroredSnapshot() {
+    fun libraryProjectionUsesTheMirroredSnapshot() {
         val state = buildInsightUiState(
             library,
             listening,
             InsightPeriod.SevenDays,
             InsightPeriod.SevenDays,
-            InsightSourceFilter.ThisPhone,
-            desktopName = "Studio Mac",
-            hasDesktopSource = true,
-            hasOtherSources = true,
         )
 
         assertEquals(960, state.listening.listenedSeconds)
         assertEquals(3, state.listening.streakDays)
-        assertEquals("Studio Mac", state.desktopName)
-        assertTrue(state.hasDesktopSource)
-        assertTrue(state.hasOtherSources)
         assertEquals(3, state.library.tracks)
         assertEquals(2, state.library.albums)
         assertEquals(1, state.library.playlists)
@@ -106,7 +98,6 @@ class InsightViewModelTest {
                 listening.copy(activity = listOf(AnalyticsPoint("2026-01-01", 10))),
                 InsightPeriod.SevenDays,
                 period,
-                InsightSourceFilter.All,
             )
 
             assertTrue(state.listening.listenedSeconds > 0)

@@ -17,7 +17,7 @@ Remove Last.fm, simplify Insight, apply the new logo, produce a code-quality rep
   - Steps: delete the integration end to end and clear its stored session on upgrade.
   - Tests: both suites; Last.fm-only tests removed and listed, all others intact.
   - Acceptance: no Last.fm UI, code path, network call or required secret; local listening history still records.
-- [ ] T002 — Insight shows This phone only
+- [x] T002 — Insight shows This phone only
   - Depends on: T001.
   - Files: `ui/screens/Insight*.kt`, `library/listening/`, strings, Insight tests.
   - Steps: remove the source selector, its state and strings; always query this phone.

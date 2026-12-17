@@ -30,7 +30,6 @@ import com.amwolfstein.sistrum.library.storage.AirmedyStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.player.PlaybackController
 import com.amwolfstein.sistrum.ui.screens.InsightPeriod
-import com.amwolfstein.sistrum.ui.screens.InsightSourceFilter
 import com.amwolfstein.sistrum.ui.screens.InsightViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -148,21 +147,23 @@ class InsightRefreshPathTest {
     }
 
     @Test
-    fun D_LST_09_D_LST_11_figures_kept_after_a_failed_source_change_name_their_source() = runBlocking {
+    fun D_LST_09_D_LST_11_figures_kept_after_a_failed_range_change_still_come_from_this_phone() = runBlocking {
         val viewModel = viewModel()
         awaitState { viewModel.uiState.value.listening.listenedSeconds == 100 }
-        val shown = viewModel.uiState.value.sourceFilter
-        assertEquals(shown, viewModel.uiState.value.listeningResultSource)
+        assertEquals(setOf("phone"), analytics.lastSourceIds)
+        val shown = viewModel.uiState.value.listeningResultPeriod
+        assertEquals(InsightPeriod.SevenDays, shown)
 
         analytics.failListening = true
-        viewModel.setSourceFilter(InsightSourceFilter.Device("other-phone"))
+        viewModel.setListeningPeriod(InsightPeriod.ThirtyDays)
         awaitState { viewModel.uiState.value.listeningFailed }
-        assertEquals(InsightSourceFilter.Device("other-phone"), viewModel.uiState.value.sourceFilter)
-        assertEquals("the figures still belong to the earlier source", shown, viewModel.uiState.value.listeningResultSource)
+        assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.listeningPeriod)
+        assertEquals("the figures still belong to the earlier range", shown, viewModel.uiState.value.listeningResultPeriod)
+        assertEquals(setOf("phone"), analytics.lastSourceIds)
     }
 
     @Test
-    fun D_LST_09_an_overtaken_source_read_does_not_reset_the_chosen_source() = runBlocking {
+    fun D_LST_09_an_overtaken_source_read_does_not_override_the_newer_request() = runBlocking {
         val gate = AtomicReference<CompletableDeferred<Unit>?>()
         val held = LocalListeningRepository(
             storage.database,
@@ -171,11 +172,8 @@ class InsightRefreshPathTest {
                 "phone"
             },
         )
-        val chosen = InsightSourceFilter.Device("other-phone")
         val viewModel = viewModel(held)
         awaitState { viewModel.uiState.value.listening.listenedSeconds == 100 }
-        viewModel.setSourceFilter(chosen)
-        awaitState { viewModel.uiState.value.listeningResultSource == chosen }
 
         val release = CompletableDeferred<Unit>()
         gate.set(release)
@@ -183,8 +181,6 @@ class InsightRefreshPathTest {
         awaitState { gate.get() == null }
         viewModel.setListeningPeriod(InsightPeriod.ThirtyDays)
         awaitState { viewModel.uiState.value.listeningResultPeriod == InsightPeriod.ThirtyDays }
-        // The held read now sees a list without the source the newer read offered.
-        db().execSQL("DELETE FROM daily_track_listening_stats WHERE sourceDeviceId = 'other-phone'")
         release.complete(Unit)
         repeat(30) {
             mainDispatcher.scheduler.advanceUntilIdle()
@@ -192,7 +188,8 @@ class InsightRefreshPathTest {
             Thread.sleep(10)
         }
 
-        assertEquals(chosen, viewModel.uiState.value.sourceFilter)
+        assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.libraryResultPeriod)
+        assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.listeningResultPeriod)
     }
 
     @Test
@@ -203,17 +200,15 @@ class InsightRefreshPathTest {
         analytics.blockFirstListening = listeningGate
         val viewModel = viewModel()
         awaitState { analytics.libraryCalls.get() == 1 }
-        viewModel.setSourceFilter(InsightSourceFilter.Device("other-phone"))
+        viewModel.setListeningPeriod(InsightPeriod.ThirtyDays)
         awaitState { analytics.listeningCalls.get() == 1 }
         libraryGate.complete(Unit)
         delay(200)
         listeningGate.complete(Unit)
         awaitState { viewModel.uiState.value.listening.listenedSeconds == 100 }
-        assertEquals(InsightSourceFilter.Device("other-phone"), viewModel.uiState.value.sourceFilter)
-        assertEquals(InsightPeriod.SevenDays, viewModel.uiState.value.listeningResultPeriod)
-        assertTrue(viewModel.uiState.value.sourceOptions.any { it.filter == InsightSourceFilter.Device("other-phone") })
-        assertTrue(viewModel.uiState.value.sourceOptions.any { it.filter == InsightSourceFilter.Device("other-phone") })
-        assertTrue(viewModel.uiState.value.sourceOptions.any { it.filter == InsightSourceFilter.Device("old-tablet") })
+        assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.listeningPeriod)
+        assertEquals(InsightPeriod.ThirtyDays, viewModel.uiState.value.listeningResultPeriod)
+        assertEquals(setOf("phone"), analytics.lastSourceIds)
     }
 
     private fun viewModel(listeningRepository: LocalListeningRepository = listening): InsightViewModel = InsightViewModel(
@@ -240,6 +235,7 @@ class InsightRefreshPathTest {
     private class FakeAnalytics : AnalyticsRepository {
         val libraryCalls = AtomicInteger()
         val listeningCalls = AtomicInteger()
+        @Volatile var lastSourceIds: Set<String>? = null
         @Volatile var failListening = false
         @Volatile var blockFirstLibrary: CompletableDeferred<Unit>? = null
         @Volatile var blockFirstListening: CompletableDeferred<Unit>? = null
@@ -264,6 +260,7 @@ class InsightRefreshPathTest {
 
         override suspend fun listeningInsights(range: ListeningRange, sourceIds: Set<String>?, now: Long): ListeningInsights {
             listeningCalls.incrementAndGet()
+            lastSourceIds = sourceIds
             blockFirstListening?.let { gate ->
                 blockFirstListening = null
                 withContext(NonCancellable) { gate.await() }

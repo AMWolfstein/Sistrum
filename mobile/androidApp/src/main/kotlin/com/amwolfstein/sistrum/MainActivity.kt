@@ -702,7 +702,6 @@ class MainActivity : ComponentActivity() {
                     state = insightUiState,
                     onLibraryPeriodSelected = insightViewModel::setLibraryPeriod,
                     onListeningPeriodSelected = insightViewModel::setListeningPeriod,
-                    onSourceSelected = insightViewModel::setSourceFilter,
                     onTrackClick = insightViewModel::playTopTrack,
                     onRetry = insightViewModel::retry,
                 ),

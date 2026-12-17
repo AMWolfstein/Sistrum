@@ -16,7 +16,6 @@ import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.screens.InsightContent
 import com.amwolfstein.sistrum.ui.screens.InsightPeriod
 import com.amwolfstein.sistrum.ui.screens.InsightPoint
-import com.amwolfstein.sistrum.ui.screens.InsightSourceFilter
 import com.amwolfstein.sistrum.ui.screens.InsightTopArtist
 import com.amwolfstein.sistrum.ui.screens.InsightTopTrack
 import com.amwolfstein.sistrum.ui.screens.InsightUiState
@@ -48,7 +47,6 @@ class InsightDeviceTest {
                     contentPadding = PaddingValues(),
                     onLibraryPeriodSelected = {},
                     onListeningPeriodSelected = {},
-                    onSourceSelected = {},
                     onArtistClick = {},
                     onTrackClick = {},
                 )
@@ -79,13 +77,12 @@ class InsightDeviceTest {
                     contentPadding = PaddingValues(),
                     onLibraryPeriodSelected = {},
                     onListeningPeriodSelected = {},
-                    onSourceSelected = {},
                     onArtistClick = {},
                     onTrackClick = {},
                 )
             }
         }
-        compose.onNodeWithTag("insight-source-filter").assertIsDisplayed()
+        compose.onNodeWithTag("insight-source-filter").assertDoesNotExist()
         compose.onNodeWithTag("insight-listening-period").assertIsDisplayed()
         compose.onNodeWithTag("insight-page").performScrollToNode(hasText("Track"))
         compose.onNodeWithText("Track").assertIsDisplayed()

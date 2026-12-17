@@ -31,19 +31,6 @@ internal interface LocalListeningDao {
     @Query("SELECT * FROM daily_playback_attempt_stats")
     suspend fun dailyAttemptStats(): List<LocalDailyAttemptStatRow>
 
-    @Query(
-        """
-        SELECT sourceDeviceId FROM daily_track_listening_stats
-        UNION
-        SELECT sourceDeviceId FROM daily_playback_attempt_stats
-        UNION
-        SELECT sourceDeviceId FROM listening_sessions
-        UNION
-        SELECT sourceDeviceId FROM playback_attempts
-        """,
-    )
-    suspend fun sources(): List<String>
-
     @Query("SELECT play_count FROM tracks WHERE id = :trackId")
     suspend fun playCount(trackId: String): Int?
 }

@@ -43,7 +43,6 @@ internal fun InsightContent(
     contentPadding: PaddingValues,
     onLibraryPeriodSelected: (InsightPeriod) -> Unit,
     onListeningPeriodSelected: (InsightPeriod) -> Unit,
-    onSourceSelected: (InsightSourceFilter) -> Unit,
     onArtistClick: (String) -> Unit,
     onTrackClick: (String) -> Unit,
     onRetry: () -> Unit = {},
@@ -114,19 +113,11 @@ internal fun InsightContent(
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                     SectionHeader(R.string.insight_listening_section, Modifier.weight(1f))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SourceControl(state, onSourceSelected, Modifier.testTag("insight-source-filter"))
-                        InsightPeriodSelector(state.listeningPeriod, onListeningPeriodSelected, Modifier.testTag("insight-listening-period"))
-                    }
+                    InsightPeriodSelector(state.listeningPeriod, onListeningPeriodSelected, Modifier.testTag("insight-listening-period"))
                 }
-                state.listeningResultPeriod?.takeIf {
-                    it != state.listeningPeriod ||
-                        state.listeningResultSource.let { source -> source != null && source != state.sourceFilter }
-                }?.let { loaded ->
-                    val otherSource = state.listeningResultSource?.takeIf { it != state.sourceFilter }
-                    val shown = listOfNotNull(otherSource?.let { insightSourceLabel(state, it) }, insightPeriodLabel(loaded))
+                state.listeningResultPeriod?.takeIf { it != state.listeningPeriod }?.let { loaded ->
                     Text(
-                        stringResource(R.string.insight_showing_range, shown.joinToString(" · ")),
+                        stringResource(R.string.insight_showing_range, insightPeriodLabel(loaded)),
                         style = MaterialTheme.typography.labelSmall,
                         color = LocalAirmedyColors.current.textMuted,
                         modifier = Modifier.testTag("insight-listening-result-range"),
@@ -218,14 +209,6 @@ internal fun InsightContent(
         }
         }
     }
-}
-
-@Composable
-private fun insightSourceLabel(state: InsightUiState, source: InsightSourceFilter): String = when (source) {
-    InsightSourceFilter.All -> stringResource(R.string.insight_all_devices)
-    InsightSourceFilter.ThisPhone -> stringResource(R.string.insight_this_phone)
-    InsightSourceFilter.Desktop -> state.desktopName ?: stringResource(R.string.insight_desktop)
-    is InsightSourceFilter.Device -> source.id
 }
 
 @Composable

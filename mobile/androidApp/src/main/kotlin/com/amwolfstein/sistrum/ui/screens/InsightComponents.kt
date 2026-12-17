@@ -75,24 +75,6 @@ internal fun InsightPeriodSelector(selected: InsightPeriod, onSelected: (Insight
 }
 
 @Composable
-internal fun SourceControl(state: InsightUiState, onSelected: (InsightSourceFilter) -> Unit, modifier: Modifier = Modifier) {
-    val options = state.sourceOptions.map { option ->
-        when (val filter = option.filter) {
-            InsightSourceFilter.All -> SelectionOption<InsightSourceFilter>(filter, R.string.insight_all_devices)
-            InsightSourceFilter.ThisPhone -> SelectionOption<InsightSourceFilter>(filter, R.string.insight_this_phone)
-            InsightSourceFilter.Desktop -> SelectionOption<InsightSourceFilter>(filter, R.string.insight_desktop, state.desktopName)
-            is InsightSourceFilter.Device -> SelectionOption<InsightSourceFilter>(filter, label = option.label ?: filter.id)
-        }
-    }
-    Selection(
-        options = options,
-        selectedValue = state.sourceFilter,
-        onValueSelected = onSelected,
-        modifier = modifier,
-    )
-}
-
-@Composable
 internal fun MetricPair(
     first: Pair<Int, String>,
     second: Pair<Int, String>,

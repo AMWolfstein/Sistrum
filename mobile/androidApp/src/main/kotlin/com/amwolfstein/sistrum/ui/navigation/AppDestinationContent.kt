@@ -56,7 +56,6 @@ import com.amwolfstein.sistrum.ui.screens.LibrarySearchContent
 import com.amwolfstein.sistrum.ui.screens.LibrarySearchUiState
 import com.amwolfstein.sistrum.ui.screens.InsightContent
 import com.amwolfstein.sistrum.ui.screens.InsightPeriod
-import com.amwolfstein.sistrum.ui.screens.InsightSourceFilter
 import com.amwolfstein.sistrum.ui.screens.InsightUiState
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsContent
 import com.amwolfstein.sistrum.ui.screens.SettingsContent
@@ -202,7 +201,6 @@ internal fun AppDestinationContent(
     val onHomeRetry = destinations.home.onRetry
     val onInsightLibraryPeriodSelected = destinations.insight.onLibraryPeriodSelected
     val onInsightListeningPeriodSelected = destinations.insight.onListeningPeriodSelected
-    val onInsightSourceSelected = destinations.insight.onSourceSelected
     val onInsightTrackClick = destinations.insight.onTrackClick
     val onInsightRetry = destinations.insight.onRetry
     val onSortOptionSelected = library.tracks.onSortOptionSelected
@@ -379,7 +377,6 @@ internal fun AppDestinationContent(
                                 contentPadding = contentPadding,
                                 onLibraryPeriodSelected = onInsightLibraryPeriodSelected,
                                 onListeningPeriodSelected = onInsightListeningPeriodSelected,
-                                onSourceSelected = onInsightSourceSelected,
                                 onArtistClick = { onIntent(AppIntent.OpenArtistDetails(it)) },
                                 onTrackClick = onInsightTrackClick,
                                 onRetry = onInsightRetry,

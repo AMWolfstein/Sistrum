@@ -23,7 +23,6 @@ import com.amwolfstein.sistrum.library.listening.AnalyticsService
 import com.amwolfstein.sistrum.library.listening.LibraryInsights
 import com.amwolfstein.sistrum.library.listening.ListeningInsights
 import com.amwolfstein.sistrum.library.listening.ListeningRange
-import com.amwolfstein.sistrum.library.listening.ListeningSource
 import com.amwolfstein.sistrum.library.listening.LocalListeningRepository
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
 import com.amwolfstein.sistrum.player.PlaybackController
@@ -32,15 +31,6 @@ import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.TrackAudioQuality
 
 internal enum class InsightPeriod(val days: Long?) { SevenDays(7), ThirtyDays(30), All(null) }
-
-internal sealed interface InsightSourceFilter {
-    data object All : InsightSourceFilter
-    data object ThisPhone : InsightSourceFilter
-    data object Desktop : InsightSourceFilter
-    data class Device(val id: String) : InsightSourceFilter
-}
-
-internal data class InsightSourceOption(val filter: InsightSourceFilter, val label: String? = null)
 
 internal data class InsightPoint(val date: String, val value: Int)
 internal data class InsightQuality(val quality: TrackAudioQuality, val count: Int)
@@ -79,13 +69,6 @@ internal data class InsightUiState(
     val listeningPeriod: InsightPeriod = InsightPeriod.SevenDays,
     val libraryResultPeriod: InsightPeriod? = null,
     val listeningResultPeriod: InsightPeriod? = null,
-    /** The source the shown listening figures were read for. */
-    val listeningResultSource: InsightSourceFilter? = null,
-    val sourceFilter: InsightSourceFilter = InsightSourceFilter.All,
-    val sourceOptions: List<InsightSourceOption> = listOf(InsightSourceOption(InsightSourceFilter.All)),
-    val desktopName: String? = null,
-    val hasDesktopSource: Boolean = false,
-    val hasOtherSources: Boolean = false,
     val loading: Boolean = false,
     val libraryFailed: Boolean = false,
     val listeningFailed: Boolean = false,
@@ -131,14 +114,7 @@ private data class InsightRequest(
     val sequence: Long,
     val libraryPeriod: InsightPeriod,
     val listeningPeriod: InsightPeriod,
-    val source: InsightSourceFilter,
     val revision: Long,
-)
-
-private data class ListeningFilter(
-    val range: ListeningRange,
-    val source: ListeningSource,
-    val choice: InsightSourceFilter,
 )
 
 internal class InsightViewModel(
@@ -170,13 +146,12 @@ internal class InsightViewModel(
 
     private val libraryPeriod = MutableStateFlow(InsightPeriod.SevenDays)
     private val listeningPeriod = MutableStateFlow(InsightPeriod.SevenDays)
-    private val sourceFilter = MutableStateFlow<InsightSourceFilter>(InsightSourceFilter.All)
     private val revision = MutableStateFlow(0L)
     private val _uiState = MutableStateFlow(InsightUiState())
     val uiState: StateFlow<InsightUiState> = _uiState.asStateFlow()
 
     private val libraryLoad = HomeInsightsLoad<InsightPeriod, LibraryInsights>()
-    private val listeningLoad = HomeInsightsLoad<ListeningFilter, ListeningInsights>()
+    private val listeningLoad = HomeInsightsLoad<ListeningRange, ListeningInsights>()
     private val requestSequence = AtomicLong(0)
 
     init {
@@ -193,15 +168,14 @@ internal class InsightViewModel(
             listening.dailyAttemptStats.collect { revision.value += 1 }
         }
         viewModelScope.launch {
-            combine(libraryPeriod, listeningPeriod, sourceFilter, revision) { library, history, source, tick ->
-                InsightRequest(requestSequence.incrementAndGet(), library, history, source, tick)
+            combine(libraryPeriod, listeningPeriod, revision) { library, history, tick ->
+                InsightRequest(requestSequence.incrementAndGet(), library, history, tick)
             }.collect { request -> launch { refresh(request) } }
         }
     }
 
     fun setLibraryPeriod(value: InsightPeriod) { libraryPeriod.value = value }
     fun setListeningPeriod(value: InsightPeriod) { listeningPeriod.value = value }
-    fun setSourceFilter(value: InsightSourceFilter) { sourceFilter.value = value }
     fun retry() { revision.value += 1 }
 
     fun playTopTrack(trackId: String) {
@@ -218,47 +192,27 @@ internal class InsightViewModel(
     private suspend fun refresh(request: InsightRequest) {
         val sequence = request.sequence
         val identity: String
-        val sources: List<String>
         try {
             identity = withContext(Dispatchers.IO) { listening.thisDeviceId() }
-            sources = withContext(Dispatchers.IO) { listening.sources() }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Throwable) {
             publishSourceFailure(request)
             return
         }
-        // A read overtaken by a newer request may hold an outdated source list,
-        // which must not reset the choice.
         if (sequence != requestSequence.get()) return
-        val otherSources = sources.filter { it != identity }
-        val options = buildList<InsightSourceOption> {
-            add(InsightSourceOption(InsightSourceFilter.All))
-            add(InsightSourceOption(InsightSourceFilter.ThisPhone))
-            otherSources.forEach { add(InsightSourceOption(InsightSourceFilter.Device(it), it)) }
-        }
-        val source = request.source.takeIf { selected -> options.any { it.filter == selected } }
-            ?: InsightSourceFilter.All
-        if (sourceFilter.value == request.source && source != request.source) sourceFilter.value = source
         val listeningRange = request.listeningPeriod.toRange()
-        val listeningSource = when (source) {
-            InsightSourceFilter.All -> ListeningSource.All
-            InsightSourceFilter.ThisPhone -> ListeningSource.ThisDevice
-            InsightSourceFilter.Desktop -> ListeningSource.All
-            is InsightSourceFilter.Device -> ListeningSource.Device(source.id)
-        }
-        val listeningFilter = ListeningFilter(listeningRange, listeningSource, source)
         libraryLoad.load(sequence, request.libraryPeriod) {
             withContext(Dispatchers.IO) { analytics.libraryInsights(request.libraryPeriod.toRange()) }
         }
-        listeningLoad.load(sequence, listeningFilter) {
-            withContext(Dispatchers.IO) { analytics.listeningInsights(listeningRange, listeningSource, identity) }
+        listeningLoad.load(sequence, listeningRange) {
+            withContext(Dispatchers.IO) { analytics.listeningInsights(listeningRange, identity) }
         }
         val librarySnapshot = libraryLoad.snapshot
         val listeningSnapshot = listeningLoad.snapshot
         val loading = libraryLoad.loading || listeningLoad.loading
         val libraryFailed = libraryLoad.hasFailed(request.libraryPeriod)
-        val listeningFailed = listeningLoad.hasFailed(listeningFilter)
+        val listeningFailed = listeningLoad.hasFailed(listeningRange)
         // Building the state checks artwork files.
         val next = withContext(Dispatchers.IO) {
             buildInsightUiState(
@@ -267,13 +221,7 @@ internal class InsightViewModel(
                 libraryPeriod = request.libraryPeriod,
                 listeningPeriod = request.listeningPeriod,
                 libraryResultPeriod = librarySnapshot?.first,
-                listeningResultPeriod = listeningSnapshot?.first?.range?.toPeriod(),
-                listeningResultSource = listeningSnapshot?.first?.choice,
-                source = source,
-                sourceOptions = options,
-                desktopName = null,
-                hasDesktopSource = false,
-                hasOtherSources = otherSources.isNotEmpty(),
+                listeningResultPeriod = listeningSnapshot?.first?.toPeriod(),
                 loading = loading,
                 libraryFailed = libraryFailed,
                 listeningFailed = listeningFailed,
@@ -282,7 +230,6 @@ internal class InsightViewModel(
         }
         // A slow read must not publish a choice the user already replaced.
         if (sequence != requestSequence.get() ||
-            source != sourceFilter.value ||
             request.libraryPeriod != libraryPeriod.value ||
             request.listeningPeriod != listeningPeriod.value
         ) return
@@ -294,7 +241,6 @@ internal class InsightViewModel(
         _uiState.value = _uiState.value.copy(
             libraryPeriod = request.libraryPeriod,
             listeningPeriod = request.listeningPeriod,
-            sourceFilter = sourceFilter.value,
             sourceFailed = true,
             loading = false,
         )
@@ -318,14 +264,8 @@ internal fun buildInsightUiState(
     listening: ListeningInsights?,
     libraryPeriod: InsightPeriod,
     listeningPeriod: InsightPeriod,
-    source: InsightSourceFilter,
     libraryResultPeriod: InsightPeriod? = null,
     listeningResultPeriod: InsightPeriod? = null,
-    listeningResultSource: InsightSourceFilter? = null,
-    sourceOptions: List<InsightSourceOption> = listOf(InsightSourceOption(InsightSourceFilter.All)),
-    desktopName: String? = null,
-    hasDesktopSource: Boolean = false,
-    hasOtherSources: Boolean = false,
     loading: Boolean = false,
     libraryFailed: Boolean = false,
     listeningFailed: Boolean = false,
@@ -336,12 +276,6 @@ internal fun buildInsightUiState(
     listeningPeriod = listeningPeriod,
     libraryResultPeriod = libraryResultPeriod,
     listeningResultPeriod = listeningResultPeriod,
-    listeningResultSource = listeningResultSource,
-    sourceFilter = source,
-    sourceOptions = sourceOptions,
-    desktopName = desktopName,
-    hasDesktopSource = hasDesktopSource,
-    hasOtherSources = hasOtherSources,
     loading = loading,
     libraryFailed = libraryFailed,
     listeningFailed = listeningFailed,

@@ -15,7 +15,6 @@ import com.amwolfstein.sistrum.library.listening.AnalyticsQuality
 import com.amwolfstein.sistrum.library.listening.ListeningRange
 import com.amwolfstein.sistrum.library.listening.ListeningTrackSnapshots
 import com.amwolfstein.sistrum.library.listening.LocalAnalyticsRepository
-import com.amwolfstein.sistrum.library.listening.LocalListeningRepository
 import com.amwolfstein.sistrum.library.listening.PlaybackEndReason
 import com.amwolfstein.sistrum.library.storage.AirmedyStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
@@ -212,8 +211,10 @@ class HomeAnalyticsParityTest {
         assertEquals("Sync Artist", insights.topArtists.single { it.id == "sync-artist" }.name)
         assertEquals("Sync Genre", insights.genres.single { it.id == "sync-genre" }.name)
 
-        val sources = LocalListeningRepository(storage.database, sourceDeviceId = { "phone" }).sources()
-        assertEquals(listOf("desktop", "other-phone"), sources)
+        val desktopOnly = analytics.listeningInsights(ListeningRange.ALL, setOf("desktop"), now)
+        assertEquals(listOf("sync-track"), desktopOnly.topTracks.map { it.track.id })
+        val otherPhoneOnly = analytics.listeningInsights(ListeningRange.ALL, setOf("other-phone"), now)
+        assertEquals(listOf("phone"), otherPhoneOnly.topTracks.map { it.track.id })
     }
 
     @Test

@@ -47,8 +47,6 @@ internal class LocalListeningRepository(
             .map { dao.dailyAttemptStats() }
             .distinctUntilChanged()
 
-    suspend fun sources(): List<String> = dao.sources().filter(String::isNotBlank).sorted()
-
     suspend fun thisDeviceId(): String = source()
 
     override suspend fun recordSession(session: ListeningSession) {

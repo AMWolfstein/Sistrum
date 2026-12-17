@@ -28,8 +28,6 @@ import com.amwolfstein.sistrum.ui.screens.InsightPeriod
 import com.amwolfstein.sistrum.ui.screens.InsightLineChart
 import com.amwolfstein.sistrum.ui.screens.InsightDonut
 import com.amwolfstein.sistrum.ui.screens.InsightPoint
-import com.amwolfstein.sistrum.ui.screens.InsightSourceFilter
-import com.amwolfstein.sistrum.ui.screens.InsightSourceOption
 import com.amwolfstein.sistrum.ui.screens.InsightTopTrack
 import com.amwolfstein.sistrum.ui.screens.InsightTopArtist
 import com.amwolfstein.sistrum.ui.screens.InsightUiState
@@ -49,11 +47,6 @@ class InsightContentTest {
     fun insightReplacesPlaceholderAndExposesFiltersAndExpandableTracks() {
         var state by mutableStateOf(
             InsightUiState(
-                sourceOptions = listOf(
-                    InsightSourceOption(InsightSourceFilter.All),
-                    InsightSourceOption(InsightSourceFilter.ThisPhone),
-                    InsightSourceOption(InsightSourceFilter.Device("other"), "Other phone"),
-                ),
                 library = LibraryInsightState(tracks = 6),
                 listening = ListeningInsightState(
                     listenedSeconds = 3_600,
@@ -71,7 +64,6 @@ class InsightContentTest {
                     insight = InsightDestinationModel(
                         state = state,
                         onListeningPeriodSelected = { state = state.copy(listeningPeriod = it) },
-                        onSourceSelected = { state = state.copy(sourceFilter = it) },
                     ),
                 ),
             )
@@ -87,9 +79,9 @@ class InsightContentTest {
         composeTestRule.onNodeWithTag("insight-listening-period").performClick()
         composeTestRule.onNodeWithText("30D").performClick()
         assertEquals(InsightPeriod.ThirtyDays, state.listeningPeriod)
-        composeTestRule.onNodeWithText("All devices").performClick()
-        composeTestRule.onNodeWithText("Other phone").performClick()
-        assertEquals(InsightSourceFilter.Device("other"), state.sourceFilter)
+        composeTestRule.onNodeWithTag("insight-source-filter").assertDoesNotExist()
+        composeTestRule.onAllNodesWithText("All devices").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("This phone").assertCountEquals(0)
         composeTestRule.onNodeWithTag("insight-page").performScrollToNode(hasText("Artist name"))
         composeTestRule.onNodeWithText("Artist name").assertIsDisplayed()
         composeTestRule.onAllNodesWithText("Track 6").assertCountEquals(0)
@@ -130,7 +122,7 @@ class InsightContentTest {
         composeTestRule.onNodeWithTag("insight-error").assertIsDisplayed()
         composeTestRule.onAllNodesWithTag("insight-library-size").assertCountEquals(0)
         composeTestRule.onNodeWithTag("insight-library-period").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("insight-source-filter").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("insight-source-filter").assertDoesNotExist()
         composeTestRule.onNodeWithTag("insight-listening-period").assertIsDisplayed()
         composeTestRule.onNodeWithTag("insight-retry").performClick()
         assertEquals(1, retries)

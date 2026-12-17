@@ -39,7 +39,6 @@ import com.amwolfstein.sistrum.ui.screens.GenreDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.GenreSortOption
 import com.amwolfstein.sistrum.ui.screens.HomeUiState
 import com.amwolfstein.sistrum.ui.screens.InsightPeriod
-import com.amwolfstein.sistrum.ui.screens.InsightSourceFilter
 import com.amwolfstein.sistrum.ui.screens.InsightUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryAlbumsUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryArtistsUiState
@@ -66,7 +65,6 @@ internal data class InsightDestinationModel(
     val state: InsightUiState = InsightUiState(),
     val onLibraryPeriodSelected: (InsightPeriod) -> Unit = {},
     val onListeningPeriodSelected: (InsightPeriod) -> Unit = {},
-    val onSourceSelected: (InsightSourceFilter) -> Unit = {},
     val onTrackClick: (String) -> Unit = {},
     val onRetry: () -> Unit = {},
 )
