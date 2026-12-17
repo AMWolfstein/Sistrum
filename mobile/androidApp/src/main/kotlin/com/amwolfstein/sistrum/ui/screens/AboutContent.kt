@@ -3,8 +3,11 @@ package com.amwolfstein.sistrum.ui.screens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -35,9 +39,8 @@ import com.amwolfstein.sistrum.ui.components.ActionListContainerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListDividerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListItem
 import com.amwolfstein.sistrum.ui.components.AirmedyDialog
-import com.amwolfstein.sistrum.ui.components.HeroCard
-import com.amwolfstein.sistrum.ui.components.IconTile
 import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalAirmedyDarkTheme
 
 private const val SistrumGithubUrl = "https://github.com/AMWolfstein/Sistrum"
 
@@ -47,6 +50,12 @@ internal fun AboutContent(
     modifier: Modifier = Modifier,
 ) {
     val colors = LocalAirmedyColors.current
+    val isDarkTheme = LocalAirmedyDarkTheme.current
+    val logoRes = if (isDarkTheme) {
+        R.drawable.sistrum_about_banner_dark
+    } else {
+        R.drawable.sistrum_about_banner_light
+    }
     val context = LocalContext.current
     var viewedLicense by remember { mutableStateOf<LicenseDocument?>(null) }
     var licenseText by remember { mutableStateOf<String?>(null) }
@@ -73,17 +82,23 @@ internal fun AboutContent(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing),
     ) {
-        HeroCard(
-            title = stringResource(R.string.app_name),
-            description = stringResource(R.string.about_description),
-        ) {
-            IconTile(tint = colors.primary, size = 64.dp) {
-                Image(
-                    painter = painterResource(R.drawable.sistrum_about_app_icon),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
+        Column {
+            Image(
+                painter = painterResource(logoRes),
+                contentDescription = stringResource(R.string.app_name),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .widthIn(max = 420.dp)
+                    .fillMaxWidth()
+                    .aspectRatio(1912f / 544f)
+                    .testTag(if (isDarkTheme) "about.logo.dark" else "about.logo.light"),
+            )
+            Text(
+                text = stringResource(R.string.about_description),
+                modifier = Modifier.padding(top = 16.dp),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.textMuted,
+            )
         }
         ActionList(
             items = listOf(

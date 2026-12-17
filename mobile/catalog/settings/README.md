@@ -12,7 +12,7 @@ Settings is the entry point for general behavior, appearance, library, playback,
 | Playback | Song Transition, Volume Normalization, and Equalizer open child pages. Fullscreen background, quality badge, lyrics glow, keep-screen-on, widget, and sleep/artwork controls live on the Playback page. | Compose controls feed playback preferences. [PlaybackSettingsContent](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/screens/PlaybackSettingsContent.kt) · [PlaybackService](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/player/PlaybackService.kt) |
 | Integration → [Lyrics](../lyrics/README.md) | Local lyrics options, provider order, and format priorities use the shared plugin service. | [IntegrationContent](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/screens/IntegrationContent.kt) · [LyricsPluginService](../../sharedLogic/src/main/kotlin/com/amwolfstein/sistrum/lyrics/LyricsPluginService.kt) |
 | Integration → [Artist artwork](../lyrics-plugins/README.md) | Provider order, enable switches, and automatic fetch | [ArtistArtworkContent](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/screens/ArtistArtworkContent.kt) |
-| About | Installed version, GitHub link, app data size, storage settings, and bundled license texts | [AboutContent](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/screens/AboutContent.kt) |
+| About | Transparent Sistrum wordmark (light and dark theme variants), installed version, GitHub link, app data size, storage settings, and bundled license texts | [AboutContent](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/screens/AboutContent.kt) |
 
 ## Ownership and data flow
 
@@ -47,7 +47,7 @@ A preference edit leaves foreground service startup to the operation that needs 
 
 ## About
 
-Android reads the installed version from `BuildConfig.VERSION_NAME` (currently `1.0.0`). GitHub opens the project repository; App data size shows the app-private data size and Storage settings opens the system storage screen for the app. License entries open the bundled license documents read from the APK assets. [AboutContent](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/screens/AboutContent.kt) · [LicenseAssets](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/settings/LicenseAssets.kt) · [LICENSE](../../../LICENSE) · [NOTICES](../../../NOTICES)
+Android reads the installed version from `BuildConfig.VERSION_NAME` (currently `1.0.0`). The About header uses the transparent Sistrum wordmark and picks its light or dark variant from the app's effective theme (in-app Light, Dark, OLED, or System), not from the system night setting alone. GitHub opens the project repository; App data size shows the app-private data size and Storage settings opens the system storage screen for the app. License entries open the bundled license documents read from the APK assets. [AboutContent](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/screens/AboutContent.kt) · [LicenseAssets](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/settings/LicenseAssets.kt) · [LICENSE](../../../LICENSE) · [NOTICES](../../../NOTICES)
 
 ## Verification
 

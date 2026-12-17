@@ -1,6 +1,9 @@
 <div align="center">
 
-<img src="mobile/androidApp/src/main/ic_launcher-playstore.png" alt="Sistrum app icon" width="96" height="96" />
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="mobile/androidApp/src/main/res/drawable-nodpi/sistrum_about_banner_dark.webp" />
+  <img src="mobile/androidApp/src/main/res/drawable-nodpi/sistrum_about_banner_light.webp" alt="Sistrum logo" width="478" height="136" />
+</picture>
 
 # Sistrum
 

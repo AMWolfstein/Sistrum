@@ -3,6 +3,7 @@ package com.amwolfstein.sistrum.parity.settings
 import android.app.Application
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -102,6 +103,57 @@ class SettingsHostTest {
         compose.onNodeWithText("Third-Party Licenses").assertExists()
         compose.onNodeWithText("TagLib License").assertExists()
         compose.onNodeWithText("Lua License").assertExists()
+    }
+
+    @Test
+    fun U_SET_18_T019_about_shows_the_logo_banner_without_repeating_the_app_name() {
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Dark) {
+                AboutContent(onOpenExternalUrl = {})
+            }
+        }
+        compose.onNodeWithTag("about.logo.dark").assertExists()
+        compose.onNodeWithTag("about.logo.light").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Sistrum").assertExists()
+        compose.onNodeWithText("Sistrum").assertDoesNotExist()
+        compose.onNodeWithText("A modern local music player").assertExists()
+        compose.onNodeWithText("Version").assertExists()
+    }
+
+    @Test
+    fun U_SET_18_T019_about_shows_the_light_logo_for_light_theme() {
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Light) {
+                AboutContent(onOpenExternalUrl = {})
+            }
+        }
+        compose.onNodeWithTag("about.logo.light").assertExists()
+        compose.onNodeWithTag("about.logo.dark").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Sistrum").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun U_SET_18_T019_about_uses_the_system_night_setting_only_for_system_theme() {
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.System) {
+                AboutContent(onOpenExternalUrl = {})
+            }
+        }
+        compose.onNodeWithTag("about.logo.dark").assertExists()
+        compose.onNodeWithTag("about.logo.light").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun U_SET_18_T019_about_light_theme_overrides_system_night_mode_for_the_logo() {
+        compose.setContent {
+            AirmedyTheme(themeMode = ThemeMode.Light) {
+                AboutContent(onOpenExternalUrl = {})
+            }
+        }
+        compose.onNodeWithTag("about.logo.light").assertExists()
+        compose.onNodeWithTag("about.logo.dark").assertDoesNotExist()
     }
 
     @Test

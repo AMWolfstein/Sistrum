@@ -98,6 +98,9 @@ internal val OledColors = DarkColors.copy(
 
 val LocalAirmedyColors = staticCompositionLocalOf { LightColors }
 
+/** Whether the active [AirmedyTheme] resolved to a dark palette, including OLED and system night mode. */
+val LocalAirmedyDarkTheme = staticCompositionLocalOf { false }
+
 internal object SettingsIconTint {
     // sRGB equivalents of the iOS Settings palette.
     val General = Color(0xFF8E8E93)
@@ -148,6 +151,7 @@ fun AirmedyTheme(
 
     CompositionLocalProvider(
         LocalAirmedyColors provides colors,
+        LocalAirmedyDarkTheme provides darkTheme,
         LocalContentColor provides colors.textMain,
     ) {
         MaterialTheme(colorScheme = colorScheme, content = content)

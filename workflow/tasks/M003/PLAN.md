@@ -29,7 +29,7 @@ Remove Last.fm, simplify Insight, apply the new logo, produce a code-quality rep
   - Steps: `7D` to `7 Days`, `30D` to `30 Days`, natural equivalents in other locales.
   - Tests: both suites.
   - Acceptance: full-word labels in every locale.
-- [ ] T004 — New logo in About and README
+- [x] T004 — New logo in About and README
   - Depends on: T001.
   - Files: `README.md`, `AboutContent.kt`, drawable assets.
   - Steps: replace both icons with the supplied wordmark, aspect ratio kept, app asset compressed.
