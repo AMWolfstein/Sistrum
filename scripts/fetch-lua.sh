@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-VERSION="5.4.7"
-SHA256="9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30"
+VERSION="5.5.1"
+SHA256="1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce"
 # Usage: fetch-lua.sh [mobile] [destination]
 # mobile fills mobile/NativeLua/Sources/NativeLua/lua for the Android app.
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

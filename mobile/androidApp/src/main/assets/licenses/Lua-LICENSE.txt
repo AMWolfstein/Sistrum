@@ -1,8 +1,8 @@
-Lua 5.4.7 — https://www.lua.org/
-Source: https://www.lua.org/ftp/lua-5.4.7.tar.gz
-SHA-256: 9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30
+Lua 5.5.1 — https://www.lua.org/
+Source: https://www.lua.org/ftp/lua-5.5.1.tar.gz
+SHA-256: 1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce
 
-Copyright (C) 1994-2024 Lua.org, PUC-Rio.
+Copyright (C) 1994-2026 Lua.org, PUC-Rio.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

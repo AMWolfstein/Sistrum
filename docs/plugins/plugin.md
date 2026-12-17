@@ -17,7 +17,7 @@ In **Settings → Integration**, open the section for your plugin type and choos
 
 ## Lua runtime and network access
 
-Sistrum loads `main.lua` as text and checks its exports offline at installation with a one-second deadline. Put network calls inside the exported functions. Each call runs in a fresh Lua 5.4 state with a 64 MiB memory limit and a 12-second deadline. The sandbox exposes restricted base, table, string and math libraries. File access and `require` are unavailable. [NativeLua sandbox](../../mobile/NativeLua/README.md)
+Sistrum loads `main.lua` as text and checks its exports offline at installation with a one-second deadline. Put network calls inside the exported functions. Each call runs in a fresh Lua 5.5 state with a 64 MiB memory limit and a 12-second deadline. The sandbox exposes restricted base, table, string and math libraries. File access and `require` are unavailable. [NativeLua sandbox](../../mobile/NativeLua/README.md)
 
 Use `host.request(method, url, body?, headers?)`. It returns the HTTP status and response body, including for HTTP error statuses. The supported methods are `GET`, `POST`, `PUT`, `PATCH` and `DELETE`. Supply the method in uppercase and pass a Lua string for an optional request body. For `GET`, omit the body or pass `nil`. The allowed headers are `User-Agent`, `X-Client-Id` and `Content-Type`. A body defaults to `application/octet-stream` if you omit `Content-Type`.
 

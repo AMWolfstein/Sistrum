@@ -185,6 +185,7 @@ android {
             minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
         }
     }
+    buildToolsVersion = "37.0.0"
     ndkVersion = "30.0.16248370"
 
 
@@ -264,7 +265,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+            version = "4.1.2"
         }
     }
     // Connected tests need the notification permission, and some phones refuse a grant at run time.

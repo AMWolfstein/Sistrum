@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-/// Sandboxed Lua 5.4 state for provider plugins. All Lua API calls that can raise
+/// Sandboxed Lua 5.5 state for provider plugins. All Lua API calls that can raise
 /// errors run inside protected calls in C; Swift only sees plain values and callbacks.
 typedef struct am_lua am_lua;
 

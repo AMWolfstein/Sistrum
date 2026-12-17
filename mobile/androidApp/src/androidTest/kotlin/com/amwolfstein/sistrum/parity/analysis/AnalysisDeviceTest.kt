@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The packaged FFmpeg 9.0.2 + aubio 0.4.9/FFTW3F analyzer on a device,
+ * The packaged FFmpeg 9.1 + aubio 0.4.9/FFTW3F analyzer on a device,
  * against the host reference outputs (REFERENCE device tolerances: loudness,
  * LRA and true peak 0.1 absolute, tempo 0.5 BPM, other values relative 1e-3).
  * Never run by the host gate.

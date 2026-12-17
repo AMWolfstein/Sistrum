@@ -477,7 +477,8 @@ am_lua *am_lua_open(const am_lua_host *host, am_lua_bytes installation_id, bool 
     s->host = *host;
     s->limit = memory_limit;
     s->validation = validation;
-    s->L = lua_newstate(am_alloc, s);
+    // Lua 5.5 takes an explicit string-hash seed; a fixed seed keeps plugin runs reproducible.
+    s->L = lua_newstate(am_alloc, s, 0);
     if (s->L == NULL) {
         free(s);
         return NULL;

@@ -5,12 +5,11 @@
 #
 # Output (ignored by git): mobile/build/analysis-android/<abi>/{fftw,aubio,ffmpeg}
 #
-# Versions, archives and SHA-256 values are the pinned desktop ones
-# (scripts/build-fftw3-darwin.sh, build-aubio-darwin.sh, build-ffmpeg-darwin.sh
-# at e03ae81) and the same ones mobile/tools/parity/build.sh uses for the host:
+# Versions, archives and SHA-256 values are the latest stable releases, the
+# same ones mobile/tools/parity/build.sh uses for the host:
 #   FFTW 3.3.11 single precision, static, PIC, no Fortran or docs
 #   aubio 0.4.9 (complete PyPI source distribution, waf), linked to FFTW3F
-#   FFmpeg 9.0.2 static with the desktop analysis filters, decoders, demuxers,
+#   FFmpeg 9.1 static with the desktop analysis filters, decoders, demuxers,
 #   parsers and protocol list copied line for line.
 # No upstream C source is changed. The only edits are the two waf Python 3.11+
 # compatibility fixes that the desktop script also applies.
@@ -54,9 +53,9 @@ NM="${TOOLCHAIN}/bin/llvm-nm"
 [[ -x "${CC}" ]] || { echo "Android NDK ${NDK_VERSION} is required at ${NDK}" >&2; exit 1; }
 CC_VERSION="$("${CC}" --version | sed -n '1p')"
 
-FFMPEG_VERSION="9.0.2"
+FFMPEG_VERSION="9.1"
 FFMPEG_URL="https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.gz"
-FFMPEG_SHA256="84960df915059e8754fef2cd7c9afeb614062b1b5458ec471eecee619ee04e98"
+FFMPEG_SHA256="a7a5c7219a9232e2017f7584922b50e96c1d6d7b55737184f94e394a229d13c7"
 AUBIO_VERSION="0.4.9"
 AUBIO_URL="https://files.pythonhosted.org/packages/cd/80/302d89240603e5347c7f8026c8b02c59f8dfaec66c91a743d82de7c86006/aubio-${AUBIO_VERSION}.tar.gz"
 AUBIO_SHA256="df1244f6c4cf5bea382c8c2d35aa43bc31f4cf631fe325ae3992c219546a4202"

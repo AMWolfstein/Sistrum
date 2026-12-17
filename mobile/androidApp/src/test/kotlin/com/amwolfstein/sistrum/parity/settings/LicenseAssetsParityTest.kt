@@ -35,6 +35,6 @@ class LicenseAssetsParityTest {
         assertTrue(notices.contains("TagLib"))
         assertTrue(notices.contains("Lua"))
         assertTrue(taglib.contains("GNU LESSER GENERAL PUBLIC LICENSE"))
-        assertTrue(lua.contains("Lua 5.4.7"))
+        assertTrue(lua.contains("Lua 5.5.1"))
     }
 }

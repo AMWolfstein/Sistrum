@@ -238,7 +238,7 @@ class NativeAnalysisParityTest {
             assertTrue("$name differs from the pinned desktop source", original.contentEquals(copy))
         }
         val script = File(root, "mobile/NativeAnalysis/build-android.sh").readText()
-        assertTrue(script.contains("FFMPEG_VERSION=\"9.0.2\""))
+        assertTrue(script.contains("FFMPEG_VERSION=\"9.1\""))
         assertTrue(script.contains("https://ffmpeg.org/releases/ffmpeg-\${FFMPEG_VERSION}.tar.gz"))
         assertTrue(script.contains("AUBIO_VERSION=\"0.4.9\""))
         assertTrue(script.contains("files.pythonhosted.org"))

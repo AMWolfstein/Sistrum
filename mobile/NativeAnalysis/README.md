@@ -20,15 +20,16 @@ result values; it adds no analysis logic.
 
 ## Dependencies and provenance
 
-`build-android.sh` downloads, verifies and builds the pinned versions from the
-original build scripts at `e03ae81`. Archives are checked against SHA-256
-before use; no upstream C source is changed.
+`build-android.sh` downloads, verifies and builds pinned versions (FFmpeg is
+updated to the latest stable 9.1; aubio and FFTW match the original build
+scripts at `e03ae81`). Archives are checked against SHA-256 before use; no
+upstream C source is changed.
 
 | Library | Version | Source | SHA-256 | Licence |
 | --- | --- | --- | --- | --- |
 | FFTW | 3.3.11 (single precision) | https://www.fftw.org/fftw-3.3.11.tar.gz | `5630c24cdeb33b131612f7eb4b1a9934234754f9f388ff8617458d0be6f239a1` | GPL-2.0-or-later |
 | aubio | 0.4.9 (PyPI sdist, waf) | https://files.pythonhosted.org/packages/cd/80/302d89240603e5347c7f8026c8b02c59f8dfaec66c91a743d82de7c86006/aubio-0.4.9.tar.gz | `df1244f6c4cf5bea382c8c2d35aa43bc31f4cf631fe325ae3992c219546a4202` | GPL-3.0-or-later |
-| FFmpeg | 9.0.2 (analysis build) | https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.gz | `84960df915059e8754fef2cd7c9afeb614062b1b5458ec471eecee619ee04e98` | LGPL-2.1-or-later (no GPL or nonfree parts enabled) |
+| FFmpeg | 9.1 (analysis build) | https://ffmpeg.org/releases/ffmpeg-9.1.tar.gz | `a7a5c7219a9232e2017f7584922b50e96c1d6d7b55737184f94e394a229d13c7` | LGPL-2.1-or-later (no GPL or nonfree parts enabled) |
 
 Build adaptations, all outside the upstream sources:
 
@@ -48,7 +49,9 @@ Android outputs go to `mobile/build/analysis-android/<abi>/` (ignored by Git)
 with `provenance.txt` recording the commit, versions, hashes, ABI, API level
 and compiler. NDK 30.0.16248370, API 31, `arm64-v8a`. CMake runs the script
 when the outputs are missing. The host gate links the same sources against
-the T001 host builds in `mobile/build/parity/deps/` (`mobile/tools/parity/build.sh`).
+the T001 host builds in `mobile/build/parity/deps/` (`mobile/tools/parity/build.sh`),
+which stay pinned to the original dependency versions so the M001 golden
+fixtures remain reproducible.
 
 ## Licence texts
 

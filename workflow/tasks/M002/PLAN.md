@@ -56,7 +56,7 @@ database schema.
   - Steps: rewrite for Sistrum, retire desktop/sync docs, keep attribution and licenses.
   - Tests: both suites; link check.
   - Acceptance: every documented command and path exists; no active doc describes removed features.
-- [ ] T008 — Stable dependency and service updates
+- [x] T008 — Stable dependency and service updates
   - Phase 6. Depends on: T005.
   - Files: version catalog, Gradle wrapper, native fetch scripts, CI action versions.
   - Steps: upgrade in small groups from official sources, stable only, record each decision.

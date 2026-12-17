@@ -6,9 +6,9 @@
 # Usage: bash scripts/build-ffmpeg-android.sh [arm64-v8a]
 set -euo pipefail
 
-FFMPEG_VERSION="9.0.2"
+FFMPEG_VERSION="9.1"
 FFMPEG_URL="https://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.gz"
-FFMPEG_SHA256="84960df915059e8754fef2cd7c9afeb614062b1b5458ec471eecee619ee04e98"
+FFMPEG_SHA256="a7a5c7219a9232e2017f7584922b50e96c1d6d7b55737184f94e394a229d13c7"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 ANDROID_DIR="${REPO_ROOT}/mobile/androidApp"

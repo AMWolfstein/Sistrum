@@ -71,22 +71,22 @@ Sistrum bundles the **LRCLIB** and **lrc.red** lyrics providers and the **Wikime
 | Tool or library         | Version       | Used for                                   |
 | ----------------------- | ------------- | ------------------------------------------ |
 | JDK                     | 21            | Running the Android build                  |
-| Android SDK Platform    | 37.1          | Compiling the app (minimum API 31)         |
-| Android SDK Build Tools | 36.0.0        | Packaging the app                          |
+| Android SDK Platform    | 37.2          | Compiling the app (minimum API 31)         |
+| Android SDK Build Tools | 37.0.0        | Packaging the app                          |
 | Android NDK             | 30.0.16248370 | Compiling native audio and plugin code     |
-| CMake                   | 3.22.1        | Building native components                 |
-| Gradle Wrapper          | 9.7.0         | Running build and test tasks               |
-| Android Gradle Plugin   | 9.3.1         | Android build configuration                |
-| Kotlin                  | 2.4.21        | App code and shared logic                  |
-| Compose BOM             | 2026.11.01    | Android UI                                 |
+| CMake                   | 4.1.2         | Building native components                 |
+| Gradle Wrapper          | 9.9.4         | Running build and test tasks               |
+| Android Gradle Plugin   | 9.5.3         | Android build configuration                |
+| Kotlin                  | 2.5.0         | App code and shared logic                  |
+| Compose BOM             | 2026.12.00    | Android UI                                 |
 | Room                    | 2.8.5         | Local library storage                      |
-| FFmpeg                  | 9.0.2         | Audio decoding for playback and analysis   |
+| FFmpeg                  | 9.1           | Audio decoding for playback and analysis   |
 | aubio                   | 0.4.9         | Tempo and onset detection                  |
 | FFTW                    | 3.3.11        | Analysis FFT backend                       |
 | TagLib                  | 2.3.2         | Reading and writing audio metadata         |
-| Lua                     | 5.4.7         | Running provider plugins                   |
+| Lua                     | 5.5.1         | Running provider plugins                   |
 
-Prerequisites: JDK 21, an Android SDK with Platform 37.1, Build Tools 36.0.0, NDK 30.0.16248370 and CMake 3.22.1, plus Python 3 with the `venv` module and network access for the first dependency download. See [mobile/local.properties.example](mobile/local.properties.example) for the SDK path and optional Last.fm credentials.
+Prerequisites: JDK 21, an Android SDK with Platform 37.2, Build Tools 37.0.0, NDK 30.0.16248370 and CMake 4.1.2, plus Python 3 with the `venv` module and network access for the first dependency download. See [mobile/local.properties.example](mobile/local.properties.example) for the SDK path and optional Last.fm credentials.
 
 Copy the local properties template, set `sdk.dir` to your Android SDK, then provision the native inputs and build from the repository root:
 
@@ -98,7 +98,7 @@ bash mobile/tools/provision.sh
 ./mobile/gradlew -p mobile :androidApp:assembleProdDebug
 ```
 
-`provision.sh` downloads and verifies Lua 5.4.7 and FFmpeg 9.0.2, builds the FFmpeg Android libraries, and creates an isolated Python environment with `fonttools` and `brotli` for font subsetting. CMake downloads the pinned TagLib 2.3.2 and analysis dependencies automatically during the Gradle build. All generated native inputs and build outputs are ignored by Git.
+`provision.sh` downloads and verifies Lua 5.5.1 and FFmpeg 9.1, builds the FFmpeg Android libraries, and creates an isolated Python environment with `fonttools` and `brotli` for font subsetting. CMake downloads the pinned TagLib 2.3.2 and analysis dependencies automatically during the Gradle build. All generated native inputs and build outputs are ignored by Git.
 
 The `dev` and `prod` variants have separate application IDs (`com.amwolfstein.sistrum.dev` and `com.amwolfstein.sistrum`) and can be installed side by side. See the [Android developer guide](mobile/README.md) for architecture, test commands, layout notes and release information.
 

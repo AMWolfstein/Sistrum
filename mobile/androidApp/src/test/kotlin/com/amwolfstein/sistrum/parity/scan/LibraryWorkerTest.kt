@@ -15,6 +15,7 @@ import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executor
 import kotlin.time.Duration.Companion.hours
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -188,6 +189,8 @@ class LibraryWorkerTest {
             override fun getMainThreadExecutor(): Executor = executor
 
             override fun getSerialTaskExecutor(): SerialExecutor = serial
+
+            override fun getCoroutineScope(): CoroutineScope = CoroutineScope(Dispatchers.Default)
         }
         val factory = object : WorkerFactory() {
             override fun createWorker(

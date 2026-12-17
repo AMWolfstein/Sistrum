@@ -1,6 +1,6 @@
 # NativeLua (mobile)
 
-Sistrum's Android sandboxed Lua 5.4.7 state for lyrics and artist artwork provider plugins:
+Sistrum's Android sandboxed Lua 5.5.1 state for lyrics and artist artwork provider plugins:
 the C bridge (`Sources/NativeLua/NativeLua.c`, public header `include/NativeLua.h`) and the
 upstream Lua sources it compiles. Android compiles these files with CMake behind its JNI bridge
 (`mobile/androidApp/src/main/cpp/lyrics_plugin_jni.cpp`).

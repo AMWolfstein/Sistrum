@@ -169,8 +169,8 @@ class LyricsPluginsParityTest {
         val root = repoRoot()
         val readme = File(root, "mobile/NativeLua/README.md").readText()
         val license = File(root, "mobile/NativeLua/LICENSE-Lua.txt").readText()
-        assertTrue(readme.contains("Lua 5.4.7"))
-        assertTrue(license.contains("9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30"))
+        assertTrue(readme.contains("Lua 5.5.1"))
+        assertTrue(license.contains("1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce"))
         assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
         runBlocking {
             val runtime = LuaPluginRuntime(PluginHttp { _, _, _, _, _, _ -> error("unexpected HTTP") })
@@ -198,9 +198,9 @@ class LyricsPluginsParityTest {
     @Test
     fun D_NTV_01_D_NTV_02_D_NTV_03_D_DEP_02_lua_pin_bridge_host_table_and_limits(): Unit {
         val root = repoRoot()
-        assertTrue(File(root, "mobile/NativeLua/README.md").readText().contains("Lua 5.4.7"))
+        assertTrue(File(root, "mobile/NativeLua/README.md").readText().contains("Lua 5.5.1"))
         assertTrue(File(root, "mobile/NativeLua/LICENSE-Lua.txt").readText()
-            .contains("9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30"))
+            .contains("1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce"))
         assumeNotNull(System.getProperty("sistrum.lyrics.hostLibrary"))
         runBlocking {
             val runtime = LuaPluginRuntime(PluginHttp { _, _, _, _, _, _ -> error("unexpected HTTP") })

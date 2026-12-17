@@ -2,8 +2,8 @@
 # Provision every native dependency the Android app needs from a clean checkout.
 #
 # Safe to run repeatedly. Downloads are verified by the original scripts:
-#   scripts/fetch-lua.sh          (Lua 5.4.7, fixed SHA-256)
-#   scripts/build-ffmpeg-android.sh (FFmpeg 9.0.2, fixed SHA-256)
+#   scripts/fetch-lua.sh          (Lua 5.5.1, fixed SHA-256)
+#   scripts/build-ffmpeg-android.sh (FFmpeg 9.1, fixed SHA-256)
 #
 # The generated Lua sources, FFmpeg shared libraries, headers and font Python
 # environment are ignored by git and can be removed at any time; running this

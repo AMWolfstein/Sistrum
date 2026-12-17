@@ -6,7 +6,7 @@ manager built with Jetpack Compose and Kotlin.
 ## Status
 
 - Android is the only supported target. It supports Android 12 (API 31) and
-  newer, compiles against API 37.1, targets API 37, and ships `arm64-v8a`.
+  newer, compiles against API 37.2, targets API 37, and ships `arm64-v8a`.
 - `sharedLogic` is an Android library holding domain models, policies, parsers
   and shared use cases used by `androidApp`.
 - Library scanning, storage, playlists, favorites, playback, listening history
@@ -60,11 +60,11 @@ owns the composition root.
 ## Prerequisites
 
 - JDK 21. The [Gradle Wrapper](gradle/wrapper/gradle-wrapper.properties) pins
-  Gradle 9.7.0, and the [version catalog](gradle/libs.versions.toml) pins AGP,
+  Gradle 9.9.4, and the [version catalog](gradle/libs.versions.toml) pins AGP,
   Kotlin, Compose BOM, and the app libraries.
-- Android SDK Platform 37.1, Build Tools 36.0.0, NDK 30.0.16248370, and CMake
-  3.22.1. Install these with Android Studio's SDK Manager or run
-  `sdkmanager 'platforms;android-37.1' 'build-tools;36.0.0' 'ndk;30.0.16248370' 'cmake;3.22.1'`.
+- Android SDK Platform 37.2, Build Tools 37.0.0, NDK 30.0.16248370, and CMake
+  4.1.2. Install these with Android Studio's SDK Manager or run
+  `sdkmanager 'platforms;android-37.2' 'build-tools;37.0.0' 'ndk;30.0.16248370' 'cmake;4.1.2'`.
 - Python 3 with `venv` and network access for the first provisioning run.
 - Open `mobile/` in Android Studio or set `sdk.dir` in `mobile/local.properties`.
   See [local.properties.example](local.properties.example).
@@ -80,8 +80,8 @@ bash mobile/tools/provision.sh
 ./mobile/gradlew -p mobile :sharedLogic:testAndroidHostTest
 ```
 
-`provision.sh` fetches Lua 5.4.7 (`scripts/fetch-lua.sh mobile`) and FFmpeg
-9.0.2 (`scripts/build-ffmpeg-android.sh arm64-v8a`) with fixed SHA-256 checks,
+`provision.sh` fetches Lua 5.5.1 (`scripts/fetch-lua.sh mobile`) and FFmpeg
+9.1 (`scripts/build-ffmpeg-android.sh arm64-v8a`) with fixed SHA-256 checks,
 and creates `mobile/build/provision-python` with `fonttools` and `brotli` for
 the Material Symbols font subset task. It is safe to rerun. CMake fetches TagLib
 2.3.2 and builds the analysis dependencies during the Gradle build.
@@ -143,7 +143,7 @@ Android playback uses FFmpeg directly for local audio: FFmpeg demuxes and
 decodes every enabled music format, then the native player sends float PCM to
 AAudio. It does not use a Media3 or platform-decoder fallback. All Android app
 variants require `scripts/build-ffmpeg-android.sh arm64-v8a` to have run first
-(provisioning does this). It downloads the pinned FFmpeg 9.0.2 tarball to a
+(provisioning does this). It downloads the pinned FFmpeg 9.1 tarball to a
 temporary cache and writes generated headers and `.so` files below
 `mobile/androidApp/build/` and `mobile/androidApp/src/main/jniLibs/`. Those
 artifacts are ignored by Git and require Android NDK 30.0.16248370.

@@ -117,7 +117,7 @@ surfaces. Preserve the same visual intent using native Android Compose.
 - Use the Gradle version catalog in `gradle/libs.versions.toml`; do not hardcode
   dependency or plugin versions in module build files.
 - Keep the existing Android SDK policy unless a task explicitly changes it:
-  `minSdk 31`, compile SDK 37.1, and `targetSdk 37`.
+  `minSdk 31`, compile SDK 37.2, and `targetSdk 37`.
 - Expose asynchronous shared work as `suspend` functions and `Flow` where state
   updates are needed. Use structured concurrency and propagate cancellation;
   shared code must not rely on `Dispatchers.Main`.

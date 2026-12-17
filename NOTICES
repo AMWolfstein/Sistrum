@@ -4,8 +4,8 @@ Airmedy Android notice
 
 This repository contains the Android app only. The app's license texts and
 notices are bundled in the APK under assets/licenses/. The Android app uses
-FFmpeg 9.0.2 for playback and library analysis, aubio 0.4.9, FFTW3F 3.3.11,
-TagLib 2.3.2, Lua 5.4.7, and the Apple Music-like Lyrics Core parsers; their
+FFmpeg 9.1 for playback and library analysis, aubio 0.4.9, FFTW3F 3.3.11,
+TagLib 2.3.2, Lua 5.5.1, and the Apple Music-like Lyrics Core parsers; their
 licenses and attributions are recorded below. Entries below that mention
 macOS, iOS, desktop, Packages, scripts, or components no longer in this tree
 are retained as attribution for ported code and to keep third-party notices
@@ -18,7 +18,7 @@ framework and its codec framework dependencies are generated locally by the
 desktop build and copied by scripts/setup-sfb.sh. Their bundled licenses are
 retained in each framework's Resources directory.
 
-Library Analysis native static libraries: FFmpeg 9.0.2 (https://ffmpeg.org/),
+Library Analysis native static libraries: FFmpeg 9.1 (https://ffmpeg.org/),
 aubio 0.4.9 (https://aubio.org/), and FFTW3F 3.3.11 (https://fftw.org/).
 Fetched and built locally by scripts/build-analysis-deps.sh. Third-party
 sources, headers and archives are not tracked in this repository. Consult
@@ -42,12 +42,12 @@ The macOS and Android lyrics parsers port `parseYrc`, `parseQrc`, `parseLyl`, `p
 4d8e0270e95c49cb061599de9d08ecf93c0147eb (`packages/lyric/src/formats`).
 The upstream lyric package declares AGPL-3.0-only.
 
-Lua 5.4.7 — https://www.lua.org/
-Source: https://www.lua.org/ftp/lua-5.4.7.tar.gz
+Lua 5.5.1 — https://www.lua.org/
+Source: https://www.lua.org/ftp/lua-5.5.1.tar.gz
 Fetched by scripts/fetch-lua.sh; attribution: Packages/NativeLua.
-SHA-256: 9fbf5e28ef86c69858f6d3d34eccc32e911c1a28b4120ff3e84aaa70cfbf1e30
+SHA-256: 1c4b4068d67061f2a2231ad2b5422e77acea1487ea9890f6320af614f4373dce
 
-Copyright (C) 1994-2024 Lua.org, PUC-Rio.
+Copyright (C) 1994-2026 Lua.org, PUC-Rio.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

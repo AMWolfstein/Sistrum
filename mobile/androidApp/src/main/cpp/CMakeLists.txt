@@ -33,7 +33,7 @@ target_compile_features(sistrum_tags PRIVATE cxx_std_17)
 
 # On-device analysis: the unmodified desktop NativeAnalysis sources (byte-identical
 # to e03ae81) behind a small JNI wrapper, linked statically to the pinned FFmpeg
-# 9.0.2 analysis build, aubio 0.4.9 and FFTW 3.3.11. The original header leaves
+# 9.1 analysis build, aubio 0.4.9 and FFTW 3.3.11. The original header leaves
 # AVChannelLayout locals uninitialized before av_channel_layout_copy(); zero
 # initialization is the same build adaptation the T001 host harness uses. No
 # source is changed.
