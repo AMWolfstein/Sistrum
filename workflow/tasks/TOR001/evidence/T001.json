@@ -1,0 +1,28 @@
+{
+  "task": "T001",
+  "base": "8584af735a1fd7c7b1dd5a76525473231117dd0b",
+  "snapshot": "581174df37ececf52759b39a3497629e3148c4dc04c700b6676c7c48adea1b03",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:testDevDebugUnitTest": 0,
+    ":androidApp:testProdDebugUnitTest": 0,
+    ":androidApp:assembleDevDebug": 0,
+    ":androidApp:assembleProdDebug": 0,
+    "[\"bash\", \"-c\", \"set -e; bash mobile/tools/parity/build.sh; rm -f mobile/build/host-jni/*.so; cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni; cmake --build mobile/build/host-jni --parallel 4; l=$(ls mobile/build/host-jni/lib*_lyrics.so); ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest -PlyricsHostLibrary=build/host-jni/$(basename $l) -PhostJniDir=build/host-jni\"]": 0
+  },
+  "graph": {
+    "status": "FAILED",
+    "output": "",
+    "error": "Traceback (most recent call last):\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 264, in <module>\n    main()\n    ~~~~^^\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 240, in main\n    path, data = update(root, args.paths, args.workflow)\n                 ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 163, in update\n    native_bindings=native_bindings.inventory(texts, jvm_symbols(result['nodes'], texts)),\n                                                     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 96, in jvm_symbols\n    code = native_bindings.masked(texts[file])\n                                  ~~~~~^^^^^^\nKeyError: 'mobile/androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/AppNavigationTest.kt'\n"
+  },
+  "review": {
+    "debt_schema": 1,
+    "author": "Horus",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "workflow/tasks/TOR001/evidence/T001-review.md",
+    "report_hash": "45403d9c41d085750c050b1adfc7463d693eeb13ed8fd1d4580c14a11792f9b5",
+    "snapshot": "581174df37ececf52759b39a3497629e3148c4dc04c700b6676c7c48adea1b03"
+  },
+  "recovery": []
+}

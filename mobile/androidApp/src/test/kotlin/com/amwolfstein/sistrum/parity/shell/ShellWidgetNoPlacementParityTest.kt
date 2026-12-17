@@ -7,7 +7,6 @@ import android.content.ComponentName
 import android.os.Looper
 import android.view.View
 import android.widget.TextView
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -46,12 +45,7 @@ class ShellWidgetNoPlacementParityTest {
     }
 
     private fun await(job: Job) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!job.isCompleted && System.nanoTime() < deadline) {
-            shadowOf(Looper.getMainLooper()).idle()
-            Thread.sleep(5)
-        }
-        assertTrue(job.isCompleted)
+        runBlocking { job.join() }
         shadowOf(Looper.getMainLooper()).idle()
     }
 

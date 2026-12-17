@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import java.util.WeakHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,8 +32,20 @@ internal object PlayerWidget {
     /** How long a playing snapshot may stay on the launcher without a service heartbeat. */
     internal const val ReconcileLeaseMs = 12_000L
 
+    private val scopes = WeakHashMap<Context, CoroutineScope>()
+
+    /**
+     * One serial queue per application instance. The app has one Application, so
+     * writes stay ordered; tests create a new Application per test, so a job left
+     * over from an earlier test runs on its own queue and cannot touch the next
+     * test's widget state.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private fun scopeFor(application: Context): CoroutineScope = synchronized(scopes) {
+        scopes.getOrPut(application) {
+            CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+        }
+    }
 
     fun publish(context: Context, snapshot: PlayerWidgetSnapshot): Job =
         update(context, persistWithoutWidget = false) { save(snapshot) }
@@ -61,7 +74,7 @@ internal object PlayerWidget {
         change: suspend PlayerWidgetStore.() -> Unit,
     ): Job {
         val application = context.applicationContext
-        return scope.launch {
+        return scopeFor(application).launch {
             try {
                 val manager = AppWidgetManager.getInstance(application)
                 val widgetIds = manager?.let {

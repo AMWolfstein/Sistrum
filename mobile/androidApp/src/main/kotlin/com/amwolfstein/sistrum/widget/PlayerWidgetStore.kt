@@ -2,12 +2,17 @@ package com.amwolfstein.sistrum.widget
 
 import android.content.Context
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.preferencesDataStoreFile
+import java.util.WeakHashMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -15,7 +20,26 @@ import com.amwolfstein.sistrum.player.RepeatMode
 import com.amwolfstein.sistrum.settings.emptyOnReadFailure
 import com.amwolfstein.sistrum.settings.savePreference
 
-internal val Context.playerWidgetDataStore by preferencesDataStore(name = "player_widget")
+private val widgetDataStores = WeakHashMap<Context, DataStore<Preferences>>()
+
+/**
+ * One widget store per application instance. Production has a single
+ * Application; tests create a new one per test, so stored preferences and
+ * writers from an earlier test cannot leak into the next test.
+ */
+internal val Context.playerWidgetDataStore: DataStore<Preferences>
+    get() {
+        val application = applicationContext
+        return synchronized(widgetDataStores) {
+            widgetDataStores.getOrPut(application) {
+                val file = application.preferencesDataStoreFile("player_widget")
+                PreferenceDataStoreFactory.create(
+                    scope = CoroutineScope(Dispatchers.IO + SupervisorJob()),
+                    produceFile = { file },
+                )
+            }
+        }
+    }
 
 private val EnabledKey = booleanPreferencesKey("enabled")
 private val ThemeKey = stringPreferencesKey("theme")

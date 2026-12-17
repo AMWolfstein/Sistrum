@@ -98,8 +98,9 @@ int main(int argc, char **argv) {
     std::printf("    \"duration\": %lld,\n", static_cast<long long>(taglib_audioproperties_length(audio)));
     std::printf("    \"bitrate\": %lld,\n", static_cast<long long>(taglib_audioproperties_bitrate(audio)));
     std::printf("    \"sampleRate\": %lld,\n", static_cast<long long>(taglib_audioproperties_samplerate(audio)));
-    std::printf("    \"bitDepth\": %d,\n", sistrum_bit_depth(audio));
-    std::printf("    \"codec\": %s\n", json_string(sistrum_codec(audio)).c_str());
+    // This tool links the unmodified pinned shim from e03ae81, which exports airmedy_*.
+    std::printf("    \"bitDepth\": %d,\n", airmedy_bit_depth(audio));
+    std::printf("    \"codec\": %s\n", json_string(airmedy_codec(audio)).c_str());
     std::printf("  },\n");
 
     TagLib_Complex_Property_Picture_Data picture {};

@@ -1,0 +1,360 @@
+{
+  "base": "8584af735a1fd7c7b1dd5a76525473231117dd0b",
+  "paths": [
+    "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+    "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt",
+    "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+    "mobile/tools/parity/tag_main.cpp"
+  ],
+  "policy": "Advisory candidates only; reviewer verifies with CGC/compiler/tests; confirmed debt via knowledge command. No score or autofix.",
+  "results": {
+    "cxx": {
+      "after_count": 5,
+      "before_count": 5,
+      "new": [],
+      "no_longer_reported": [],
+      "persistent_count": 5,
+      "status": "OK"
+    },
+    "kotlin": {
+      "after_count": 295,
+      "before_count": 294,
+      "new": [
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::120",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::135",
+          "summary": "Exceeded max line length (140) (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::164",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::175",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::182",
+          "summary": "Property name should use the screaming snake case notation when the value can not be changed (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::187",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::196",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::33",
+          "summary": "Property name should use the screaming snake case notation when the value can not be changed (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::50",
+          "summary": "First line of body expression fits on same line as function signature (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::57",
+          "summary": "First line of body expression fits on same line as function signature (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::60",
+          "summary": "First line of body expression fits on same line as function signature (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::80",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::98",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt::ktlint_violation::72",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt::ktlint_violation::89",
+          "summary": "First line of body expression fits on same line as function signature (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt::ktlint_violation::92",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt::ktlint_violation::52",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt::ktlint_violation::61",
+          "summary": "Function name should start with a lowercase letter (except factory methods) and use camel case (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt::ktlint_violation::64",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt::ktlint_violation::88",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt::ktlint_violation::93",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        }
+      ],
+      "no_longer_reported": [
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::107",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::122",
+          "summary": "Exceeded max line length (140) (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::151",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::162",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::169",
+          "summary": "Property name should use the screaming snake case notation when the value can not be changed (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::170",
+          "summary": "Property name should use the screaming snake case notation when the value can not be changed (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::174",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::30",
+          "summary": "Property name should use the screaming snake case notation when the value can not be changed (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::37",
+          "summary": "First line of body expression fits on same line as function signature (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::47",
+          "summary": "First line of body expression fits on same line as function signature (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::54",
+          "summary": "First line of body expression fits on same line as function signature (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidget.kt::ktlint_violation::85",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt::ktlint_violation::44",
+          "summary": "Expected newline before '.' (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt::ktlint_violation::48",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/widget/PlayerWidgetStore.kt::ktlint_violation::65",
+          "summary": "First line of body expression fits on same line as function signature (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt::ktlint_violation::58",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt::ktlint_violation::67",
+          "summary": "Function name should start with a lowercase letter (except factory methods) and use camel case (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt::ktlint_violation::70",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt::ktlint_violation::94",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/shell/ShellWidgetNoPlacementParityTest.kt::ktlint_violation::99",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        }
+      ],
+      "persistent_count": 274,
+      "status": "OK"
+    }
+  },
+  "scope": "affected_directories",
+  "status": "OK"
+}

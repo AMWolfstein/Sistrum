@@ -109,9 +109,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq nasm pkg-config zlib1g-dev
-          # build.sh builds the pinned host dependencies first; its last step (a standalone
-          # tag CLI not used by unit tests) is currently broken, so only the outputs are checked.
-          bash tools/parity/build.sh || true
+          bash tools/parity/build.sh
           test -f build/parity/deps/ffmpeg/lib/libavformat.a
           cmake -S androidApp/src/main/cpp -B build/host-jni
           cmake --build build/host-jni --parallel 4
