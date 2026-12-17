@@ -1,0 +1,357 @@
+{
+  "base": "a686899d3e553c6da115b3a4ac130ec78b45a09d",
+  "paths": [
+    "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt"
+  ],
+  "policy": "Advisory candidates only; reviewer verifies with CGC/compiler/tests; confirmed debt via knowledge command. No score or autofix.",
+  "results": {
+    "kotlin": {
+      "after_count": 179,
+      "before_count": 179,
+      "new": [
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::666",
+          "summary": "Replace ';' with newline (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::702",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::738",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::745",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::746",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::762",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::767",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::796",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::809",
+          "summary": "Expected newline before '.' (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::810",
+          "summary": "Exceeded max line length (140) (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::821",
+          "summary": "Function name should start with a lowercase letter (except factory methods) and use camel case (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::824",
+          "summary": "Exceeded max line length (140) (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::833",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::838",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::845",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::852",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::867",
+          "summary": "Replace ';' with newline (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::868",
+          "summary": "Unexpected indentation (8) (should be 12) (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::879",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::903",
+          "summary": "Unnecessary long whitespace (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::912",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        }
+      ],
+      "no_longer_reported": [
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::663",
+          "summary": "Replace ';' with newline (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::700",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::736",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::743",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::744",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::760",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::765",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::794",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::804",
+          "summary": "Exceeded max line length (140) (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::807",
+          "summary": "Expected newline before '.' (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::819",
+          "summary": "Function name should start with a lowercase letter (except factory methods) and use camel case (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::822",
+          "summary": "Exceeded max line length (140) (cannot be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::831",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::832",
+          "summary": "Expected newline before '.' (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::843",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::850",
+          "summary": "A multiline expression should start on a new line (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::864",
+          "summary": "Replace ';' with newline (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::865",
+          "summary": "Replace ';' with newline (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::877",
+          "summary": "Newline expected before closing parenthesis (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::901",
+          "summary": "Unnecessary long whitespace (can be auto-corrected)",
+          "tier": 2
+        },
+        {
+          "confidence": "medium",
+          "detector": "ktlint_violation",
+          "file": "mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt",
+          "id": "ktlint_violation::mobile/androidApp/src/test/kotlin/com/amwolfstein/sistrum/parity/analysis/AnalysisServiceParityTest.kt::ktlint_violation::908",
+          "summary": "Declarations and declarations with annotations should have an empty space between. (can be auto-corrected)",
+          "tier": 2
+        }
+      ],
+      "persistent_count": 158,
+      "status": "OK"
+    }
+  },
+  "scope": "affected_directories",
+  "status": "OK"
+}

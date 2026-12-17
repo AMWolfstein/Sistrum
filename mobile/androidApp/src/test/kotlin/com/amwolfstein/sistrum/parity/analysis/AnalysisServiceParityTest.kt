@@ -660,6 +660,9 @@ class AnalysisServiceParityTest {
         val hold = CompletableDeferred<Unit>()
         val entered = CompletableDeferred<Unit>()
         val analyzer = ScriptedAnalyzer()
+        // Register the gate before enabling: enabled workers start inside
+        // setEnabled and must not finish before the gate is in place.
+        val gate = analyzer.gate("/Music/one.wav")
         val service = h.service(analyzer, onEnabledChanged = { if (it) { entered.complete(Unit); hold.await() } })
         service.start()
         val enabling = async { service.setEnabled(true) }
@@ -679,7 +682,6 @@ class AnalysisServiceParityTest {
         hold.complete(Unit)
         enabling.await()
         // Platform form: Cancel pauses the pass without changing the setting or results.
-        val gate = analyzer.gate("/Music/one.wav")
         eventually { analyzer.started.isNotEmpty() }
         service.cancelRun()
         assertTrue(service.isPaused())
