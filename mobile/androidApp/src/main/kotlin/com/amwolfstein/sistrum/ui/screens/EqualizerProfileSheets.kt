@@ -25,14 +25,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.components.AirmedyBottomSheet
-import com.amwolfstein.sistrum.ui.components.AirmedyTextField
-import com.amwolfstein.sistrum.ui.components.AirmedyTextFieldSize
+import com.amwolfstein.sistrum.ui.components.SistrumBottomSheet
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
+import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
 import com.amwolfstein.sistrum.ui.components.ContextActionMenu
 import com.amwolfstein.sistrum.ui.components.ContextActionMenuEntry
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun EqualizerProfileMenuBottomSheet(
@@ -43,7 +43,7 @@ internal fun EqualizerProfileMenuBottomSheet(
     onRename: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    AirmedyBottomSheet(
+    SistrumBottomSheet(
         title = { Text(stringResource(R.string.equalizer_profile_options), style = MaterialTheme.typography.titleMedium) },
         onDismiss = onDismiss,
     ) {
@@ -64,7 +64,7 @@ internal fun CreateEqualizerProfileBottomSheet(onDismiss: () -> Unit, onCreate: 
     var name by remember { mutableStateOf(initialName.orEmpty()) }
     val saveLabel = stringResource(R.string.save)
     val valid = com.amwolfstein.sistrum.player.validProfileName(name)
-    AirmedyBottomSheet(
+    SistrumBottomSheet(
         title = { Text(stringResource(if (initialName == null) R.string.equalizer_profile_create else R.string.equalizer_rename), style = MaterialTheme.typography.titleMedium) },
         onDismiss = onDismiss,
         trailingAction = {
@@ -78,12 +78,12 @@ internal fun CreateEqualizerProfileBottomSheet(onDismiss: () -> Unit, onCreate: 
         },
     ) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)) {
-            AirmedyTextField(
+            SistrumTextField(
                 value = name,
                 onValueChange = { name = it },
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = stringResource(R.string.equalizer_profile_name),
-                size = AirmedyTextFieldSize.Medium,
+                size = SistrumTextFieldSize.Medium,
                 onDone = { if (valid) onCreate(name.trim()) },
             )
         }
@@ -98,7 +98,7 @@ private fun EqualizerProfileSheetAction(
     primary: Boolean,
     onClick: () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(
         modifier = Modifier.size(48.dp).clip(CircleShape)
             .background(if (primary && enabled) colors.primary else colors.glassElevated)

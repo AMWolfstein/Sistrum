@@ -20,16 +20,16 @@ import kotlinx.serialization.json.jsonPrimitive
 import com.amwolfstein.sistrum.domain.LibraryError
 import com.amwolfstein.sistrum.domain.LibraryException
 import com.amwolfstein.sistrum.domain.LibrarySettings
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabaseIdentity
-import com.amwolfstein.sistrum.library.storage.AirmedyLocalSchema
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
+import com.amwolfstein.sistrum.library.storage.SistrumLocalSchema
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.storage.LocalMigration
 import com.amwolfstein.sistrum.library.storage.LocalSchemaMigrator
 import com.amwolfstein.sistrum.library.storage.SchemaHistoryException
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -52,7 +52,7 @@ class StorageMigrationTest {
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-storage-${System.nanoTime()}").apply { mkdirs() }
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-storage-${System.nanoTime()}").apply { mkdirs() }
     }
 
     @After
@@ -60,14 +60,14 @@ class StorageMigrationTest {
         root.deleteRecursively()
     }
 
-    private fun storage(): AirmedyStorage =
-        AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+    private fun storage(): SistrumStorage =
+        SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
 
-    private fun open(storage: AirmedyStorage) {
+    private fun open(storage: SistrumStorage) {
         runBlocking { storage.start() }
     }
 
-    private fun <T> db(storage: AirmedyStorage, block: (android.database.sqlite.SQLiteDatabase) -> T): T =
+    private fun <T> db(storage: SistrumStorage, block: (android.database.sqlite.SQLiteDatabase) -> T): T =
         dbAt(root, block)
 
     private fun <T> dbAt(folder: File, block: (android.database.sqlite.SQLiteDatabase) -> T): T =
@@ -86,7 +86,7 @@ class StorageMigrationTest {
             }
         }
 
-    private fun repository(storage: AirmedyStorage) =
+    private fun repository(storage: SistrumStorage) =
         LocalLibraryRepository(storage.database)
 
     @Test
@@ -101,7 +101,7 @@ class StorageMigrationTest {
         assertSame(storage.database, storage.database)
         assertTrue(file.exists())
         val sources = mainSourceFiles().filter { it.readText().contains("Room.databaseBuilder") }
-        assertEquals(listOf("AirmedyDatabase.kt"), sources.map(File::getName).distinct())
+        assertEquals(listOf("SistrumDatabase.kt"), sources.map(File::getName).distinct())
         storage.close()
     }
 
@@ -114,24 +114,24 @@ class StorageMigrationTest {
         assertEquals(1, pragmas[1])
         assertEquals("wal", (pragmas[2] as String).lowercase())
         assertEquals(1, pragmas[3])
-        assertEquals(AirmedyDatabaseIdentity.ApplicationId, pragmas[4])
-        assertEquals(15, pragmas[5])
+        assertEquals(SistrumDatabaseIdentity.ApplicationId, pragmas[4])
+        assertEquals(16, pragmas[5])
         storage.close()
     }
 
     @Test
     fun D_DB_03_unmarked_database_is_rejected_without_changes() {
         val ledger = supportDatabase(File(root, "ledger.db"))
-        LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
+        LocalSchemaMigrator.apply(ledger, SistrumLocalSchema.migrations)
         ledger.execSQL("INSERT INTO schema_migrations (version, name) VALUES (11, 'future')")
         try {
-            LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
+            LocalSchemaMigrator.apply(ledger, SistrumLocalSchema.migrations)
             fail("A future ledger version must be rejected")
         } catch (_: SchemaHistoryException) {
         }
         ledger.execSQL("DELETE FROM schema_migrations WHERE version = 1")
         try {
-            LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
+            LocalSchemaMigrator.apply(ledger, SistrumLocalSchema.migrations)
             fail("A gapped ledger must be rejected")
         } catch (_: SchemaHistoryException) {
         }
@@ -216,7 +216,7 @@ class StorageMigrationTest {
     fun D_DB_07_damaged_page_after_header_probe_is_not_deleted() {
         val folder = File(root, "corrupt-page").apply { mkdirs() }
         val file = StoragePaths.databaseFile(folder, development = false)
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
         open(storage)
         runBlocking(Dispatchers.IO) {
             storage.database.localLibraryDao().upsertArtist("a", "A", "A", "a", "x")
@@ -234,7 +234,7 @@ class StorageMigrationTest {
         }
         corruptPage(file, rootPage, pageSize)
         val before = file.readBytes()
-        val reopened = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
+        val reopened = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
         open(reopened)
         assertTrue(reopened.status.value is StorageStatus.Failed)
         assertTrue("the corrupt library must survive", file.exists())
@@ -267,7 +267,7 @@ class StorageMigrationTest {
         }
         assertTrue("the production corruption callback must not delete the file", file.exists())
         helper.close()
-        val syncSource = mainSourceFiles().first { it.name == "AirmedyDatabase.kt" }.readText()
+        val syncSource = mainSourceFiles().first { it.name == "SistrumDatabase.kt" }.readText()
         assertTrue("the production builder must install the non-deleting helper factory", syncSource.contains("openHelperFactory("))
     }
 
@@ -285,16 +285,16 @@ class StorageMigrationTest {
         }
 
         val ledger = supportDatabase(File(root, "ledger.db"))
-        LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
+        LocalSchemaMigrator.apply(ledger, SistrumLocalSchema.migrations)
         ledger.execSQL("INSERT INTO schema_migrations (version, name) VALUES (11, 'future')")
         try {
-            LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
+            LocalSchemaMigrator.apply(ledger, SistrumLocalSchema.migrations)
             fail("A future ledger version must be rejected")
         } catch (_: SchemaHistoryException) {
         }
         ledger.execSQL("DELETE FROM schema_migrations WHERE version = 1")
         try {
-            LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
+            LocalSchemaMigrator.apply(ledger, SistrumLocalSchema.migrations)
             fail("A gapped ledger must be rejected")
         } catch (_: SchemaHistoryException) {
         }
@@ -306,7 +306,7 @@ class StorageMigrationTest {
             """
             CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL DEFAULT '');
             INSERT INTO schema_migrations (version, name) VALUES (1, 'one'), (9, 'future');
-            PRAGMA application_id = ${AirmedyDatabaseIdentity.ApplicationId};
+            PRAGMA application_id = ${SistrumDatabaseIdentity.ApplicationId};
             PRAGMA user_version = 14;
             """.trimIndent(),
         )
@@ -334,7 +334,7 @@ class StorageMigrationTest {
             "future" to "INSERT INTO schema_migrations (version, name) VALUES (11, 'future')",
         )) {
             val folder = File(root, "ledger-$label").apply { mkdirs() }
-            val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
+            val storage = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
             open(storage)
             assertEquals(StorageStatus.Ready, storage.status.value)
             storage.close()
@@ -343,11 +343,11 @@ class StorageMigrationTest {
                 database.execSQL("PRAGMA foreign_keys = ON")
                 database.execSQL(statement)
             }
-            val reopened = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
+            val reopened = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
             open(reopened)
             assertTrue("$label ledger must fail startup", reopened.status.value is StorageStatus.Failed)
             assertTrue("$label: no caller may receive a rejected database", runCatching { reopened.database.openHelper.writableDatabase }.isFailure)
-            val direct = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
+            val direct = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
             assertTrue("$label: a query before start() is refused too", runCatching { direct.database.openHelper.writableDatabase }.isFailure)
             assertTrue(direct.status.value is StorageStatus.Failed)
             direct.close()
@@ -359,14 +359,14 @@ class StorageMigrationTest {
     @Test
     fun D_DB_07_retry_after_a_rejected_open_checks_the_file_identity_again() {
         val folder = File(root, "replaced").apply { mkdirs() }
-        val first = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
+        val first = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
         open(first)
         first.close()
         val file = StoragePaths.databaseFile(folder, development = false)
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("DELETE FROM schema_migrations WHERE version = 2")
         }
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
         open(storage)
         assertTrue(storage.status.value is StorageStatus.Failed)
 
@@ -419,7 +419,7 @@ class StorageMigrationTest {
             hashAtCancel = database.query("SELECT identity_hash FROM room_master_table").use { it.moveToFirst(); it.getString(0) }
             attempt.job?.cancel()
         }
-        val storage = AirmedyStorage(
+        val storage = SistrumStorage(
             RuntimeEnvironment.getApplication(),
             folder,
             development = false,
@@ -441,7 +441,7 @@ class StorageMigrationTest {
         runBlocking { bootstrap.retry().join() }
         assertEquals(com.amwolfstein.sistrum.library.storage.BootstrapStatus.Ready, bootstrap.status.value)
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { database ->
-            assertEquals(15, database.intPragma("user_version"))
+            assertEquals(16, database.intPragma("user_version"))
             assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
@@ -487,12 +487,12 @@ class StorageMigrationTest {
 
         val upgrade = StoragePaths.databaseFile(root, development = false)
         Version13Database.create(upgrade)
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         open(storage)
         assertEquals(StorageStatus.Ready, storage.status.value)
         db(storage) { database ->
-            assertEquals(15, database.intPragma("user_version"))
-            assertEquals(AirmedyDatabaseIdentity.ApplicationId, database.intPragma("application_id"))
+            assertEquals(16, database.intPragma("user_version"))
+            assertEquals(SistrumDatabaseIdentity.ApplicationId, database.intPragma("application_id"))
             assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             })
@@ -507,7 +507,7 @@ class StorageMigrationTest {
         storage.close()
 
         // Re-opening an upgraded file is idempotent.
-        val reopened = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val reopened = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         open(reopened)
         assertEquals(StorageStatus.Ready, reopened.status.value)
         reopened.close()
@@ -539,7 +539,7 @@ class StorageMigrationTest {
                 }
                 assertEquals(0, opened.intPragma("application_id"))
                 assertEquals(0, opened.query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND name != 'android_metadata'").use { it.moveToFirst(); it.getInt(0) })
-                engine.apply(opened, AirmedyLocalSchema.migrations)
+                engine.apply(opened, SistrumLocalSchema.migrations)
                 assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), opened.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                     buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
                 })
@@ -567,7 +567,7 @@ class StorageMigrationTest {
         try {
             LocalSchemaMigrator.apply(
                 database,
-                AirmedyLocalSchema.migrations,
+                SistrumLocalSchema.migrations,
                 checkCancelled = {
                     calls++
                     if (calls == 2) throw kotlinx.coroutines.CancellationException("cancelled")
@@ -578,7 +578,7 @@ class StorageMigrationTest {
         }
         assertEquals(0, database.query("SELECT count(*) FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' AND name != 'android_metadata'").use { it.moveToFirst(); it.getInt(0) })
         // A later attempt starts from a clean file.
-        LocalSchemaMigrator.apply(database, AirmedyLocalSchema.migrations)
+        LocalSchemaMigrator.apply(database, SistrumLocalSchema.migrations)
         assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
             buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
         })
@@ -682,7 +682,7 @@ class StorageMigrationTest {
         open(storage)
         assertEquals(StorageStatus.Ready, storage.status.value)
         db(storage) { database ->
-            assertEquals(15, database.intPragma("user_version"))
+            assertEquals(16, database.intPragma("user_version"))
             assertEquals("Old lyrics", database.query("SELECT content FROM lyrics WHERE track_id = 'track-1'").use { it.moveToFirst(); it.getString(0) })
             assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), database.query("SELECT version FROM schema_migrations ORDER BY version").use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
@@ -694,7 +694,7 @@ class StorageMigrationTest {
     @Test
     fun D_DB_20_v008_migration_keeps_provider_credit_with_a_newline() {
         val ledger = supportDatabase(File(root, "lyrics-credit.db"))
-        LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations.take(7))
+        LocalSchemaMigrator.apply(ledger, SistrumLocalSchema.migrations.take(7))
         ledger.execSQL(
             "INSERT INTO tracks (id,path,title,sort_title,mtime,created_at,updated_at) " +
                 "VALUES ('track-1','/Music/One.flac','One','One',0,'now','now')",
@@ -706,7 +706,7 @@ class StorageMigrationTest {
         ledger.execSQL(
             "INSERT INTO provider_lyrics VALUES ('track-1','[00:01]old','lrclib-synced','LRC','a' || char(10) || 'b')",
         )
-        LocalSchemaMigrator.apply(ledger, AirmedyLocalSchema.migrations)
+        LocalSchemaMigrator.apply(ledger, SistrumLocalSchema.migrations)
         ledger.query("SELECT credit, meta FROM lyrics WHERE track_id='track-1'").use { cursor ->
             assertTrue(cursor.moveToFirst())
             assertEquals("a\nb", cursor.getString(0))
@@ -737,7 +737,7 @@ class StorageMigrationTest {
         storage.close()
 
         // The same file reopened keeps the desktop settings on its one connection.
-        val reopened = AirmedyStorage(
+        val reopened = SistrumStorage(
             RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO,
         )
         open(reopened)
@@ -745,14 +745,14 @@ class StorageMigrationTest {
         reopened.close()
     }
 
-    private fun assertSingleConnectionWithPragmas(storage: AirmedyStorage) {
+    private fun assertSingleConnectionWithPragmas(storage: SistrumStorage) {
         val support = supportDatabaseOf(storage)
         assertEquals(5000, pragmaInt(support, "PRAGMA busy_timeout"))
         assertEquals(1, pragmaInt(support, "PRAGMA foreign_keys"))
         assertEquals("wal", pragmaText(support, "PRAGMA journal_mode").lowercase())
         assertEquals(1, pragmaInt(support, "PRAGMA synchronous"))
-        assertEquals(AirmedyDatabaseIdentity.ApplicationId, pragmaInt(support, "PRAGMA application_id"))
-        assertEquals(15, pragmaInt(support, "PRAGMA user_version"))
+        assertEquals(SistrumDatabaseIdentity.ApplicationId, pragmaInt(support, "PRAGMA application_id"))
+        assertEquals(16, pragmaInt(support, "PRAGMA user_version"))
         // Room's passthrough pool wraps exactly this support database, and the
         // framework opened it with a one-connection pool.
         assertSame(support, roomSupportDatabase(storage))
@@ -975,7 +975,7 @@ class StorageMigrationTest {
         )
         for ((index, case) in cases.withIndex()) {
             val folder = File(root, "artwork-$index").apply { mkdirs() }
-            val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
+            val storage = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false, ioDispatcher = Dispatchers.IO)
             open(storage)
             val destinationId = albumId("Shared", repositoryArtistId("a"))
             dbAt(folder) { database ->
@@ -1236,7 +1236,7 @@ class StorageMigrationTest {
         }
     }
 
-    private fun writerPragmas(storage: AirmedyStorage): List<Any> = runBlocking(Dispatchers.IO) {
+    private fun writerPragmas(storage: SistrumStorage): List<Any> = runBlocking(Dispatchers.IO) {
         storage.database.useWriterConnection { connection ->
             connection.usePrepared("BEGIN IMMEDIATE") { it.step() }
             try {

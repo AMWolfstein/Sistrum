@@ -31,7 +31,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import kotlin.math.roundToInt
 
 /** Settings-specific slider: theme-primary fill and a visible draggable thumb. */
@@ -42,7 +42,7 @@ internal fun CrossfadeDurationSlider(
     onSecondsChanged: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val value = seconds.coerceIn(1, 12).toFloat()
     val range = 1f..12f
     val fraction = (value - range.start) / (range.endInclusive - range.start)

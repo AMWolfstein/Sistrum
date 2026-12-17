@@ -3,7 +3,7 @@ package com.amwolfstein.sistrum.ui.screens
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

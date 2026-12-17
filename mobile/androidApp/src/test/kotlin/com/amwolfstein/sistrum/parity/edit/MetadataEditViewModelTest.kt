@@ -20,7 +20,7 @@ import com.amwolfstein.sistrum.library.metadata.TagLibMetadataWriter
 import com.amwolfstein.sistrum.library.scan.AccessibleFolder
 import com.amwolfstein.sistrum.library.scan.FolderScan
 import com.amwolfstein.sistrum.library.scan.LibraryFiles
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.ui.screens.MetadataEditUiError
 import com.amwolfstein.sistrum.ui.screens.MetadataEditUiState
@@ -45,7 +45,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MetadataEditViewModelTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalLibraryRepository
     private lateinit var files: TestFiles
     private lateinit var writer: TagLibMetadataWriter
@@ -57,15 +57,15 @@ class MetadataEditViewModelTest {
 
     @Before
     fun setUp() = runBlocking {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-metadata-vm-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-metadata-vm-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false)
         storage.start()
         repository = LocalLibraryRepository(storage.database)
         files = TestFiles()
         writer = TagLibMetadataWriter(files, MetadataEditTransaction(files, File(root, "metadata-edits")))
         val directory = File(root, "library").apply { mkdirs() }
         target = File(directory, "sample.flac").apply {
-            File(repoRoot(), "AirmedyTests/LibraryFixtures.bundle/sample.flac").copyTo(this)
+            File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/sample.flac").copyTo(this)
         }
         folder = AccessibleFolder("folder", directory.path, ByteArray(0))
         repository.addFolder(com.amwolfstein.sistrum.domain.WatchedFolder("folder", directory.path), byteArrayOf(1))
@@ -197,11 +197,11 @@ class MetadataEditViewModelTest {
                 artist = "External Artist"
             }
             writer.write(folder, target.path, external)
-            viewModel.update { it.title = "Edited in Airmedy" }
+            viewModel.update { it.title = "Edited in Sistrum" }
             viewModel.save()
             await(testScheduler) { viewModel.uiState.value.saved }
             val after = writer.read(folder, target.path)
-            assertEquals("Edited in Airmedy", after.track.title)
+            assertEquals("Edited in Sistrum", after.track.title)
             assertEquals("External Artist", after.track.rawArtistNames)
         } finally {
             Dispatchers.resetMain()
@@ -233,7 +233,7 @@ class MetadataEditViewModelTest {
             val data = viewModel.beginArtworkExport()
             assertNull("the sample has no embedded cover", data)
             val cover = File(target.parentFile, "cover.mp3").apply {
-                File(repoRoot(), "AirmedyTests/LibraryFixtures.bundle/cover.mp3").copyTo(this)
+                File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/cover.mp3").copyTo(this)
             }
             val coverImport = LibraryPolicy.build(writer.read(folder, cover.path), LibrarySettings(), Md5LibraryIdentity::id)
             repository.persist(coverImport)
@@ -370,7 +370,7 @@ class MetadataEditViewModelTest {
 
     private suspend fun loadCover(scheduler: kotlinx.coroutines.test.TestCoroutineScheduler): ByteArray {
         val cover = File(target.parentFile, "cover.mp3")
-        File(repoRoot(), "AirmedyTests/LibraryFixtures.bundle/cover.mp3").copyTo(cover)
+        File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/cover.mp3").copyTo(cover)
         val imported = LibraryPolicy.build(writer.read(folder, cover.path), LibrarySettings(), Md5LibraryIdentity::id)
         repository.persist(imported)
         viewModel.load(imported.track.id)

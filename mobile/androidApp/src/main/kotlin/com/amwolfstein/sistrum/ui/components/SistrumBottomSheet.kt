@@ -47,21 +47,21 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 private val BottomSheetExitEasing = CubicBezierEasing(0.8f, 0f, 0.6f, 1f)
 private val BottomSheetDismissDragThreshold = 96.dp
 
 /** Lightweight Apple-inspired sheet. It deliberately does not depend on Material sheet APIs. */
 @Composable
-fun AirmedyBottomSheet(
+fun SistrumBottomSheet(
     title: @Composable () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     dismissImmediately: Boolean = false,
     onDragDismiss: () -> Unit = onDismiss,
     leadingAction: @Composable (onDismissRequest: () -> Unit) -> Unit = { onDismissRequest ->
-        AirmedyGlassIconButton(
+        SistrumGlassIconButton(
             hazeState = null,
             symbol = MaterialSymbols.Close,
             label = stringResource(R.string.bottom_sheet_dismiss),
@@ -71,7 +71,7 @@ fun AirmedyBottomSheet(
     trailingAction: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val dismissLabel = stringResource(R.string.bottom_sheet_dismiss)
     val backdropInteraction = remember { MutableInteractionSource() }
     var entered by remember { mutableStateOf(false) }

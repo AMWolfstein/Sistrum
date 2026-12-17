@@ -26,7 +26,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Same line box for Latin, Arabic and CJK fallback fonts, including their ascenders and descenders. */
 internal val DiscCardTextLineHeight = 24.sp
@@ -45,7 +45,7 @@ fun DiscCard(
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val bitmap = rememberArtworkThumbnail(artworkPath, targetPx = 250)
     val clickModifier = remember(onClick, onLongClick) {
         if (onClick != null || onLongClick != null) {

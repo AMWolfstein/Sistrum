@@ -39,12 +39,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import com.amwolfstein.sistrum.ui.components.rememberArtworkThumbnail
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.components.AirmedyBottomSheet
-import com.amwolfstein.sistrum.ui.components.AirmedyTextField
-import com.amwolfstein.sistrum.ui.components.AirmedyTextFieldSize
+import com.amwolfstein.sistrum.ui.components.SistrumBottomSheet
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
+import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun CreatePlaylistBottomSheet(onDismiss: () -> Unit, onCreate: (String, Uri?) -> Unit) {
@@ -105,7 +105,7 @@ private fun PlaylistEditorBottomSheet(
     showNameInput: Boolean = true,
     busy: Boolean = false,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val context = LocalContext.current
     var name by androidx.compose.runtime.saveable.rememberSaveable(initialName) { mutableStateOf(initialName) }
     var artworkUri by remember { mutableStateOf<Uri?>(null) }
@@ -118,7 +118,7 @@ private fun PlaylistEditorBottomSheet(
     }
     val existingArtwork = rememberArtworkThumbnail(artworkPath, targetPx = 336)
     val valid = !busy && (!showNameInput || name.trim().isNotEmpty())
-    AirmedyBottomSheet(
+    SistrumBottomSheet(
         title = { Text(title, style = MaterialTheme.typography.titleMedium, color = colors.textMain) },
         onDismiss = onDismiss,
         leadingAction = { dismiss ->
@@ -159,12 +159,12 @@ private fun PlaylistEditorBottomSheet(
                 }
             }
             if (showNameInput) {
-                AirmedyTextField(
+                SistrumTextField(
                     value = name,
                     onValueChange = { name = it },
                     modifier = Modifier.fillMaxWidth().padding(top = 24.dp).testTag("playlist-name-input"),
                     placeholder = stringResource(R.string.playlist_name),
-                    size = AirmedyTextFieldSize.Medium,
+                    size = SistrumTextFieldSize.Medium,
                     onDone = { if (valid) onSave(name.trim(), artworkUri, clearArtwork) },
                 )
             }
@@ -181,7 +181,7 @@ private fun CreatePlaylistSheetIconButton(
     enabled: Boolean = true,
     primary: Boolean = false,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(
         modifier = modifier.size(48.dp).clip(RoundedCornerShape(24.dp))
             .background(if (primary) if (enabled) colors.primary else colors.buttonSecondary else colors.glassElevated)

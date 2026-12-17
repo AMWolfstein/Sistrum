@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.roundToInt
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Integer step slider for Library Analysis concurrent workers, styled like the crossfade slider. */
 @Composable
@@ -44,7 +44,7 @@ internal fun WorkerCountSlider(
     onWorkersCommitted: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val maximum = maxWorkers.coerceAtLeast(1)
     val selected = workers.coerceIn(1, maximum)
     val range = 1f..maximum.toFloat()

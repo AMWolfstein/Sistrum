@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Rule
 import org.junit.Test
 
@@ -34,7 +34,7 @@ class ActionListTest {
     @Test
     fun actionRowsExposeClickOnlyWhenTheyHaveAnAction() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 ActionList(
                     items = listOf(
                         ActionListItem(
@@ -61,7 +61,7 @@ class ActionListTest {
         val version = "1.0"
 
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 ActionList(
                     items = listOf(
                         ActionListItem(
@@ -91,7 +91,7 @@ class ActionListTest {
         val label = string(R.string.playback_keep_screen_on_for_lyrics)
         composeTestRule.setContent {
             minimumGap = with(LocalDensity.current) { 12.dp.toPx() }
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 Box(Modifier.width(width)) {
                     ActionList(
                         items = listOf(ActionListItem(

@@ -18,7 +18,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Shared content rows for anchored overflow menus. Hosts decide which actions are available. */
 internal sealed interface ContextActionMenuEntry {
@@ -50,7 +50,7 @@ internal fun ContextActionMenu(entries: List<ContextActionMenuEntry>, modifier: 
 
 @Composable
 private fun ContextActionMenuAction(entry: ContextActionMenuEntry.Action) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val contentColor = if (entry.destructive) colors.primary else colors.textMain
     Row(
         Modifier

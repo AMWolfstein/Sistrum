@@ -39,7 +39,7 @@ import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.absoluteValue
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 private val FullScreenPlayerDragHandleShape = RoundedCornerShape(2.dp)
 private const val FullScreenPlayerDragHandleTestTag = "full_screen_player_drag_handle"
@@ -192,7 +192,7 @@ internal fun FullScreenPlayerSwipeState.reset() {
 
 @Composable
 internal fun FullScreenPlayerDragHandle() {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(Modifier.fillMaxWidth().height(4.dp), contentAlignment = Alignment.Center) {
         Box(
             Modifier.width(48.dp).height(4.dp).semantics { testTag = FullScreenPlayerDragHandleTestTag }

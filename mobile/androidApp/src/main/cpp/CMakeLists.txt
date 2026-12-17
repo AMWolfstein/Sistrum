@@ -64,7 +64,7 @@ set_target_properties(sistrum_analysis PROPERTIES C_STANDARD 11 C_STANDARD_REQUI
 # SAF input: the bridge's file open reads the granted descriptor instead of
 # reopening its /proc path (denied on a device). The source stays unchanged.
 set_source_files_properties("${NATIVE_ANALYSIS}/bridge.c" PROPERTIES COMPILE_OPTIONS
-    "-DAIRMEDY_REDIRECT_AVFORMAT_INPUT;-include;${CMAKE_CURRENT_SOURCE_DIR}/descriptor_input.h")
+    "-DSISTRUM_REDIRECT_AVFORMAT_INPUT;-include;${CMAKE_CURRENT_SOURCE_DIR}/descriptor_input.h")
 target_include_directories(sistrum_analysis PRIVATE
     "${NATIVE_ANALYSIS}/include"
     "${NATIVE_ANALYSIS}"

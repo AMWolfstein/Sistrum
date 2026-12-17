@@ -4,17 +4,17 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.driver.SupportSQLiteConnection
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 
 /**
  * Host-only probes for the single-connection contract. Room wraps the support
  * helper in a passthrough connection pool, so both the support database and the
  * Room connection must be the same object.
  */
-internal fun supportDatabaseOf(storage: AirmedyStorage): SupportSQLiteDatabase =
+internal fun supportDatabaseOf(storage: SistrumStorage): SupportSQLiteDatabase =
     storage.database.openHelper.writableDatabase
 
-internal fun frameworkConnectionPoolSize(storage: AirmedyStorage): Int {
+internal fun frameworkConnectionPoolSize(storage: SistrumStorage): Int {
     val support = supportDatabaseOf(storage)
     val delegateField = support.javaClass.getDeclaredField("delegate").apply { isAccessible = true }
     val delegate = delegateField.get(support) as SQLiteDatabase
@@ -24,7 +24,7 @@ internal fun frameworkConnectionPoolSize(storage: AirmedyStorage): Int {
     return sizeField.getInt(pool)
 }
 
-internal fun roomSupportDatabase(storage: AirmedyStorage): SupportSQLiteDatabase {
+internal fun roomSupportDatabase(storage: SistrumStorage): SupportSQLiteDatabase {
     val managerField = RoomDatabase::class.java.getDeclaredField("connectionManager").apply { isAccessible = true }
     val manager = managerField.get(storage.database)
     val poolField = manager.javaClass.getDeclaredField("connectionPool").apply { isAccessible = true }

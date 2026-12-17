@@ -9,12 +9,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
 import com.amwolfstein.sistrum.library.storage.LibraryBootstrap
 import com.amwolfstein.sistrum.library.storage.LibraryStorage
 import com.amwolfstein.sistrum.library.storage.StorageStatus
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -34,7 +34,7 @@ class LibraryBootstrapTest {
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-bootstrap-${System.nanoTime()}").apply { mkdirs() }
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-bootstrap-${System.nanoTime()}").apply { mkdirs() }
     }
 
     @After
@@ -42,14 +42,14 @@ class LibraryBootstrapTest {
         root.deleteRecursively()
     }
 
-    private fun database(name: String): AirmedyDatabase {
+    private fun database(name: String): SistrumDatabase {
         val context = RuntimeEnvironment.getApplication()
-        return Room.databaseBuilder(context, AirmedyDatabase::class.java, File(root, name).absolutePath).build()
+        return Room.databaseBuilder(context, SistrumDatabase::class.java, File(root, name).absolutePath).build()
     }
 
     @Test
     fun D_APP_01_one_object_graph_is_built() {
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false)
         val bootstrap = LibraryBootstrap(storage)
         runBlocking { bootstrap.start().join() }
         assertEquals(BootstrapStatus.Ready, bootstrap.status.value)
@@ -114,7 +114,7 @@ class LibraryBootstrapTest {
     }
 
     private class FakeStorage(
-        override val database: AirmedyDatabase,
+        override val database: SistrumDatabase,
         private val result: suspend () -> StorageStatus,
     ) : LibraryStorage {
         private val _status = MutableStateFlow<StorageStatus>(StorageStatus.Loading)

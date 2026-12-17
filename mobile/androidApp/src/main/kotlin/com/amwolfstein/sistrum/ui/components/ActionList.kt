@@ -25,7 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 enum class ActionListContainerStyle {
     Card,
@@ -90,7 +90,7 @@ private fun ActionListRow(
     item: ActionListItem,
     horizontalContentPadding: Dp = 16.dp,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val label = stringResource(item.labelRes)
     val clickModifier = item.onClick?.let { onClick ->
         Modifier.clickable(
@@ -143,7 +143,7 @@ fun ActionListDivider(
     modifier: Modifier = Modifier,
     leadingIconWidth: Dp = 20.dp,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     androidx.compose.foundation.layout.Box(
         modifier = modifier
             .fillMaxWidth()

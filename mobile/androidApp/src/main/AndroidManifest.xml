@@ -22,7 +22,7 @@
          both http and https URLs. Artist artwork, MusicBrainz, update checks,
          and the bundled plugins use HTTPS only. -->
     <application
-        android:name=".AirmedyApplication"
+        android:name=".SistrumApplication"
         android:allowBackup="true"
         android:usesCleartextTraffic="true"
         android:icon="@mipmap/ic_launcher"

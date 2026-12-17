@@ -1,7 +1,7 @@
 package com.amwolfstein.sistrum.parity.shell
 
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 import android.app.NotificationManager
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
@@ -55,7 +55,7 @@ class ShellSurfacesDeviceTest {
     fun U_SHELL_09_D_05_hardware_keys_drive_the_player_from_the_main_screen() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             // Keys only reach the player once the activity has focus and the library is ready.
-            val bootstrap = (targetContext.applicationContext as AirmedyApplication).bootstrap
+            val bootstrap = (targetContext.applicationContext as SistrumApplication).bootstrap
             player.await {
                 var focused = false
                 scenario.onActivity { focused = it.hasWindowFocus() }

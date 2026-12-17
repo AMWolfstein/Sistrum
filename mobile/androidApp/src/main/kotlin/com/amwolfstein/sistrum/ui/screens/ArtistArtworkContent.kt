@@ -35,13 +35,13 @@ import com.amwolfstein.sistrum.ui.components.ActionList
 import com.amwolfstein.sistrum.ui.components.ActionListContainerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListDividerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListItem
-import com.amwolfstein.sistrum.ui.components.AirmedyDialog
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButton
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButtonVariant
-import com.amwolfstein.sistrum.ui.components.AirmedyTextField
-import com.amwolfstein.sistrum.ui.components.AirmedyTextFieldSize
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
+import com.amwolfstein.sistrum.ui.components.SistrumPillButton
+import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
+import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
 import com.amwolfstein.sistrum.ui.components.LabeledCard
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun ArtistArtworkContent(
@@ -53,7 +53,7 @@ internal fun ArtistArtworkContent(
     onInstall: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing)) {
         LabeledCard(label = stringResource(R.string.artist_artwork_title)) {
             Row(
@@ -95,10 +95,10 @@ internal fun ArtistArtworkContent(
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
-                    AirmedyPillButton(
+                    SistrumPillButton(
                         label = stringResource(R.string.artist_artwork_install),
                         onClick = onInstall,
-                        variant = AirmedyPillButtonVariant.Secondary,
+                        variant = SistrumPillButtonVariant.Secondary,
                         enabled = !state.busy,
                         modifier = Modifier.testTag("settings.artistArtworkPlugins.install"),
                     )
@@ -128,7 +128,7 @@ private fun ArtistArtworkPluginRow(
     onMove: (String, Int) -> Unit,
     onRemove: (String) -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -140,29 +140,29 @@ private fun ArtistArtworkPluginRow(
             Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 1)
         }
         if (index > 0) {
-            AirmedyPillButton(
+            SistrumPillButton(
                 label = "↑",
                 onClick = { onMove(plugin.id, index - 1) },
                 fullWidth = false,
-                variant = AirmedyPillButtonVariant.Secondary,
+                variant = SistrumPillButtonVariant.Secondary,
                 enabled = !busy,
             )
         }
         if (index < count - 1) {
-            AirmedyPillButton(
+            SistrumPillButton(
                 label = "↓",
                 onClick = { onMove(plugin.id, index + 1) },
                 fullWidth = false,
-                variant = AirmedyPillButtonVariant.Secondary,
+                variant = SistrumPillButtonVariant.Secondary,
                 enabled = !busy,
             )
         }
         if (!plugin.bundled) {
-            AirmedyPillButton(
+            SistrumPillButton(
                 label = stringResource(R.string.artist_artwork_remove),
                 onClick = { onRemove(plugin.id) },
                 fullWidth = false,
-                variant = AirmedyPillButtonVariant.Secondary,
+                variant = SistrumPillButtonVariant.Secondary,
                 enabled = !busy,
             )
         }
@@ -195,9 +195,9 @@ internal fun ArtistArtworkEditor(
     onChooseFile: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val uriHandler = LocalUriHandler.current
-    AirmedyDialog(
+    SistrumDialog(
         title = stringResource(R.string.artist_artwork_edit),
         description = artistName,
         dismissLabel = stringResource(R.string.cancel),
@@ -222,10 +222,10 @@ internal fun ArtistArtworkEditor(
                     Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    AirmedyPillButton(
+                    SistrumPillButton(
                         label = stringResource(R.string.artist_artwork_choose_file),
                         onClick = onChooseFile,
-                        variant = AirmedyPillButtonVariant.Secondary,
+                        variant = SistrumPillButtonVariant.Secondary,
                         enabled = !state.loadingDraft && !state.saving,
                         modifier = Modifier.testTag("artistArtwork.chooseFile"),
                     )
@@ -249,19 +249,19 @@ internal fun ArtistArtworkEditor(
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AirmedyTextField(
+                SistrumTextField(
                     value = state.query,
                     onValueChange = onQueryChanged,
                     placeholder = stringResource(R.string.artist_artwork_query),
-                    size = AirmedyTextFieldSize.Medium,
+                    size = SistrumTextFieldSize.Medium,
                     onDone = onSearch,
                     modifier = Modifier.weight(1f).testTag("artistArtwork.query"),
                 )
-                AirmedyPillButton(
+                SistrumPillButton(
                     label = stringResource(if (state.searching) R.string.artist_artwork_searching else R.string.artist_artwork_search),
                     onClick = onSearch,
                     fullWidth = false,
-                    variant = AirmedyPillButtonVariant.Primary,
+                    variant = SistrumPillButtonVariant.Primary,
                     enabled = !state.searching,
                     modifier = Modifier.testTag("artistArtwork.search"),
                 )
@@ -330,10 +330,10 @@ internal fun ArtistArtworkEditor(
                     }
                 }
             }
-            AirmedyPillButton(
+            SistrumPillButton(
                 label = stringResource(if (state.saving) R.string.artist_artwork_saving else R.string.artist_artwork_save),
                 onClick = onSave,
-                variant = AirmedyPillButtonVariant.Primary,
+                variant = SistrumPillButtonVariant.Primary,
                 enabled = state.draft != null && !state.saving,
                 modifier = Modifier.testTag("artistArtwork.save"),
             )
@@ -354,14 +354,14 @@ private fun ArtistArtworkThumbnail(image: android.graphics.Bitmap?) {
         Box(
             Modifier.size(44.dp)
                 .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-                .background(LocalAirmedyColors.current.card),
+                .background(LocalSistrumColors.current.card),
         )
     }
 }
 
 @Composable
 private fun ArtistArtworkPreview(label: String, data: ByteArray?) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val targetPx = with(androidx.compose.ui.platform.LocalDensity.current) { 96.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelSmall, color = colors.textMuted)

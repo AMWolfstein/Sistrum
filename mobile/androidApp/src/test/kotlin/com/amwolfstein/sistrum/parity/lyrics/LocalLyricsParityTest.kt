@@ -10,7 +10,7 @@ import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.domain.TrackImport
 import com.amwolfstein.sistrum.domain.WatchedFolder
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
 import com.amwolfstein.sistrum.parity.storage.Version13Database
@@ -49,15 +49,15 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
 class LocalLyricsParityTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var library: LocalLibraryRepository
     private lateinit var files: FilesystemLocalLyricsFiles
     private lateinit var service: LyricsLibraryService
 
     @Before
     fun setUp() = runBlocking {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-lyrics-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-lyrics-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false)
         storage.start()
         library = LocalLibraryRepository(storage.database)
         files = FilesystemLocalLyricsFiles()
@@ -244,7 +244,7 @@ class LocalLyricsParityTest {
                 arrayOf("""{"content":"[00:01.00]synced","source":"desktop","format":"LRC","meta":{"credit":"desk"}}"""),
             )
         }
-        val upgraded = AirmedyStorage(RuntimeEnvironment.getApplication(), folder, development = false)
+        val upgraded = SistrumStorage(RuntimeEnvironment.getApplication(), folder, development = false)
         try {
             upgraded.start()
             assertEquals(StorageStatus.Ready, upgraded.status.value)

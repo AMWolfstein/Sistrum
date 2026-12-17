@@ -1,8 +1,8 @@
 package com.amwolfstein.sistrum.parity.storage
 
 import kotlinx.coroutines.CompletableDeferred
-import com.amwolfstein.sistrum.AirmedyApplication
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.SistrumApplication
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LibraryBootstrap
 import com.amwolfstein.sistrum.library.storage.LibraryStorage
 
@@ -12,7 +12,7 @@ import com.amwolfstein.sistrum.library.storage.LibraryStorage
  * startup window a slow migration produces on a phone. The store itself is the
  * production app-scoped instance and is available immediately.
  */
-internal class StartupGateApplication : AirmedyApplication() {
+internal class StartupGateApplication : SistrumApplication() {
     private val gate = CompletableDeferred<Unit>()
 
     override val bootstrap: LibraryBootstrap by lazy {
@@ -34,7 +34,7 @@ internal class StartupGateApplication : AirmedyApplication() {
 }
 
 private class GatedStorage(
-    private val delegate: AirmedyStorage,
+    private val delegate: SistrumStorage,
     private val gate: CompletableDeferred<Unit>,
 ) : LibraryStorage by delegate {
     override suspend fun start() {

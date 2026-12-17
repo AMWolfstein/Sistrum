@@ -24,15 +24,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Three-bar now-playing indicator, animated only while playback is active. */
 @Composable
-fun AirmedyPlayingIndicator(
+fun SistrumPlayingIndicator(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val transition = rememberInfiniteTransition(label = "playing-indicator")
     val scales = listOf(
         transition.animateScale(0.3f, 0.8f, 800, "playing-indicator-first"),

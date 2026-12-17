@@ -12,7 +12,7 @@ import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
 import com.amwolfstein.sistrum.library.model.LibraryGenre
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -27,7 +27,7 @@ class GenreDetailsContentTest {
         var playCount = 0
         var shuffleCount = 0
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 GenreDetailsContent(
                     uiState = GenreDetailsUiState(
                         genre = LibraryGenre("electronic", "Electronic"),
@@ -56,7 +56,7 @@ class GenreDetailsContentTest {
     @Test
     fun displaysUnavailableStateWhenGenreIsMissing() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 GenreDetailsContent(GenreDetailsUiState(), listState = rememberLazyListState())
 } }
         }
@@ -67,7 +67,7 @@ class GenreDetailsContentTest {
     @Test
     fun doesNotDisplayAnAlbumDividerForOneAlbum() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 GenreDetailsContent(
                     uiState = GenreDetailsUiState(
                         genre = LibraryGenre("electronic", "Electronic"),
@@ -86,7 +86,7 @@ class GenreDetailsContentTest {
         var nextIds: List<String>? = null
         var playlistIds: List<String>? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 GenreDetailsContent(
                     uiState = GenreDetailsUiState(
                         genre = LibraryGenre("electronic", "Electronic"),

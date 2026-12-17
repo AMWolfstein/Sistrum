@@ -4,7 +4,7 @@ import androidx.datastore.preferences.core.edit
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.lyrics.AndroidLyricsPluginSettings
 import com.amwolfstein.sistrum.lyrics.LegacyLrclibKey
@@ -24,14 +24,14 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
 class LyricsPluginSettingsMigrationTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalLibraryRepository
 
     @Before
     fun setUp() {
         runBlocking {
-            root = File(System.getProperty("java.io.tmpdir"), "airmedy-lyrics-migration-${System.nanoTime()}").apply { mkdirs() }
-            storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false)
+            root = File(System.getProperty("java.io.tmpdir"), "sistrum-lyrics-migration-${System.nanoTime()}").apply { mkdirs() }
+            storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false)
             storage.start()
             repository = LocalLibraryRepository(storage.database)
             RuntimeEnvironment.getApplication().lyricsDataStore.edit { it.clear() }

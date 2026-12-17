@@ -5,7 +5,7 @@ import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
 import org.junit.After
@@ -29,7 +29,7 @@ class LegacyDatabaseMoveTest {
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-move-${System.nanoTime()}").apply { mkdirs() }
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-move-${System.nanoTime()}").apply { mkdirs() }
         clearLegacy()
     }
 
@@ -75,7 +75,7 @@ class LegacyDatabaseMoveTest {
         // An installed v13 app keeps its database and committed WAL in the
         // app's databases/ directory, not in filesDir.
         LegacyWalFixture.create(legacy())
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { storage.start() }
         assertEquals(StorageStatus.Ready, storage.status.value)
         assertFalse(legacy().exists())
@@ -90,7 +90,7 @@ class LegacyDatabaseMoveTest {
         val destination = destination()
         destination.parentFile?.mkdirs()
         destination.writeText("new install data")
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { storage.start() }
         assertTrue(storage.status.value is StorageStatus.Failed)
         assertEquals("new install data", destination.readText())
@@ -188,7 +188,7 @@ class LegacyDatabaseMoveTest {
     @Test
     fun D_DB_09_early_database_access_is_safe_during_a_failed_move() {
         LegacyWalFixture.create(legacy())
-        val failed = AirmedyStorage(
+        val failed = SistrumStorage(
             RuntimeEnvironment.getApplication(),
             root,
             development = false,
@@ -207,7 +207,7 @@ class LegacyDatabaseMoveTest {
         assertFalse(destination().exists())
         assertTrue(legacy().exists())
 
-        val repaired = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val repaired = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { repaired.start() }
         assertEquals(StorageStatus.Ready, repaired.status.value)
         assertEquals(2, walRows(destination()))
@@ -216,7 +216,7 @@ class LegacyDatabaseMoveTest {
 
     @Test
     fun D_DB_09_new_database_is_not_created_before_start() {
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         assertSame(storage.database, storage.database)
         assertFalse("obtaining the instance must not create the file", destination().exists())
         runBlocking { storage.start() }
@@ -236,7 +236,7 @@ class LegacyDatabaseMoveTest {
             database.close()
         }
         val before = file.readBytes()
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { storage.start() }
         val status = storage.status.value
         assertTrue(status is StorageStatus.Failed)
@@ -251,12 +251,12 @@ class LegacyDatabaseMoveTest {
         Version13Database.create(file)
         val database = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE)
         try {
-            database.execSQL("PRAGMA user_version = 16")
+            database.execSQL("PRAGMA user_version = 17")
         } finally {
             database.close()
         }
         val before = file.readBytes()
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { storage.start() }
         val status = storage.status.value
         assertTrue(status is StorageStatus.Failed)

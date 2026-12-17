@@ -5,7 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.view.KeyEvent
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 internal data class MediaButtonCommand(val action: String, val offsetMs: Long? = null)
 

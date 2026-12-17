@@ -2,7 +2,7 @@ package com.amwolfstein.sistrum.library.listening
 
 import android.content.Context
 import java.util.UUID
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 
 /**
  * App-scoped listening authority: one tracker, one ordered writer and one
@@ -22,7 +22,7 @@ import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
  */
 internal class ListeningRuntime(
     private val context: Context,
-    database: AirmedyDatabase,
+    database: SistrumDatabase,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) {
     private val appContext = context.applicationContext

@@ -27,7 +27,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 internal fun createLyricsPluginService(context: Context): LyricsPluginService {
     val root = context.filesDir.toPath().resolve("plugins").resolve("lyrics")
-    val application = context.applicationContext as com.amwolfstein.sistrum.AirmedyApplication
+    val application = context.applicationContext as com.amwolfstein.sistrum.SistrumApplication
     val repository = com.amwolfstein.sistrum.library.storage.LocalLibraryRepository(application.storage.database)
     return LyricsPluginService(
         AndroidLyricsPluginStore(root, { path -> context.assets.open("lyrics-plugins/$path") }, LuaPluginRuntime()),
@@ -38,7 +38,7 @@ internal fun createLyricsPluginService(context: Context): LyricsPluginService {
 
 /** Shared with the parity test: provider error text is deliberately dropped. */
 internal fun logLyricsPluginFailure(message: String) {
-    com.amwolfstein.sistrum.logging.AirmedyLog.w("SistrumLyricsPlugin", message)
+    com.amwolfstein.sistrum.logging.SistrumLog.w("SistrumLyricsPlugin", message)
 }
 
 internal suspend fun readLyricsPluginArchive(context: Context, uri: Uri): ByteArray = withContext(Dispatchers.IO) {

@@ -18,7 +18,7 @@ import com.amwolfstein.sistrum.library.playlists.PlaylistService
 import com.amwolfstein.sistrum.library.playlists.SmartPlaylistDraft
 import com.amwolfstein.sistrum.library.playlists.SmartPlaylistNumberInput
 import com.amwolfstein.sistrum.library.playlists.SmartPlaylistSql
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.storage.LocalLibraryTimestamp
@@ -63,7 +63,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class SmartPlaylistParityTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var library: LocalLibraryRepository
     private lateinit var repository: LocalPlaylistRepository
     private lateinit var service: PlaylistService
@@ -71,8 +71,8 @@ class SmartPlaylistParityTest {
 
     @Before
     fun setUp() = runBlocking {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-smart-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-smart-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(
             RuntimeEnvironment.getApplication(),
             root,
             development = false,

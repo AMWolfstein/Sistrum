@@ -15,7 +15,7 @@ import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryPlaylist
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
@@ -26,7 +26,7 @@ class PlaylistDetailsContentTest {
     @Test
     fun heroArtworkMatchesAlbumDetailsSize() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 PlaylistDetailsContent(
                     PlaylistDetailsUiState(
                         playlist = LibraryPlaylist("mix", "Night drive", emptyList(), "{}"),
@@ -42,7 +42,7 @@ class PlaylistDetailsContentTest {
     @Test
     fun displaysTrackCountAndDesktopStyleDurationWithoutArtistOrCopyright() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 PlaylistDetailsContent(
                     PlaylistDetailsUiState(
                         playlist = LibraryPlaylist("mix", "Night drive", listOf("one", "two"), "{}"),
@@ -65,7 +65,7 @@ class PlaylistDetailsContentTest {
         val track = LibraryTrack("one", "One", "Artist")
         var removedTrackId: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     PlaylistDetailsContent(
                         PlaylistDetailsUiState(
@@ -90,7 +90,7 @@ class PlaylistDetailsContentTest {
     fun heroMoreShowsPlaylistPlaybackAndEditingActions() {
         val track = LibraryTrack("one", "One", "Artist")
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     PlaylistDetailsContent(
                         PlaylistDetailsUiState(
@@ -113,7 +113,7 @@ class PlaylistDetailsContentTest {
     fun reorderModeReplacesTrackOptionsWithDragHandlesAndDoneAction() {
         val tracks = listOf(LibraryTrack("one", "One", "Artist"), LibraryTrack("two", "Two", "Artist"))
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     PlaylistDetailsContent(PlaylistDetailsUiState(LibraryPlaylist("mix", "Night drive", tracks.map { it.id }, "{}"), tracks))
                 }
@@ -130,7 +130,7 @@ class PlaylistDetailsContentTest {
     @Test
     fun favoritesMenuOffersEditButNotDelete() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     PlaylistDetailsContent(
                         PlaylistDetailsUiState(playlist = LibraryPlaylist(FavoritesPlaylistId, "", emptyList(), "{}")),

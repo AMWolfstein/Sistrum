@@ -31,7 +31,7 @@ import com.amwolfstein.sistrum.ui.screens.PlaylistDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.MoodDensityMap
 import com.amwolfstein.sistrum.ui.screens.SmartPlaylistEditorSheet
 import com.amwolfstein.sistrum.ui.screens.smartPlaylistEditorInput
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -62,7 +62,7 @@ class SmartPlaylistEditorHostTest {
             root = SmartRuleGroup(groups = listOf(SmartRuleGroup(groups = listOf(SmartRuleGroup(rules = listOf(rule)))))),
         )
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 SmartPlaylistEditorSheet(
                     editing = true,
                     initialName = "Nested rules",
@@ -93,7 +93,7 @@ class SmartPlaylistEditorHostTest {
             totalCount = 60,
         )
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 SmartPlaylistEditorSheet(
                     editing = false,
                     initialName = "Mood Mix",
@@ -154,7 +154,7 @@ class SmartPlaylistEditorHostTest {
 
         var saved: SmartPlaylistConfig? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 SmartPlaylistEditorSheet(
                     editing = true,
                     initialName = input.name,
@@ -193,7 +193,7 @@ class SmartPlaylistEditorHostTest {
             ),
         )
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 MoodDensityMap(grid, selection) { selection = it }
             }
         }
@@ -263,7 +263,7 @@ class SmartPlaylistEditorHostTest {
         val grid = MoodDensityGrid.empty(totalCount = 10)
         var saved: SmartPlaylistConfig? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 SmartPlaylistEditorSheet(
                     editing = false,
                     initialName = "Mood Mix",
@@ -296,7 +296,7 @@ class SmartPlaylistEditorHostTest {
         val recheck = kotlinx.coroutines.CompletableDeferred<Boolean>()
         val savedNames = mutableListOf<String>()
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 SmartPlaylistEditorSheet(
                     editing = false,
                     initialName = "Mood Mix",
@@ -328,7 +328,7 @@ class SmartPlaylistEditorHostTest {
     fun D_PLN_10_large_limit_saves_through_the_editor() {
         var saved: SmartPlaylistConfig? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 SmartPlaylistEditorSheet(
                     editing = false,
                     initialName = "Large",

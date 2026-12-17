@@ -13,7 +13,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.performClick
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +26,7 @@ class TrackContextMenuHapticTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
                     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
                 }) {
@@ -53,7 +53,7 @@ class TrackContextMenuHapticTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
                     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
                 }) {
@@ -78,7 +78,7 @@ class TrackContextMenuHapticTest {
     @Test
     fun findLyricsOpensTheTrackContextSheet() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextMenu(
                     track = LibraryTrack(id = "track", title = "Track", artists = "Artist"),
                     expanded = true,

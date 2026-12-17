@@ -14,7 +14,7 @@ import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.TrackInfoContent
 import com.amwolfstein.sistrum.ui.screens.MetadataEditContent
 import com.amwolfstein.sistrum.ui.screens.MetadataEditUiState
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +26,7 @@ class MetadataDeviceTest {
     fun U_PLAY_10_metadata_editor_shows_info_and_lyrics_and_saves() {
         var saved = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 MetadataEditContent(
                     state = MetadataEditUiState(
                         trackId = "track",
@@ -62,7 +62,7 @@ class MetadataDeviceTest {
     @Test
     fun D_11_D_17_track_info_shows_the_path_and_open_share_actions() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 TrackInfoContent(
                     track = LibraryTrack(
                         id = "track",
@@ -86,7 +86,7 @@ class MetadataDeviceTest {
     fun U_PLAY_08_track_info_offers_edit_open_and_share() {
         var edited = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 TrackInfoContent(
                     track = LibraryTrack(
                         id = "track",

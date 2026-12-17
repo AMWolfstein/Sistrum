@@ -21,12 +21,12 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-class AirmedyTextFieldTest {
+class SistrumTextFieldTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -34,8 +34,8 @@ class AirmedyTextFieldTest {
     fun nonEmptyValueShowsClearActionAndClearsTheValue() {
         var value by mutableStateOf("Night Drive")
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyTextField(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumTextField(
                     value = value,
                     onValueChange = { value = it },
                     placeholder = "Playlist name",
@@ -52,8 +52,8 @@ class AirmedyTextFieldTest {
     @Test
     fun clearActionCanBeHidden() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyTextField(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumTextField(
                     value = "Night Drive",
                     onValueChange = {},
                     placeholder = "Playlist name",
@@ -68,8 +68,8 @@ class AirmedyTextFieldTest {
     @Test
     fun customTrailingContentReplacesClearAction() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyTextField(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumTextField(
                     value = "Night Drive",
                     onValueChange = {},
                     placeholder = "Playlist name",
@@ -85,8 +85,8 @@ class AirmedyTextFieldTest {
     @Test
     fun doneClearsFocus() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyTextField(value = "", onValueChange = {}, placeholder = "Search")
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumTextField(value = "", onValueChange = {}, placeholder = "Search")
             }
         }
 
@@ -101,7 +101,7 @@ class AirmedyTextFieldTest {
         var parentValue by mutableStateOf("")
         var changedValue = ""
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LibraryTextFilter(
                     value = parentValue,
                     onValueChange = { changedValue = it },

@@ -47,7 +47,7 @@ import com.amwolfstein.sistrum.library.scan.FolderScan
 import com.amwolfstein.sistrum.library.scan.LibraryFiles
 import com.amwolfstein.sistrum.library.scan.LibraryService
 import com.amwolfstein.sistrum.library.scan.ScanScheduling
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.metadata.MetadataExtractor
 import com.amwolfstein.sistrum.library.metadata.ScanFile
@@ -84,7 +84,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PlaylistParityTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var library: LocalLibraryRepository
     private lateinit var repository: LocalPlaylistRepository
     private lateinit var files: FilePlaylistFiles
@@ -93,8 +93,8 @@ class PlaylistParityTest {
 
     @Before
     fun setUp() = runBlocking {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-playlists-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-playlists-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(
             RuntimeEnvironment.getApplication(),
             root,
             development = false,

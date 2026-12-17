@@ -21,7 +21,7 @@ import com.amwolfstein.sistrum.ui.screens.InsightTopTrack
 import com.amwolfstein.sistrum.ui.screens.InsightUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryInsightState
 import com.amwolfstein.sistrum.ui.screens.ListeningInsightState
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Rule
 import org.junit.Test
 
@@ -31,7 +31,7 @@ class InsightDeviceTest {
     @Test
     fun U_HOME_03_insight_library_metrics() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 InsightContent(
                     state = InsightUiState(
                         library = LibraryInsightState(
@@ -60,7 +60,7 @@ class InsightDeviceTest {
     @Test
     fun U_HOME_04_insight_listening_metrics() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 InsightContent(
                     state = InsightUiState(
                         listening = ListeningInsightState(

@@ -29,7 +29,7 @@ import com.amwolfstein.sistrum.ui.screens.AnalysisSettingsUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryAnalysisActions
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsContent
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsUiState
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -62,7 +62,7 @@ class StandaloneDeviceTest {
     @Test
     fun standaloneShowsActiveLibraryAnalysisPercentage() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         LibrarySettingsContent(
@@ -92,7 +92,7 @@ class StandaloneDeviceTest {
     @Test
     fun standaloneHidesLibraryAnalysisWhenDisabled() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         LibrarySettingsContent(
@@ -118,7 +118,7 @@ class StandaloneDeviceTest {
         var dismissed = 0
         var analysis by mutableStateOf(analysisState(enabled = true, error = "Analysis needs attention"))
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         LibrarySettingsContent(

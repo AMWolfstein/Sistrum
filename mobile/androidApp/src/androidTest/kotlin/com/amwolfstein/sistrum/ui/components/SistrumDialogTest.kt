@@ -7,12 +7,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-class AirmedyDialogTest {
+class SistrumDialogTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -20,15 +20,15 @@ class AirmedyDialogTest {
     fun confirmActionUsesTheProvidedCallback() {
         var confirmed by mutableStateOf(false)
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyDialog(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumDialog(
                     title = "Disconnect desktop?",
                     description = "The desktop remains authorized until revoked there.",
                     dismissLabel = "Cancel",
                     onDismiss = {},
                     confirmLabel = "Revoke",
                     onConfirm = { confirmed = true },
-                    confirmVariant = AirmedyPillButtonVariant.Destructive,
+                    confirmVariant = SistrumPillButtonVariant.Destructive,
                 )
             }
         }
@@ -41,8 +41,8 @@ class AirmedyDialogTest {
     fun alertUsesItsSingleDismissAction() {
         var dismissed by mutableStateOf(false)
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyDialog(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumDialog(
                     title = "Not enough storage",
                     description = "Needs 2 GB, 1 GB available.",
                     dismissLabel = "Close",

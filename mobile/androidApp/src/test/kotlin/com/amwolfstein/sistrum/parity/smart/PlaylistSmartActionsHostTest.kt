@@ -24,7 +24,7 @@ import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsUiState
 import com.amwolfstein.sistrum.ui.screens.PlaylistDetailsContent
 import com.amwolfstein.sistrum.ui.screens.PlaylistDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.PlaylistListItem
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -53,7 +53,7 @@ class PlaylistSmartActionsHostTest {
     @Test
     fun U_LIB_15_local_smart_detail_offers_edit_rules_but_no_reorder_or_drag() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     PlaylistDetailsContent(
                         uiState = state(local = true),
@@ -71,7 +71,7 @@ class PlaylistSmartActionsHostTest {
     @Test
     fun U_LIB_15_synced_smart_detail_hides_edit_rules_and_reorder() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     PlaylistDetailsContent(
                         uiState = state(local = false),
@@ -90,7 +90,7 @@ class PlaylistSmartActionsHostTest {
     fun U_LIB_14_browser_offers_edit_rules_only_for_a_local_smart_row() {
         var edited = false
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryPlaylistsContent(
                         uiState = LibraryPlaylistsUiState(

@@ -19,8 +19,8 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -40,7 +40,7 @@ class FullScreenPlayerArtworkTest {
             dominant = Color.Red,
         )
         compose.setContent {
-            AirmedyTheme(theme) {
+            SistrumTheme(theme) {
                 FullScreenPlayerBackground(
                     artwork = artwork, outgoingArtwork = null, incomingArtwork = null,
                     crossfadeProgress = 1f, isArtworkCrossfading = false,
@@ -93,8 +93,8 @@ class FullScreenPlayerArtworkTest {
         var theme by mutableStateOf(ThemeMode.Light)
         var living by mutableStateOf(false)
         compose.setContent {
-            AirmedyTheme(theme) {
-                val colors = LocalAirmedyColors.current
+            SistrumTheme(theme) {
+                val colors = LocalSistrumColors.current
                 Box(
                     Modifier.size(256.dp).background(colors.card).testTag("shadow_probe"),
                     contentAlignment = Alignment.Center,

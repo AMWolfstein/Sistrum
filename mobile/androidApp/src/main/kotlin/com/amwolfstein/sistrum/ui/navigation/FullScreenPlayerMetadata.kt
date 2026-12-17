@@ -40,14 +40,14 @@ import com.amwolfstein.sistrum.player.ArtworkCrossfadeTransition
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.components.AirmedyIconButton
-import com.amwolfstein.sistrum.ui.components.AirmedyIconButtonVariant
-import com.amwolfstein.sistrum.ui.components.AirmedyMarqueeText
+import com.amwolfstein.sistrum.ui.components.SistrumIconButton
+import com.amwolfstein.sistrum.ui.components.SistrumIconButtonVariant
+import com.amwolfstein.sistrum.ui.components.SistrumMarqueeText
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackContextMenuActions
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 internal const val FullScreenPlayerMetadataSwipeTestTag = "full_screen_player_metadata_swipe_target"
 
@@ -123,7 +123,7 @@ private fun FullScreenPlayerMetadata(
     onCloseFullscreenThen: ((() -> Unit) -> Unit),
     showMore: Boolean = true,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val typography = MaterialTheme.typography
     val titleStyle = if (compact) typography.titleMedium else typography.titleLarge
     val artistStyle = if (compact) typography.bodySmall else typography.bodyMedium
@@ -143,31 +143,31 @@ private fun FullScreenPlayerMetadata(
         Column(Modifier.weight(1f).clipToBounds().graphicsLayer { translationX = displayedHorizontalSwipeOffset }
             .semantics { testTag = FullScreenPlayerMetadataSwipeTestTag }) {
             // Reserve the same line height for Latin and CJK fallback fonts.
-            AirmedyMarqueeText(
+            SistrumMarqueeText(
                 item.title, colors.onPrimary,
                 titleStyle.copy(fontWeight = FontWeight.Bold, lineHeight = 1.5.em, lineHeightStyle = MetadataLineHeightStyle),
                 fade = true,
             )
-            AirmedyMarqueeText(
+            SistrumMarqueeText(
                 item.artist, colors.foregroundSubtle,
                 artistStyle.copy(lineHeight = 1.5.em, lineHeightStyle = MetadataLineHeightStyle),
                 fade = true,
             )
         }
         Spacer(Modifier.width(4.dp))
-        if (!compact) AirmedyIconButton(
+        if (!compact) SistrumIconButton(
             symbol = MaterialSymbols.Star,
             label = stringResource(R.string.player_heart),
             onClick = { if (!isFavorite) hapticFeedback.performHapticFeedback(HapticFeedbackType.Confirm); onFavoriteToggle(item.trackId, !isFavorite) },
             modifier = Modifier.excludeFullScreenSwipe().graphicsLayer { scaleX = favoriteScale.value; scaleY = favoriteScale.value },
-            variant = AirmedyIconButtonVariant.Glass, tint = colors.onPrimary,
+            variant = SistrumIconButtonVariant.Glass, tint = colors.onPrimary,
             glassColor = fullScreenSecondaryControlBackground(colors), hazeState = hazeState, showGlassBorder = false,
             circleSize = 36.dp, iconSize = 20.dp, filled = isFavorite, suppressPressedIndication = true,
         )
         if (showMore) {
-            @Composable fun moreButton(onClick: () -> Unit) = AirmedyIconButton(
+            @Composable fun moreButton(onClick: () -> Unit) = SistrumIconButton(
                 MaterialSymbols.MoreVert, stringResource(R.string.player_more), onClick,
-                variant = AirmedyIconButtonVariant.Glass, tint = colors.onPrimary,
+                variant = SistrumIconButtonVariant.Glass, tint = colors.onPrimary,
                 glassColor = fullScreenSecondaryControlBackground(colors), hazeState = hazeState, showGlassBorder = false,
                 circleSize = if (compact) 32.dp else 36.dp, iconSize = if (compact) 18.dp else 20.dp,
             )

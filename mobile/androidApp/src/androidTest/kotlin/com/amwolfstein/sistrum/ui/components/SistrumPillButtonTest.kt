@@ -10,13 +10,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 
-class AirmedyPillButtonTest {
+class SistrumPillButtonTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -24,11 +24,11 @@ class AirmedyPillButtonTest {
     fun destructiveVariantExposesItsActionAndInvokesCallback() {
         var clicked by mutableStateOf(false)
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyPillButton(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumPillButton(
                     label = "Revoke",
                     onClick = { clicked = true },
-                    variant = AirmedyPillButtonVariant.Destructive,
+                    variant = SistrumPillButtonVariant.Destructive,
                 )
             }
         }
@@ -42,12 +42,12 @@ class AirmedyPillButtonTest {
         var onPrimary: Color? = null
 
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 onPrimary = MaterialTheme.colorScheme.onPrimary
-                AirmedyPillButton(
+                SistrumPillButton(
                     label = "Continue",
                     onClick = {},
-                    variant = AirmedyPillButtonVariant.Primary,
+                    variant = SistrumPillButtonVariant.Primary,
                 )
             }
         }

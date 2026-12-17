@@ -29,7 +29,7 @@ import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -303,7 +303,7 @@ class MiniPlayerTest {
         var compact by mutableStateOf(true)
         val calls = mutableListOf<String>()
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 NavigationChrome(
                     selectedDestination = AppDestination.Home,
                     playbackState = PlaybackState.Playing(item, positionMs = 0L, durationMs = 120_000L),
@@ -352,7 +352,7 @@ class MiniPlayerTest {
         contextTrack: LibraryTrack? = null,
         onFullScreenPlayerDragEnd: (Boolean) -> Unit = {},
     ) {
-        AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+        SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
             NavigationChrome(
                 selectedDestination = AppDestination.Home,
                 playbackState = state,

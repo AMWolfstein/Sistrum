@@ -17,8 +17,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -34,8 +34,8 @@ class TextHelperTest {
         var muted = Color.Unspecified
         var fontSize = TextUnit.Unspecified
         compose.setContent {
-            AirmedyTheme(themeMode = theme) {
-                muted = LocalAirmedyColors.current.textMuted
+            SistrumTheme(themeMode = theme) {
+                muted = LocalSistrumColors.current.textMuted
                 fontSize = MaterialTheme.typography.bodySmall.fontSize
                 Box(Modifier.width(180.dp)) { TextHelper(text) }
             }

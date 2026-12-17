@@ -73,13 +73,13 @@ import com.amwolfstein.sistrum.lyrics.LyricsSearchResult
 import com.amwolfstein.sistrum.lyrics.PrepareLyrics
 import com.amwolfstein.sistrum.lyrics.formatLyricsSource
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 private data class LyricsPreview(val sourceLines: List<String>, val rendered: LyricsPlaybackContent?)
 
 @Composable
 private fun LyricsPreviewModePill(editor: Boolean, onEditorChanged: (Boolean) -> Unit, modifier: Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val selection by animateFloatAsState(
         targetValue = if (editor) 0f else 1f,
         animationSpec = tween(180),
@@ -145,7 +145,7 @@ internal fun FindLyricsPreviewContent(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val density = LocalDensity.current
     val topSafeInset = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     var editor by rememberSaveable { mutableStateOf(true) }
@@ -202,7 +202,7 @@ internal fun FindLyricsPreviewContent(
                     color = colors.textMuted,
                 )
             }
-            AirmedyPillButton(
+            SistrumPillButton(
                 label = stringResource(R.string.find_lyrics_select),
                 onClick = {
                     saving = true
@@ -224,7 +224,7 @@ internal fun FindLyricsPreviewContent(
                         }
                     }
                 },
-                variant = AirmedyPillButtonVariant.Primary,
+                variant = SistrumPillButtonVariant.Primary,
                 modifier = Modifier.padding(vertical = 12.dp),
                 enabled = preview?.rendered != null && !saving,
             )
@@ -234,7 +234,7 @@ internal fun FindLyricsPreviewContent(
 
 @Composable
 private fun LyricsPreviewBody(preview: LyricsPreview?, editor: Boolean, modifier: Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     if (preview == null) {
         Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
@@ -265,7 +265,7 @@ private fun LyricsPreviewBody(preview: LyricsPreview?, editor: Boolean, modifier
 
 @Composable
 private fun LyricsSourceEditor(lines: List<String>) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val editorStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace)
     val digits = lines.size.toString().length
     val horizontalScroll = rememberScrollState()

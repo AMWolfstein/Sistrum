@@ -23,7 +23,7 @@ import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.navigation.FullScreenPlayer
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -59,7 +59,7 @@ class ShellPlayerAppearanceParityTest {
         livingArtwork: Boolean,
         livingLyrics: Boolean,
     ) {
-        AirmedyTheme(themeMode = ThemeMode.Dark) {
+        SistrumTheme(themeMode = ThemeMode.Dark) {
             Box(Modifier.requiredSize(size.first, size.second)) {
                 FullScreenPlayer(
                     visible = true,

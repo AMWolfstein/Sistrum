@@ -32,7 +32,7 @@ Packages group related rules, models, and ports under `com.amwolfstein.sistrum`.
 
 ## Composition and lifetime
 
-[AirmedyApplication](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/AirmedyApplication.kt) owns the process-scoped graph: storage bootstrap, library runtime, playback runtime, playlist runtime, listening runtime, MusicBrainz cache, lyrics plugin service, and artist artwork plugin service. It lazily constructs them and starts storage bootstrap and metadata recovery on a worker.
+[SistrumApplication](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/SistrumApplication.kt) owns the process-scoped graph: storage bootstrap, library runtime, playback runtime, playlist runtime, listening runtime, MusicBrainz cache, lyrics plugin service, and artist artwork plugin service. It lazily constructs them and starts storage bootstrap and metadata recovery on a worker.
 
 [MainActivity](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/MainActivity.kt) wires ViewModels, permissions, external links, the folder pickers, and Compose. [MainViewModel](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/MainViewModel.kt) owns shell navigation and combines it with persisted appearance settings as an `AppUiState` flow. The activity collects UI state with lifecycle-aware APIs.
 

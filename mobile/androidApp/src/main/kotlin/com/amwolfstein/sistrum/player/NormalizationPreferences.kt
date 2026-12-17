@@ -9,7 +9,7 @@ import androidx.datastore.preferences.core.Preferences
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
 
 private val NormalizationEnabledKey = booleanPreferencesKey("normalization_enabled")
@@ -39,7 +39,7 @@ internal class NormalizationAnalysisRequiredException : IllegalStateException("N
 internal class NormalizationPreferences(
     private val context: Context,
     private val analysisEnabled: suspend () -> Boolean = {
-        LocalAnalysisRepository((context.applicationContext as AirmedyApplication).storage.database).analysisEnabled()
+        LocalAnalysisRepository((context.applicationContext as SistrumApplication).storage.database).analysisEnabled()
     },
 ) {
     val settings: Flow<NormalizationSettings> = context.playbackPreferencesDataStore.data.map(::read)

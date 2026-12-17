@@ -33,7 +33,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.MainActivity
 import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.LibraryPolicy
@@ -50,9 +50,9 @@ import com.amwolfstein.sistrum.library.metadata.ScanFile
 import com.amwolfstein.sistrum.library.metadata.TagLibMetadataExtractor
 import com.amwolfstein.sistrum.library.playlists.LocalPlaylistRepository
 import com.amwolfstein.sistrum.library.playlists.Playlist
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabaseIdentity
-import com.amwolfstein.sistrum.library.storage.AirmedyLocalSchema
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
+import com.amwolfstein.sistrum.library.storage.SistrumLocalSchema
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.storage.StoragePaths
@@ -84,9 +84,9 @@ class DeviceValidationTest {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private val context: Context get() = instrumentation.targetContext
     private var currentWaitDiagnostics: String = ""
-    private fun app(): AirmedyApplication = context.applicationContext as AirmedyApplication
+    private fun app(): SistrumApplication = context.applicationContext as SistrumApplication
 
-    private fun waitAppReady(app: AirmedyApplication): SupportSQLiteDatabase {
+    private fun waitAppReady(app: SistrumApplication): SupportSQLiteDatabase {
         val status = runBlocking {
             withTimeout(45_000L) {
                 app.bootstrap.status.first { it !is BootstrapStatus.Loading }
@@ -101,10 +101,10 @@ class DeviceValidationTest {
         assertEquals("com.amwolfstein.sistrum.dev", context.packageName)
         val app = app()
         val database = waitAppReady(app)
-        assertEquals(15, database.int("PRAGMA user_version"))
-        assertEquals(AirmedyDatabaseIdentity.ApplicationId, database.int("PRAGMA application_id"))
+        assertEquals(16, database.int("PRAGMA user_version"))
+        assertEquals(SistrumDatabaseIdentity.ApplicationId, database.int("PRAGMA application_id"))
         assertEquals(
-            AirmedyLocalSchema.migrations.map { it.version },
+            SistrumLocalSchema.migrations.map { it.version },
             database.strings("SELECT version FROM schema_migrations ORDER BY version").map { it.toInt() },
         )
         assertEquals(
@@ -128,7 +128,7 @@ class DeviceValidationTest {
                     var ready = false
                     scenario.onActivity { activity ->
                         ready = !activity.isFinishing &&
-                            (activity.application as AirmedyApplication).bootstrap.status.value is BootstrapStatus.Ready
+                            (activity.application as SistrumApplication).bootstrap.status.value is BootstrapStatus.Ready
                     }
                     ready
                 }
@@ -148,7 +148,7 @@ class DeviceValidationTest {
         )
         val legacyFile = isolated.getDatabasePath("library-sync.db")
         val upgradedFile = StoragePaths.databaseFile(root, development = true)
-        val storage = AirmedyStorage(isolated, root, development = true, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(isolated, root, development = true, ioDispatcher = Dispatchers.IO)
         try {
             seedLegacyUpgradeData(legacyFile, root)
             assertTrue("legacy v13 fixture exists in the isolated directory", legacyFile.isFile)
@@ -161,8 +161,8 @@ class DeviceValidationTest {
                 storage.status.value,
             )
             val database = storage.database.openHelper.readableDatabase
-            assertEquals(15, database.int("PRAGMA user_version"))
-            assertEquals(AirmedyDatabaseIdentity.ApplicationId, database.int("PRAGMA application_id"))
+            assertEquals(16, database.int("PRAGMA user_version"))
+            assertEquals(SistrumDatabaseIdentity.ApplicationId, database.int("PRAGMA application_id"))
             assertFalse("legacy Room file is moved away after upgrade", legacyFile.exists())
             assertTrue("upgraded database lives at the production dev path", upgradedFile.isFile)
             assertEquals(
@@ -266,7 +266,7 @@ class DeviceValidationTest {
             assertNoActualConnectivity()
 
             val database = waitAppReady(app)
-            assertTrue(database.int("PRAGMA user_version") == 15)
+            assertTrue(database.int("PRAGMA user_version") == 16)
             val library = LocalLibraryRepository(app.storage.database)
             assertTrue(runBlocking { library.settings().interval.isNotBlank() })
 
@@ -346,7 +346,7 @@ class DeviceValidationTest {
     @Test
     fun M001_realFolders() {
         val runId = "${System.currentTimeMillis()}-${UUID.randomUUID().toString().take(8)}"
-        val folderName = "AirmedyT024-$runId"
+        val folderName = "SistrumT024-$runId"
         val folderPath = "/storage/emulated/0/Music/$folderName"
         val relativePath = "${Environment.DIRECTORY_MUSIC}/$folderName"
         val fileName = "T024_Real_Folder_$runId.wav"
@@ -505,7 +505,7 @@ class DeviceValidationTest {
                     var ready = false
                     scenario.onActivity { activity ->
                         ready = !activity.isFinishing &&
-                            (activity.application as AirmedyApplication).bootstrap.status.value is BootstrapStatus.Ready
+                            (activity.application as SistrumApplication).bootstrap.status.value is BootstrapStatus.Ready
                     }
                     ready
                 }
@@ -544,7 +544,7 @@ class DeviceValidationTest {
             instrumentation.context.assets.open("sample.mp3").use { input ->
                 source.outputStream().use { output -> input.copyTo(output) }
             }
-            val storage = AirmedyStorage(context, root, development = true, ioDispatcher = Dispatchers.IO)
+            val storage = SistrumStorage(context, root, development = true, ioDispatcher = Dispatchers.IO)
             try {
                 runBlocking { storage.start() }
                 assertEquals(com.amwolfstein.sistrum.library.storage.StorageStatus.Ready, storage.status.value)
@@ -743,7 +743,7 @@ class DeviceValidationTest {
 
     private data class LocalTrackFixture(val id: String, val folder: WatchedFolder, val file: File)
 
-    private fun createLocalTrack(app: AirmedyApplication, name: String): LocalTrackFixture {
+    private fun createLocalTrack(app: SistrumApplication, name: String): LocalTrackFixture {
         val folderDir = File(app.filesDir, "t024-$name-${System.nanoTime()}").apply { mkdirs() }
         val file = File(folderDir, "$name.wav")
         file.writeBytes(wavBytes(seconds = 12, sampleRate = 8_000))
@@ -774,7 +774,7 @@ class DeviceValidationTest {
         return LocalTrackFixture(imported.track.id, folder, file)
     }
 
-    private fun cleanupLocalFixture(app: AirmedyApplication, fixture: LocalTrackFixture) {
+    private fun cleanupLocalFixture(app: SistrumApplication, fixture: LocalTrackFixture) {
         val error = runCatching {
             runBlocking { LocalLibraryRepository(app.storage.database).removeFolder(fixture.folder) }
         }.exceptionOrNull()
@@ -789,7 +789,7 @@ class DeviceValidationTest {
         fixture.file.parentFile?.deleteRecursively()
     }
 
-    private fun initializeRealPlayback(app: AirmedyApplication): PlaybackController {
+    private fun initializeRealPlayback(app: SistrumApplication): PlaybackController {
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED
         ) {

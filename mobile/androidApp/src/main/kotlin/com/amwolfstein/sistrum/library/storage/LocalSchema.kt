@@ -25,7 +25,7 @@ internal data class LocalMigration(
     val statements: List<String>,
 )
 
-internal object AirmedyLocalSchema {
+internal object SistrumLocalSchema {
     val migrations: List<LocalMigration>
         get() = listOf(
             V001_NATIVE_STORAGE,
@@ -624,7 +624,7 @@ internal object LocalSchemaMigrator {
      * so the production open path calls this after Room is open; a removed,
      * gapped or future ledger must stop startup instead of reaching Ready.
      */
-    fun validate(connection: SQLiteConnection, migrations: List<LocalMigration> = AirmedyLocalSchema.migrations) {
+    fun validate(connection: SQLiteConnection, migrations: List<LocalMigration> = SistrumLocalSchema.migrations) {
         validatePlan(migrations)
         val applied = appliedVersions(connection)
         if (applied != migrations.take(applied.size).map { it.version }) {
@@ -635,7 +635,7 @@ internal object LocalSchemaMigrator {
         }
     }
 
-    fun validate(db: SupportSQLiteDatabase, migrations: List<LocalMigration> = AirmedyLocalSchema.migrations) =
+    fun validate(db: SupportSQLiteDatabase, migrations: List<LocalMigration> = SistrumLocalSchema.migrations) =
         validate(SupportSQLiteConnection(db), migrations)
 
     /**
@@ -648,7 +648,7 @@ internal object LocalSchemaMigrator {
      */
     fun upgrade(
         db: SupportSQLiteDatabase,
-        migrations: List<LocalMigration> = AirmedyLocalSchema.migrations,
+        migrations: List<LocalMigration> = SistrumLocalSchema.migrations,
         checkCancelled: () -> Unit = {},
     ) {
         validatePlan(migrations)
@@ -663,7 +663,7 @@ internal object LocalSchemaMigrator {
      * Room hands to `useWriterConnection` is a [androidx.room.PooledConnection],
      * not a raw `SQLiteConnection`).
      */
-    suspend fun validate(connection: androidx.room.PooledConnection, migrations: List<LocalMigration> = AirmedyLocalSchema.migrations) {
+    suspend fun validate(connection: androidx.room.PooledConnection, migrations: List<LocalMigration> = SistrumLocalSchema.migrations) {
         validatePlan(migrations)
         val applied = connection.usePrepared("SELECT version FROM schema_migrations ORDER BY version") { statement ->
             buildList { while (statement.step()) add(statement.getInt(0)) }
@@ -683,7 +683,7 @@ internal object LocalSchemaMigrator {
      */
     fun apply(
         connection: SQLiteConnection,
-        migrations: List<LocalMigration> = AirmedyLocalSchema.migrations,
+        migrations: List<LocalMigration> = SistrumLocalSchema.migrations,
         ownsTransaction: Boolean? = null,
         checkCancelled: () -> Unit = {},
         checkBeforeCommit: () -> Unit = checkCancelled,
@@ -725,7 +725,7 @@ internal object LocalSchemaMigrator {
 
     fun apply(
         db: SupportSQLiteDatabase,
-        migrations: List<LocalMigration> = AirmedyLocalSchema.migrations,
+        migrations: List<LocalMigration> = SistrumLocalSchema.migrations,
         ownsTransaction: Boolean? = null,
         checkCancelled: () -> Unit = {},
         checkBeforeCommit: () -> Unit = checkCancelled,

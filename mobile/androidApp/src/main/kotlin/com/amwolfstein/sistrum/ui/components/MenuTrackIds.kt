@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.CancellationException
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.logging.AirmedyLog
+import com.amwolfstein.sistrum.logging.SistrumLog
 
 /** The read behind one opening of a context menu: pending, [ids] or [failed]. */
 internal class MenuTrackIds(val ids: List<String>?, val failed: Boolean, val retry: () -> Unit)
@@ -34,7 +34,7 @@ internal fun rememberMenuTrackIds(open: Boolean, load: suspend () -> List<String
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: Exception) {
-            AirmedyLog.w("LocalLibrary", "Reading menu tracks failed: ${error.javaClass.simpleName}")
+            SistrumLog.w("LocalLibrary", "Reading menu tracks failed: ${error.javaClass.simpleName}")
             Result.failure(error)
         }
     }

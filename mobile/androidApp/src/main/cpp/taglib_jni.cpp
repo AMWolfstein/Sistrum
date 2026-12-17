@@ -145,7 +145,7 @@ TagLib_File *openStream(TagLib::IOStream *stream, jint fileType) {
 }
 
 void openTagLib(TagLibFile &file, const char *path, jint fileType, bool writable) {
-    const int descriptor = airmedy_descriptor_of(path);
+    const int descriptor = sistrum_descriptor_of(path);
     if (descriptor < 0) {
         file.value = fileType >= 0
             ? taglib_file_new_type(path, static_cast<TagLib_File_Type>(fileType))
@@ -226,8 +226,8 @@ jobjectArray readTags(JNIEnv *env, jbyteArray pathBytes, jint fileType) {
     json += "\"duration\":" + std::to_string(taglib_audioproperties_length(audio));
     json += ",\"bitrate\":" + std::to_string(taglib_audioproperties_bitrate(audio));
     json += ",\"sampleRate\":" + std::to_string(taglib_audioproperties_samplerate(audio));
-    json += ",\"bitDepth\":" + std::to_string(airmedy_bit_depth(audio));
-    json += ",\"codec\":" + jsonString(airmedy_codec(audio));
+    json += ",\"bitDepth\":" + std::to_string(sistrum_bit_depth(audio));
+    json += ",\"codec\":" + jsonString(sistrum_codec(audio));
     json += "}}";
 
     std::vector<unsigned char> artwork;
@@ -371,7 +371,7 @@ jboolean writeTags(
             return JNI_FALSE;
         }
         const std::string mime = javaString(env, mimeValue);
-        if (airmedy_set_picture(
+        if (sistrum_set_picture(
                 file.value, artwork.data(), static_cast<unsigned int>(size),
                 mime.empty() ? "image/jpeg" : mime.c_str()) == 0) {
             throwIo(env, "TagLib could not replace the embedded picture");

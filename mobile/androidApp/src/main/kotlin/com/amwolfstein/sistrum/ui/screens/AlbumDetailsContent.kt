@@ -38,7 +38,7 @@ import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackContextMenuActions
 import com.amwolfstein.sistrum.ui.components.trackInfoArtworkSize
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 private const val AlbumTrackDividerTag = "album-detail-track-divider"
 
@@ -72,7 +72,7 @@ internal fun AlbumDetailsContent(
         )
         return
     }
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var contextTrack by remember { mutableStateOf<String?>(null) }
     var albumMenuExpanded by remember(album.id) { mutableStateOf(false) }
     val trackCount = pluralStringResource(R.plurals.album_details_track_count, uiState.tracks.size, uiState.tracks.size)

@@ -32,7 +32,7 @@ import com.amwolfstein.sistrum.lyrics.LyricsPluginStatus
 import com.amwolfstein.sistrum.lyrics.LyricsProviderPreference
 import com.amwolfstein.sistrum.lyrics.LocalLyricsSettings
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -47,7 +47,7 @@ class IntegrationContentTest {
         var lyrics = false
         var artwork = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 IntegrationContent(
                     onLyricsSelected = { lyrics = true },
                     onArtistArtworkSelected = { artwork = true },
@@ -68,7 +68,7 @@ class IntegrationContentTest {
         // The desktop form replaced the mobile-only source picker with the local-lyrics preference.
         var prefer = true
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LyricsContent(
                     localLyrics = LyricsSettingsUiState(settings = LocalLyricsSettings(preferLocal = true)),
                     onPreferLocalChanged = { prefer = it },
@@ -88,7 +88,7 @@ class IntegrationContentTest {
         var chose = false
         var cleared = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LyricsContent(
                     localLyrics = LyricsSettingsUiState(
                         settings = LocalLyricsSettings(
@@ -123,7 +123,7 @@ class IntegrationContentTest {
         var chose = false
         var cleared = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LyricsContent(
                     localLyrics = LyricsSettingsUiState(
                         settings = LocalLyricsSettings(
@@ -305,7 +305,7 @@ class IntegrationContentTest {
     ): MutableList<LyricsPluginSettingsAction> {
         val actions = mutableListOf<LyricsPluginSettingsAction>()
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 // Smaller density so every card is on screen: the drag checks compare on-screen bounds.
                 CompositionLocalProvider(LocalDensity provides Density(2f)) { Column {
                     LyricsPluginCards(
@@ -334,7 +334,7 @@ class IntegrationContentTest {
     fun U_SET_14_lyrics_plugin_settings_show_provider_cards_and_install() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LyricsContent(
                     localLyrics = LyricsSettingsUiState(),
                     plugins = LyricsPluginSettingsState(

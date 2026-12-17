@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun HomeContent(
@@ -80,7 +80,7 @@ internal fun HomeContent(
                 Box(modifier = Modifier.padding(horizontal = 24.dp)) {
                     HeroCard(
                         symbol = MaterialSymbols.MusicNote,
-                        iconBackground = LocalAirmedyColors.current.primary,
+                        iconBackground = LocalSistrumColors.current.primary,
                         title = stringResource(R.string.library_empty_title),
                         description = stringResource(R.string.library_empty_description),
                     )
@@ -139,7 +139,7 @@ internal fun HomeContent(
 @Composable
 private fun HomeNotice(title: String, action: String, onAction: () -> Unit) {
     Column(Modifier.padding(horizontal = 24.dp)) {
-        Text(title, color = LocalAirmedyColors.current.textMain, style = MaterialTheme.typography.bodyMedium)
+        Text(title, color = LocalSistrumColors.current.textMain, style = MaterialTheme.typography.bodyMedium)
         TextButton(onClick = onAction) { Text(action) }
     }
 }
@@ -160,7 +160,7 @@ private fun HomeTrackSection(
 ) {
     if (tracks.isEmpty()) return
 
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val lineHeight = (DiscCardTextLineHeight.value * LocalDensity.current.fontScale).dp
     val rowHeight = homeTrackSectionRowHeight(lineHeight)
     var contextTrack by remember { mutableStateOf<LibraryTrack?>(null) }

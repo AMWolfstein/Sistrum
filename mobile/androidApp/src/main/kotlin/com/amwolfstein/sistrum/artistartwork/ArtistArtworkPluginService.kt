@@ -337,7 +337,7 @@ internal class OkHttpArtistArtworkDownload(
     }
 }
 
-internal fun createArtistArtworkPluginService(application: com.amwolfstein.sistrum.AirmedyApplication): ArtistArtworkPluginService {
+internal fun createArtistArtworkPluginService(application: com.amwolfstein.sistrum.SistrumApplication): ArtistArtworkPluginService {
     val root = application.filesDir.toPath().resolve("plugins").resolve("artist-artwork")
     val repository = com.amwolfstein.sistrum.library.storage.LocalLibraryRepository(application.storage.database)
     return ArtistArtworkPluginService(

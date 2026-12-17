@@ -12,7 +12,7 @@ set -euo pipefail
 VERSION="2.3.2"
 SHA256="3ca2d8afaa7f1cf7f6ed10e511ebc368bfacd6dcaa3dbfa690b89e502e8963dc"
 URL="https://taglib.org/releases/taglib-${VERSION}.tar.gz"
-OWNED=".airmedy-taglib-build-owned"
+OWNED=".sistrum-taglib-build-owned"
 
 if [[ $# -ne 1 ]]; then
     echo "usage: $0 <destination>" >&2

@@ -10,7 +10,7 @@ import com.amwolfstein.sistrum.library.model.LibraryArtist
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.screens.LibrarySearchContent
 import com.amwolfstein.sistrum.ui.screens.LibrarySearchUiState
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +23,7 @@ class SearchDeviceTest {
     fun U_LIB_17_search_screen_shows_local_results_and_routes_a_track_tap() {
         var played: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LibrarySearchContent(
                     uiState = LibrarySearchUiState(
                         query = "blue",

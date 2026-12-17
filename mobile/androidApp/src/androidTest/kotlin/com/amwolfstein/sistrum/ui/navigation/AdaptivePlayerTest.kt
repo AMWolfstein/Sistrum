@@ -49,7 +49,7 @@ import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -920,7 +920,7 @@ class AdaptivePlayerTest {
             (insets.getLeft(this, LayoutDirection.Ltr) + insets.getRight(this, LayoutDirection.Ltr)).toDp()
         }
         val verticalInsets = with(LocalDensity.current) { (insets.getTop(this) + insets.getBottom(this)).toDp() }
-        AirmedyTheme(themeMode = theme) { AnchoredPopupMenuHost(hazeState = null) {
+        SistrumTheme(themeMode = theme) { AnchoredPopupMenuHost(hazeState = null) {
             FullScreenPlayer(
                 visible = true, dragProgress = 0f, isDragging = false, openingFromMiniPlayerSwipe = false,
                 playbackState = if (preparing) PlaybackState.Preparing(item.copy(trackId = currentTrackId))

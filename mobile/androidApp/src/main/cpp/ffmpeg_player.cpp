@@ -70,7 +70,7 @@ void free_media(SourceSlot &slot) {
     av_frame_free(&slot.frame);
     av_packet_free(&slot.packet);
     avcodec_free_context(&slot.codec);
-    airmedy_close_input(&slot.format);
+    sistrum_close_input(&slot.format);
     slot.audio_stream = -1;
 }
 
@@ -165,7 +165,7 @@ void start_worker(SourceSlot &s, int64_t ms) {
 bool open_slot(SourceSlot &slot, const std::string &path, int output_rate, float normalization_gain_db,
                std::string &error) {
     slot.id = next_deck_id.fetch_add(1);
-    if (airmedy_open_input(&slot.format, path.c_str(), nullptr, nullptr) < 0 ||
+    if (sistrum_open_input(&slot.format, path.c_str(), nullptr, nullptr) < 0 ||
         avformat_find_stream_info(slot.format, nullptr) < 0) {
         error = "FFmpeg could not open this audio file";
         free_media(slot);

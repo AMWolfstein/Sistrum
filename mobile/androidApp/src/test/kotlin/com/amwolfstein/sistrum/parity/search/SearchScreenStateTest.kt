@@ -29,7 +29,7 @@ import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
 import com.amwolfstein.sistrum.library.search.LocalSearchResults
 import com.amwolfstein.sistrum.library.search.PlaylistPreviewProvider
 import com.amwolfstein.sistrum.library.search.SearchProvider
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.ui.screens.LibrarySearchViewModel
 import org.junit.After
@@ -49,7 +49,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class SearchScreenStateTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var library: LocalLibraryRepository
     private lateinit var playlists: LocalPlaylistRepository
     private lateinit var artwork: DiskArtworkCache
@@ -57,8 +57,8 @@ class SearchScreenStateTest {
     @Before
     fun setUp() = runBlocking {
         Dispatchers.setMain(Dispatchers.Unconfined)
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-search-screen-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-search-screen-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         storage.start()
         library = LocalLibraryRepository(storage.database)
         playlists = LocalPlaylistRepository(storage.database, library)

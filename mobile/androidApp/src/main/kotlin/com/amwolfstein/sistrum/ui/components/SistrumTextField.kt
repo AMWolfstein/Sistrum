@@ -35,7 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import com.amwolfstein.sistrum.R
 
 /**
@@ -44,19 +44,19 @@ import com.amwolfstein.sistrum.R
  * A non-empty value shows a clear action by default. Set [showClearButton] to `false` to hide
  * it, or provide [trailingContent] to replace it.
  */
-enum class AirmedyTextFieldSize(val height: Int, val horizontalPadding: Int, val textSize: Int) {
+enum class SistrumTextFieldSize(val height: Int, val horizontalPadding: Int, val textSize: Int) {
     Small(height = 40, horizontalPadding = 16, textSize = 14),
     Medium(height = 48, horizontalPadding = 18, textSize = 15),
     Large(height = 56, horizontalPadding = 20, textSize = 16),
 }
 
 @Composable
-fun AirmedyTextField(
+fun SistrumTextField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
     modifier: Modifier = Modifier,
-    size: AirmedyTextFieldSize = AirmedyTextFieldSize.Medium,
+    size: SistrumTextFieldSize = SistrumTextFieldSize.Medium,
     leadingSymbol: String? = null,
     showPlaceholderAndLeadingSymbol: Boolean = true,
     showClearButton: Boolean = true,
@@ -65,7 +65,7 @@ fun AirmedyTextField(
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
     onDone: () -> Unit = {},
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val focusManager = LocalFocusManager.current
     val shape = RoundedCornerShape((size.height / 2).dp)
     val showsDefaultClearAction = trailingContent == null && showClearButton && enabled && value.isNotEmpty()
@@ -109,7 +109,7 @@ fun AirmedyTextField(
                 }
                 when {
                     trailingContent != null -> trailingContent()
-                    showsDefaultClearAction -> AirmedyTextFieldClearButton(
+                    showsDefaultClearAction -> SistrumTextFieldClearButton(
                         label = stringResource(R.string.text_field_clear),
                         onClick = { onValueChange("") },
                         endPadding = size.horizontalPadding.dp,
@@ -121,12 +121,12 @@ fun AirmedyTextField(
 }
 
 @Composable
-private fun AirmedyTextFieldClearButton(
+private fun SistrumTextFieldClearButton(
     label: String,
     onClick: () -> Unit,
     endPadding: Dp,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(
         modifier = Modifier
             .size(48.dp)

@@ -28,7 +28,7 @@ import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.listening.PlaybackAttempt
 import com.amwolfstein.sistrum.library.listening.PlaybackEndReason
 import com.amwolfstein.sistrum.library.listening.PlaybackListeningTracker
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.player.DailyPlaybackAttemptStat
 import com.amwolfstein.sistrum.player.DailyTrackListeningStat
 import com.amwolfstein.sistrum.player.ListeningSession as LegacyListeningSession
@@ -50,14 +50,14 @@ import org.robolectric.annotation.Config
 class ListeningParityTest {
     private val t0 = 1_800_000_000_000L
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalListeningRepository
     private var id = 0
 
     @Before
     fun setUp() = runBlocking {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-listening-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-listening-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(
             RuntimeEnvironment.getApplication(),
             root,
             development = false,
@@ -473,7 +473,7 @@ class ListeningParityTest {
         repository.recordAttemptStart(PlaybackAttempt("a", "local", t0, 0))
         db().execSQL("UPDATE listening_track_snapshots SET title='Cached Title' WHERE track_id='local'")
         storage.close()
-        storage = AirmedyStorage(
+        storage = SistrumStorage(
             RuntimeEnvironment.getApplication(),
             root,
             development = false,
@@ -669,7 +669,7 @@ class ListeningParityTest {
         repository.recordAttemptStart(PlaybackAttempt("open", "kept", t0, 0))
         storage.close()
 
-        storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         storage.start()
         repository = repository("phone")
         repository.recoverOpenAttempts()

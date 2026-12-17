@@ -37,17 +37,17 @@ import com.amwolfstein.sistrum.domain.LibraryPolicy
 import com.amwolfstein.sistrum.domain.LibrarySettings
 import com.amwolfstein.sistrum.domain.WatchedFolder
 import com.amwolfstein.sistrum.library.scan.LibraryPhase
-import com.amwolfstein.sistrum.ui.components.AirmedyDialog
-import com.amwolfstein.sistrum.ui.components.AirmedyDialogDismissPolicy
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButton
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButtonVariant
-import com.amwolfstein.sistrum.ui.components.AirmedyTextField
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
+import com.amwolfstein.sistrum.ui.components.SistrumDialogDismissPolicy
+import com.amwolfstein.sistrum.ui.components.SistrumPillButton
+import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
 import com.amwolfstein.sistrum.ui.components.Card
 import com.amwolfstein.sistrum.ui.components.LabeledCard
 import com.amwolfstein.sistrum.ui.components.RadioList
 import com.amwolfstein.sistrum.ui.components.SelectionOption
 import com.amwolfstein.sistrum.ui.components.TextHelper
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 internal val LibraryScanIntervals = listOf("15m", "30m", "1h", "launch", "manual")
 
@@ -56,7 +56,7 @@ internal val LibraryScanIntervals = listOf("15m", "30m", "1h", "launch", "manual
  * only its Cancel button may cancel the scan. Back and an outside tap do
  * nothing, including while a removal has no Cancel button.
  */
-internal val LibraryScanProgressDismissPolicy = AirmedyDialogDismissPolicy.NonDismissable
+internal val LibraryScanProgressDismissPolicy = SistrumDialogDismissPolicy.NonDismissable
 
 internal fun delimiterValidationError(value: String, existing: List<String>): Int? {
     if (value.isEmpty()) return R.string.library_delimiter_error_empty
@@ -86,7 +86,7 @@ internal fun LibrarySettingsContent(
             text = stringResource(R.string.library_settings_loading),
             modifier = modifier.testTag("library.loading"),
             style = MaterialTheme.typography.bodyMedium,
-            color = LocalAirmedyColors.current.textMuted,
+            color = LocalSistrumColors.current.textMuted,
         )
         return
     }
@@ -129,7 +129,7 @@ internal fun LibrarySettingsContent(
                 Text(
                     text = stringResource(R.string.library_delimiters_description),
                     style = MaterialTheme.typography.bodySmall,
-                    color = LocalAirmedyColors.current.textMuted,
+                    color = LocalSistrumColors.current.textMuted,
                 )
                 if (state.pendingResync) {
                     Text(
@@ -137,13 +137,13 @@ internal fun LibrarySettingsContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                LocalAirmedyColors.current.buttonSecondary,
+                                LocalSistrumColors.current.buttonSecondary,
                                 RoundedCornerShape(12.dp),
                             )
                             .padding(12.dp)
                             .testTag("library.pendingResync"),
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalAirmedyColors.current.textMain,
+                        color = LocalSistrumColors.current.textMain,
                     )
                 }
                 DelimiterEditor(
@@ -188,7 +188,7 @@ internal fun LibrarySettingsContent(
     }
 
     folderToRemove?.let { folder ->
-        AirmedyDialog(
+        SistrumDialog(
             title = stringResource(R.string.library_remove_folder_title),
             description = stringResource(R.string.library_remove_folder_description, folder.path),
             dismissLabel = stringResource(R.string.cancel),
@@ -198,7 +198,7 @@ internal fun LibrarySettingsContent(
                 folderToRemove = null
                 onRemoveFolder(folder)
             },
-            confirmVariant = AirmedyPillButtonVariant.Destructive,
+            confirmVariant = SistrumPillButtonVariant.Destructive,
         )
     }
     if (state.showsProgress) {
@@ -213,7 +213,7 @@ private fun LibraryFoldersCard(
     onRemoveFolder: (WatchedFolder) -> Unit,
     onRelinkFolder: (WatchedFolder) -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Card {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -230,10 +230,10 @@ private fun LibraryFoldersCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.textMuted,
             )
-            AirmedyPillButton(
+            SistrumPillButton(
                 label = stringResource(R.string.library_add_folder),
                 onClick = onAddFolder,
-                variant = AirmedyPillButtonVariant.Secondary,
+                variant = SistrumPillButtonVariant.Secondary,
                 enabled = !state.controlsLocked,
                 modifier = Modifier.testTag("library.addFolder"),
             )
@@ -301,17 +301,17 @@ private fun LibraryActionsCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            AirmedyPillButton(
+            SistrumPillButton(
                 label = stringResource(R.string.library_sync_library),
                 onClick = onSync,
-                variant = AirmedyPillButtonVariant.Primary,
+                variant = SistrumPillButtonVariant.Primary,
                 enabled = !state.controlsLocked && state.folders.isNotEmpty(),
                 modifier = Modifier.testTag("library.sync"),
             )
-            AirmedyPillButton(
+            SistrumPillButton(
                 label = stringResource(R.string.library_optimize_search),
                 onClick = onOptimizeSearch,
-                variant = AirmedyPillButtonVariant.Secondary,
+                variant = SistrumPillButtonVariant.Secondary,
                 enabled = state.optimizeSearchAvailable,
                 modifier = Modifier.testTag("library.optimize"),
             )
@@ -322,7 +322,7 @@ private fun LibraryActionsCard(
 
 @Composable
 private fun LibraryFailureCard(state: LibrarySettingsUiState) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Card {
         Column(
             modifier = Modifier
@@ -370,7 +370,7 @@ private fun LibraryProgressDialog(state: LibrarySettingsUiState, onCancel: () ->
     } else {
         stringResource(R.string.library_phase_scanning)
     }
-    AirmedyDialog(
+    SistrumDialog(
         title = stringResource(phaseLabel(state.phase)),
         description = description,
         dismissLabel = stringResource(R.string.cancel),
@@ -385,7 +385,7 @@ private fun LibraryProgressDialog(state: LibrarySettingsUiState, onCancel: () ->
                     .fillMaxWidth()
                     .testTag("library.progress.path"),
                 style = MaterialTheme.typography.bodySmall,
-                color = LocalAirmedyColors.current.textMuted,
+                color = LocalSistrumColors.current.textMuted,
             )
         }
     }
@@ -399,7 +399,7 @@ private fun DelimiterEditor(
     enabled: Boolean,
     onChanged: (List<String>) -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var draft by remember { mutableStateOf("") }
     var errorRes by remember { mutableStateOf<Int?>(null) }
     fun add() {
@@ -450,7 +450,7 @@ private fun DelimiterEditor(
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AirmedyTextField(
+                SistrumTextField(
                     value = draft,
                     onValueChange = {
                         draft = it
@@ -465,10 +465,10 @@ private fun DelimiterEditor(
                         .testTag("library.delimiters.$identifier.input"),
                 )
                 Spacer(Modifier.width(8.dp))
-                AirmedyPillButton(
+                SistrumPillButton(
                     label = stringResource(R.string.library_delimiter_add),
                     onClick = ::add,
-                    variant = AirmedyPillButtonVariant.Secondary,
+                    variant = SistrumPillButtonVariant.Secondary,
                     enabled = enabled,
                     modifier = Modifier
                         .width(96.dp)
@@ -500,7 +500,7 @@ internal data class LibraryAnalysisActions(
 /** Port of desktop `LibraryAnalysisSection` (pinned e03ae81). */
 @Composable
 private fun LibraryAnalysisCard(analysis: AnalysisSettingsUiState, actions: LibraryAnalysisActions) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val enabled = analysis.settings.enabled
     LabeledCard(label = stringResource(R.string.library_analysis_title), modifier = Modifier.testTag("analysis.section")) {
         Column(Modifier.fillMaxWidth()) {
@@ -546,10 +546,10 @@ private fun LibraryAnalysisCard(analysis: AnalysisSettingsUiState, actions: Libr
                     if (analysis.paused) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.library_analysis_paused), modifier = Modifier.weight(1f).testTag("analysis.paused"), style = MaterialTheme.typography.bodySmall, color = colors.textMuted)
-                            AirmedyPillButton(
+                            SistrumPillButton(
                                 label = stringResource(R.string.library_analysis_resume),
                                 onClick = actions.onResume,
-                                variant = AirmedyPillButtonVariant.Secondary,
+                                variant = SistrumPillButtonVariant.Secondary,
                                 enabled = !analysis.busy,
                                 modifier = Modifier.width(180.dp).testTag("analysis.resume"),
                             )
@@ -572,10 +572,10 @@ private fun LibraryAnalysisCard(analysis: AnalysisSettingsUiState, actions: Libr
                             Text(failure.path, style = MaterialTheme.typography.bodySmall, color = colors.textMuted, maxLines = 1, overflow = TextOverflow.MiddleEllipsis)
                         }
                     }
-                    AirmedyPillButton(
+                    SistrumPillButton(
                         label = stringResource(R.string.library_analysis_retry),
                         onClick = actions.onRetry,
-                        variant = AirmedyPillButtonVariant.Secondary,
+                        variant = SistrumPillButtonVariant.Secondary,
                         enabled = !analysis.busy,
                         modifier = Modifier.testTag("analysis.retry"),
                     )
@@ -603,7 +603,7 @@ private fun LibraryAnalysisCard(analysis: AnalysisSettingsUiState, actions: Libr
         }
     }
     analysis.error?.let { error ->
-        AirmedyDialog(
+        SistrumDialog(
             title = stringResource(R.string.library_analysis_error),
             description = error,
             dismissLabel = stringResource(R.string.ok),

@@ -18,7 +18,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
 class AppDataUsageParityTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
-    private val root = File(System.getProperty("java.io.tmpdir"), "airmedy-data-size-${System.nanoTime()}")
+    private val root = File(System.getProperty("java.io.tmpdir"), "sistrum-data-size-${System.nanoTime()}")
 
     @After
     fun tearDown() {

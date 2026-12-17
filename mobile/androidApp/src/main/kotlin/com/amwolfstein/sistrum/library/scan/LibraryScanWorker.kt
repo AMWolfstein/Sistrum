@@ -9,7 +9,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 
 /**
  * Background half of `D-LIB-10` / `D-13`. The worker shares the app-scoped
@@ -27,7 +27,7 @@ internal class LibraryScanWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
-        val application = applicationContext as? AirmedyApplication ?: return Result.failure()
+        val application = applicationContext as? SistrumApplication ?: return Result.failure()
         val scanner = application.libraryRuntime.awaitService()
             ?: return if (runAttemptCount < 3) Result.retry() else Result.failure()
         // A delayed fallback must not scan after the user chose Manual.

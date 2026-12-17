@@ -17,7 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import com.amwolfstein.sistrum.player.PlaybackService
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.decodeSampledArtwork

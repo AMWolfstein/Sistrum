@@ -18,7 +18,7 @@ import androidx.window.layout.FoldingFeature
 import com.amwolfstein.sistrum.ui.navigation.PlayerFoldingFeature
 import com.amwolfstein.sistrum.ui.navigation.PlayerFoldOrientation
 import android.os.Bundle
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
 import android.os.Build
 import android.Manifest
@@ -68,7 +68,7 @@ import android.view.WindowInsetsController
 import android.view.KeyEvent
 import android.view.View
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.settings.ThemePreferences
 import com.amwolfstein.sistrum.library.model.LibraryArtist
 import com.amwolfstein.sistrum.domain.WatchedFolder
@@ -157,19 +157,19 @@ class MainActivity : ComponentActivity() {
                 ReleaseChannel.Android,
             ),
             BuildConfig.VERSION_NAME,
-            { error -> com.amwolfstein.sistrum.logging.AirmedyLog.w("SistrumUpdate", "Update check failed", error) },
+            { error -> com.amwolfstein.sistrum.logging.SistrumLog.w("SistrumUpdate", "Update check failed", error) },
         )
     }
     private val lyricsPluginSettingsViewModel: LyricsPluginSettingsViewModel by viewModels {
-        LyricsPluginSettingsViewModel.factory((application as AirmedyApplication).lyricsPlugins)
+        LyricsPluginSettingsViewModel.factory((application as SistrumApplication).lyricsPlugins)
     }
     private val lyricsLibraryViewModel: LyricsLibraryViewModel by viewModels()
     private val artistArtworkSettingsViewModel: ArtistArtworkSettingsViewModel by viewModels()
     private val artistArtworkEditorViewModel: ArtistArtworkEditorViewModel by viewModels {
-        ArtistArtworkEditorViewModel.Factory(application as AirmedyApplication)
+        ArtistArtworkEditorViewModel.Factory(application as SistrumApplication)
     }
     private val metadataEditViewModel: com.amwolfstein.sistrum.ui.screens.MetadataEditViewModel by viewModels {
-        com.amwolfstein.sistrum.ui.screens.MetadataEditViewModel.Factory(application as AirmedyApplication)
+        com.amwolfstein.sistrum.ui.screens.MetadataEditViewModel.Factory(application as SistrumApplication)
     }
     private var artistArtworkEditing: LibraryArtist? = null
     private var artistArtworkLocalPickToken: Int? = null
@@ -256,7 +256,7 @@ class MainActivity : ComponentActivity() {
     private val analysisSettingsViewModel: com.amwolfstein.sistrum.ui.screens.AnalysisSettingsViewModel by viewModels()
     private val libraryDisplayPreferences by lazy { LibraryDisplayPreferences(applicationContext) }
     private val localDetailSnapshots: LocalDetailSnapshots by lazy {
-        val runtime = (application as AirmedyApplication).libraryRuntime
+        val runtime = (application as SistrumApplication).libraryRuntime
         LocalDetailSnapshots(
             AndroidPlaylistRuntime.library(),
             runtime.artworkCache,
@@ -272,7 +272,7 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val insightViewModel: InsightViewModel by viewModels {
-        val app = application as AirmedyApplication
+        val app = application as SistrumApplication
         InsightViewModel.Factory(
             analytics = app.listening.analytics,
             listening = app.listening.repository,
@@ -308,7 +308,7 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val playlistsViewModel: LibraryPlaylistsViewModel by viewModels {
-        val application = application as AirmedyApplication
+        val application = application as SistrumApplication
         val runtime = application.libraryRuntime
         LibraryPlaylistsViewModel.Factory(
             applicationContext,
@@ -321,7 +321,7 @@ class MainActivity : ComponentActivity() {
         )
     }
     private val searchViewModel: LibrarySearchViewModel by viewModels {
-        val runtime = (application as AirmedyApplication).libraryRuntime
+        val runtime = (application as SistrumApplication).libraryRuntime
         val library = AndroidPlaylistRuntime.library()
         LibrarySearchViewModel.Factory(
             searchService = com.amwolfstein.sistrum.library.search.LocalSearchService(
@@ -340,7 +340,7 @@ class MainActivity : ComponentActivity() {
         AlbumDetailsViewModel.Factory(localDetailSnapshots, AndroidPlaybackRuntime.controller())
     }
     private val playlistDetailsViewModel: PlaylistDetailsViewModel by viewModels {
-        val application = application as AirmedyApplication
+        val application = application as SistrumApplication
         val runtime = application.libraryRuntime
         PlaylistDetailsViewModel.Factory(
             AndroidPlaylistRuntime.service(),
@@ -382,7 +382,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun bootstrap(): LibraryBootstrap = (application as AirmedyApplication).bootstrap
+    private fun bootstrap(): LibraryBootstrap = (application as SistrumApplication).bootstrap
 
     private fun bootstrapReady(): Boolean = bootstrap().status.value is BootstrapStatus.Ready
 
@@ -446,12 +446,12 @@ class MainActivity : ComponentActivity() {
             requestFocus()
         }
         setContent {
-            val bootstrapStatus by (application as AirmedyApplication).bootstrap.status.collectAsStateWithLifecycle()
+            val bootstrapStatus by (application as SistrumApplication).bootstrap.status.collectAsStateWithLifecycle()
             if (bootstrapStatus !is BootstrapStatus.Ready) {
-                AirmedyTheme(themeMode = ThemeMode.System) {
+                SistrumTheme(themeMode = ThemeMode.System) {
                     StorageStartupScreen(
                         status = bootstrapStatus,
-                        onRetry = { (application as AirmedyApplication).bootstrap.retry() },
+                        onRetry = { (application as SistrumApplication).bootstrap.retry() },
                     )
                 }
                 return@setContent
@@ -497,7 +497,7 @@ class MainActivity : ComponentActivity() {
             }
             val librarySnapshot by localDetailSnapshots.state.collectAsStateWithLifecycle()
             val localFavorites by remember {
-                val runtime = (application as AirmedyApplication).libraryRuntime
+                val runtime = (application as SistrumApplication).libraryRuntime
                 localFavoritesFlow(AndroidPlaylistRuntime.library(), checkNotNull(runtime.service))
             }.collectAsStateWithLifecycle(initialValue = emptyMap())
             val allTracks = remember(librarySnapshot, localFavorites) {
@@ -567,13 +567,13 @@ class MainActivity : ComponentActivity() {
             val lyricsPreferences = remember { LyricsPreferences(applicationContext) }
             val lyricsLibrary = remember {
                 com.amwolfstein.sistrum.library.storage.LocalLibraryRepository(
-                    (application as AirmedyApplication).storage.database,
+                    (application as SistrumApplication).storage.database,
                 )
             }
             val lyricsService = remember(lyricsLibrary) {
                 AndroidLyricsService(
                     lyricsLibrary,
-                    (application as AirmedyApplication).lyricsPlugins,
+                    (application as SistrumApplication).lyricsPlugins,
                 )
             }
             val preferenceScope = rememberCoroutineScope()
@@ -1041,10 +1041,10 @@ class MainActivity : ComponentActivity() {
                 },
                 moodAnalysisEnabled = libraryAnalysisEnabled == true,
                 loadMoodGrid = {
-                    com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository((application as AirmedyApplication).storage.database).moodDensityGrid()
+                    com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository((application as SistrumApplication).storage.database).moodDensityGrid()
                 },
                 recheckMoodAnalysis = {
-                    com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository((application as AirmedyApplication).storage.database).analysisEnabled()
+                    com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository((application as SistrumApplication).storage.database).analysisEnabled()
                 },
             )
             val editingArtist = artistArtworkEditing
@@ -1097,7 +1097,7 @@ class MainActivity : ComponentActivity() {
     private fun openLocalTrack(track: com.amwolfstein.sistrum.library.model.LibraryTrack, share: Boolean) {
         val path = track.audioPath ?: return
         lifecycleScope.launch {
-            val app = application as AirmedyApplication
+            val app = application as SistrumApplication
             val repository = com.amwolfstein.sistrum.library.storage.LocalLibraryRepository(app.storage.database)
             val folder = repository.folderForPath(path)
             val uri = folder?.let { app.libraryFiles.fileUri(it, path) }
@@ -1147,7 +1147,7 @@ class MainActivity : ComponentActivity() {
 
     @androidx.compose.runtime.Composable
     private fun MetadataRecoveryPrompt() {
-        val problems by (application as AirmedyApplication).metadataEditTransaction.recoveryProblems
+        val problems by (application as SistrumApplication).metadataEditTransaction.recoveryProblems
             .collectAsStateWithLifecycle()
         val exportFailed by metadataEditViewModel.recoveryExportFailed.collectAsStateWithLifecycle()
         var dismissed by androidx.compose.runtime.saveable.rememberSaveable {
@@ -1155,7 +1155,7 @@ class MainActivity : ComponentActivity() {
         }
         val paths = problems.mapNotNull { it.path }.distinct().filterNot { it in dismissed }
         if (paths.isEmpty()) return
-        AirmedyTheme(themeMode = ThemeMode.System) {
+        SistrumTheme(themeMode = ThemeMode.System) {
             com.amwolfstein.sistrum.ui.screens.MetadataRecoveryDialog(
                 paths = paths,
                 exportFailed = exportFailed,

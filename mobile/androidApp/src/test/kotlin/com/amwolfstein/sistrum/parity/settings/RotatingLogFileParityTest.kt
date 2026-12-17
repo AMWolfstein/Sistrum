@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.runBlocking
-import com.amwolfstein.sistrum.logging.AirmedyLog
+import com.amwolfstein.sistrum.logging.SistrumLog
 import com.amwolfstein.sistrum.logging.FileLogEntry
 import com.amwolfstein.sistrum.logging.LogRedaction
 import com.amwolfstein.sistrum.logging.RotatingLogFile
@@ -28,7 +28,7 @@ class RotatingLogFileParityTest {
 
     @Before
     fun setUp() {
-        directory = File(System.getProperty("java.io.tmpdir"), "airmedy-log-${System.nanoTime()}").apply { mkdirs() }
+        directory = File(System.getProperty("java.io.tmpdir"), "sistrum-log-${System.nanoTime()}").apply { mkdirs() }
     }
 
     @After
@@ -84,8 +84,8 @@ class RotatingLogFileParityTest {
     @Test
     fun D_DB_34_the_file_sink_never_receives_a_secret() {
         val log = RotatingLogFile(directory)
-        AirmedyLog.install(log)
-        AirmedyLog.i("pairing", "pairing_event")
+        SistrumLog.install(log)
+        SistrumLog.i("pairing", "pairing_event")
         waitFor { log.activeFile.isFile && log.activeFile.readText().contains("pairing_event") }
         val text = log.activeFile.readText()
         assertTrue(text.contains("operation=pairing_event"))
@@ -117,11 +117,11 @@ class RotatingLogFileParityTest {
     @Test
     fun D_DB_34_throwable_text_causes_payloads_and_urls_never_reach_the_file() {
         val log = RotatingLogFile(directory)
-        AirmedyLog.install(log)
+        SistrumLog.install(log)
         val failure = IllegalStateException(
             "provider response token=super-secret payload={\"lyrics\":\"secret\"} https://desktop/sync?sessionKey=also-secret",
         )
-        AirmedyLog.e("sync", "library_sync_failed", failure)
+        SistrumLog.e("sync", "library_sync_failed", failure)
         waitFor { log.activeFile.isFile && log.activeFile.readText().contains("library_sync_failed") }
         val text = log.activeFile.readText()
         assertFalse(text.contains("super-secret"))
@@ -149,8 +149,8 @@ class RotatingLogFileParityTest {
         val notDirectory = File(directory, "not-a-directory").apply { writeText("file") }
         val log = RotatingLogFile(notDirectory)
         assertFalse(runBlocking { log.append(FileLogEntry("ERROR", "app", "failure")) })
-        AirmedyLog.install(log)
-        AirmedyLog.e("app", "Logging failure must not escape")
+        SistrumLog.install(log)
+        SistrumLog.e("app", "Logging failure must not escape")
         Unit
     }
 

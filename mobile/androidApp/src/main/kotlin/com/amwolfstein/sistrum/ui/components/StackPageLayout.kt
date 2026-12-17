@@ -61,7 +61,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 private val PageHorizontalPadding = 24.dp
 private val HeaderTopPadding = 6.dp
@@ -74,7 +74,7 @@ internal const val StackPageTitleTag = "stack-page-title"
 /** The exact glass surface shared by a scrolling page header and its sticky controls. */
 internal fun Modifier.headerGlassSurface(
     hazeState: HazeState?,
-    colors: com.amwolfstein.sistrum.ui.theme.AirmedyColors,
+    colors: com.amwolfstein.sistrum.ui.theme.SistrumColors,
 ): Modifier = clip(RectangleShape)
     .liquidGlassBackground(hazeState, colors)
     .drawBehind {
@@ -151,7 +151,7 @@ fun StackPageHeader(
     backGlassTintAlpha: Float? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val density = LocalDensity.current
     val statusBarPadding = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     val targetTitleStartPadding = PageHorizontalPadding + if (onBackClick != null) {
@@ -252,7 +252,7 @@ fun StackPageHeader(
                 enter = if (animateChanges) fadeIn() else EnterTransition.None,
                 exit = if (animateChanges) fadeOut() else ExitTransition.None,
             ) {
-                AirmedyBackButton(
+                SistrumBackButton(
                     hazeState = hazeState,
                     solid = solidBackButton,
                     glassTint = backGlassTintAlpha?.let { colors.glass.copy(alpha = it) },
@@ -289,7 +289,7 @@ private fun HeaderActionSlot(
 }
 
 @Composable
-fun AirmedyBackButton(
+fun SistrumBackButton(
     hazeState: HazeState?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -297,8 +297,8 @@ fun AirmedyBackButton(
     glassTint: Color? = null,
 ) {
     val label = stringResource(R.string.navigate_back)
-    val colors = LocalAirmedyColors.current
-    AirmedyGlassIconButton(
+    val colors = LocalSistrumColors.current
+    SistrumGlassIconButton(
         hazeState = hazeState,
         symbol = MaterialSymbols.ChevronLeft,
         label = label,
@@ -311,7 +311,7 @@ fun AirmedyBackButton(
 }
 
 @Composable
-fun AirmedyGlassIconButton(
+fun SistrumGlassIconButton(
     hazeState: HazeState?,
     symbol: String,
     label: String,
@@ -321,7 +321,7 @@ fun AirmedyGlassIconButton(
     borderColor: Color? = null,
     glassTint: Color? = null,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(
         modifier = modifier
             .size(HeaderHeight)

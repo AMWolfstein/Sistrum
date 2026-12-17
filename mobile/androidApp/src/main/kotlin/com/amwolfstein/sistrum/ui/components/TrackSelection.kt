@@ -28,7 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.library.model.LibraryPlaylist
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Which rows of one track list are picked. An empty pick means selection mode is off. */
 internal data class TrackSelection(val listKey: String = "", val ids: Set<String> = emptySet()) {
@@ -127,7 +127,7 @@ internal fun SelectableTrackRow(track: LibraryTrack, row: @Composable () -> Unit
         row()
         return
     }
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(propagateMinConstraints = true) {
         row()
         if (host.selection.selecting(list.key)) {

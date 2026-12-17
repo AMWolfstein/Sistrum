@@ -34,7 +34,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Shared virtualized, divided list treatment for Library entity pages. */
 @Composable
@@ -115,7 +115,7 @@ fun <T> LibraryVirtualList(
         }
     }
 
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val alphabeticalIndexEntries = remember(items, alphabeticalIndexKey, filterContent, leadingContent, alphabeticalIndexItemsPerLazyItem) {
         alphabeticalIndexKey?.let { indexKey ->
             alphabeticalIndexEntries(
@@ -217,7 +217,7 @@ fun <T> LibraryVirtualList(
 @Composable
 private fun LibraryListDivider(
     testTag: String?,
-    colors: com.amwolfstein.sistrum.ui.theme.AirmedyColors,
+    colors: com.amwolfstein.sistrum.ui.theme.SistrumColors,
 ) {
     Box(
         modifier = Modifier

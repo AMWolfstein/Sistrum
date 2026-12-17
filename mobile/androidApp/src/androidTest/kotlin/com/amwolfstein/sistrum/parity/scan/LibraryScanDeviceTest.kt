@@ -24,7 +24,7 @@ import com.amwolfstein.sistrum.library.scan.SafPaths
 import com.amwolfstein.sistrum.library.scan.TreeDirectory
 import com.amwolfstein.sistrum.library.scan.TreeEntry
 import com.amwolfstein.sistrum.library.scan.scanWorkPolicy
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -45,7 +45,7 @@ import org.junit.runner.RunWith
 class LibraryScanDeviceTest {
     private lateinit var context: Context
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalLibraryRepository
     private lateinit var files: DeviceLibraryFiles
     private lateinit var service: LibraryService
@@ -57,7 +57,7 @@ class LibraryScanDeviceTest {
         // Keep the real installed app database out of this test: only the
         // legacy probe is redirected, never the product file.
         val isolated = IsolatedContext(context, File(root, "databases"))
-        storage = AirmedyStorage(isolated, root, development = false, ioDispatcher = Dispatchers.IO)
+        storage = SistrumStorage(isolated, root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { storage.start() }
         repository = LocalLibraryRepository(storage.database)
         files = DeviceLibraryFiles(root)

@@ -25,7 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.MainActivity
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 /**
  * System media resumption. System UI binds here, reads the last track and

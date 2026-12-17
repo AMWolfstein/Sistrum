@@ -34,7 +34,7 @@ import com.amwolfstein.sistrum.ui.components.DiscCard
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.TrackRow
 import com.amwolfstein.sistrum.ui.components.formatFileSize
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun InsightContent(
@@ -71,7 +71,7 @@ internal fun InsightContent(
                     Text(
                         stringResource(R.string.insight_showing_range, insightPeriodLabel(loaded)),
                         style = MaterialTheme.typography.labelSmall,
-                        color = LocalAirmedyColors.current.textMuted,
+                        color = LocalSistrumColors.current.textMuted,
                         modifier = Modifier.testTag("insight-library-result-range"),
                     )
                 }
@@ -119,7 +119,7 @@ internal fun InsightContent(
                     Text(
                         stringResource(R.string.insight_showing_range, insightPeriodLabel(loaded)),
                         style = MaterialTheme.typography.labelSmall,
-                        color = LocalAirmedyColors.current.textMuted,
+                        color = LocalSistrumColors.current.textMuted,
                         modifier = Modifier.testTag("insight-listening-result-range"),
                     )
                 }
@@ -178,14 +178,14 @@ internal fun InsightContent(
                             onClick = { onTrackClick(item.track.id) },
                             trailingContent = {
                                 Column(horizontalAlignment = Alignment.End) {
-                                    Text(formatDuration(item.listenedSeconds), style = MaterialTheme.typography.labelMedium, color = LocalAirmedyColors.current.textMuted)
-                                    Text(stringResource(R.string.insight_plays_value, item.playCount), style = MaterialTheme.typography.labelSmall, color = LocalAirmedyColors.current.textMuted)
+                                    Text(formatDuration(item.listenedSeconds), style = MaterialTheme.typography.labelMedium, color = LocalSistrumColors.current.textMuted)
+                                    Text(stringResource(R.string.insight_plays_value, item.playCount), style = MaterialTheme.typography.labelSmall, color = LocalSistrumColors.current.textMuted)
                                 }
                             },
                         )
                         if (index < visibleTracks.lastIndex) {
                             HorizontalDivider(
-                                color = LocalAirmedyColors.current.borderGlass,
+                                color = LocalSistrumColors.current.borderGlass,
                                 thickness = 1.dp,
                                 modifier = Modifier.testTag("insight-track-divider"),
                             )
@@ -194,7 +194,7 @@ internal fun InsightContent(
                     if (state.listening.topTracks.size > 5) {
                         Text(
                             text = stringResource(if (expandedTracks) R.string.insight_show_less else R.string.insight_show_more),
-                            color = LocalAirmedyColors.current.textMuted,
+                            color = LocalSistrumColors.current.textMuted,
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier
                                 .align(Alignment.End)
@@ -230,12 +230,12 @@ private fun InsightErrorRow(onRetry: () -> Unit) {
         Text(
             stringResource(R.string.insight_error),
             style = MaterialTheme.typography.bodyMedium,
-            color = LocalAirmedyColors.current.textMuted,
+            color = LocalSistrumColors.current.textMuted,
         )
         Text(
             stringResource(R.string.insight_retry),
             style = MaterialTheme.typography.labelLarge,
-            color = LocalAirmedyColors.current.primary,
+            color = LocalSistrumColors.current.primary,
             modifier = Modifier
                 .heightIn(min = 48.dp)
                 .clickable(role = Role.Button, onClick = onRetry)
@@ -250,12 +250,12 @@ private fun ListeningHero(state: ListeningInsightState) {
     ChartCard(R.string.insight_total_time, MaterialSymbols.MusicNote) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
             Column {
-                Text(formatDuration(state.listenedSeconds), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = LocalAirmedyColors.current.textMain)
+                Text(formatDuration(state.listenedSeconds), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = LocalSistrumColors.current.textMain)
                 state.changePercent?.let {
-                    Text(stringResource(R.string.insight_change_value, it), style = MaterialTheme.typography.labelMedium, color = LocalAirmedyColors.current.textMuted)
+                    Text(stringResource(R.string.insight_change_value, it), style = MaterialTheme.typography.labelMedium, color = LocalSistrumColors.current.textMuted)
                 }
             }
-            Text(stringResource(R.string.insight_plays_value, state.plays), style = MaterialTheme.typography.labelLarge, color = LocalAirmedyColors.current.textMuted)
+            Text(stringResource(R.string.insight_plays_value, state.plays), style = MaterialTheme.typography.labelLarge, color = LocalSistrumColors.current.textMuted)
         }
         if (state.listenedSeconds > 0) {
             InsightBarChart(state.activity, stringResource(R.string.insight_activity_description), Modifier.padding(top = 20.dp))
@@ -268,7 +268,7 @@ private fun QualityCard(values: List<InsightQuality>) {
     ChartCard(R.string.insight_audio_quality, MaterialSymbols.GraphicEq) {
         if (values.isEmpty()) EmptyInsightText(R.string.insight_no_audio_quality)
         else {
-            val colors = LocalAirmedyColors.current
+            val colors = LocalSistrumColors.current
             InsightDonut(values.map { it.count to qualityColor(it.quality) }, number(values.sumOf { it.count }), stringResource(R.string.insight_audio_quality_description))
             values.forEach { BreakdownRow(qualityLabel(it.quality), it.count, values.sumOf { value -> value.count }, qualityColor(it.quality)) }
         }
@@ -294,7 +294,7 @@ private fun OutcomeCard(state: ListeningInsightState) {
         stringResource(R.string.insight_skipped) to state.skipped,
         stringResource(R.string.insight_stopped) to state.stopped,
     ).sortedByDescending { it.second }
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val palette = listOf(colors.primary, colors.qualityHiRes, colors.textMuted)
     val total = values.sumOf { it.second }
     ChartCard(R.string.insight_playback_outcomes, MaterialSymbols.MusicNote) {

@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryGenre
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import org.junit.Rule
 import org.junit.Test
@@ -23,7 +23,7 @@ class LibraryGenresContentTest {
     @Test
     fun displaysEmptyStateWhenNoGenres() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryGenresContent(LibraryGenresUiState())
 } }
         }
@@ -34,7 +34,7 @@ class LibraryGenresContentTest {
     @Test
     fun displaysGenresInVirtualizedRows() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryGenresContent(
                     LibraryGenresUiState(
                         genres = listOf(
@@ -56,7 +56,7 @@ class LibraryGenresContentTest {
         var nextIds: List<String>? = null
         var addOnly = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryGenresContent(
                     LibraryGenresUiState(genres = listOf(LibraryGenre("a", "Ambient"))),
                     orderedTrackIdsForGenre = { listOf("track-1", "track-2") },

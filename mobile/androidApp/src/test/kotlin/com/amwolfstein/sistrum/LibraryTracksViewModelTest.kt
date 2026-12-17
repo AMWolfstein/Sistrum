@@ -5,7 +5,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.RobolectricTestRunner
 import org.junit.runner.RunWith
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.Md5LibraryIdentity
 import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.domain.MetadataRead
@@ -42,8 +42,8 @@ class LibraryTracksViewModelTest {
 
     @Test
     fun homeSectionsUseListeningHistoryForKeepListeningOrderingAndLimit() = runBlocking {
-        val root = File(System.getProperty("java.io.tmpdir"), "airmedy-home-${System.nanoTime()}").apply { mkdirs() }
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, false, Dispatchers.IO)
+        val root = File(System.getProperty("java.io.tmpdir"), "sistrum-home-${System.nanoTime()}").apply { mkdirs() }
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, false, Dispatchers.IO)
         try {
             storage.start()
             val library = LocalLibraryRepository(storage.database)

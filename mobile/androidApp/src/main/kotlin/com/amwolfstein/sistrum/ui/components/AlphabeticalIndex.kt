@@ -33,7 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.foundation.lazy.LazyListState
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.libraryAlphabeticalIndexLabel
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 internal data class AlphabeticalIndexEntry(val label: String, val itemIndex: Int)
 
@@ -71,7 +71,7 @@ internal fun AlphabeticalIndex(
     var labelsTop by remember { mutableStateOf(0f) }
     var labelsHeight by remember { mutableStateOf(0) }
     var selectedEntry by remember(entries) { mutableStateOf<Int?>(null) }
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val hapticFeedback = LocalHapticFeedback.current
     val indexDescription = "${stringResource(R.string.alphabetical_index)}: ${entries.joinToString { it.label }}"
     LaunchedEffect(selectedEntry) { selectedEntry?.let { listState.scrollToItem(it) } }

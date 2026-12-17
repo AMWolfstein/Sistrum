@@ -15,7 +15,7 @@ import com.amwolfstein.sistrum.ui.screens.ArtistDetailsContent
 import com.amwolfstein.sistrum.ui.screens.ArtistDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.ComposerDetailsContent
 import com.amwolfstein.sistrum.ui.screens.ComposerDetailsUiState
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -34,7 +34,7 @@ class SearchAlbumlessRowsTest {
     fun G_09_D_SRC_09_artist_page_shows_and_plays_tracks_without_an_album() {
         var clicked: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 ArtistDetailsContent(
                     uiState = ArtistDetailsUiState(
                         artist = LibraryArtist("artist", "Solo Singer"),
@@ -54,7 +54,7 @@ class SearchAlbumlessRowsTest {
     fun G_09_D_SRC_09_composer_page_shows_and_plays_tracks_without_an_album() {
         var clicked: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 ComposerDetailsContent(
                     uiState = ComposerDetailsUiState(
                         composer = LibraryComposer("composer", "Writer"),

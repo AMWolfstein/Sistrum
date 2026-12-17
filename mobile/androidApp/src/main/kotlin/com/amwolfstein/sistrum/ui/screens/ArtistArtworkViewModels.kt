@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withPermit
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.artistartwork.ArtistArtworkPlugin
 import com.amwolfstein.sistrum.artistartwork.ArtistArtworkPluginService
 import com.amwolfstein.sistrum.artistartwork.ArtistArtworkSearchResult
@@ -68,7 +68,7 @@ internal data class ArtistArtworkEditorUiState(
 )
 
 internal class ArtistArtworkSettingsViewModel(application: Application) : AndroidViewModel(application) {
-    private val app = application as AirmedyApplication
+    private val app = application as SistrumApplication
     val service by lazy { app.artistArtworkPlugins }
     private val repository by lazy { LocalLibraryRepository(app.storage.database) }
     private val cache by lazy { app.libraryRuntime.artworkCache }
@@ -165,7 +165,7 @@ internal class ArtistArtworkEditorViewModel(
     private val repository: LocalLibraryRepository,
     private val cache: DiskArtworkCache,
 ) : ViewModel() {
-    internal class Factory(private val application: AirmedyApplication) : ViewModelProvider.Factory {
+    internal class Factory(private val application: SistrumApplication) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = ArtistArtworkEditorViewModel(
             application.artistArtworkPlugins,

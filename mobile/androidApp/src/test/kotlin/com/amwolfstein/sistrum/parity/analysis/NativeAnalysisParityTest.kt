@@ -69,7 +69,7 @@ class NativeAnalysisParityTest {
             error("cannot find the repository root from ${System.getProperty("user.dir")}")
         }
 
-        fun fixture(name: String): File = File(repoRoot(), "AirmedyTests/LibraryFixtures.bundle/$name")
+        fun fixture(name: String): File = File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/$name")
     }
 
     private val goldens: File = File(repoRoot(), "mobile/androidApp/src/test/resources/parity/analysis")

@@ -65,11 +65,11 @@ import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsFailure
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsState
 import com.amwolfstein.sistrum.ui.components.ActionListDivider
 import com.amwolfstein.sistrum.ui.components.ActionListDividerStyle
-import com.amwolfstein.sistrum.ui.components.AirmedyDialog
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
 import com.amwolfstein.sistrum.ui.components.LabeledCard
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun LyricsPluginCards(
@@ -82,7 +82,7 @@ internal fun LyricsPluginCards(
     // Saving a switch or a new order is quick; disabling every control for it would flash the cards.
     val locked = state.busy && !state.saving
     if (state.failure == LyricsPluginSettingsFailure.Install) {
-        AirmedyDialog(
+        SistrumDialog(
             title = stringResource(R.string.lyrics_plugins_install),
             description = stringResource(R.string.lyrics_plugins_install_error),
             dismissLabel = stringResource(R.string.close),
@@ -103,7 +103,7 @@ internal fun LyricsPluginCards(
             Text(
                 stringResource(error),
                 modifier = Modifier.weight(1f),
-                color = LocalAirmedyColors.current.textMuted,
+                color = LocalSistrumColors.current.textMuted,
             )
             if (preferences == null || state.failure == LyricsPluginSettingsFailure.Load) {
                 TextButton(onClick = { onAction(LyricsPluginSettingsAction.Reload) }) {
@@ -136,7 +136,7 @@ internal fun LyricsPluginCards(
         onRemove = { id -> onAction(LyricsPluginSettingsAction.RemoveProvider(id)) },
     ) {
         if (preferences.providers.isNotEmpty()) ActionListDivider(ActionListDividerStyle.FullWidth)
-        val colors = LocalAirmedyColors.current
+        val colors = LocalSistrumColors.current
         val tint = if (locked) colors.textMuted else colors.primary
         Row(
             modifier = Modifier
@@ -191,7 +191,7 @@ private fun <T> ReorderableLyricsCard(
     onDragStateChange: (Boolean) -> Unit = {},
     footer: @Composable () -> Unit = {},
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val uriHandler = LocalUriHandler.current
     val haptics = LocalHapticFeedback.current
     val latestOnMove by rememberUpdatedState(onMove)
@@ -409,7 +409,7 @@ private fun LyricsPluginSwipeRow(
     onRemove: () -> Unit,
     content: @Composable (Modifier) -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val density = LocalDensity.current
     val actionWidth = 112.dp * maxOf(1f, density.fontScale)
     val actionWidthPx = with(density) { actionWidth.toPx() }

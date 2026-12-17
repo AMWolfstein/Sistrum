@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class AirmedyThemeTest {
+class SistrumThemeTest {
     @Test
     fun `OLED uses pure black backgrounds and keeps dark foreground colors`() {
         assertEquals(Color.Black, OledColors.background)

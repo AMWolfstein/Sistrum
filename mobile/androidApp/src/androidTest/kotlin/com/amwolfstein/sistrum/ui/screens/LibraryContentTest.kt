@@ -14,7 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -34,7 +34,7 @@ class LibraryContentTest {
         var composersClicked = false
 
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LibraryContent(
                     onSearchSelected = { searchClicked = true },
                     onArtistsSelected = { artistsClicked = true },
@@ -72,7 +72,7 @@ class LibraryContentTest {
         // The Library root no longer renders a Recently Added track grid; its section links remain.
         var tracksClicked = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LibraryContent(onTracksSelected = { tracksClicked = true })
             }
         }
@@ -89,7 +89,7 @@ class LibraryContentTest {
     fun holdingRecentlyAddedTrackOpensContextMenu() {
         // With the Recently Added grid removed, the Library root has no track card to hold.
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryContent()
                 }
@@ -104,7 +104,7 @@ class LibraryContentTest {
     fun trackInfoSheetOpensFromRecentlyAddedGrid() {
         // With the Recently Added grid removed, there is no track info sheet to open from it.
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryContent()
                 }
@@ -120,7 +120,7 @@ class LibraryContentTest {
         val width = mutableStateOf(360.dp)
         var clicked: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LibraryAlbumsContent(
                     uiState = LibraryAlbumsUiState(
                         isLoaded = true,

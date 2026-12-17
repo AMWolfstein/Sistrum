@@ -8,7 +8,7 @@ The app shell owns the four root destinations, their navigation histories, and t
 | --- | --- | --- |
 | Root navigation | Home, Insight, Library, Settings | Compose stacks and floating glass navigation |
 | Page chrome | Each shell reserves space for persistent controls | `StackPageLayout`, shared header, compact navigation with mini player |
-| Appearance | System, Light, Dark, OLED, accent color | `AirmedyColors`, DataStore, app-level Reduce Transparency |
+| Appearance | System, Light, Dark, OLED, accent color | `SistrumColors`, DataStore, app-level Reduce Transparency |
 | Player presentation | Fullscreen presentation preserves page history | Shell overlay |
 
 ## Ownership and data flow
@@ -54,22 +54,22 @@ With a mini player present, the content host forwards consumed user scroll to `N
 
 The content host supplies the Haze source. The bar samples it with the shared 16dp blur and full-resolution quality, adding the themed glass tint and a subtle `borderGlass` outline. Enabling Reduce Transparency removes the Haze source and renders glass with the opaque token. Keep backdrop blur on shell surfaces such as navigation and the header so individual scrolling rows stay inexpensive. [AppDestinationContent](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/navigation/AppDestinationContent.kt) · [LiquidGlass](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components/LiquidGlass.kt) · [FloatingNavigationBar](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/navigation/FloatingNavigationBar.kt) · [Appearance](../settings/README.md)
 
-Use resource-backed labels, `MaterialSymbol` with the bundled Material Symbols Rounded font, and 48dp minimum touch targets. Give each expanded tab one accessible target with a localized label, tab role, and selected state. For example, the two foreground masks around the pill are visual layers while TalkBack encounters one Library tab. Keep ordinary state and color transitions restrained, around 200–300 ms when using a timed transition. [FloatingNavigationBar](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/navigation/FloatingNavigationBar.kt) · [MaterialSymbols](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components/MaterialSymbols.kt) · [Mobile UI guidance](../../AIRMEDY-MOBILE-REFERENCE.md#interaction-and-accessibility)
+Use resource-backed labels, `MaterialSymbol` with the bundled Material Symbols Rounded font, and 48dp minimum touch targets. Give each expanded tab one accessible target with a localized label, tab role, and selected state. For example, the two foreground masks around the pill are visual layers while TalkBack encounters one Library tab. Keep ordinary state and color transitions restrained, around 200–300 ms when using a timed transition. [FloatingNavigationBar](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/navigation/FloatingNavigationBar.kt) · [MaterialSymbols](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components/MaterialSymbols.kt) · [Mobile UI guidance](../../SISTRUM-MOBILE-REFERENCE.md#interaction-and-accessibility)
 
 ## Appearance and reusable controls
 
-The default primary is `#E11D48`, and users may choose a preset or custom accent color. System follows the effective OS light or dark scheme. OLED keeps Dark foregrounds and accent, sets app and player base backgrounds to black, and darkens card and glass surfaces. For example, changing from Dark to OLED keeps the selected accent while darkening the page underneath it. Android supplies `textMain` as Material's ambient content color so a plain dialog title is legible in Dark. [Android theme](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/theme/AirmedyTheme.kt)
+The default primary is `#E11D48`, and users may choose a preset or custom accent color. System follows the effective OS light or dark scheme. OLED keeps Dark foregrounds and accent, sets app and player base backgrounds to black, and darkens card and glass surfaces. For example, changing from Dark to OLED keeps the selected accent while darkening the page underneath it. Android supplies `textMain` as Material's ambient content color so a plain dialog title is legible in Dark. [Android theme](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/theme/SistrumTheme.kt)
 
 Reuse a platform component before creating another. Pass display state and actions into reusable controls and keep screen-specific interactions with their feature.
 
 | Need | Android |
 | --- | --- |
-| Page frame and list | [StackPageLayout, StackPageHeader, AirmedyBackButton](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components/StackPageLayout.kt) · [LibraryVirtualList](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components/LibraryVirtualList.kt) |
-| Buttons, fields, and choices | `AirmedyIconButton`, `AirmedyPillButton`, `AirmedyTextField`, `AirmedyTrackSlider`, `Selection`, `RadioList`, and `TextHelper` in [ui/components](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components) |
-| Rows and artwork | `TrackRow`, collection rows, `InsetListDivider`, `DetailHero`, `DiscCard`, and `AirmedyPlayingIndicator` in [ui/components](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components) |
-| Dialog, sheet, and menu | `AirmedyDialog`, `AirmedyBottomSheet`, `AnchoredPopupMenu`, and feature context menus in [ui/components](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components) |
+| Page frame and list | [StackPageLayout, StackPageHeader, SistrumBackButton](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components/StackPageLayout.kt) · [LibraryVirtualList](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components/LibraryVirtualList.kt) |
+| Buttons, fields, and choices | `SistrumIconButton`, `SistrumPillButton`, `SistrumTextField`, `SistrumTrackSlider`, `Selection`, `RadioList`, and `TextHelper` in [ui/components](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components) |
+| Rows and artwork | `TrackRow`, collection rows, `InsetListDivider`, `DetailHero`, `DiscCard`, and `SistrumPlayingIndicator` in [ui/components](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components) |
+| Dialog, sheet, and menu | `SistrumDialog`, `SistrumBottomSheet`, `AnchoredPopupMenu`, and feature context menus in [ui/components](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components) |
 
-A context menu presents actions supplied by its caller. For example, Android's track menu sends one confirmation haptic when Add to favorites is chosen, then dispatches the change. Removing the favorite is quiet. [TrackContextMenu](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components/TrackContextMenu.kt) · [Mobile UI guidance](../../AIRMEDY-MOBILE-REFERENCE.md#interaction-and-accessibility)
+A context menu presents actions supplied by its caller. For example, Android's track menu sends one confirmation haptic when Add to favorites is chosen, then dispatches the change. Removing the favorite is quiet. [TrackContextMenu](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/components/TrackContextMenu.kt) · [Mobile UI guidance](../../SISTRUM-MOBILE-REFERENCE.md#interaction-and-accessibility)
 
 ## Persistence and lifecycle
 
@@ -79,8 +79,8 @@ A context menu presents actions supplied by its caller. For example, Android's t
 
 ## Verification
 
-- Android host coverage includes stack retention and page invalidation, scroll thresholds, theme and glass tokens, and the rotation boundary. [MainViewModelTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/MainViewModelTest.kt) · [ContentScrollDirectionTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/ui/navigation/ContentScrollDirectionTest.kt) · [AirmedyThemeTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/ui/theme/AirmedyThemeTest.kt) · [LiquidGlassTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/ui/components/LiquidGlassTest.kt) · [PlayerOrientationTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/PlayerOrientationTest.kt)
-- Android Compose coverage exercises one accessible target per tab, pill drags into a new slot and release in the original slot, compact chrome across page changes, and legible dialogs and sheets. The context menu haptic test injects a recording feedback handler. Instrumented tests ran on a connected Android 15 ARM64 phone for the M002 local verification pass. [AppNavigationTest](../../androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/AppNavigationTest.kt) · [AirmedyBottomSheetTest](../../androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/ui/components/AirmedyBottomSheetTest.kt) · [TrackContextMenuHapticTest](../../androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/ui/components/TrackContextMenuHapticTest.kt)
+- Android host coverage includes stack retention and page invalidation, scroll thresholds, theme and glass tokens, and the rotation boundary. [MainViewModelTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/MainViewModelTest.kt) · [ContentScrollDirectionTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/ui/navigation/ContentScrollDirectionTest.kt) · [SistrumThemeTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/ui/theme/SistrumThemeTest.kt) · [LiquidGlassTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/ui/components/LiquidGlassTest.kt) · [PlayerOrientationTest](../../androidApp/src/test/kotlin/com/amwolfstein/sistrum/PlayerOrientationTest.kt)
+- Android Compose coverage exercises one accessible target per tab, pill drags into a new slot and release in the original slot, compact chrome across page changes, and legible dialogs and sheets. The context menu haptic test injects a recording feedback handler. Instrumented tests ran on a connected Android 15 ARM64 phone for the M002 local verification pass. [AppNavigationTest](../../androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/AppNavigationTest.kt) · [SistrumBottomSheetTest](../../androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/ui/components/SistrumBottomSheetTest.kt) · [TrackContextMenuHapticTest](../../androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/ui/components/TrackContextMenuHapticTest.kt)
 - On Android hardware, check TalkBack, glass legibility and scroll smoothness with and without Reduce Transparency, and rotation around the 600dp boundary. [Mobile build and test setup](../build-and-release/README.md)
 
 Focused Android host command from the repository root:
@@ -88,5 +88,5 @@ Focused Android host command from the repository root:
 ```bash
 ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest \
   --tests '*MainViewModelTest' --tests '*ContentScrollDirectionTest' \
-  --tests '*AirmedyThemeTest' --tests '*LiquidGlassTest' --tests '*PlayerOrientationTest'
+  --tests '*SistrumThemeTest' --tests '*LiquidGlassTest' --tests '*PlayerOrientationTest'
 ```

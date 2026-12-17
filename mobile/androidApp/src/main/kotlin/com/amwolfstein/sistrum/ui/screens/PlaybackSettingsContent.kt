@@ -47,8 +47,8 @@ import com.amwolfstein.sistrum.ui.components.Selection
 import com.amwolfstein.sistrum.ui.components.TextHelper
 import com.amwolfstein.sistrum.ui.components.RadioList
 import com.amwolfstein.sistrum.ui.components.SelectionOption
-import com.amwolfstein.sistrum.ui.components.AirmedyTrackSlider
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.components.SistrumTrackSlider
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import com.amwolfstein.sistrum.player.EqualizerFrequenciesHz
 import com.amwolfstein.sistrum.player.EqualizerSettings
 import com.amwolfstein.sistrum.player.LivingArtworkStyle
@@ -252,7 +252,7 @@ internal fun EqualizerContent(
     onWidth: (Float) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing)) {
         com.amwolfstein.sistrum.ui.components.Card {
             ActionList(
@@ -285,7 +285,7 @@ internal fun EqualizerContent(
                     val gain = settings.gainsDb.getOrNull(index) ?: settings.preampDb
                     Column(Modifier.width(68.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(stringResource(R.string.equalizer_gain_value, gain), style = MaterialTheme.typography.labelSmall)
-                        AirmedyTrackSlider(
+                        SistrumTrackSlider(
                             value = gain,
                             enabled = settings.enabled,
                             valueRange = -12f..12f,
@@ -324,7 +324,7 @@ internal fun EqualizerContent(
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("0")
-                    AirmedyTrackSlider(
+                    SistrumTrackSlider(
                         value = width,
                         onInteractionChange = { dragging = it },
                         onValueChange = {
@@ -357,7 +357,7 @@ internal fun VolumeNormalizationContent(
     onNormalizationChanged: (com.amwolfstein.sistrum.player.NormalizationEdit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val controlsEnabled = normalization.enabled && normalizationAvailable
     // Each control submits its own field edit, applied to the latest stored
     // settings. A lambda captured by an earlier gesture therefore cannot
@@ -492,7 +492,7 @@ internal fun SongTransitionContent(
                     if (enabled) Text(
                         text = seconds,
                         style = MaterialTheme.typography.labelMedium,
-                        color = com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors.current.textMuted,
+                        color = com.amwolfstein.sistrum.ui.theme.LocalSistrumColors.current.textMuted,
                     )
                     CrossfadeDurationSlider(
                         seconds = displayedSeconds,

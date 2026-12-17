@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.domain.LibraryError
 import com.amwolfstein.sistrum.domain.LibraryException
 import com.amwolfstein.sistrum.domain.MetadataEditError
@@ -65,7 +65,7 @@ internal class MetadataEditViewModel(
         data?.let { decodeSampledArtwork(it, size) }
     },
 ) : ViewModel() {
-    internal class Factory(private val application: AirmedyApplication) : ViewModelProvider.Factory {
+    internal class Factory(private val application: SistrumApplication) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T =
             MetadataEditViewModel(application.metadataEdits) as T

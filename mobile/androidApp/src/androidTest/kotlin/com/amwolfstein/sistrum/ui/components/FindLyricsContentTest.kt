@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.dp
 import java.util.Locale
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -48,7 +48,7 @@ class FindLyricsContentTest {
                 LocalConfiguration provides configuration,
                 LocalDensity provides Density(density, fontScale = 1.3f),
             ) {
-                AirmedyTheme(themeMode = ThemeMode.Dark) {
+                SistrumTheme(themeMode = ThemeMode.Dark) {
                     val track = LibraryTrack("track-1", "Track", "Artist", metadataJson = metadata)
                     Box(Modifier.size(width = 320.dp, height = 640.dp)) {
                         FindLyricsContent(track, FindLyricsSearchState(track), { _, _, _ -> emptyList() }, {})

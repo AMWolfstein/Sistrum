@@ -11,7 +11,7 @@
 #include <vorbisproperties.h>
 #include <opusproperties.h>
 
-int airmedy_bit_depth(const TagLib_AudioProperties *properties) {
+int sistrum_bit_depth(const TagLib_AudioProperties *properties) {
     const auto p = reinterpret_cast<const TagLib::AudioProperties *>(properties);
     if (!p) return 0;
     if (auto v = dynamic_cast<const TagLib::FLAC::Properties *>(p)) return v->bitsPerSample();
@@ -25,7 +25,7 @@ int airmedy_bit_depth(const TagLib_AudioProperties *properties) {
     return 0;
 }
 
-const char *airmedy_codec(const TagLib_AudioProperties *properties) {
+const char *sistrum_codec(const TagLib_AudioProperties *properties) {
     const auto p = reinterpret_cast<const TagLib::AudioProperties *>(properties);
     if (auto v = dynamic_cast<const TagLib::MP4::Properties *>(p)) {
         switch (v->codec()) {
@@ -46,7 +46,7 @@ const char *airmedy_codec(const TagLib_AudioProperties *properties) {
     return "";
 }
 
-int airmedy_set_picture(TagLib_File *file, const char *data, unsigned int size, const char *mime) {
+int sistrum_set_picture(TagLib_File *file, const char *data, unsigned int size, const char *mime) {
     TAGLIB_COMPLEX_PROPERTY_PICTURE(picture, data, size, "", mime, "Front Cover");
     return taglib_complex_property_set(file, "PICTURE", picture);
 }

@@ -21,7 +21,7 @@ import com.amwolfstein.sistrum.library.analysis.AnalysisProgress
 import com.amwolfstein.sistrum.library.analysis.AnalysisRepository
 import com.amwolfstein.sistrum.library.analysis.AnalysisSettings
 import com.amwolfstein.sistrum.library.analysis.AudioAnalyzer
-import com.amwolfstein.sistrum.library.storage.AirmedyLocalSchema
+import com.amwolfstein.sistrum.library.storage.SistrumLocalSchema
 import com.amwolfstein.sistrum.library.storage.LocalSchemaMigrator
 import com.amwolfstein.sistrum.library.analysis.MoodValues
 import com.amwolfstein.sistrum.library.analysis.TrackFeatures
@@ -839,7 +839,7 @@ class AnalysisServiceParityTest {
         )
         val db = helper.writableDatabase
         try {
-            LocalSchemaMigrator.apply(db, AirmedyLocalSchema.migrations.take(2))
+            LocalSchemaMigrator.apply(db, SistrumLocalSchema.migrations.take(2))
             val columns = db.query("PRAGMA table_info(tracks)").use { row ->
                 buildList {
                     while (row.moveToNext()) {
@@ -858,14 +858,14 @@ class AnalysisServiceParityTest {
                 "INSERT INTO tracks(${columns.joinToString(",") { it.first }}) VALUES (${columns.joinToString(",") { "?" }})",
                 values.toTypedArray(),
             )
-            LocalSchemaMigrator.upgrade(db, AirmedyLocalSchema.migrations)
+            LocalSchemaMigrator.upgrade(db, SistrumLocalSchema.migrations)
             assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), LocalSchemaMigrator.appliedVersions(db))
-            LocalSchemaMigrator.validate(db, AirmedyLocalSchema.migrations)
+            LocalSchemaMigrator.validate(db, SistrumLocalSchema.migrations)
             assertEquals(3, db.query("SELECT analysis_pending_mask FROM tracks WHERE id='old'").use { it.moveToFirst(); it.getInt(0) })
             assertEquals(-1, db.query("SELECT percentile_generation FROM app_settings WHERE id=1").use { it.moveToFirst(); it.getInt(0) })
         assertEquals(0, db.query("SELECT mood_formula_version FROM app_settings WHERE id=1").use { it.moveToFirst(); it.getInt(0) })
             // Running again is a no-op.
-            LocalSchemaMigrator.upgrade(db, AirmedyLocalSchema.migrations)
+            LocalSchemaMigrator.upgrade(db, SistrumLocalSchema.migrations)
             assertEquals(listOf(1, 2, 3, 4, 5, 6, 7, 8, 9, 10), LocalSchemaMigrator.appliedVersions(db))
         } finally {
             helper.close()

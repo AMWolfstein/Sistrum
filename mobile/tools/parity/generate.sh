@@ -25,7 +25,7 @@ mkdir -p "${OUT}"
 
 bash "${MOBILE}/tools/parity/build.sh"
 
-FIXTURES="${ROOT}/AirmedyTests/LibraryFixtures.bundle"
+FIXTURES="${ROOT}/SistrumTests/LibraryFixtures.bundle"
 SIGNALS="$(mktemp -d "${BUILD}/signals.XXXXXX")"
 WORK="$(mktemp -d "${BUILD}/generate.XXXXXX")"
 trap 'rm -rf "${SIGNALS}" "${WORK}"' EXIT

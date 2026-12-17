@@ -7,8 +7,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import androidx.compose.runtime.getValue
@@ -23,23 +23,23 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.geometry.Offset
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 
-class AirmedyBottomSheetTest {
+class SistrumBottomSheetTest {
     @get:Rule val composeTestRule = createComposeRule()
 
     @Test
     fun implicitTitleAndBodyFollowThemeChangesWhileExplicitColorsArePreserved() {
         var theme by mutableStateOf(ThemeMode.Dark)
-        lateinit var colors: AirmedyColors
+        lateinit var colors: SistrumColors
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = theme) {
-                colors = LocalAirmedyColors.current
-                AirmedyBottomSheet(title = { Text("Sheet title") }, onDismiss = {}) {
+            SistrumTheme(themeMode = theme) {
+                colors = LocalSistrumColors.current
+                SistrumBottomSheet(title = { Text("Sheet title") }, onDismiss = {}) {
                     Text("Default body")
                     Text("Muted body", color = colors.textMuted)
                     Text("Explicit accent", color = colors.primary)
@@ -69,8 +69,8 @@ class AirmedyBottomSheetTest {
         var visible by mutableStateOf(true)
         var dismissed = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                if (visible) AirmedyBottomSheet(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                if (visible) SistrumBottomSheet(
                     title = { Text("Sheet") },
                     onDismiss = { dismissed = true; visible = false },
                 ) {}
@@ -87,8 +87,8 @@ class AirmedyBottomSheetTest {
         var visible by mutableStateOf(true)
         var dismissed = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                if (visible) AirmedyBottomSheet(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                if (visible) SistrumBottomSheet(
                     title = { Text("Sheet") },
                     onDismiss = { dismissed = true; visible = false },
                 ) {}
@@ -106,8 +106,8 @@ class AirmedyBottomSheetTest {
         var visible by mutableStateOf(true)
         var dismissed = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                if (visible) AirmedyBottomSheet(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                if (visible) SistrumBottomSheet(
                     title = { Text("Sheet") },
                     onDismiss = { dismissed = true; visible = false },
                 ) {}
@@ -128,8 +128,8 @@ class AirmedyBottomSheetTest {
         var visible by mutableStateOf(true)
         var dismissed = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                if (visible) AirmedyBottomSheet(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                if (visible) SistrumBottomSheet(
                     title = { Text("Sheet") },
                     onDismiss = { dismissed = true; visible = false },
                 ) {}

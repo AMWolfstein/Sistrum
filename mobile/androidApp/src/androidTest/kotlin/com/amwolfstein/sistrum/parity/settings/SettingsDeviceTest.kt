@@ -14,7 +14,7 @@ import com.amwolfstein.sistrum.ui.screens.AboutContent
 import com.amwolfstein.sistrum.ui.screens.AppearanceContent
 import com.amwolfstein.sistrum.ui.screens.GeneralContent
 import com.amwolfstein.sistrum.ui.screens.SettingsContent
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.update.AppUpdate
 import com.amwolfstein.sistrum.update.AppUpdateDialog
 import org.junit.Assert.assertEquals
@@ -33,7 +33,7 @@ class SettingsDeviceTest {
     fun U_SET_01_T019_settings_shell_lists_general_and_the_existing_categories() {
         var general = false
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 SettingsContent(
                     onGeneralSelected = { general = true },
                     onAppearanceSelected = {},
@@ -54,7 +54,7 @@ class SettingsDeviceTest {
     fun U_SET_02_T019_general_behavior_offers_every_queue_size() {
         var selected = 0
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 GeneralContent(queueSize = 1_000, onQueueSizeChanged = { selected = it })
 } }
         }
@@ -69,7 +69,7 @@ class SettingsDeviceTest {
         var language = AppLanguage.English
         var accent = "#E11D48"
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AppearanceContent(
                     themeMode = ThemeMode.Dark,
                     onThemeModeSelected = {},
@@ -94,7 +94,7 @@ class SettingsDeviceTest {
     @Test
     fun U_SET_18_D_26_T019_about_shows_bundled_licenses_instead_of_finder() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AboutContent(onOpenExternalUrl = {})
 } }
         }
@@ -110,7 +110,7 @@ class SettingsDeviceTest {
     fun D_08_U_SET_19_T019_update_notice_downloads_manually() {
         var opened: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AppUpdateDialog(
                     update = AppUpdate("2.0.0", "Notes", "https://github.com/AMWolfstein/Sistrum/releases/tag/android-v2.0.0"),
                     onDismiss = {},

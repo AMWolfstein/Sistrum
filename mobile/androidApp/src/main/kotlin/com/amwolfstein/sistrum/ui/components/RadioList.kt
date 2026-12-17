@@ -18,7 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Controlled, single-choice rows; the caller supplies any card or section title. */
 @Composable
@@ -29,7 +29,7 @@ fun <T> RadioList(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Column(modifier = modifier.selectableGroup()) {
         options.forEachIndexed { index, option ->
             val selected = selectedValue == option.value

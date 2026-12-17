@@ -664,7 +664,7 @@ private class LivingArtworkRenderer(
     }
 
     private fun fail(error: Exception) {
-        com.amwolfstein.sistrum.logging.AirmedyLog.w("LivingArtwork", "Falling back to solid background", error)
+        com.amwolfstein.sistrum.logging.SistrumLog.w("LivingArtwork", "Falling back to solid background", error)
         failed = true
         release()
         mainHandler.post { if (!closed) onFailure() }

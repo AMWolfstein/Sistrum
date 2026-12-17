@@ -4,7 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Rule
 import org.junit.Test
 
@@ -18,7 +18,7 @@ class HeroCardTest {
         val description = "Connect a device to keep your listening in sync."
 
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 HeroCard(
                     symbol = MaterialSymbols.Power,
                     title = title,

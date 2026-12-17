@@ -23,7 +23,7 @@ import com.amwolfstein.sistrum.ui.components.AlbumContextMenu
 import com.amwolfstein.sistrum.ui.components.AlbumRow
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
 import com.amwolfstein.sistrum.library.model.metadataObject
@@ -160,7 +160,7 @@ internal fun AlbumGroupHeader(
                     symbol = MaterialSymbols.MoreVert,
                     contentDescription = stringResource(R.string.album_row_more_options),
                     size = 20.dp,
-                    tint = LocalAirmedyColors.current.textMuted,
+                    tint = LocalSistrumColors.current.textMuted,
                 )
             }
         }

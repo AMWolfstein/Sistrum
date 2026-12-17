@@ -14,8 +14,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.domain.TrackImport
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabaseIdentity
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import kotlin.math.ln
 import java.util.Locale
 
@@ -29,7 +29,7 @@ import java.util.Locale
  * index write; a search reads them and ranks the prefix matches inside one read
  * snapshot, so a concurrent rebuild cannot mix two index generations.
  */
-internal class LocalSearchIndex(private val database: AirmedyDatabase) {
+internal class LocalSearchIndex(private val database: SistrumDatabase) {
     /** Test seam: runs after the request signal is registered and before the first query. */
     internal var searchSignalHook: ((CancellationSignal) -> Unit)? = null
 
@@ -181,7 +181,7 @@ internal class LocalSearchIndex(private val database: AirmedyDatabase) {
             null,
             SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
             // The default handler deletes a corrupt file; this one keeps it for repair.
-            AirmedyDatabaseIdentity.NoDeleteOnCorruption,
+            SistrumDatabaseIdentity.NoDeleteOnCorruption,
         )
         reader.rawQuery("PRAGMA busy_timeout = 5000", null).use { it.moveToFirst() }
         return reader

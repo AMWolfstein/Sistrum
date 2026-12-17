@@ -6,7 +6,7 @@ import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.domain.TrackImport
 import com.amwolfstein.sistrum.domain.WatchedFolder
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.lyrics.FilesystemLocalLyricsFiles
 import com.amwolfstein.sistrum.lyrics.LocalLyricsSettings
@@ -38,15 +38,15 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
 class LocalLyricsResolutionParityTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalLibraryRepository
     private lateinit var service: LyricsLibraryService
     private var duringLookup: suspend () -> Unit = {}
 
     @Before
     fun setUp() = runBlocking {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-resolution-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-resolution-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false)
         storage.start()
         repository = LocalLibraryRepository(storage.database)
         val provider = LyricsPluginProvider { _, _ ->

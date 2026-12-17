@@ -33,7 +33,7 @@ import com.amwolfstein.sistrum.library.scan.LibraryPhase
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsContent
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsUiState
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -60,7 +60,7 @@ class LibrarySettingsDeviceTest {
         var optimized = 0
         var cancelled = 0
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     LibrarySettingsContent(
                         state = state,
@@ -143,7 +143,7 @@ class LibrarySettingsDeviceTest {
         )
         var saved: LibrarySettings? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     LibrarySettingsContent(
                         state = state,

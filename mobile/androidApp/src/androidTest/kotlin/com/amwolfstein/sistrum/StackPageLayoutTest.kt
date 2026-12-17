@@ -25,7 +25,7 @@ import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.components.StackPageLayout
 import com.amwolfstein.sistrum.ui.components.StackPageHeader
 import com.amwolfstein.sistrum.ui.components.StackPageTitleTag
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
@@ -39,7 +39,7 @@ class StackPageLayoutTest {
     fun backButtonIsShownOnlyForPagesWithPreviousScreenAndInvokesCallback() {
         var backClicks = 0
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 val hazeState = rememberHazeState()
                 StackPageLayout(
                     title = "Album",
@@ -62,7 +62,7 @@ class StackPageLayoutTest {
     @Test
     fun rootPageOmitsBackButtonAndDisplaysActions() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 val hazeState = rememberHazeState()
                 StackPageLayout(
                     title = "Home",
@@ -87,7 +87,7 @@ class StackPageLayoutTest {
     fun stackPagesWithBackButtonUseNormalSizedTitleText() {
         var showsBackButton by mutableStateOf(false)
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 StackPageHeader(
                     title = "Album",
                     hazeState = null,
@@ -114,7 +114,7 @@ class StackPageLayoutTest {
     fun headerOverlayPreventsTapsFromReachingContentBelowIt() {
         var contentClicks = 0
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 StackPageLayout(
                     title = "Library",
                     hazeState = null,

@@ -24,7 +24,7 @@ import com.amwolfstein.sistrum.library.analysis.AudioAnalyzer
 import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
 import com.amwolfstein.sistrum.library.analysis.TrackFeatures
 import com.amwolfstein.sistrum.library.scan.LibraryFiles
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.parity.scan.FakeLibraryFiles
 import org.robolectric.RuntimeEnvironment
@@ -79,10 +79,10 @@ internal class ScriptedAnalyzer : AudioAnalyzer {
     }
 }
 
-/** A real AirmedyStorage with the local library and analysis repositories. */
+/** A real SistrumStorage with the local library and analysis repositories. */
 internal class AnalysisHarness {
-    val root: File = File(System.getProperty("java.io.tmpdir"), "airmedy-analysis-${System.nanoTime()}").apply { mkdirs() }
-    val storage = AirmedyStorage(
+    val root: File = File(System.getProperty("java.io.tmpdir"), "sistrum-analysis-${System.nanoTime()}").apply { mkdirs() }
+    val storage = SistrumStorage(
         context = RuntimeEnvironment.getApplication(),
         filesDir = root,
         development = false,

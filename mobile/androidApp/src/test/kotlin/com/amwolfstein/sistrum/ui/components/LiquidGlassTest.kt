@@ -5,14 +5,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.InspectableValue
 import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class LiquidGlassTest {
     @Test
     fun backdropSamplesTheProvidedHazeSource() {
-        val colors = AirmedyColors(
+        val colors = SistrumColors(
             background = Color.Unspecified,
             playerBackdrop = Color.Unspecified,
             card = Color.Unspecified,

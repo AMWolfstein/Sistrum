@@ -47,13 +47,13 @@ import com.patrykandpatrick.vico.compose.pie.PieSize
 import com.patrykandpatrick.vico.compose.pie.data.PieChartModelProducer
 import com.patrykandpatrick.vico.compose.pie.data.pieSeries
 import com.patrykandpatrick.vico.compose.pie.rememberPieChart
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 private const val ChartAnimationMillis = 400
 
 @Composable
 internal fun InsightBarChart(points: List<InsightPoint>, description: String, modifier: Modifier = Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val modelProducer = remember { CartesianChartModelProducer() }
     val pointCount = points.size.coerceAtLeast(7)
     val column = rememberLineComponent(
@@ -86,7 +86,7 @@ internal fun InsightBarChart(points: List<InsightPoint>, description: String, mo
 
 @Composable
 internal fun InsightLineChart(points: List<InsightPoint>, description: String, modifier: Modifier = Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val modelProducer = remember { CartesianChartModelProducer() }
     val pointProvider = if (points.size == 1) {
         LineCartesianLayer.PointProvider.single(
@@ -151,7 +151,7 @@ internal fun InsightDonut(
         )
         Text(
             centerText,
-            color = LocalAirmedyColors.current.textMain,
+            color = LocalSistrumColors.current.textMain,
             style = MaterialTheme.typography.labelMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -161,7 +161,7 @@ internal fun InsightDonut(
 
 @Composable
 private fun ChartEdgeLabels(first: String, last: String) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -173,7 +173,7 @@ private fun ChartEdgeLabels(first: String, last: String) {
 
 @Composable
 private fun rememberInsightMarker(labels: List<String>) = rememberDefaultCartesianMarker(
-    label = rememberTextComponent(TextStyle(color = LocalAirmedyColors.current.textMain, fontSize = 12.sp)),
+    label = rememberTextComponent(TextStyle(color = LocalSistrumColors.current.textMain, fontSize = 12.sp)),
     valueFormatter = remember(labels) {
         DefaultCartesianMarker.ValueFormatter { _, targets -> labels.getOrNull(targets.firstOrNull()?.x?.toInt() ?: -1).orEmpty() }
     },

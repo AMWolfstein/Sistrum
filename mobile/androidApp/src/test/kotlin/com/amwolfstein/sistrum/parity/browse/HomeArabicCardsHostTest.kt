@@ -20,7 +20,7 @@ import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.HomeContent
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,7 +43,7 @@ class HomeArabicCardsHostTest {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                AirmedyTheme(themeMode = ThemeMode.Light) {
+                SistrumTheme(themeMode = ThemeMode.Light) {
                     HomeContent(
                         isLoaded = true,
                         keepListeningTracks = listOf(track("1", title, artist)),

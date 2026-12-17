@@ -28,14 +28,14 @@ import com.amwolfstein.sistrum.ui.components.ActionList
 import com.amwolfstein.sistrum.ui.components.ActionListContainerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListDividerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListItem
-import com.amwolfstein.sistrum.ui.components.AirmedyTextField
-import com.amwolfstein.sistrum.ui.components.AirmedyTextFieldSize
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
+import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
 import com.amwolfstein.sistrum.ui.components.LabeledCard
 import com.amwolfstein.sistrum.ui.components.Selection
 import com.amwolfstein.sistrum.ui.components.SelectionOption
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButton
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButtonVariant
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.components.SistrumPillButton
+import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun IntegrationContent(
@@ -71,7 +71,7 @@ internal fun LyricsContent(
     onInstallPlugin: () -> Unit = {},
     onReorderDragStateChange: (Boolean) -> Unit = {},
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val settings = localLyrics.settings
     val extensions = LyricsFormat.entries.joinToString(", ") { "." + it.sidecarExtension }
     var subfolderName by remember(settings.subfolderName) { mutableStateOf(settings.subfolderName) }
@@ -105,23 +105,23 @@ internal fun LyricsContent(
                     Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    AirmedyTextField(
+                    SistrumTextField(
                         value = subfolderName,
                         onValueChange = {
                             subfolderName = it
                             onDismissError()
                         },
                         placeholder = stringResource(R.string.lyrics_subfolder_name),
-                        size = AirmedyTextFieldSize.Medium,
+                        size = SistrumTextFieldSize.Medium,
                         onDone = {
                             onSubfolderNameSaved(subfolderName)
                         },
                         trailingContent = {
-                            AirmedyPillButton(
+                            SistrumPillButton(
                                 label = stringResource(R.string.lyrics_subfolder_save),
                                 onClick = { onSubfolderNameSaved(subfolderName) },
                                 fullWidth = false,
-                                variant = AirmedyPillButtonVariant.Secondary,
+                                variant = SistrumPillButtonVariant.Secondary,
                             )
                         },
                         modifier = Modifier.testTag("settings.lyrics.subfolderName"),
@@ -151,19 +151,19 @@ internal fun LyricsContent(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        AirmedyPillButton(
+                        SistrumPillButton(
                             label = stringResource(R.string.lyrics_choose_folder),
                             onClick = onChooseFolder,
                             fullWidth = false,
-                            variant = AirmedyPillButtonVariant.Secondary,
+                            variant = SistrumPillButtonVariant.Secondary,
                             modifier = Modifier.testTag("settings.lyrics.chooseFolder"),
                         )
                         if (settings.folder != null) {
-                            AirmedyPillButton(
+                            SistrumPillButton(
                                 label = stringResource(R.string.lyrics_clear_folder),
                                 onClick = onClearFolder,
                                 fullWidth = false,
-                                variant = AirmedyPillButtonVariant.Secondary,
+                                variant = SistrumPillButtonVariant.Secondary,
                             )
                         }
                     }
@@ -206,7 +206,7 @@ private fun LyricsToggleRow(
     onCheckedChange: (Boolean) -> Unit,
     tag: String,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Row(
         Modifier
             .fillMaxWidth()

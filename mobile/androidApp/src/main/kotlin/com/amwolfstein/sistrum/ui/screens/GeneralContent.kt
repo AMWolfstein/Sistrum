@@ -20,7 +20,7 @@ import com.amwolfstein.sistrum.ui.components.LabeledCard
 import com.amwolfstein.sistrum.ui.components.Selection
 import com.amwolfstein.sistrum.ui.components.SelectionOption
 import com.amwolfstein.sistrum.ui.components.TextHelper
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Desktop General → behavior, limited to the settings Android can honour. */
 @Composable
@@ -33,7 +33,7 @@ internal fun GeneralContent(
     onAutomaticUpdatesChanged: (Boolean) -> Unit = {},
     onCheckForUpdates: () -> Unit = {},
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing),

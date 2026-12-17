@@ -14,7 +14,7 @@ class StoragePathsTest {
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-paths-${System.nanoTime()}").apply { mkdirs() }
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-paths-${System.nanoTime()}").apply { mkdirs() }
     }
 
     @After

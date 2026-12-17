@@ -22,7 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Full-width glass playback actions for a library collection. */
 @Composable
@@ -63,7 +63,7 @@ private fun LibraryPlaybackAction(
     hazeState: HazeState?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val shape = RoundedCornerShape(26.dp)
     Box(
         modifier = modifier

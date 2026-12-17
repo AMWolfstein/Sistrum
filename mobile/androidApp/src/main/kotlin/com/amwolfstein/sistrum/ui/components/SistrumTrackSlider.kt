@@ -38,8 +38,8 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /**
  * Shared full-width control track for playback position and volume.
@@ -51,7 +51,7 @@ import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
  * artifacts on the unfilled portion on some Android GPUs.
  */
 @Composable
-fun AirmedyTrackSlider(
+fun SistrumTrackSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier,
@@ -64,28 +64,28 @@ fun AirmedyTrackSlider(
     inactiveTrackColor: Color? = null,
     trackAlignment: Alignment = Alignment.Center,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var isInteracting by remember { mutableStateOf(false) }
     var dragPreviewValue by remember { mutableStateOf<Float?>(null) }
     val animatedTrackHeight by animateDpAsState(
         targetValue = if (isInteracting) trackHeight + 3.dp else trackHeight,
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "airmedy-track-slider-height",
+        label = "sistrum-track-slider-height",
     )
     val animatedTrackScaleX by animateFloatAsState(
         targetValue = if (isInteracting) 1.03f else 1f,
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "airmedy-track-slider-scale-x",
+        label = "sistrum-track-slider-scale-x",
     )
     val animatedTrackScaleY by animateFloatAsState(
         targetValue = if (isInteracting) 1.10f else 1f,
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "airmedy-track-slider-scale-y",
+        label = "sistrum-track-slider-scale-y",
     )
     val filledTrackColor by animateColorAsState(
         targetValue = activeTrackColor ?: sliderFilledTrackColor(colors, isInteracting),
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-        label = "airmedy-track-slider-fill-colour",
+        label = "sistrum-track-slider-fill-colour",
     )
     // The pointer-input coroutine is intentionally not restarted when a new
     // track changes only the callback's captured duration. Always dispatch to
@@ -103,7 +103,7 @@ fun AirmedyTrackSlider(
         // Keep the fill locked to the finger during a drag, then gently settle
         // onto Android's discrete system-volume step after release.
         animationSpec = if (isInteracting) snap() else tween(140, easing = FastOutSlowInEasing),
-        label = "airmedy-track-slider-value",
+        label = "sistrum-track-slider-value",
     )
     val rangeSize = valueRange.endInclusive - valueRange.start
     val fraction = if (rangeSize > 0f) {
@@ -185,7 +185,7 @@ fun AirmedyTrackSlider(
                 }
                 .clip(CircleShape)
                 .background(inactiveTrackColor ?: colors.sliderInactive)
-                .testTag(AirmedyTrackSliderTrackTestTag),
+                .testTag(SistrumTrackSliderTrackTestTag),
         ) {
             // A disabled control remains discoverable; only its interaction and
             // filled value are muted, never the frosted-glass track itself.
@@ -196,11 +196,11 @@ fun AirmedyTrackSlider(
     }
 }
 
-internal const val AirmedyTrackSliderTrackTestTag = "airmedy-track-slider-track"
+internal const val SistrumTrackSliderTrackTestTag = "sistrum-track-slider-track"
 
 /** The fill tint shared by fullscreen slider supporting controls. */
 internal fun sliderFilledTrackColor(
-    colors: AirmedyColors,
+    colors: SistrumColors,
     isInteracting: Boolean,
 ): Color = if (isInteracting) {
     colors.onPrimary

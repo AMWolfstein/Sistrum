@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** A prominent informational card with a decorative icon, title, and supporting description. */
 @Composable
@@ -33,7 +33,7 @@ fun HeroCard(
         if (iconBackground != null) {
             IconTile(symbol = symbol, tint = iconBackground, size = 64.dp)
         } else {
-            MaterialSymbol(symbol = symbol, size = 40.dp, tint = LocalAirmedyColors.current.textMuted)
+            MaterialSymbol(symbol = symbol, size = 40.dp, tint = LocalSistrumColors.current.textMuted)
         }
     }
 }
@@ -48,7 +48,7 @@ fun HeroCard(
     bottomContent: (@Composable () -> Unit)? = null,
     icon: @Composable () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Card(
         modifier = modifier,
         contentPadding = PaddingValues(0.dp),

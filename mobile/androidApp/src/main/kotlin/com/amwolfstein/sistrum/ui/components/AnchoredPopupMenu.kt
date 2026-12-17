@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import kotlin.math.roundToInt
 
 private data class AnchoredPopupMenuRequest(
@@ -111,7 +111,7 @@ private fun AnchoredPopupMenuOverlay(
     request: AnchoredPopupMenuRequest?,
     defaultHazeState: HazeState?,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var retainedRequest by remember { mutableStateOf<AnchoredPopupMenuRequest?>(null) }
     var hazeEnabled by remember { mutableStateOf(false) }
     val progress = remember { Animatable(0f) }

@@ -3,11 +3,11 @@ package com.amwolfstein.sistrum.update
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.components.AirmedyDialog
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
 
 @Composable
 internal fun AppUpdateDialog(update: AppUpdate, onDismiss: () -> Unit, onUpdate: (String) -> Unit) {
-    AirmedyDialog(
+    SistrumDialog(
         title = stringResource(R.string.app_update_title),
         description = stringResource(R.string.app_update_version, update.version),
         dismissLabel = stringResource(R.string.app_update_later),

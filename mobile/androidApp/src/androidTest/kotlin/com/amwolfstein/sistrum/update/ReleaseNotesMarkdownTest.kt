@@ -21,9 +21,9 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.util.concurrent.Executors
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import org.hamcrest.Matchers.containsString
 import org.junit.Assert.*
 import org.junit.Rule
@@ -37,10 +37,10 @@ class ReleaseNotesMarkdownTest {
             var mode by mutableStateOf(ThemeMode.Light)
             var visible by mutableStateOf(true)
             var opened: String? = null
-            lateinit var colors: AirmedyColors
+            lateinit var colors: SistrumColors
             compose.setContent {
-                AirmedyTheme(mode) {
-                    colors = LocalAirmedyColors.current
+                SistrumTheme(mode) {
+                    colors = LocalSistrumColors.current
                     if (visible) AppUpdateDialog(
                         AppUpdate("2.0.0", """
                             ## New features

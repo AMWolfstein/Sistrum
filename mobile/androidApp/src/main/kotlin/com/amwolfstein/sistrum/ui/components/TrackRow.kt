@@ -42,7 +42,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 private val artworkCache = LruCache<String, ImageBitmap>(250)
 
@@ -105,7 +105,7 @@ fun TrackRow(
     onLongClick: (() -> Unit)? = null,
     trailingContent: (@Composable RowScope.() -> Unit)? = null,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val bitmap = rememberArtworkThumbnail(artworkPath)
     val clickModifier = remember(onClick, onLongClick) {
         if (onClick != null || onLongClick != null) {

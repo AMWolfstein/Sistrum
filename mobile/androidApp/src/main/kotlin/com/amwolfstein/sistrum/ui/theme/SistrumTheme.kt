@@ -13,7 +13,7 @@ import com.amwolfstein.sistrum.settings.AccentColor
 import com.amwolfstein.sistrum.settings.SettingsDefaults
 import com.amwolfstein.sistrum.settings.ThemeMode
 
-data class AirmedyColors(
+data class SistrumColors(
     val background: Color,
     val playerBackdrop: Color,
     val card: Color,
@@ -37,7 +37,7 @@ data class AirmedyColors(
     val qualityDsdSurface: Color = Color(0xFFD946EF),
 )
 
-private val LightColors = AirmedyColors(
+private val LightColors = SistrumColors(
     background = Color(0xFFF4F4F5),
     playerBackdrop = Color(0xFF18181B),
     card = Color.White,
@@ -62,7 +62,7 @@ private val LightColors = AirmedyColors(
     qualityDsdSurface = Color(0xFFD946EF),
 )
 
-internal val DarkColors = AirmedyColors(
+internal val DarkColors = SistrumColors(
     background = Color(0xFF18181B),
     playerBackdrop = Color(0xFF0A0A0A),
     card = Color(0xFF27272A),
@@ -96,10 +96,10 @@ internal val OledColors = DarkColors.copy(
     textFieldClear = Color(0xFF2D2D2D),
 )
 
-val LocalAirmedyColors = staticCompositionLocalOf { LightColors }
+val LocalSistrumColors = staticCompositionLocalOf { LightColors }
 
-/** Whether the active [AirmedyTheme] resolved to a dark palette, including OLED and system night mode. */
-val LocalAirmedyDarkTheme = staticCompositionLocalOf { false }
+/** Whether the active [SistrumTheme] resolved to a dark palette, including OLED and system night mode. */
+val LocalSistrumDarkTheme = staticCompositionLocalOf { false }
 
 internal object SettingsIconTint {
     // sRGB equivalents of the iOS Settings palette.
@@ -113,7 +113,7 @@ internal object SettingsIconTint {
 }
 
 @Composable
-fun AirmedyTheme(
+fun SistrumTheme(
     themeMode: ThemeMode,
     accentHex: String = SettingsDefaults.AccentHex,
     content: @Composable () -> Unit,
@@ -150,8 +150,8 @@ fun AirmedyTheme(
     }
 
     CompositionLocalProvider(
-        LocalAirmedyColors provides colors,
-        LocalAirmedyDarkTheme provides darkTheme,
+        LocalSistrumColors provides colors,
+        LocalSistrumDarkTheme provides darkTheme,
         LocalContentColor provides colors.textMain,
     ) {
         MaterialTheme(colorScheme = colorScheme, content = content)

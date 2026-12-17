@@ -22,7 +22,7 @@ import com.amwolfstein.sistrum.ui.screens.ArtistDetailsContent
 import com.amwolfstein.sistrum.ui.screens.ArtistDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.LyricsContent
 import com.amwolfstein.sistrum.ui.screens.LyricsSettingsUiState
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import androidx.compose.foundation.lazy.rememberLazyListState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -37,7 +37,7 @@ class LyricsDeviceTest {
     @Test
     fun U_PLAY_05_lyrics_panel_shows_selectable_plain_lyrics() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "plain",
                     lyric = Lyric("First plain line\nSecond plain line", "test", LyricsFormat.PLAIN_TEXT),
@@ -57,7 +57,7 @@ class LyricsDeviceTest {
         // The panel animates every frame, so the clock is stepped by hand.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "timed",
                     lyric = Lyric("[00:01.00]First line\n[00:03.00]Second line", "test", LyricsFormat.LRC),
@@ -76,7 +76,7 @@ class LyricsDeviceTest {
     @Test
     fun U_SET_13_local_lyrics_settings_show_preference_subfolder_folder_and_extensions() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LyricsContent(
                     localLyrics = LyricsSettingsUiState(
                         settings = LocalLyricsSettings(
@@ -102,7 +102,7 @@ class LyricsDeviceTest {
         val track = LibraryTrack(id = "track", title = "Song", artists = "Artist", album = "Album")
         val state = FindLyricsSearchState(track)
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 FindLyricsContent(track = track, state = state, onSearch = { _, _, _ -> emptyList() }, onPreview = {})
             }
         }
@@ -114,7 +114,7 @@ class LyricsDeviceTest {
     fun U_LIB_07_artist_artwork_editor_is_reachable_from_artist_details() {
         var opened = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ArtistDetailsContent(
                     uiState = ArtistDetailsUiState(
                         artist = LibraryArtist("artist", "Artist"),
@@ -135,7 +135,7 @@ class LyricsDeviceTest {
     @Test
     fun U_SET_15_artist_artwork_plugins_show_automatic_fetch_and_install() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 ArtistArtworkContent(
                     state = ArtistArtworkUiState(
                         plugins = listOf(

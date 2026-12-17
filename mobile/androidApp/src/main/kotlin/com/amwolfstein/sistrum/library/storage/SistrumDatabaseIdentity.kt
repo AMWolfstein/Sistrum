@@ -7,14 +7,15 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import java.io.File
 
 /**
- * `application_id` marks an Airmedy native database. The value is the ASCII
- * bytes "AMNA" (`0x414D4E41`), exactly as in the pinned desktop store.
+ * `application_id` marks a native database. The value is the legacy ASCII
+ * bytes "AMNA" (`0x414D4E41`), kept unchanged so databases created by earlier
+ * versions keep their identity and open normally.
  *
  * The catalog is queried as `sqlite_master`, never `sqlite_schema`: the
  * `sqlite_schema` alias arrived in SQLite 3.33, while Android 12 and 13 ship
  * SQLite 3.32 to every device this app supports.
  */
-internal object AirmedyDatabaseIdentity {
+internal object SistrumDatabaseIdentity {
     const val ApplicationId = 0x414D4E41
 
     /**
@@ -24,13 +25,13 @@ internal object AirmedyDatabaseIdentity {
      */
     const val FirstKnownRoomSchemaVersion = 1
     const val LegacyRoomSchemaVersion = 13
-    const val CurrentRoomSchemaVersion = 15
+    const val CurrentRoomSchemaVersion = 16
 
     enum class Kind {
         /** Missing, empty or never-owned file. */
         New,
 
-        /** A database that already carries the Airmedy native marker. */
+        /** A database that already carries the native marker. */
         Native,
 
         /** The app's own Room version-13 (or interrupted version-14) file. */

@@ -58,7 +58,7 @@ import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.AppDestination
 import com.amwolfstein.sistrum.ui.components.liquidGlassBackground
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 internal val FloatingNavigationHeight = 72.dp
 internal val CompactNavigationHeight = 56.dp
@@ -80,7 +80,7 @@ internal fun FloatingNavigationBar(
     stableGlassWidth: Dp? = null,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val density = LocalDensity.current
     val outerPillShape = RoundedCornerShape(OuterPillRadius)
     Box(
@@ -224,7 +224,7 @@ private fun CompactNavigationTarget(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val destinationLabel = stringResource(selectedDestination.titleRes)
     IconButton(
         onClick = onClick,

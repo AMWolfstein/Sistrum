@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -20,7 +20,7 @@ class CrossfadeDurationSliderTest {
     @Test
     fun boundsAreBelowTheSliderTrack() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 CrossfadeDurationSlider(
                     seconds = 4,
                     enabled = true,
@@ -49,7 +49,7 @@ class CrossfadeDurationSliderTest {
     fun tappingNearTheEndSelectsTheTwelveSecondMaximum() {
         var selectedSeconds = 4
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 CrossfadeDurationSlider(
                     seconds = selectedSeconds,
                     enabled = true,

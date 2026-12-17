@@ -9,7 +9,7 @@ import com.amwolfstein.sistrum.BuildConfig
  * is limited to debug builds, and the file sink is an asynchronous queue so
  * playback never waits for disk (D-DB-34/35).
  */
-internal object AirmedyLog {
+internal object SistrumLog {
     const val Subsystem = "amwolfstein.sistrum"
 
     // android.util.Log constants, so call sites can use this object as `Log`.

@@ -34,12 +34,12 @@ import java.io.FilterInputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun ReleaseNotesMarkdown(markdown: String, version: String, onOpenUrl: (String) -> Unit) {
     val context = LocalContext.current
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val openUrl by rememberUpdatedState(onOpenUrl)
     val executor = remember { Executors.newFixedThreadPool(2) }
     DisposableEffect(executor) {

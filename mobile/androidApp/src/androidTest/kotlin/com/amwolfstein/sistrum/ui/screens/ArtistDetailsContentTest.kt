@@ -13,7 +13,7 @@ import androidx.compose.ui.test.performClick
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
 import com.amwolfstein.sistrum.library.model.LibraryArtist
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -26,7 +26,7 @@ class ArtistDetailsContentTest {
     fun displaysArtistSummaryAndOpensSelectedAlbum() {
         var selectedAlbumId: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ArtistDetailsContent(
                     uiState = ArtistDetailsUiState(
                         artist = LibraryArtist("artist", "Muse"),
@@ -49,7 +49,7 @@ class ArtistDetailsContentTest {
     @Test
     fun displaysUnavailableStateWhenArtistIsMissing() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ArtistDetailsContent(ArtistDetailsUiState(), listState = rememberLazyListState())
 } }
         }
@@ -60,7 +60,7 @@ class ArtistDetailsContentTest {
     @Test
     fun doesNotDisplayAnAlbumDividerForOneAlbum() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ArtistDetailsContent(
                     uiState = ArtistDetailsUiState(
                         artist = LibraryArtist("artist", "Muse"),
@@ -80,7 +80,7 @@ class ArtistDetailsContentTest {
         var playlistIds: List<String>? = null
         var addOnly = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 ArtistDetailsContent(
                     uiState = ArtistDetailsUiState(
                         artist = LibraryArtist("artist", "Muse"),

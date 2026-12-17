@@ -47,7 +47,7 @@ import com.amwolfstein.sistrum.library.scan.ScanScheduling
 import com.amwolfstein.sistrum.library.scan.TreeDirectory
 import com.amwolfstein.sistrum.library.scan.TreeEntry
 import com.amwolfstein.sistrum.library.scan.TreeListing
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.parity.scan.FakeExtractor
@@ -83,7 +83,7 @@ class ArtworkPipelineParityTest {
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-artwork-${System.nanoTime()}").apply { mkdirs() }
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-artwork-${System.nanoTime()}").apply { mkdirs() }
     }
 
     @After
@@ -841,7 +841,7 @@ class ArtworkPipelineParityTest {
         return maxOf(bounds.outWidth, bounds.outHeight)
     }
 
-    private fun storage(): AirmedyStorage = AirmedyStorage(
+    private fun storage(): SistrumStorage = SistrumStorage(
         context = RuntimeEnvironment.getApplication(),
         filesDir = root,
         development = false,

@@ -9,7 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import kotlin.coroutines.cancellation.CancellationException

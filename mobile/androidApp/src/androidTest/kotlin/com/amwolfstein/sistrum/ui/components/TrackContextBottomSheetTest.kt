@@ -30,7 +30,7 @@ import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsSearchResult
 import com.amwolfstein.sistrum.library.model.LibraryPlaylist
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -45,7 +45,7 @@ class TrackContextBottomSheetTest {
             LyricsSearchResult("provider", "Result $index", "Artist", 245, Lyric("Lyrics", "provider", LyricsFormat.PLAIN_TEXT, ""))
         }
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextBottomSheet(
                     request = TrackContextBottomSheetRequest.FindLyrics(LibraryTrack(id = "track-1", title = "Track", artists = "Artist")),
                     onDismiss = {},
@@ -66,7 +66,7 @@ class TrackContextBottomSheetTest {
     fun playlistRowAddsSingleTrackWhenItIsNotAMember() {
         var change: Triple<String, List<String>, Boolean>? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextBottomSheet(
                     request = TrackContextBottomSheetRequest.Playlist(listOf("track-1")),
                     onDismiss = {},
@@ -86,7 +86,7 @@ class TrackContextBottomSheetTest {
     fun playlistRowAddsEveryMissingTrackForAnAlbumSelection() {
         var change: Triple<String, List<String>, Boolean>? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextBottomSheet(
                     request = TrackContextBottomSheetRequest.Playlist(listOf("track-1", "track-2")),
                     onDismiss = {},
@@ -105,7 +105,7 @@ class TrackContextBottomSheetTest {
     @Test
     fun trackInfoRendersSelectedTrackMetadata() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextBottomSheet(
                     request = TrackContextBottomSheetRequest.Info(
                         LibraryTrack(
@@ -138,7 +138,7 @@ class TrackContextBottomSheetTest {
             ),
         )
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextBottomSheet(
                     request = TrackContextBottomSheetRequest.FindLyrics(
                         LibraryTrack(id = "track-1", title = "Track", artists = "Artist", metadataJson = "{\"duration\":245}"),

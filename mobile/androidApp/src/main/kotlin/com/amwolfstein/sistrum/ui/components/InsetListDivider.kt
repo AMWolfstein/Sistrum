@@ -8,12 +8,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** A one-pixel themed divider inset to align with detail-page row content. */
 @Composable
 fun InsetListDivider(modifier: Modifier = Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(
         modifier = modifier
             .fillMaxWidth()

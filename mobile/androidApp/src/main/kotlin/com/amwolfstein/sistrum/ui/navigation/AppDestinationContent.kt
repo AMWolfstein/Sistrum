@@ -65,7 +65,7 @@ import com.amwolfstein.sistrum.ui.screens.PlaybackSettingsContent
 import com.amwolfstein.sistrum.ui.screens.VolumeNormalizationContent
 import com.amwolfstein.sistrum.ui.screens.SongTransitionContent
 import com.amwolfstein.sistrum.ui.screens.EqualizerContent
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksContent
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksUiState
@@ -279,7 +279,7 @@ internal fun AppDestinationContent(
     val onEqualizerEnabledChanged = settings.onEqualizerEnabledChanged
     val onEqualizerPresetSelected = settings.onEqualizerPresetSelected
     val onEqualizerBandChanged = settings.onEqualizerBandChanged
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val destination = stackPage.destination
     val page = stackPage.page
     val currentOnContentScroll = rememberUpdatedState(onContentScroll)

@@ -1,9 +1,9 @@
 package com.amwolfstein.sistrum.player
 
 import android.content.Context
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import java.io.File
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.BuildConfig
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
@@ -15,7 +15,7 @@ internal object AndroidPlaybackRuntime {
     private var library: PlaybackLibrary? = null
     private var resolver: PlaybackItemResolver? = null
 
-    fun initialize(context: Context, application: AirmedyApplication) {
+    fun initialize(context: Context, application: SistrumApplication) {
         val appContext = context.applicationContext
         if (this.appContext === appContext && library != null) return
         val dataDirectory = StoragePaths

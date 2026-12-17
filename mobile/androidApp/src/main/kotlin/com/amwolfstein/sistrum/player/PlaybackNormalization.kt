@@ -1,6 +1,6 @@
 package com.amwolfstein.sistrum.player
 
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import kotlinx.coroutines.CancellationException
 import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
 import com.amwolfstein.sistrum.library.analysis.NormalizationPolicy

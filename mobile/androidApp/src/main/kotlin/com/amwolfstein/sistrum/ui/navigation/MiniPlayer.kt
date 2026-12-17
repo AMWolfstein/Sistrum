@@ -66,7 +66,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.components.AirmedyMarqueeText
+import com.amwolfstein.sistrum.ui.components.SistrumMarqueeText
 import com.amwolfstein.sistrum.ui.components.AnimatedPlayPauseSymbol
 import com.amwolfstein.sistrum.ui.components.AnimatedSkipSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
@@ -80,7 +80,7 @@ import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.liquidGlassBackground
 import com.amwolfstein.sistrum.ui.components.rememberArtworkThumbnail
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import kotlin.math.absoluteValue
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -122,7 +122,7 @@ internal fun MiniPlayer(
     modifier: Modifier = Modifier,
 ) {
     val item = playbackState.itemOrNull() ?: return
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val shape = RoundedCornerShape(MiniPlayerPillRadius)
     val isPlaying = playbackState is PlaybackState.Playing
     val isPreparing = playbackState is PlaybackState.Preparing
@@ -424,13 +424,13 @@ internal fun MiniPlayer(
                 Column(
                     modifier = Modifier.offset { IntOffset(displayedMetadataDragOffset.roundToInt(), 0) },
                 ) {
-                    AirmedyMarqueeText(
+                    SistrumMarqueeText(
                         item.title,
                         colors.textMain,
                         MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                         fade = true,
                     )
-                    AirmedyMarqueeText(item.artist, colors.textMuted, MaterialTheme.typography.bodySmall, fade = true)
+                    SistrumMarqueeText(item.artist, colors.textMuted, MaterialTheme.typography.bodySmall, fade = true)
                 }
             }
         }
@@ -499,7 +499,7 @@ private fun MiniPlayerControl(
     skipForward: Boolean? = null,
     symbol: String? = null,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val controlWidth = if (isPlaying != null) 40.dp else 38.dp

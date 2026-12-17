@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import com.amwolfstein.sistrum.library.storage.LocalDataInvalidation
 import com.amwolfstein.sistrum.library.storage.LocalLibraryTimestamp
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 
 /**
  * Local listening history in the app-scoped database. Rows already use the
@@ -29,7 +29,7 @@ internal object LocalPlayCountEvents {
 }
 
 internal class LocalListeningRepository(
-    private val database: AirmedyDatabase,
+    private val database: SistrumDatabase,
     private val sourceDeviceId: suspend () -> String,
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,

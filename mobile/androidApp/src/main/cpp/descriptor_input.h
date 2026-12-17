@@ -7,8 +7,8 @@
  * The analysis target force-includes this header into the unmodified desktop
  * bridge, which routes its avformat_open_input/close_input calls here.
  */
-#ifndef AIRMEDY_DESCRIPTOR_INPUT_H
-#define AIRMEDY_DESCRIPTOR_INPUT_H
+#ifndef SISTRUM_DESCRIPTOR_INPUT_H
+#define SISTRUM_DESCRIPTOR_INPUT_H
 
 #include <errno.h>
 #include <fcntl.h>
@@ -21,13 +21,13 @@
 
 #include "descriptor_path.h"
 
-typedef struct AirmedyDescriptor {
+typedef struct SistrumDescriptor {
     int fd;
     int64_t offset;
-} AirmedyDescriptor;
+} SistrumDescriptor;
 
-static inline int airmedy_read_packet(void *opaque, uint8_t *buffer, int size) {
-    AirmedyDescriptor *source = (AirmedyDescriptor *)opaque;
+static inline int sistrum_read_packet(void *opaque, uint8_t *buffer, int size) {
+    SistrumDescriptor *source = (SistrumDescriptor *)opaque;
     ssize_t count;
     do {
         count = pread(source->fd, buffer, (size_t)size, (off_t)source->offset);
@@ -38,8 +38,8 @@ static inline int airmedy_read_packet(void *opaque, uint8_t *buffer, int size) {
     return (int)count;
 }
 
-static inline int64_t airmedy_seek_packet(void *opaque, int64_t offset, int whence) {
-    AirmedyDescriptor *source = (AirmedyDescriptor *)opaque;
+static inline int64_t sistrum_seek_packet(void *opaque, int64_t offset, int whence) {
+    SistrumDescriptor *source = (SistrumDescriptor *)opaque;
     struct stat info;
     whence &= ~AVSEEK_FORCE;
     if (whence == AVSEEK_SIZE || whence == SEEK_END) {
@@ -56,21 +56,21 @@ static inline int64_t airmedy_seek_packet(void *opaque, int64_t offset, int when
     return offset;
 }
 
-static inline void airmedy_free_input(AVIOContext *io) {
+static inline void sistrum_free_input(AVIOContext *io) {
     if (io == NULL) return;
-    AirmedyDescriptor *source = (AirmedyDescriptor *)io->opaque;
+    SistrumDescriptor *source = (SistrumDescriptor *)io->opaque;
     close(source->fd);
     free(source);
     av_freep(&io->buffer);
     avio_context_free(&io);
 }
 
-static inline int airmedy_open_input(AVFormatContext **context, const char *path,
+static inline int sistrum_open_input(AVFormatContext **context, const char *path,
                                      const AVInputFormat *format, AVDictionary **options) {
-    const int descriptor = airmedy_descriptor_of(path);
+    const int descriptor = sistrum_descriptor_of(path);
     if (descriptor < 0) return avformat_open_input(context, path, format, options);
 
-    AirmedyDescriptor *source = (AirmedyDescriptor *)malloc(sizeof(*source));
+    SistrumDescriptor *source = (SistrumDescriptor *)malloc(sizeof(*source));
     if (source == NULL) return AVERROR(ENOMEM);
     source->offset = 0;
     source->fd = fcntl(descriptor, F_DUPFD_CLOEXEC, 0);
@@ -82,7 +82,7 @@ static inline int airmedy_open_input(AVFormatContext **context, const char *path
     const int size = 32 * 1024;
     uint8_t *buffer = (uint8_t *)av_malloc(size);
     AVIOContext *io = buffer == NULL ? NULL : avio_alloc_context(
-        buffer, size, 0, source, airmedy_read_packet, NULL, airmedy_seek_packet);
+        buffer, size, 0, source, sistrum_read_packet, NULL, sistrum_seek_packet);
     if (io == NULL) {
         av_free(buffer);
         close(source->fd);
@@ -91,28 +91,28 @@ static inline int airmedy_open_input(AVFormatContext **context, const char *path
     }
     if (*context == NULL) *context = avformat_alloc_context();
     if (*context == NULL) {
-        airmedy_free_input(io);
+        sistrum_free_input(io);
         return AVERROR(ENOMEM);
     }
     (*context)->pb = io;
     /* A failed open frees the context but leaves caller-owned I/O. */
     const int result = avformat_open_input(context, path, format, options);
-    if (result < 0) airmedy_free_input(io);
+    if (result < 0) sistrum_free_input(io);
     return result;
 }
 
-static inline void airmedy_close_input(AVFormatContext **context) {
+static inline void sistrum_close_input(AVFormatContext **context) {
     AVIOContext *io = NULL;
-    if (*context != NULL && (*context)->pb != NULL && (*context)->pb->read_packet == airmedy_read_packet) {
+    if (*context != NULL && (*context)->pb != NULL && (*context)->pb->read_packet == sistrum_read_packet) {
         io = (*context)->pb;
     }
     avformat_close_input(context);
-    airmedy_free_input(io);
+    sistrum_free_input(io);
 }
 
-#ifdef AIRMEDY_REDIRECT_AVFORMAT_INPUT
-#define avformat_open_input airmedy_open_input
-#define avformat_close_input airmedy_close_input
+#ifdef SISTRUM_REDIRECT_AVFORMAT_INPUT
+#define avformat_open_input sistrum_open_input
+#define avformat_close_input sistrum_close_input
 #endif
 
 #endif

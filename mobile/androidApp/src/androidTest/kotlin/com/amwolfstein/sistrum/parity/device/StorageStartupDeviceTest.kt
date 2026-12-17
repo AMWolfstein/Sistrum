@@ -8,7 +8,7 @@ import androidx.compose.ui.test.performClick
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.screens.StorageStartupScreen
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -21,7 +21,7 @@ class StorageStartupDeviceTest {
     fun U_SHELL_08_startup_failure_shows_message_and_retry() {
         var retried = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.System) {
+            SistrumTheme(themeMode = ThemeMode.System) {
                 StorageStartupScreen(
                     status = BootstrapStatus.Failed("database is locked"),
                     onRetry = { retried = true },
@@ -37,7 +37,7 @@ class StorageStartupDeviceTest {
     @Test
     fun U_SHELL_08_loading_state_hides_the_main_ui() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.System) {
+            SistrumTheme(themeMode = ThemeMode.System) {
                 StorageStartupScreen(status = BootstrapStatus.Loading, onRetry = {})
             }
         }

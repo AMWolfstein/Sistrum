@@ -11,7 +11,7 @@ import androidx.compose.ui.test.longClick
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryArtist
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Rule
 import org.junit.Test
 import org.junit.Assert.assertEquals
@@ -23,7 +23,7 @@ class LibraryArtistsContentTest {
     @Test
     fun displaysEmptyStateWhenNoArtists() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryArtistsContent(LibraryArtistsUiState())
 } }
         }
@@ -34,7 +34,7 @@ class LibraryArtistsContentTest {
     @Test
     fun displaysArtistsInVirtualizedRows() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryArtistsContent(
                     LibraryArtistsUiState(
                         artists = listOf(
@@ -56,7 +56,7 @@ class LibraryArtistsContentTest {
         var nextIds: List<String>? = null
         var addOnly = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryArtistsContent(
                     LibraryArtistsUiState(artists = listOf(LibraryArtist("a", "Muse"))),
                     orderedTrackIdsForArtist = { listOf("track-1", "track-2") },

@@ -21,21 +21,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
-enum class AirmedyDialogActionLayout {
+enum class SistrumDialogActionLayout {
     Horizontal,
     Vertical,
 }
 
 /** Which system gestures close a dialog. Content that must finish on its own uses neither. */
-data class AirmedyDialogDismissPolicy(
+data class SistrumDialogDismissPolicy(
     val dismissOnBackPress: Boolean,
     val dismissOnClickOutside: Boolean,
 ) {
     companion object {
-        val Default = AirmedyDialogDismissPolicy(dismissOnBackPress = true, dismissOnClickOutside = true)
-        val NonDismissable = AirmedyDialogDismissPolicy(
+        val Default = SistrumDialogDismissPolicy(dismissOnBackPress = true, dismissOnClickOutside = true)
+        val NonDismissable = SistrumDialogDismissPolicy(
             dismissOnBackPress = false,
             dismissOnClickOutside = false,
         )
@@ -44,20 +44,20 @@ data class AirmedyDialogDismissPolicy(
 
 /** A compact alert or confirmation dialog with the app's rounded treatment. */
 @Composable
-fun AirmedyDialog(
+fun SistrumDialog(
     title: String,
     description: String,
     dismissLabel: String,
     onDismiss: () -> Unit,
     confirmLabel: String? = null,
     onConfirm: () -> Unit = {},
-    confirmVariant: AirmedyPillButtonVariant = AirmedyPillButtonVariant.Primary,
-    actionLayout: AirmedyDialogActionLayout = AirmedyDialogActionLayout.Horizontal,
+    confirmVariant: SistrumPillButtonVariant = SistrumPillButtonVariant.Primary,
+    actionLayout: SistrumDialogActionLayout = SistrumDialogActionLayout.Horizontal,
     showDismissButton: Boolean = true,
-    dismissPolicy: AirmedyDialogDismissPolicy = AirmedyDialogDismissPolicy.Default,
+    dismissPolicy: SistrumDialogDismissPolicy = SistrumDialogDismissPolicy.Default,
     content: (@Composable () -> Unit)? = null,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(
@@ -94,28 +94,28 @@ fun AirmedyDialog(
                 content?.invoke()
             }
             when (actionLayout) {
-                AirmedyDialogActionLayout.Horizontal -> Row(
+                SistrumDialogActionLayout.Horizontal -> Row(
                     modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (showDismissButton) {
-                        AirmedyPillButton(
+                        SistrumPillButton(
                             label = dismissLabel,
                             onClick = onDismiss,
-                            variant = AirmedyPillButtonVariant.Secondary,
+                            variant = SistrumPillButtonVariant.Secondary,
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    confirmLabel?.let { AirmedyPillButton(label = it, onClick = onConfirm, variant = confirmVariant, modifier = Modifier.weight(1f)) }
+                    confirmLabel?.let { SistrumPillButton(label = it, onClick = onConfirm, variant = confirmVariant, modifier = Modifier.weight(1f)) }
                 }
-                AirmedyDialogActionLayout.Vertical -> Column(
+                SistrumDialogActionLayout.Vertical -> Column(
                     modifier = Modifier.padding(start = 16.dp, top = 20.dp, end = 16.dp, bottom = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (showDismissButton) {
-                        AirmedyPillButton(label = dismissLabel, onClick = onDismiss, variant = AirmedyPillButtonVariant.Secondary)
+                        SistrumPillButton(label = dismissLabel, onClick = onDismiss, variant = SistrumPillButtonVariant.Secondary)
                     }
-                    confirmLabel?.let { AirmedyPillButton(label = it, onClick = onConfirm, variant = confirmVariant) }
+                    confirmLabel?.let { SistrumPillButton(label = it, onClick = onConfirm, variant = confirmVariant) }
                 }
             }
         }

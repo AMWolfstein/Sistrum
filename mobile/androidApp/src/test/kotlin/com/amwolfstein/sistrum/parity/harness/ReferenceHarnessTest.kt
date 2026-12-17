@@ -72,13 +72,14 @@ class ReferenceHarnessTest {
     fun D_TST_09_libraryFixturesMatchThePinnedBaseline() {
         val inventory = Json.parseToJsonElement(text("workflow/tasks/M001/checks.json"))
             .jsonObject.getValue("fixtures").jsonArray.map { it.toString().trim('"').substringAfterLast('/') }
-        val directory = File(root, "AirmedyTests/LibraryFixtures.bundle")
+        val directory = File(root, "SistrumTests/LibraryFixtures.bundle")
         val actual = directory.listFiles().orEmpty().filter { it.isFile }.map { it.name }.toSet()
         assertEquals("fixture inventory differs from checks.json", inventory.toSet(), actual)
         for (name in inventory) {
-            val path = "AirmedyTests/LibraryFixtures.bundle/$name"
-            assertEquals("$name differs from $baseline", gitBytes("show", "$baseline:$path").toList(),
-                File(root, path).readBytes().toList())
+            val baselinePath = "AirmedyTests/LibraryFixtures.bundle/$name"
+            val currentPath = "SistrumTests/LibraryFixtures.bundle/$name"
+            assertEquals("$name differs from $baseline", gitBytes("show", "$baseline:$baselinePath").toList(),
+                File(root, currentPath).readBytes().toList())
         }
     }
 
@@ -144,7 +145,7 @@ class ReferenceHarnessTest {
 
     @Test
     fun D_TST_10_taglibFixturesKeepProvenanceAndLicenses() {
-        val readme = text("AirmedyTests/LibraryFixtures.bundle/README.md")
+        val readme = text("SistrumTests/LibraryFixtures.bundle/README.md")
         assertTrue(readme.contains("TagLib 2.3.2"))
         assertTrue(readme.contains("https://github.com/taglib/taglib/tree/v2.3.2/tests/data"))
         for (name in listOf(
@@ -154,7 +155,7 @@ class ReferenceHarnessTest {
             assertTrue("README does not record $name", readme.contains(name))
         }
         for (name in listOf("sample.ape", "sample.wv", "sample.dsf", "sample.dff", "sample.ogg", "sample.opus")) {
-            val fixture = File(root, "AirmedyTests/LibraryFixtures.bundle/$name")
+            val fixture = File(root, "SistrumTests/LibraryFixtures.bundle/$name")
             assertTrue("$name is missing", fixture.isFile && fixture.length() > 0)
         }
         val attribution = gitBytes("show", "$baseline:Packages/NativeTagLib/AUTHORS")

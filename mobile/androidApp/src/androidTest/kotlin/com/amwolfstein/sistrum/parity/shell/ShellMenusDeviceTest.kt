@@ -25,7 +25,7 @@ import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsContent
 import com.amwolfstein.sistrum.ui.screens.LibraryPlaylistsUiState
 import com.amwolfstein.sistrum.ui.screens.PlaylistListItem
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.components.AirmedyDialog
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.LocalTrackSelectionHost
 import com.amwolfstein.sistrum.ui.components.SelectableTrackList
@@ -36,7 +36,7 @@ import com.amwolfstein.sistrum.ui.components.TrackSelectionBar
 import com.amwolfstein.sistrum.ui.components.TrackSelectionBarTestTag
 import com.amwolfstein.sistrum.ui.components.TrackSelectionHost
 import com.amwolfstein.sistrum.ui.screens.PlaybackSettingsContent
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.widget.PlayerWidgetSettings
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -57,7 +57,7 @@ class ShellMenusDeviceTest {
     fun U_SHELL_03_pinned_playlists_are_reordered_by_their_drag_handle() {
         val pinned = listOf("one", "two").map { PlaylistListItem(it, "Playlist $it", isPinned = true) }
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryPlaylistsContent(
                         uiState = LibraryPlaylistsUiState(playlists = pinned, allPlaylists = pinned),
@@ -75,7 +75,7 @@ class ShellMenusDeviceTest {
 
     private fun showContextMenu() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     TrackContextMenu(
                         track = shellTracks.first(),
@@ -100,7 +100,7 @@ class ShellMenusDeviceTest {
     private fun showSelection(selection: TrackSelection) {
         val host = TrackSelectionHost(mutableStateOf(selection))
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 CompositionLocalProvider(LocalTrackSelectionHost provides host) {
                     AnchoredPopupMenuHost(hazeState = null) {
                         Column {
@@ -143,8 +143,8 @@ class ShellMenusDeviceTest {
 
     private fun showDialog(confirm: String?) {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyDialog(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumDialog(
                     title = "Title",
                     description = "What went wrong",
                     dismissLabel = "Cancel",
@@ -173,7 +173,7 @@ class ShellMenusDeviceTest {
 
     private fun showSettings() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     PlaybackSettingsContent(
                         showFullscreenQualityBadge = true,

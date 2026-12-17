@@ -12,7 +12,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.lyrics.AndroidLyricsService
 import com.amwolfstein.sistrum.lyrics.Lyric
@@ -62,11 +62,11 @@ class ProviderLyricsStoreTest {
             database.version = 12
         }
         try {
-            Room.databaseBuilder(context, AirmedyDatabase::class.java, name)
+            Room.databaseBuilder(context, SistrumDatabase::class.java, name)
                 .addMigrations(
-                    AirmedyDatabase.Migration12To13,
-                    AirmedyDatabase.Migration13To14,
-                    AirmedyDatabase.Migration14To15,
+                    SistrumDatabase.Migration12To13,
+                    SistrumDatabase.Migration13To14,
+                    SistrumDatabase.Migration14To15,
                 )
                 .build()
                 .useDatabase { room ->
@@ -83,7 +83,7 @@ class ProviderLyricsStoreTest {
     @Test
     fun lookupCancellationAndManualSelectionProtectTheCache() = runBlocking {
         val file = File(context.cacheDir, "lyrics-cache-${UUID.randomUUID()}.sqlite")
-        val database = AirmedyDatabase.create(context, file)
+        val database = SistrumDatabase.create(context, file)
         try {
             database.openHelper.writableDatabase.execSQL(
                 "INSERT INTO tracks (id,path,title,sort_title,file_size,mtime,created_at,updated_at) " +
@@ -138,7 +138,7 @@ class ProviderLyricsStoreTest {
         }
     }
 
-    private inline fun AirmedyDatabase.useDatabase(block: (AirmedyDatabase) -> Unit) {
+    private inline fun SistrumDatabase.useDatabase(block: (SistrumDatabase) -> Unit) {
         try {
             block(this)
         } finally {

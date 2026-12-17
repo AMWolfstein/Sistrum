@@ -11,7 +11,7 @@ import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.storage.LocalLibraryTimestamp
 import com.amwolfstein.sistrum.smart.SmartPlaylistConfig
 import com.amwolfstein.sistrum.smart.SmartPlaylistJson
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 
 /**
  * Desktop `SQLitePlaylists` over the native V006 schema. Every write commits
@@ -19,7 +19,7 @@ import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
  * after the transaction returns.
  */
 internal class LocalPlaylistRepository(
-    private val database: AirmedyDatabase,
+    private val database: SistrumDatabase,
     private val library: LocalLibraryRepository,
     private val clock: () -> String = { LocalLibraryTimestamp.format() },
     private val now: () -> Instant = Instant::now,

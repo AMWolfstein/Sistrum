@@ -16,7 +16,7 @@ import com.amwolfstein.sistrum.library.listening.ListeningRange
 import com.amwolfstein.sistrum.library.listening.ListeningTrackSnapshots
 import com.amwolfstein.sistrum.library.listening.LocalAnalyticsRepository
 import com.amwolfstein.sistrum.library.listening.PlaybackEndReason
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.ui.screens.HomeInsightsLoad
 import org.junit.After
@@ -35,13 +35,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class HomeAnalyticsParityTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var analytics: LocalAnalyticsRepository
 
     @Before
     fun setUp() = runBlocking {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-home-analytics-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-home-analytics-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(
             RuntimeEnvironment.getApplication(),
             root,
             development = false,

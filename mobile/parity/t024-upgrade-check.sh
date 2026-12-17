@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
-# T024 upgrade acceptance check on the user's phone.
+# T024 upgrade acceptance check on the user's phone (historical M001 record).
+#
+# e03ae81 predates the Sistrum application IDs, so this documents the original
+# same-package T024 run rather than a current cross-package upgrade.
 #
 # Builds the pinned e03ae81 dev APK in an external git worktree, installs it
-# after uninstalling only me.misa198.airmedy.app.dev, seeds real user data
+# after uninstalling only com.amwolfstein.sistrum.dev, seeds real user data
 # (two tracks sharing a WAV file, a playlist, favorites, pending favorite and
 # listening history) in the legacy Room database, installs the current dev APK
 # over it, and verifies that the upgraded local database kept every row and
 # that both seeded tracks' audio files exist on the device with the original
 # WAV's SHA-256.
 #
-# Only the dev package is touched. Other Airmedy packages and user media are
+# Only the dev package is touched. Other packages and user media are
 # untouched. This is the separate real-APK upgrade run; the in-suite
 # DeviceValidationTest#M001_upgradeKeepsData builds and opens its own isolated
 # v13 fixture independently of this script.
@@ -19,7 +22,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 MOBILE="$ROOT/mobile"
-DEV_PACKAGE="me.misa198.airmedy.app.dev"
+DEV_PACKAGE="com.amwolfstein.sistrum.dev"
 SERIAL="${ANDROID_SERIAL:-4ae58ea6}"
 ADB="${ADB:-${ANDROID_HOME:-$HOME/Android/Sdk}/platform-tools/adb}"
 OLD_COMMIT="e03ae81"
@@ -211,7 +214,7 @@ if "$ADB" -s "$SERIAL" shell pm path "$DEV_PACKAGE" >/dev/null 2>&1; then
   "$ADB" -s "$SERIAL" uninstall "$DEV_PACKAGE" >/dev/null
 fi
 "$ADB" -s "$SERIAL" install -r -g "$WORK/e03ae81-dev.apk" >/dev/null
-"$ADB" -s "$SERIAL" shell am start -n "$DEV_PACKAGE/me.misa198.airmedy.MainActivity" >/dev/null
+"$ADB" -s "$SERIAL" shell am start -n "$DEV_PACKAGE/com.amwolfstein.sistrum.MainActivity" >/dev/null
 sleep 2
 "$ADB" -s "$SERIAL" shell am force-stop "$DEV_PACKAGE"
 
@@ -227,11 +230,11 @@ PUSHED_REMOTE=0
 echo "Installing current dev APK over e03ae81 (data preserved)"
 "$ADB" -s "$SERIAL" install -r -g "$CURRENT_APK" >/dev/null
 "$ADB" -s "$SERIAL" shell am force-stop "$DEV_PACKAGE"
-"$ADB" -s "$SERIAL" shell am start -n "$DEV_PACKAGE/me.misa198.airmedy.MainActivity" >/dev/null
+"$ADB" -s "$SERIAL" shell am start -n "$DEV_PACKAGE/com.amwolfstein.sistrum.MainActivity" >/dev/null
 UPGRADED="$WORK/upgraded"
 mkdir -p "$UPGRADED"
 for _ in $(seq 1 30); do
-  if "$ADB" -s "$SERIAL" shell "run-as $DEV_PACKAGE test -f files/misa198.airmedy-dev/airmedy.sqlite"; then
+  if "$ADB" -s "$SERIAL" shell "run-as $DEV_PACKAGE test -f files/amwolfstein.sistrum-dev/sistrum.sqlite"; then
     break
   fi
   sleep 1
@@ -239,20 +242,20 @@ done
 sleep 1
 "$ADB" -s "$SERIAL" shell am force-stop "$DEV_PACKAGE"
 for suffix in "" "-wal" "-shm"; do
-  name="airmedy.sqlite$suffix"
-  if "$ADB" -s "$SERIAL" shell "run-as $DEV_PACKAGE test -f files/misa198.airmedy-dev/$name"; then
-    "$ADB" -s "$SERIAL" exec-out run-as "$DEV_PACKAGE" cat "files/misa198.airmedy-dev/$name" > "$UPGRADED/$name"
+  name="sistrum.sqlite$suffix"
+  if "$ADB" -s "$SERIAL" shell "run-as $DEV_PACKAGE test -f files/amwolfstein.sistrum-dev/$name"; then
+    "$ADB" -s "$SERIAL" exec-out run-as "$DEV_PACKAGE" cat "files/amwolfstein.sistrum-dev/$name" > "$UPGRADED/$name"
   fi
 done
 
 SEED_SHA="$(sha256sum "$SEED/t024-upgrade.wav" | awk '{print $1}')"
 test -n "$SEED_SHA"
 
-python3 - "$UPGRADED/airmedy.sqlite" "$UPGRADED/track-paths.tsv" <<'PY'
+python3 - "$UPGRADED/sistrum.sqlite" "$UPGRADED/track-paths.tsv" <<'PY'
 import pathlib, sqlite3, sys
 db = sqlite3.connect(sys.argv[1])
 version = db.execute("PRAGMA user_version").fetchone()[0]
-assert version == 15, f"expected upgraded schema 15, got {version}"
+assert version == 16, f"expected upgraded schema 16, got {version}"
 tracks = db.execute("SELECT id, title FROM tracks WHERE id LIKE 't024-upgrade-track-%' ORDER BY id").fetchall()
 assert tracks == [("t024-upgrade-track-1", "T024 Upgrade One"), ("t024-upgrade-track-2", "T024 Upgrade Two")], tracks
 track_paths = db.execute(
@@ -299,5 +302,5 @@ if [ "$VERIFIED_TRACKS" -ne 2 ]; then
   echo "ERROR: expected to verify 2 seeded track audio files on device, verified $VERIFIED_TRACKS" >&2
   exit 1
 fi
-echo "UPGRADE VERIFIED: schema 15; 2 tracks, 2 favorites, playlist membership, listening history and both audio files verified by SHA-256 on device ($SEED_SHA) survived e03ae81 -> current dev app"
+echo "UPGRADE VERIFIED: schema 16; 2 tracks, 2 favorites, playlist membership, listening history and both audio files verified by SHA-256 on device ($SEED_SHA) survived e03ae81 -> current dev app"
 echo "Upgrade check recorded; current $DEV_PACKAGE remains installed with the upgraded data."

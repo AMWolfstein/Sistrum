@@ -47,7 +47,7 @@ import com.amwolfstein.sistrum.library.scan.AccessibleFolder
 import com.amwolfstein.sistrum.library.scan.FolderScan
 import com.amwolfstein.sistrum.library.scan.LibraryFiles
 import com.amwolfstein.sistrum.library.scan.SafFolderFiles
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -72,7 +72,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MetadataEditParityTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalLibraryRepository
     private lateinit var files: TestFiles
     private lateinit var writer: TagLibMetadataWriter
@@ -80,8 +80,8 @@ class MetadataEditParityTest {
 
     @Before
     fun setUp() = runBlocking {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-metadata-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-metadata-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false)
         storage.start()
         repository = LocalLibraryRepository(storage.database)
         files = TestFiles()
@@ -154,7 +154,7 @@ class MetadataEditParityTest {
             assertEquals("$ext original clear", "", cleared.track.originalDate)
             assertEquals("$ext lyrics clear", "", cleared.lyrics)
         }
-        assertFalse(directory.listFiles().orEmpty().any { it.name.startsWith(".airmedy-metadata-") })
+        assertFalse(directory.listFiles().orEmpty().any { it.name.startsWith(".sistrum-metadata-") })
     }
 
     @Test
@@ -1108,7 +1108,7 @@ class MetadataEditParityTest {
     }
 
     private fun fixture(name: String): File =
-        File(repoRoot(), "AirmedyTests/LibraryFixtures.bundle/$name").also { assertTrue("$name missing", it.isFile) }
+        File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/$name").also { assertTrue("$name missing", it.isFile) }
 
     private fun gitText(root: File, vararg arguments: String): String {
         val process = ProcessBuilder(listOf("git", "-C", root.path) + arguments)

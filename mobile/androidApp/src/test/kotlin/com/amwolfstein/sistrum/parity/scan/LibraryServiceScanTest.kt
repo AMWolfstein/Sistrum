@@ -26,7 +26,7 @@ import com.amwolfstein.sistrum.library.scan.AccessibleFolder
 import com.amwolfstein.sistrum.library.scan.FavoriteChange
 import com.amwolfstein.sistrum.library.scan.LibraryPhase
 import com.amwolfstein.sistrum.library.scan.LibraryService
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.player.PlaybackQueue
 import com.amwolfstein.sistrum.player.PlaybackRequest
@@ -52,14 +52,14 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class LibraryServiceScanTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalLibraryRepository
     private val services = mutableListOf<LibraryService>()
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-scan-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-scan-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(
             context = RuntimeEnvironment.getApplication(),
             filesDir = root,
             development = false,

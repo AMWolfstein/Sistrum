@@ -18,19 +18,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
-enum class AirmedyIconButtonVariant { Ghost, Glass }
+enum class SistrumIconButtonVariant { Ghost, Glass }
 
 /** A theme-safe icon-only action with either an unfilled or liquid-glass surface. */
 @Composable
-fun AirmedyIconButton(
+fun SistrumIconButton(
     symbol: String,
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    variant: AirmedyIconButtonVariant = AirmedyIconButtonVariant.Ghost,
+    variant: SistrumIconButtonVariant = SistrumIconButtonVariant.Ghost,
     tint: Color? = null,
     glassColor: Color? = null,
     hazeState: HazeState? = null,
@@ -41,13 +41,13 @@ fun AirmedyIconButton(
     filled: Boolean = false,
     suppressPressedIndication: Boolean = false,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     @Composable fun Content() {
         Box(
             modifier = Modifier
                 .size(circleSize)
                 .then(
-                    if (variant == AirmedyIconButtonVariant.Glass) {
+                    if (variant == SistrumIconButtonVariant.Glass) {
                         Modifier
                             .clip(CircleShape)
                             .then(if (showGlassBorder) Modifier.border(1.dp, colors.borderGlass, CircleShape) else Modifier)

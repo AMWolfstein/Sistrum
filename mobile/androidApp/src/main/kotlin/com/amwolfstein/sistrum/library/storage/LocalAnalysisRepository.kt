@@ -1,7 +1,7 @@
 package com.amwolfstein.sistrum.library.storage
 
 import android.database.Cursor
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 import java.time.Instant
@@ -26,7 +26,7 @@ import com.amwolfstein.sistrum.library.analysis.MoodValues
 import com.amwolfstein.sistrum.library.analysis.TrackFeatures
 import com.amwolfstein.sistrum.library.scan.AccessibleFolder
 import com.amwolfstein.sistrum.smart.MoodDensityGrid
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 
 /**
  * Port of desktop `SQLiteStore: AnalysisRepository` and `gainMetrics`
@@ -39,7 +39,7 @@ import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
  * [onAnalysisDisabled] runs right after the commit.
  */
 internal class LocalAnalysisRepository(
-    private val database: AirmedyDatabase,
+    private val database: SistrumDatabase,
     private val onAnalysisDisabled: suspend () -> Unit = {},
 ) : AnalysisRepository {
     private val db: SupportSQLiteDatabase get() = database.openHelper.writableDatabase

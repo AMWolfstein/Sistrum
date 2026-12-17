@@ -10,7 +10,7 @@ import com.amwolfstein.sistrum.domain.LibrarySettings
 import com.amwolfstein.sistrum.library.scan.ForegroundScanRequest
 import com.amwolfstein.sistrum.library.scan.LibraryService
 import com.amwolfstein.sistrum.library.scan.scanWorkPolicy
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class LibraryTimerOwnerTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalLibraryRepository
     private lateinit var service: LibraryService
     private lateinit var clock: TestLibraryClock
@@ -35,8 +35,8 @@ class LibraryTimerOwnerTest {
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-timer-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-timer-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(
             context = RuntimeEnvironment.getApplication(),
             filesDir = root,
             development = false,

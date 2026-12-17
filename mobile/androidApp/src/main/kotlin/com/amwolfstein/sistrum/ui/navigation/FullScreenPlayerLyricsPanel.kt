@@ -1,7 +1,7 @@
 package com.amwolfstein.sistrum.ui.navigation
 
 import android.provider.Settings
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -95,15 +95,15 @@ import com.amwolfstein.sistrum.lyrics.LyricsPlaybackContent
 import com.amwolfstein.sistrum.lyrics.LyricsTimeline
 import com.amwolfstein.sistrum.lyrics.PrepareLyrics
 import com.amwolfstein.sistrum.ui.components.LyricsCreditText
-import com.amwolfstein.sistrum.ui.components.AirmedyIconButton
-import com.amwolfstein.sistrum.ui.components.AirmedyIconButtonVariant
+import com.amwolfstein.sistrum.ui.components.SistrumIconButton
+import com.amwolfstein.sistrum.ui.components.SistrumIconButtonVariant
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenu
 import com.amwolfstein.sistrum.ui.components.ContextActionMenu
 import com.amwolfstein.sistrum.ui.components.ContextActionMenuEntry
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.sliderFilledTrackColor
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import dev.chrisbanes.haze.HazeState
 import java.util.Locale
 import kotlin.math.max
@@ -281,12 +281,12 @@ private val LyricsCornerButtonGap = 8.dp
 /** Brings back the Phone controls collapsed by [LyricsControlsAutoHideState]. */
 @Composable
 private fun LyricsShowControlsButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalAirmedyColors.current
-    AirmedyIconButton(
+    val colors = LocalSistrumColors.current
+    SistrumIconButton(
         symbol = MaterialSymbols.KeyboardArrowUp,
         label = stringResource(R.string.player_show_controls),
         onClick = onClick,
-        variant = AirmedyIconButtonVariant.Glass,
+        variant = SistrumIconButtonVariant.Glass,
         tint = colors.onPrimary,
         glassColor = fullScreenSecondaryControlBackground(colors),
         showGlassBorder = false,
@@ -298,7 +298,7 @@ private fun LyricsShowControlsButton(onClick: () -> Unit, modifier: Modifier = M
 
 @Composable
 private fun LyricsLoadingState(modifier: Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val transition = rememberInfiniteTransition(label = "lyrics-loading")
     val shimmerOffset by transition.animateFloat(
         initialValue = -220f,
@@ -330,14 +330,14 @@ private fun LyricsLoadingState(modifier: Modifier) {
 
 @Composable
 private fun LyricsMessage(text: String, modifier: Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Text(text = text, color = colors.foregroundSubtle, style = MaterialTheme.typography.bodyLarge, modifier = modifier.padding(top = 24.dp))
 }
 
 /** Untimed text as macOS shows it fullscreen: medium weight at 70% opacity, then the credit. */
 @Composable
 private fun PlainLyricsList(text: String, credit: String, styles: LyricTextStyles, modifier: Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     LazyColumn(modifier = modifier.testTag("plain_lyrics_list")) {
         item(key = "text") {
             SelectionContainer(Modifier.testTag("plain_lyrics_selectable")) {
@@ -376,7 +376,7 @@ private fun TimedLyricsList(
     onSeek: (Long) -> Unit,
     modifier: Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val context = LocalContext.current
     val density = LocalDensity.current
     val motionEnabled = remember(context) {
@@ -613,7 +613,7 @@ private fun LyricGroupRow(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val opacity by animateFloatAsState(appearance.opacity, lyricsTween(motionEnabled), label = "lyrics-row-opacity")
     val blur by animateDpAsState(appearance.blur, lyricsTween(motionEnabled), label = "lyrics-row-blur")
     val scale by animateFloatAsState(appearance.scale, lyricsTween(motionEnabled), label = "lyrics-row-scale")
@@ -669,7 +669,7 @@ private fun LyricsAuxiliaryMenuButton(
     hazeState: HazeState?,
     onChoicesChange: (LyricsAuxiliaryChoices) -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var expanded by remember { mutableStateOf(false) }
     val active = tracks.hasSelection(choices)
     val label = stringResource(R.string.player_lyrics_auxiliary_menu)
@@ -680,11 +680,11 @@ private fun LyricsAuxiliaryMenuButton(
         offset = DpOffset(x = (-8).dp, y = 8.dp),
         hazeState = hazeState,
         anchor = {
-            AirmedyIconButton(
+            SistrumIconButton(
                 symbol = MaterialSymbols.Translate,
                 label = label,
                 onClick = { expanded = true },
-                variant = AirmedyIconButtonVariant.Glass,
+                variant = SistrumIconButtonVariant.Glass,
                 tint = if (active) colors.playerBackdrop.copy(alpha = 0.72f) else colors.onPrimary,
                 glassColor = if (active) sliderFilledTrackColor(colors, false) else fullScreenSecondaryControlBackground(colors),
                 showGlassBorder = false,

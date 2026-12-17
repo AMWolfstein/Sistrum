@@ -48,7 +48,7 @@ import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackRow
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun LibrarySearchContent(
@@ -72,7 +72,7 @@ internal fun LibrarySearchContent(
     onAlbumAddToQueue: (String) -> Unit = {},
     onAlbumAddToFavorites: (String) -> Unit = {},
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var contextTrack by remember { mutableStateOf<LibraryTrack?>(null) }
     var contextAlbumId by remember { mutableStateOf<String?>(null) }
     val searchFocus = LocalSearchFocus.current
@@ -178,7 +178,7 @@ private fun <T> LazyListScope.searchSection(
         Text(
             stringResource(title),
             style = MaterialTheme.typography.titleSmall,
-            color = LocalAirmedyColors.current.textMuted,
+            color = LocalSistrumColors.current.textMuted,
             modifier = Modifier.padding(start = 24.dp, top = topPadding, bottom = 12.dp),
         )
     }

@@ -8,7 +8,7 @@ import com.amwolfstein.sistrum.library.scan.ForegroundScanRequest
 import com.amwolfstein.sistrum.library.scan.LibraryPhase
 import com.amwolfstein.sistrum.library.scan.LibraryScanService
 import com.amwolfstein.sistrum.library.scan.LibraryService
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,7 +27,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = ScanTestApplication::class, manifest = Config.NONE)
 class LibraryScanServiceTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalLibraryRepository
     private lateinit var files: FakeLibraryFiles
     private lateinit var owner: FakeForegroundScanOwner
@@ -38,8 +38,8 @@ class LibraryScanServiceTest {
     @Before
     fun setUp() {
         val application = RuntimeEnvironment.getApplication() as ScanTestApplication
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-service-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(application, root, development = false, ioDispatcher = Dispatchers.IO)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-service-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(application, root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { storage.start() }
         repository = LocalLibraryRepository(storage.database)
         files = FakeLibraryFiles()

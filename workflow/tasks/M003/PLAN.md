@@ -41,7 +41,7 @@ Remove Last.fm, simplify Insight, apply the new logo, produce a code-quality rep
   - Steps: run desloppify on app code, summarize findings by impact. No fixes.
   - Tests: both suites unchanged.
   - Acceptance: report with real findings; no app file modified.
-- [ ] T006 — Rename Airmedy to Sistrum
+- [x] T006 — Rename Airmedy to Sistrum
   - Depends on: T001-T005.
   - Files: `AirmedyTests/`, `Airmedy*.kt`, Kotlin and C++ identifiers, Room database, docs, scripts, `mobile/parity/`.
   - Steps: rename per the design, with a Room migration and safe handling of the legacy directory.

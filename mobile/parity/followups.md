@@ -113,7 +113,7 @@ Do not delete the mode or change only the service half.
 - `D-DB-02`: Room is built with `journalMode = TRUNCATE`; the default
   `AUTOMATIC` resolves to `WRITE_AHEAD_LOGGING` and would give the framework a
   four-connection WAL reader pool. With `TRUNCATE` the framework keeps one
-  connection. `AirmedyDatabaseIdentity.configure` then applies
+  connection. `SistrumDatabaseIdentity.configure` then applies
   `journal_mode = WAL`, `busy_timeout = 5000`, `foreign_keys = ON` and
   `synchronous = NORMAL` to that connection by PRAGMA. The host test asserts
   the framework pool size is one, reads all four values on the same connection
@@ -145,7 +145,7 @@ Do not delete the mode or change only the service half.
   check is the last statement after `foreign_key_check` and identity adoption,
   so a cancellation there rolls the whole upgrade back. A cancelled attempt
   publishes `Failed` before returning, so the screen never stays on Loading.
-- `AirmedyOpenHelperFactory` wraps Room's stock framework helper: the legacy
+- `SistrumOpenHelperFactory` wraps Room's stock framework helper: the legacy
   move and identity probe run in `beforeOpen` immediately before the
   framework helper touches the file, and `onCorruption` rethrows instead of
   deleting the file. The identity probe reads `room_master_table` through a

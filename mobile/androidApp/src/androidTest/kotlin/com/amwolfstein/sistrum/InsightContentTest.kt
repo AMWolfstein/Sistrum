@@ -33,8 +33,8 @@ import com.amwolfstein.sistrum.ui.screens.InsightTopArtist
 import com.amwolfstein.sistrum.ui.screens.InsightUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryInsightState
 import com.amwolfstein.sistrum.ui.screens.ListeningInsightState
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -132,7 +132,7 @@ class InsightContentTest {
     @Test
     fun libraryGrowthChartDoesNotScrollForLongRanges() {
         composeTestRule.setContent {
-            AirmedyTheme(ThemeMode.Dark) { InsightLineChart((1..31).map { InsightPoint(it.toString(), it) }, "Library growth") }
+            SistrumTheme(ThemeMode.Dark) { InsightLineChart((1..31).map { InsightPoint(it.toString(), it) }, "Library growth") }
         }
 
         composeTestRule.onNodeWithContentDescription("Library growth").assert(!hasScrollAction())
@@ -141,7 +141,7 @@ class InsightContentTest {
     @Test
     fun libraryGrowthChartDisplaysASingleDataPoint() {
         composeTestRule.setContent {
-            AirmedyTheme(ThemeMode.Dark) { InsightLineChart(listOf(InsightPoint("2026", 1)), "Single library growth point") }
+            SistrumTheme(ThemeMode.Dark) { InsightLineChart(listOf(InsightPoint("2026", 1)), "Single library growth point") }
         }
 
         composeTestRule.onNodeWithContentDescription("Single library growth point").assertIsDisplayed()
@@ -150,7 +150,7 @@ class InsightContentTest {
     @Test
     fun donutChartDisplaysASingleValue() {
         composeTestRule.setContent {
-            AirmedyTheme(ThemeMode.Dark) { InsightDonut(listOf(1 to LocalAirmedyColors.current.primary), "1", "Single donut value") }
+            SistrumTheme(ThemeMode.Dark) { InsightDonut(listOf(1 to LocalSistrumColors.current.primary), "1", "Single donut value") }
         }
 
         composeTestRule.onNodeWithContentDescription("Single donut value").assertIsDisplayed()

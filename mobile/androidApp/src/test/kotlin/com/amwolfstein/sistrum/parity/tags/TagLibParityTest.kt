@@ -74,7 +74,7 @@ class TagLibParityTest {
 
     @Test
     fun D_LIB_04_extensionless_descriptor_opens_every_supported_format() {
-        val directory = File(System.getProperty("java.io.tmpdir"), "airmedy-fd-${System.nanoTime()}").apply { mkdirs() }
+        val directory = File(System.getProperty("java.io.tmpdir"), "sistrum-fd-${System.nanoTime()}").apply { mkdirs() }
         try {
             // SAF exposes a descriptor as /proc/self/fd/N, which has no file
             // extension. TagLib must identify every supported format from the
@@ -166,7 +166,7 @@ class TagLibParityTest {
 
     @Test
     fun G_06_native_fixture_embedded_artwork_is_cached_with_its_golden_hash() {
-        val folder = File(System.getProperty("java.io.tmpdir"), "airmedy-g06-tags-${System.nanoTime()}").apply { mkdirs() }
+        val folder = File(System.getProperty("java.io.tmpdir"), "sistrum-g06-tags-${System.nanoTime()}").apply { mkdirs() }
         try {
             val cache = DiskArtworkCache(folder)
             forEachFixture { name, golden, metadata ->
@@ -199,7 +199,7 @@ class TagLibParityTest {
 
     @Test
     fun D_ART_02_invalid_embedded_picture_is_ignored_and_falls_back() {
-        val folder = File(System.getProperty("java.io.tmpdir"), "airmedy-artwork-${System.nanoTime()}").apply { mkdirs() }
+        val folder = File(System.getProperty("java.io.tmpdir"), "sistrum-artwork-${System.nanoTime()}").apply { mkdirs() }
         try {
             val cover = fixtureFile("cover.mp3")
             val broken = File(folder, "broken-artwork.mp3")
@@ -237,7 +237,7 @@ class TagLibParityTest {
     }
 
     private fun forEachFixture(block: (String, JsonObject, com.amwolfstein.sistrum.domain.MetadataRead) -> Unit) {
-        val directory = File(repoRoot(), "AirmedyTests/LibraryFixtures.bundle")
+        val directory = File(repoRoot(), "SistrumTests/LibraryFixtures.bundle")
         val goldenDirectory = File(repoRoot(), "mobile/androidApp/src/test/resources/parity/tags")
         val fixtures = goldenDirectory.listFiles().orEmpty().filter { it.extension == "json" }.sortedBy { it.name }
         assertEquals("all 15 tag goldens are present", 15, fixtures.size)
@@ -271,7 +271,7 @@ class TagLibParityTest {
     private fun sha256(bytes: ByteArray): String =
         MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
-    private fun fixtureFile(name: String): File = File(repoRoot(), "AirmedyTests/LibraryFixtures.bundle/$name")
+    private fun fixtureFile(name: String): File = File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/$name")
 
     private fun repoRoot(): File {
         var directory: File? = File(System.getProperty("user.dir") ?: ".").absoluteFile

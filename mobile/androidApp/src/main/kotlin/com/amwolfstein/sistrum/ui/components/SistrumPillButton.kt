@@ -19,9 +19,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
-enum class AirmedyPillButtonVariant {
+enum class SistrumPillButtonVariant {
     Primary,
     Secondary,
     Destructive,
@@ -29,27 +29,27 @@ enum class AirmedyPillButtonVariant {
 
 /** A capsule action, full-width unless [fullWidth] is off (needed beside other content in a row), using the app's primary, neutral, or destructive treatment. */
 @Composable
-fun AirmedyPillButton(
+fun SistrumPillButton(
     label: String,
     onClick: () -> Unit,
-    variant: AirmedyPillButtonVariant,
+    variant: SistrumPillButtonVariant,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     fullWidth: Boolean = true,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val shape = RoundedCornerShape(28.dp)
     val background = when (variant) {
-        AirmedyPillButtonVariant.Primary,
-        AirmedyPillButtonVariant.Destructive,
+        SistrumPillButtonVariant.Primary,
+        SistrumPillButtonVariant.Destructive,
         -> colors.primary
-        AirmedyPillButtonVariant.Secondary -> colors.buttonSecondary
+        SistrumPillButtonVariant.Secondary -> colors.buttonSecondary
     }
     val contentColor = when (variant) {
-        AirmedyPillButtonVariant.Primary,
-        AirmedyPillButtonVariant.Destructive,
+        SistrumPillButtonVariant.Primary,
+        SistrumPillButtonVariant.Destructive,
         -> colors.onPrimary
-        AirmedyPillButtonVariant.Secondary -> colors.textMain
+        SistrumPillButtonVariant.Secondary -> colors.textMain
     }
     Box(
         modifier = modifier

@@ -34,7 +34,7 @@ import dev.chrisbanes.haze.HazeState
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.ui.screens.SortOrder
 import com.amwolfstein.sistrum.ui.screens.AlbumLayoutMode
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 data class LibrarySortOption<T>(
     val value: T,
@@ -73,7 +73,7 @@ fun <T> LibrarySortHeaderButton(
         hazeState = hazeState,
         shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
         anchor = {
-            AirmedyGlassIconButton(
+            SistrumGlassIconButton(
                 hazeState = hazeState,
                 symbol = MaterialSymbols.FilterList,
                 label = stringResource(if (layoutMode == null) R.string.sort_by else R.string.album_display_options),
@@ -118,7 +118,7 @@ private fun <T> LibrarySortMenu(
     layoutMode: AlbumLayoutMode?,
     onLayoutModeSelected: ((AlbumLayoutMode) -> Unit)?,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Column(
         modifier = Modifier.width(220.dp).verticalScroll(rememberScrollState()),
     ) {
@@ -281,7 +281,7 @@ private fun AlbumLayoutOption(
     selectedMode: AlbumLayoutMode,
     onSelected: (AlbumLayoutMode) -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val selected = mode == selectedMode
     val labelRes = if (mode == AlbumLayoutMode.List) R.string.album_display_list else R.string.album_display_grid
     val symbol = if (mode == AlbumLayoutMode.List) MaterialSymbols.ViewList else MaterialSymbols.GridView

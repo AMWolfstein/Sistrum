@@ -9,7 +9,7 @@ commands, see the [mobile README](../README.md).
 
 | Page | Covers | Shared | Android |
 | --- | --- | --- | --- |
-| [Architecture](architecture/README.md) | Module boundaries, composition, and concurrency | [SharedLogic build](../sharedLogic/build.gradle.kts) | [AirmedyApplication](../androidApp/src/main/kotlin/com/amwolfstein/sistrum/AirmedyApplication.kt) |
+| [Architecture](architecture/README.md) | Module boundaries, composition, and concurrency | [SharedLogic build](../sharedLogic/build.gradle.kts) | [SistrumApplication](../androidApp/src/main/kotlin/com/amwolfstein/sistrum/SistrumApplication.kt) |
 | [Build and release](build-and-release/README.md) | App identity, native dependencies, versioning, CI, and distribution | [Gradle settings](../settings.gradle.kts) | [App build](../androidApp/build.gradle.kts) |
 | [App shell](app-shell/README.md) | Tab stacks, navigation chrome, themes, and reusable controls | — | [App](../androidApp/src/main/kotlin/com/amwolfstein/sistrum/App.kt) |
 | [Settings](settings/README.md) | Settings routes, preferences, plugins, and About | — | [SettingsContent](../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/screens/SettingsContent.kt) |

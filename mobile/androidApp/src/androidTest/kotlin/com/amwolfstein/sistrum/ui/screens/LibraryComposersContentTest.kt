@@ -10,7 +10,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryComposer
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -23,7 +23,7 @@ class LibraryComposersContentTest {
     @Test
     fun displaysEmptyStateWhenNoComposers() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryComposersContent(LibraryComposersUiState())
 } }
         }
@@ -34,7 +34,7 @@ class LibraryComposersContentTest {
     @Test
     fun displaysComposersInVirtualizedRows() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryComposersContent(
                     LibraryComposersUiState(
                         composers = listOf(
@@ -56,7 +56,7 @@ class LibraryComposersContentTest {
         var nextIds: List<String>? = null
         var addOnly = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryComposersContent(
                     LibraryComposersUiState(composers = listOf(LibraryComposer("c", "Bach"))),
                     orderedTrackIdsForComposer = { listOf("track-1", "track-2") },

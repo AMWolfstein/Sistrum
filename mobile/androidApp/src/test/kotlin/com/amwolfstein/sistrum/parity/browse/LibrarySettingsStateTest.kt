@@ -3,7 +3,7 @@ package com.amwolfstein.sistrum.parity.browse
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.domain.WatchedFolder
 import com.amwolfstein.sistrum.library.scan.LibraryPhase
-import com.amwolfstein.sistrum.ui.components.AirmedyDialogDismissPolicy
+import com.amwolfstein.sistrum.ui.components.SistrumDialogDismissPolicy
 import com.amwolfstein.sistrum.ui.screens.LibraryScanProgressDismissPolicy
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsUiState
 import com.amwolfstein.sistrum.ui.screens.delimiterValidationError
@@ -65,7 +65,7 @@ class LibrarySettingsStateTest {
     @Test
     fun U_SET_05_scan_progress_dialog_disables_back_and_outside_dismissal() {
         assertEquals(
-            AirmedyDialogDismissPolicy(dismissOnBackPress = false, dismissOnClickOutside = false),
+            SistrumDialogDismissPolicy(dismissOnBackPress = false, dismissOnClickOutside = false),
             LibraryScanProgressDismissPolicy,
         )
     }

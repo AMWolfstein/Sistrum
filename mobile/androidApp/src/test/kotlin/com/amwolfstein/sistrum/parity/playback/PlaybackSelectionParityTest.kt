@@ -6,7 +6,7 @@ import java.io.File
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.player.albumPlaybackWindow
 import com.amwolfstein.sistrum.player.playbackWindow
@@ -28,13 +28,13 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class PlaybackSelectionParityTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var db: SupportSQLiteDatabase
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-playback-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-playback-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(
             context = RuntimeEnvironment.getApplication(),
             filesDir = root,
             development = false,

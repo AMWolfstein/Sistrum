@@ -67,7 +67,7 @@ surfaces. Preserve the same visual intent using native Android Compose.
 
 ### Theme and colour
 
-- `androidApp/ui/theme/AirmedyTheme.kt` and `AirmedyColors` are the single
+- `androidApp/ui/theme/SistrumTheme.kt` and `SistrumColors` are the single
   source of truth for app colours. Feature composables must consume these
   tokens rather than introducing raw `Color(...)` values.
 - The supported modes are `System`, `Light`, `Dark`, and `Oled`; persist the choice

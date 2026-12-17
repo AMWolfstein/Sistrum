@@ -10,11 +10,11 @@ import com.amwolfstein.sistrum.domain.AudioQuality
 import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.storage.LocalLibraryTimestamp
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 
 /** Port of the pinned desktop `SQLiteAnalytics` over the local tables. */
 internal class LocalAnalyticsRepository(
-    private val database: AirmedyDatabase,
+    private val database: SistrumDatabase,
     private val library: LocalLibraryRepository,
 ) : AnalyticsRepository {
     override suspend fun libraryInsights(range: ListeningRange, now: Long): LibraryInsights {

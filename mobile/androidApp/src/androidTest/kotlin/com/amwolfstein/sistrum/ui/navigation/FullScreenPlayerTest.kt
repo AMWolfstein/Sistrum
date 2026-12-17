@@ -37,7 +37,7 @@ import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.RepeatMode
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.ui.components.TrackContextArtist
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import org.junit.Rule
@@ -77,7 +77,7 @@ class FullScreenPlayerTest {
         lateinit var window: Window
         composeTestRule.setContent {
             window = checkNotNull(LocalActivity.current).window
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = visible,
@@ -117,7 +117,7 @@ class FullScreenPlayerTest {
     @Test
     fun preparingPlaybackUsesMetadataDuration() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -149,7 +149,7 @@ class FullScreenPlayerTest {
         var playbackState by mutableStateOf<PlaybackState>(PlaybackState.Paused(item, 0L, 120_000L))
         val trackIds = listOf(item.trackId, secondItem.trackId)
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -197,7 +197,7 @@ class FullScreenPlayerTest {
             ),
         )
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -276,7 +276,7 @@ class FullScreenPlayerTest {
         )
         composeTestRule.setContent {
             density = LocalDensity.current.density
-            AirmedyTheme(themeMode = theme) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = theme) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -311,7 +311,7 @@ class FullScreenPlayerTest {
             metadataJson = "{\"format\":\"mp3\",\"bitrate\":320}",
         )
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -351,7 +351,7 @@ class FullScreenPlayerTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
                     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
                 }) {
@@ -383,7 +383,7 @@ class FullScreenPlayerTest {
         val haptics = mutableListOf<HapticFeedbackType>()
         var change: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 CompositionLocalProvider(LocalHapticFeedback provides object : HapticFeedback {
                     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) { haptics += hapticFeedbackType }
                 }) {
@@ -418,7 +418,7 @@ class FullScreenPlayerTest {
         var density = 1f
         composeTestRule.setContent {
             density = LocalDensity.current.density
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     visible = true,
                     dragProgress = 0f,
@@ -477,7 +477,7 @@ class FullScreenPlayerTest {
     fun queueStatusBadgeWaitsForQueueButtonBackgroundToFadeOut() {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -516,7 +516,7 @@ class FullScreenPlayerTest {
     fun swipingDownFromArtworkDismissesFullscreenPlayer() {
         var dismissCount = 0
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -553,7 +553,7 @@ class FullScreenPlayerTest {
             } else {
                 { invokedGeneration = 2 }
             }
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -591,7 +591,7 @@ class FullScreenPlayerTest {
     @Test
     fun moreOptionsUsesTheTrackContextMenuForTheCurrentTrack() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -622,7 +622,7 @@ class FullScreenPlayerTest {
     fun queueRowLongPressOpensQueueMenuWithoutAddToQueueOrCurrentTrackPlayNext() {
         var removedTrackId: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenQueuePanel(
                     queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1", "track-2"), currentIndex = 1),
                     tracks = listOf(
@@ -660,7 +660,7 @@ class FullScreenPlayerTest {
     fun moreOptionsRequestsAnArtistPickerForCollaborations() {
         var bottomSheetRequest: TrackContextBottomSheetRequest? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -707,7 +707,7 @@ class FullScreenPlayerTest {
         val playbackState = mutableStateOf<PlaybackState>(PlaybackState.Playing(item, 0L, 120_000L))
         val emptyLyrics = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.player_lyrics_not_available)
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -760,7 +760,7 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = Lyric("[00:01.00]Primary\n[00:01.00]Translation\n[00:03.00]Next line", "test", LyricsFormat.LRC),
@@ -789,7 +789,7 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     // A declared LRC stays line timed; only untagged (embedded) LRC sweeps words, as on macOS.
@@ -812,7 +812,7 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = Lyric(WordTimedTtml, "local-ttml", LyricsFormat.TTML),
@@ -838,7 +838,7 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -873,7 +873,7 @@ class FullScreenPlayerTest {
         // The lyrics frame loop never goes idle, so the test drives the clock.
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = Lyric(
@@ -897,7 +897,7 @@ class FullScreenPlayerTest {
     fun malformedTaggedLyricsShowTheInvalidState() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = Lyric("<tt><body></tt>", "test", LyricsFormat.TTML),
@@ -914,7 +914,7 @@ class FullScreenPlayerTest {
     @Test
     fun loadingLyricsShowsAnimatedSkeleton() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = null,
@@ -941,7 +941,7 @@ class FullScreenPlayerTest {
             } else {
                 { invokedGeneration = 2 }
             }
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayerLyricsPanel(
                     trackId = "track-1",
                     lyric = Lyric("[00:03.00]Seekable line", "test"),
@@ -974,7 +974,7 @@ class FullScreenPlayerTest {
             ),
         )
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenPlayer(
                     modifier = Modifier.width(400.dp).height(900.dp),
                     visible = true,
@@ -1042,7 +1042,7 @@ class FullScreenPlayerTest {
         )
         var currentTrackId by mutableStateOf(trackIds.first())
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenQueuePanel(
                     queue = queue,
                     tracks = trackIds.mapIndexed { index, trackId ->
@@ -1071,7 +1071,7 @@ class FullScreenPlayerTest {
         val trackIds = List(12) { "queue-$it" }
         val currentTrackId = trackIds.last()
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenQueuePanel(
                     queue = PlaybackQueueSnapshot(
                         originalTrackIds = trackIds,
@@ -1099,7 +1099,7 @@ class FullScreenPlayerTest {
     fun queueExposesASeparateReorderHandle() {
         var selectedTrack: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 FullScreenQueuePanel(
                     queue = PlaybackQueueSnapshot(activeTrackIds = listOf("track-1"), currentIndex = 0),
                     tracks = listOf(LibraryTrack(id = "track-1", title = "Track 1", artists = "Artist")),

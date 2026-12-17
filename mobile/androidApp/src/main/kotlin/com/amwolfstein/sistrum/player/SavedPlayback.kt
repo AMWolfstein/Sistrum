@@ -6,9 +6,9 @@ import android.graphics.BitmapFactory
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.library.storage.StorageStatus
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 
 /** The saved last track, read without starting the player or opening audio. */
 internal data class SavedPlayback(val session: PlaybackSession, val trackId: String?, val item: PlaybackItem?)
@@ -27,9 +27,9 @@ internal suspend fun loadSavedPlayback(context: Context): SavedPlayback? = try {
 
 private suspend fun readSavedPlayback(context: Context): SavedPlayback? {
     val application = context.applicationContext
-    val airmedy = application as? AirmedyApplication
-    if (airmedy != null) {
-        withTimeoutOrNull(StorageWaitMs) { airmedy.storage.status.first { it != StorageStatus.Loading } }
+    val sistrum = application as? SistrumApplication
+    if (sistrum != null) {
+        withTimeoutOrNull(StorageWaitMs) { sistrum.storage.status.first { it != StorageStatus.Loading } }
             ?: return null
     }
     val session = PlaybackSessionStore(application).load() ?: return SavedPlayback(PlaybackSession(), null, null)

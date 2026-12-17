@@ -13,7 +13,7 @@ import com.amwolfstein.sistrum.ui.screens.AboutContent
 import com.amwolfstein.sistrum.ui.screens.AppearanceContent
 import com.amwolfstein.sistrum.ui.screens.GeneralContent
 import com.amwolfstein.sistrum.ui.screens.SettingsContent
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -38,7 +38,7 @@ class SettingsHostTest {
     fun U_SET_01_T019_settings_shell_lists_general_and_the_existing_categories() {
         var generalSelected = false
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 SettingsContent(
                     onGeneralSelected = { generalSelected = true },
                     onAppearanceSelected = {},
@@ -62,7 +62,7 @@ class SettingsHostTest {
         var theme = ThemeMode.System
         var accent = "#E11D48"
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AppearanceContent(
                     themeMode = theme,
                     onThemeModeSelected = { theme = it },
@@ -95,7 +95,7 @@ class SettingsHostTest {
     @Test
     fun U_SET_18_T019_about_lists_every_bundled_license() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AboutContent(onOpenExternalUrl = {})
             }
         }
@@ -108,7 +108,7 @@ class SettingsHostTest {
     @Test
     fun U_SET_18_T019_about_shows_the_logo_banner_without_repeating_the_app_name() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AboutContent(onOpenExternalUrl = {})
             }
         }
@@ -123,7 +123,7 @@ class SettingsHostTest {
     @Test
     fun U_SET_18_T019_about_shows_the_light_logo_for_light_theme() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 AboutContent(onOpenExternalUrl = {})
             }
         }
@@ -136,7 +136,7 @@ class SettingsHostTest {
     @Config(qualifiers = "night")
     fun U_SET_18_T019_about_uses_the_system_night_setting_only_for_system_theme() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.System) {
+            SistrumTheme(themeMode = ThemeMode.System) {
                 AboutContent(onOpenExternalUrl = {})
             }
         }
@@ -148,7 +148,7 @@ class SettingsHostTest {
     @Config(qualifiers = "night")
     fun U_SET_18_T019_about_light_theme_overrides_system_night_mode_for_the_logo() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 AboutContent(onOpenExternalUrl = {})
             }
         }
@@ -160,7 +160,7 @@ class SettingsHostTest {
     fun U_SET_02_T019_general_exposes_the_queue_size_choice() {
         var queueSize = 1_000
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 GeneralContent(queueSize = queueSize, onQueueSizeChanged = { queueSize = it })
             }
         }

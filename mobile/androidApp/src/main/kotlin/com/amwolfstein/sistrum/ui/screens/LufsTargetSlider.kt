@@ -36,7 +36,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Desktop `PlaybackNormalizationSection` slider range and marks. */
 internal val LufsTargetRange = -24f..-6f
@@ -54,7 +54,7 @@ internal fun lufsSliderValue(target: Float): Float = minOf(-6f, maxOf(-24f, targ
 /** Theme-aware one-dB slider for the desktop target LUFS range -24...-6 with its marks. */
 @Composable
 internal fun LufsTargetSlider(targetLufs: Float, enabled: Boolean, onTargetChanged: (Float) -> Unit, modifier: Modifier = Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val range = LufsTargetRange
     val value = lufsSliderValue(targetLufs)
     val label = stringResource(R.string.normalization_target_lufs)

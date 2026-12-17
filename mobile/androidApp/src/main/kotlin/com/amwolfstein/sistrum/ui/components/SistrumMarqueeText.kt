@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 
 /** Loops overflowing text with a trailing copy and a pause at the start of each cycle. */
 @Composable
-fun AirmedyMarqueeText(
+fun SistrumMarqueeText(
     text: String,
     color: Color,
     style: TextStyle,

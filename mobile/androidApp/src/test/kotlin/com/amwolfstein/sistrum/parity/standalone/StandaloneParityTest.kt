@@ -21,7 +21,7 @@ import com.amwolfstein.sistrum.library.playlists.LocalPlaylistRepository
 import com.amwolfstein.sistrum.library.playlists.Playlist
 import com.amwolfstein.sistrum.library.playlists.PlaylistException
 import com.amwolfstein.sistrum.library.playlists.PlaylistOrdering
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
@@ -129,13 +129,13 @@ class StandaloneParityTest {
             )
         }
 
-        val storage = AirmedyStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
         try {
             runBlocking { storage.start() }
             assertEquals(StorageStatus.Ready, storage.status.value)
             val database = storage.database.openHelper.readableDatabase
 
-            assertEquals(15, database.int("PRAGMA user_version"))
+            assertEquals(16, database.int("PRAGMA user_version"))
             assertEquals(
                 0,
                 database.int(
@@ -257,7 +257,7 @@ class StandaloneParityTest {
             )
         }
 
-        val storage = AirmedyStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
         try {
             runBlocking { storage.start() }
             assertEquals(StorageStatus.Ready, storage.status.value)
@@ -323,7 +323,7 @@ class StandaloneParityTest {
             )
         }
 
-        val storage = AirmedyStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
         try {
             runBlocking { storage.start() }
             assertEquals(StorageStatus.Ready, storage.status.value)
@@ -382,7 +382,7 @@ class StandaloneParityTest {
             )
         }
 
-        val storage = AirmedyStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
         try {
             runBlocking { storage.start() }
             assertEquals(StorageStatus.Ready, storage.status.value)
@@ -449,7 +449,7 @@ class StandaloneParityTest {
             // the deferred record lives in the database.
             File(artworkDir.parentFile, "legacy-artwork-pending.tsv").mkdirs()
 
-            val blocked = AirmedyStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+            val blocked = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
             try {
                 runBlocking { blocked.start() }
                 assertEquals(
@@ -464,7 +464,7 @@ class StandaloneParityTest {
             }
 
             assertTrue("failed cache blocker must be removable", artworkDir.delete())
-            val retry = AirmedyStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+            val retry = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
             try {
                 runBlocking { retry.start() }
                 assertEquals(StorageStatus.Ready, retry.status.value)
@@ -526,7 +526,7 @@ class StandaloneParityTest {
                 )
             }
 
-            val storage = AirmedyStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+            val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
             try {
                 runBlocking { storage.start() }
                 assertEquals(StorageStatus.Ready, storage.status.value)
@@ -583,7 +583,7 @@ class StandaloneParityTest {
                 )
             }
 
-            val failing = AirmedyStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+            val failing = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
             try {
                 runBlocking { failing.start() }
                 assertTrue(
@@ -609,7 +609,7 @@ class StandaloneParityTest {
             }
 
             assertTrue("alias obstruction directory must be removable", track2Alias.delete())
-            val retry = AirmedyStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+            val retry = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
             try {
                 runBlocking { retry.start() }
                 assertEquals(StorageStatus.Ready, retry.status.value)
@@ -724,7 +724,7 @@ class StandaloneParityTest {
         }
         val production = productionKotlinFiles().joinToString("\n") { it.readText() }
         listOf(
-            "insufficient_storage", "_airmedy-pair._tcp", "airmedy://pair", "/mobile-sync/",
+            "insufficient_storage", "_sistrum-pair._tcp", "sistrum://pair", "/mobile-sync/",
             "MQTT", "MQTTSyncBroker", "Ed25519", "Curve25519", "NsdManager", "HiveMq",
             "ACCESS_LOCAL_NETWORK", "CHANGE_WIFI_MULTICAST_STATE",
         ).forEach { token ->
@@ -793,8 +793,8 @@ class StandaloneParityTest {
         val production = productionKotlinFiles().joinToString("\n") { it.readText() }
         listOf(
             "telemetry", "firebase", "crashlytics", "sentry", "amplitude", "mixpanel",
-            "appsflyer", "admob", "play-services-ads", "mobile-sync", "_airmedy-pair",
-            "account.airmedy", "sync.airmedy",
+            "appsflyer", "admob", "play-services-ads", "mobile-sync", "_sistrum-pair",
+            "account.sistrum", "sync.sistrum",
         ).forEach { token ->
             assertFalse("production source still has $token", production.contains(token, ignoreCase = true))
         }
@@ -1026,9 +1026,9 @@ class StandaloneParityTest {
         }
     }
 
-    private fun <T> withStorage(block: suspend (AirmedyStorage) -> T): T = runBlocking {
+    private fun <T> withStorage(block: suspend (SistrumStorage) -> T): T = runBlocking {
         val folder = tempDir("standalone-local")
-        val storage = AirmedyStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(app, folder, development = false, ioDispatcher = Dispatchers.IO)
         try {
             storage.start()
             assertEquals(StorageStatus.Ready, storage.status.value)
@@ -1039,7 +1039,7 @@ class StandaloneParityTest {
         }
     }
 
-    private suspend fun insertTracks(db: com.amwolfstein.sistrum.library.storage.AirmedyDatabase, vararg ids: String) {
+    private suspend fun insertTracks(db: com.amwolfstein.sistrum.library.storage.SistrumDatabase, vararg ids: String) {
         val writable = db.openHelper.writableDatabase
         for (id in ids) {
             writable.execSQL(
@@ -1158,7 +1158,7 @@ class StandaloneParityTest {
             val element = dataNodes.item(index) as org.w3c.dom.Element
             val scheme = element.getAttributeNS(android, "scheme")
             val host = element.getAttributeNS(android, "host")
-            assertFalse("pairing URI filter remains: $scheme://$host", scheme == "airmedy" && (host == "pair" || host.startsWith("pair/")))
+            assertFalse("pairing URI filter remains: $scheme://$host", scheme == "sistrum" && (host == "pair" || host.startsWith("pair/")))
         }
     }
 

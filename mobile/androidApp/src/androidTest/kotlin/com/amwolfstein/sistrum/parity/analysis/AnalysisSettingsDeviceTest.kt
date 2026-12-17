@@ -47,7 +47,7 @@ import com.amwolfstein.sistrum.ui.screens.LibraryAnalysisActions
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsContent
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsUiState
 import com.amwolfstein.sistrum.ui.screens.VolumeNormalizationContent
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -74,7 +74,7 @@ class AnalysisSettingsDeviceTest {
         var resumed = 0
         var dismissed = 0
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Light) { AnchoredPopupMenuHost(hazeState = null) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     LibrarySettingsContent(
                         state = LibrarySettingsUiState(isLoaded = true, folders = listOf(WatchedFolder("root", "/Music"))),
@@ -164,7 +164,7 @@ class AnalysisSettingsDeviceTest {
     fun U_SET_11_a_second_drag_keeps_album_mode_and_prevent_clip() {
         var settings by mutableStateOf(NormalizationSettings(enabled = true))
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Light) { AnchoredPopupMenuHost(hazeState = null) {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     VolumeNormalizationContent(
                         normalizationAvailable = true,

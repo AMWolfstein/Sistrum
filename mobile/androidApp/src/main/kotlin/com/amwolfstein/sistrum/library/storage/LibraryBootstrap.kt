@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 
 internal sealed interface BootstrapStatus {
     data object Loading : BootstrapStatus
@@ -26,7 +26,7 @@ internal sealed interface BootstrapStatus {
  */
 internal data class LibraryGraph(
     val storage: LibraryStorage,
-    val database: AirmedyDatabase,
+    val database: SistrumDatabase,
     val library: LocalLibraryRepository,
 )
 

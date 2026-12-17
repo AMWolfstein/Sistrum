@@ -2,7 +2,7 @@ package com.amwolfstein.sistrum.ui.screens
 
 import android.content.Context
 import android.net.Uri
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope

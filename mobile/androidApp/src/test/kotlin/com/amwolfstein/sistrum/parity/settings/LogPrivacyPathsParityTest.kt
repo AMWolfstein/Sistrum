@@ -2,7 +2,7 @@ package com.amwolfstein.sistrum.parity.settings
 
 import java.io.File
 import kotlinx.coroutines.runBlocking
-import com.amwolfstein.sistrum.logging.AirmedyLog
+import com.amwolfstein.sistrum.logging.SistrumLog
 import com.amwolfstein.sistrum.logging.RotatingLogFile
 import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsPluginInfo
@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
 class LogPrivacyPathsParityTest {
-    private val root = File(System.getProperty("java.io.tmpdir"), "airmedy-log-paths-${System.nanoTime()}")
+    private val root = File(System.getProperty("java.io.tmpdir"), "sistrum-log-paths-${System.nanoTime()}")
 
     @After
     fun tearDown() {
@@ -37,7 +37,7 @@ class LogPrivacyPathsParityTest {
     fun D_DB_34_a_real_lyrics_provider_error_never_logs_its_text() = runBlocking {
         root.mkdirs()
         val log = RotatingLogFile(root)
-        AirmedyLog.install(log)
+        SistrumLog.install(log)
         val store = object : LyricsPluginStore {
             override suspend fun inspect(id: String): LyricsPluginInspection {
                 val info = LyricsPluginInfo(id, "Provider $id", false, LyricsPluginStatus.Ready, LyricsFormat.entries)
@@ -74,9 +74,9 @@ class LogPrivacyPathsParityTest {
     fun D_DB_34_a_real_sync_url_query_never_reaches_the_log() {
         root.mkdirs()
         val log = RotatingLogFile(root)
-        AirmedyLog.install(log)
+        SistrumLog.install(log)
         val secret = "sync-url-secret"
-        AirmedyLog.w(
+        SistrumLog.w(
             "http",
             "request_failed?token=$secret&key=other-secret http://127.0.0.1/manifest?token=$secret",
         )

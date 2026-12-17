@@ -177,7 +177,7 @@ android {
     // notices and upstream license texts travel with it.
     sourceSets.getByName("main").assets.directories.add(rootProject.file("NativeAnalysis/licenses").path)
     // T010 device analysis tests: the shared fixtures and their host reference outputs (test APK only).
-    sourceSets.getByName("androidTest").assets.directories.add(rootProject.file("../AirmedyTests/LibraryFixtures.bundle").path)
+    sourceSets.getByName("androidTest").assets.directories.add(rootProject.file("../SistrumTests/LibraryFixtures.bundle").path)
     sourceSets.getByName("androidTest").assets.directories.add(file("src/test/resources/parity/analysis").path)
     namespace = "com.amwolfstein.sistrum"
     compileSdk {

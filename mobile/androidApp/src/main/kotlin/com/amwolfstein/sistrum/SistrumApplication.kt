@@ -9,13 +9,13 @@ import com.amwolfstein.sistrum.musicbrainz.MusicBrainzService
 import com.amwolfstein.sistrum.library.scan.AndroidLibraryRuntime
 import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
 import com.amwolfstein.sistrum.library.playlists.AndroidPlaylistRuntime
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LibraryBootstrap
 import com.amwolfstein.sistrum.lyrics.createLyricsPluginService
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
 import com.amwolfstein.sistrum.player.PlaybackLibraryEvents
 
-internal open class AirmedyApplication : Application(), LibraryRuntimeHost,
+internal open class SistrumApplication : Application(), LibraryRuntimeHost,
     com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate {
     open override fun needsRecovery(path: String): Boolean = metadataEditTransaction.needsRecovery(path)
 
@@ -65,7 +65,7 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost,
 
     /** The one app-scoped database and the graph rooted at it. */
     internal val storage by lazy {
-        AirmedyStorage(
+        SistrumStorage(
             context = this,
             filesDir = filesDir,
             development = BuildConfig.FLAVOR == "dev",
@@ -111,12 +111,12 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost,
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
             // A 1.0.0 install may have left Last.fm session files or a Keystore key.
             com.amwolfstein.sistrum.settings.LegacyLastFmCleanup.clear(filesDir)
-            com.amwolfstein.sistrum.logging.AirmedyLog.install(
+            com.amwolfstein.sistrum.logging.SistrumLog.install(
                 com.amwolfstein.sistrum.logging.RotatingLogFile(java.io.File(filesDir, "logs")),
             )
-            com.amwolfstein.sistrum.logging.AirmedyLog.i("app", "app_launch")
+            com.amwolfstein.sistrum.logging.SistrumLog.i("app", "app_launch")
             // A failed write leaves the flag unset, so the next launch retries.
-            runCatching { com.amwolfstein.sistrum.settings.ThemePreferences(this@AirmedyApplication).initializePlatformLocale() }
+            runCatching { com.amwolfstein.sistrum.settings.ThemePreferences(this@SistrumApplication).initializePlatformLocale() }
         }
         // Both runtimes wrap the app-scoped database object. They do no I/O and
         // are available before the first query opens the file on a worker.

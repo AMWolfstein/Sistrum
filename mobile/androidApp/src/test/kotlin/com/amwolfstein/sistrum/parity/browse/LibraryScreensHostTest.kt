@@ -51,7 +51,7 @@ import com.amwolfstein.sistrum.ui.screens.LibraryContent
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksContent
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksUiState
 import com.amwolfstein.sistrum.ui.screens.TrackColumn
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -77,7 +77,7 @@ class LibraryScreensHostTest {
     fun U_LIB_10_G_22_tracks_table_headers_and_rows_are_reachable() {
         var clicked: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AlbumDetailsContent(
                     uiState = AlbumDetailsUiState(
                         album = LibraryAlbum("album", "Record"),
@@ -97,7 +97,7 @@ class LibraryScreensHostTest {
         // The original Android album page shows its rows in the album's own order and a copyright footer.
         var played: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AlbumDetailsContent(
                     uiState = AlbumDetailsUiState(
                         album = LibraryAlbum(
@@ -120,7 +120,7 @@ class LibraryScreensHostTest {
     fun U_LIB_03_G_23_album_detail_shows_both_dates_and_separates_the_discs() {
         // The original Android album page lists simple divided rows without desktop date lines or disc headings.
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AlbumDetailsContent(
                     uiState = AlbumDetailsUiState(
                         album = LibraryAlbum(
@@ -149,7 +149,7 @@ class LibraryScreensHostTest {
         var plays = 0
         var shuffles = 0
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
                         uiState = AlbumDetailsUiState(
@@ -189,7 +189,7 @@ class LibraryScreensHostTest {
         )
         var opened: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     when (page) {
                         "artist" -> ArtistDetailsContent(
@@ -239,7 +239,7 @@ class LibraryScreensHostTest {
     fun U_LIB_11_G_22_title_is_dragged_like_any_column_and_a_resize_preview_ends_with_the_drag() {
         var clicked: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AlbumDetailsContent(
                     uiState = AlbumDetailsUiState(
                         album = LibraryAlbum("album", "Record"),
@@ -261,7 +261,7 @@ class LibraryScreensHostTest {
         var playedId: String? = null
         var queued: List<String>? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 Home(
                     keep = listOf(track("1", "Kept")),
                     onTrackClick = { tracks, id -> queued = tracks.map { it.id }; playedId = id },
@@ -279,7 +279,7 @@ class LibraryScreensHostTest {
     @Test
     fun U_HOME_01_an_empty_home_leads_to_the_library_settings() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { Home() }
+            SistrumTheme(themeMode = ThemeMode.Dark) { Home() }
         }
         compose.onNodeWithText(text(R.string.library_empty_title)).assertExists()
         compose.onNodeWithText(text(R.string.library_empty_description)).assertExists()
@@ -290,7 +290,7 @@ class LibraryScreensHostTest {
     fun U_HOME_01_home_switches_from_overview_to_analytics() {
         // Android keeps Insight on its own destination tab and does not add an Overview/Analytics switch to Home.
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { Home(keep = listOf(track("1", "Kept"))) }
+            SistrumTheme(themeMode = ThemeMode.Dark) { Home(keep = listOf(track("1", "Kept"))) }
         }
         assertEquals(0, compose.onAllNodesWithText(text(R.string.home_tab_overview)).fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText(text(R.string.home_tab_analytics)).fetchSemanticsNodes().size)
@@ -305,7 +305,7 @@ class LibraryScreensHostTest {
     @Test
     fun U_HOME_05_recently_added_says_when_there_is_nothing() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { LibraryContent() }
+            SistrumTheme(themeMode = ThemeMode.Dark) { LibraryContent() }
         }
         assertEquals(0, compose.onAllNodesWithText("Recently Added").fetchSemanticsNodes().size)
         assertEquals(0, compose.onAllNodesWithText(text(R.string.library_no_tracks)).fetchSemanticsNodes().size)
@@ -320,7 +320,7 @@ class LibraryScreensHostTest {
         val album = LibraryAlbum("album", "Record")
         val tracks = listOf(track("1", "Inside").copy(albumId = "album"), track("2", "Loose"))
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 when (page) {
                     "artist" -> ArtistDetailsContent(
                         uiState = ArtistDetailsUiState(
@@ -364,7 +364,7 @@ class LibraryScreensHostTest {
     @Test
     fun U_LIB_10_the_playing_row_is_marked() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = listOf(track("1", "Song"), track("2", "Other"))),
                     onSortOptionSelected = {},

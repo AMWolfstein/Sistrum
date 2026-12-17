@@ -12,7 +12,7 @@ import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryArtist
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +29,7 @@ class ArtistArtworkMenuTest {
     fun editArtistArtworkMovesIntoTheArtistOverflowMenu() {
         var opened = false
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     ArtistDetailsContent(
                         uiState = ArtistDetailsUiState(
@@ -56,7 +56,7 @@ class ArtistArtworkMenuTest {
     @Test
     fun syncOnlyArtistDoesNotOfferArtworkEditingInTheMenu() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     ArtistDetailsContent(
                         uiState = ArtistDetailsUiState(

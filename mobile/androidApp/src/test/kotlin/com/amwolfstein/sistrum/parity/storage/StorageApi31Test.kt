@@ -3,8 +3,8 @@ package com.amwolfstein.sistrum.parity.storage
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabaseIdentity
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumDatabaseIdentity
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
 import org.junit.After
@@ -29,7 +29,7 @@ class StorageApi31Test {
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-api31-${System.nanoTime()}").apply { mkdirs() }
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-api31-${System.nanoTime()}").apply { mkdirs() }
         clearLegacy()
     }
 
@@ -48,11 +48,11 @@ class StorageApi31Test {
 
     @Test
     fun D_DB_02_fresh_database_opens_on_api_31() {
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { storage.start() }
         assertEquals(StorageStatus.Ready, storage.status.value)
         val file = StoragePaths.databaseFile(root, development = false)
-        assertEquals(AirmedyDatabaseIdentity.ApplicationId, android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { it.intPragma("application_id") })
+        assertEquals(SistrumDatabaseIdentity.ApplicationId, android.database.sqlite.SQLiteDatabase.openDatabase(file.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { it.intPragma("application_id") })
         // API 31 framework SQLite keeps the single connection and all four
         // desktop settings; a WAL reader pool would have a size above one.
         val support = supportDatabaseOf(storage)
@@ -67,7 +67,7 @@ class StorageApi31Test {
     @Test
     fun D_DB_02_version_13_upgrade_opens_on_api_31() {
         LegacyWalFixture.create(legacy())
-        val storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { storage.start() }
         assertEquals(StorageStatus.Ready, storage.status.value)
         val file = StoragePaths.databaseFile(root, development = false)
@@ -82,10 +82,10 @@ class StorageApi31Test {
 
     @Test
     fun D_DB_02_reopen_keeps_one_configured_connection_on_api_31() {
-        val first = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val first = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { first.start() }
         first.close()
-        val reopened = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        val reopened = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         runBlocking { reopened.start() }
         assertEquals(StorageStatus.Ready, reopened.status.value)
         val support = supportDatabaseOf(reopened)

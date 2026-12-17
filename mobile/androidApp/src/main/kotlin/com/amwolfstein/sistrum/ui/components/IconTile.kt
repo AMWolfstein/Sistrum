@@ -16,7 +16,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 internal val DefaultIconTileSize = 28.dp
 
@@ -32,7 +32,7 @@ internal fun IconTile(
         MaterialSymbol(
             symbol = symbol,
             size = glyphSize,
-            tint = LocalAirmedyColors.current.onPrimary,
+            tint = LocalSistrumColors.current.onPrimary,
             modifier = Modifier.clearAndSetSemantics {},
         )
     }

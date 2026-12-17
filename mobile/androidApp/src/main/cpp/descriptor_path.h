@@ -4,13 +4,13 @@
  * holds no storage permission for the file behind it, so open() fails with
  * EACCES. Native readers use descriptor N itself instead.
  */
-#ifndef AIRMEDY_DESCRIPTOR_PATH_H
-#define AIRMEDY_DESCRIPTOR_PATH_H
+#ifndef SISTRUM_DESCRIPTOR_PATH_H
+#define SISTRUM_DESCRIPTOR_PATH_H
 
 #include <string.h>
 
 /* N for exactly "/proc/self/fd/N", otherwise -1. */
-static inline int airmedy_descriptor_of(const char *path) {
+static inline int sistrum_descriptor_of(const char *path) {
     static const char prefix[] = "/proc/self/fd/";
     if (path == NULL || strncmp(path, prefix, sizeof(prefix) - 1) != 0) return -1;
     const char *digit = path + sizeof(prefix) - 1;

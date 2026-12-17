@@ -15,8 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.components.AirmedyDialog
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButtonVariant
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
+import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
 import com.amwolfstein.sistrum.ui.components.HeroCard
 import com.amwolfstein.sistrum.ui.components.LibraryVirtualList
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
@@ -104,7 +104,7 @@ internal fun LibraryPlaylistsContent(
         )
     }
     uiState.error?.let { error ->
-        AirmedyDialog(
+        SistrumDialog(
             title = stringResource(R.string.playlist_error),
             description = error,
             dismissLabel = stringResource(R.string.ok),
@@ -123,14 +123,14 @@ internal fun LibraryPlaylistsContent(
         )
     }
     deletingPlaylist?.let { playlist ->
-        AirmedyDialog(
+        SistrumDialog(
             title = stringResource(R.string.playlist_delete_confirm_title),
             description = stringResource(R.string.playlist_delete_confirm_description),
             dismissLabel = stringResource(R.string.cancel),
             onDismiss = { deletingPlaylist = null },
             confirmLabel = stringResource(R.string.playlist_delete),
             onConfirm = { onPlaylistDelete(playlist.id); deletingPlaylist = null },
-            confirmVariant = AirmedyPillButtonVariant.Destructive,
+            confirmVariant = SistrumPillButtonVariant.Destructive,
         )
     }
 }

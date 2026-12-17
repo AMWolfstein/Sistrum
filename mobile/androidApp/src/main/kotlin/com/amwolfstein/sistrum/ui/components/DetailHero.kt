@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.Dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 enum class DetailHeroArtworkShape { Square, Circle }
 
@@ -53,7 +53,7 @@ fun ArtworkHeroBackdrop(
     onDominantColorChanged: (Color) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val bitmap = rememberArtworkThumbnail(artworkPath, targetPx = 240)
     var dominant by remember(artworkPath) { mutableStateOf(colors.background) }
     LaunchedEffect(bitmap, colors.background) {
@@ -112,7 +112,7 @@ fun DetailHero(
     moreAction: @Composable (@Composable () -> Unit) -> Unit = { it() },
     onSubtitleClick: (() -> Unit)? = null,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val bitmap = rememberArtworkThumbnail(artworkPath, targetPx = 480)
     val artworkClip = if (artworkShape == DetailHeroArtworkShape.Circle) CircleShape else RoundedCornerShape(16.dp)
     Column(
@@ -165,7 +165,7 @@ fun DetailHero(
 
 @Composable
 private fun DetailHeroGlassAction(symbol: String, label: String, onClick: () -> Unit) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(
         modifier = Modifier
             .size(48.dp)

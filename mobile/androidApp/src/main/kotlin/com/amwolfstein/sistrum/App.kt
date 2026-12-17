@@ -44,10 +44,10 @@ import java.time.LocalTime
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
 import kotlinx.coroutines.launch
-import com.amwolfstein.sistrum.ui.components.AirmedyGlassIconButton
-import com.amwolfstein.sistrum.ui.components.AirmedyDialog
-import com.amwolfstein.sistrum.ui.components.AirmedyBottomSheet
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButtonVariant
+import com.amwolfstein.sistrum.ui.components.SistrumGlassIconButton
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
+import com.amwolfstein.sistrum.ui.components.SistrumBottomSheet
+import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.StackPageHeader
@@ -87,8 +87,8 @@ import com.amwolfstein.sistrum.ui.components.TrackSelection
 import com.amwolfstein.sistrum.ui.components.TrackSelectionBar
 import com.amwolfstein.sistrum.ui.components.TrackSelectionHost
 import com.amwolfstein.sistrum.ui.components.TrackSelectionSaver
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.update.AppUpdate
 import com.amwolfstein.sistrum.update.AppUpdateDialog
@@ -178,7 +178,7 @@ internal fun App(
     val playlistsUiState = library.playlists.state
     val playbackState = playback.state
     val playbackQueue = playback.queue
-    AirmedyTheme(themeMode = uiState.themeMode, accentHex = uiState.accentColor) {
+    SistrumTheme(themeMode = uiState.themeMode, accentHex = uiState.accentColor) {
         appUpdate?.let { update ->
             AppUpdateDialog(
                 update = update,
@@ -461,7 +461,7 @@ internal fun App(
             ) {
                 if (showPlaylistAddAction) {
                     Row {
-                        AirmedyGlassIconButton(
+                        SistrumGlassIconButton(
                             hazeState = hazeState,
                             symbol = MaterialSymbols.Upload,
                             label = stringResource(R.string.playlist_import),
@@ -477,13 +477,13 @@ internal fun App(
                                 )
                             },
                         )
-                        AirmedyGlassIconButton(
+                        SistrumGlassIconButton(
                             hazeState = hazeState,
                             symbol = MaterialSymbols.Add,
                             label = stringResource(R.string.playlist_create),
                             onClick = { createPlaylistSheet = CreatePlaylistSheetRequest() },
                         )
-                        AirmedyGlassIconButton(
+                        SistrumGlassIconButton(
                             hazeState = hazeState,
                             symbol = MaterialSymbols.Tune,
                             label = stringResource(R.string.playlist_new_smart),
@@ -491,14 +491,14 @@ internal fun App(
                         )
                     }
                 } else if (currentPage == AppStackPage.SettingsEqualizer) {
-                    AirmedyGlassIconButton(
+                    SistrumGlassIconButton(
                         hazeState = hazeState,
                         symbol = MaterialSymbols.MoreVert,
                         label = stringResource(R.string.equalizer_profile_menu),
                         onClick = { equalizerProfileSheet = EqualizerProfileSheet.Menu },
                     )
                 } else if (currentPage == AppStackPage.SettingsLyrics) {
-                    AirmedyGlassIconButton(
+                    SistrumGlassIconButton(
                         hazeState = hazeState,
                         symbol = MaterialSymbols.Info,
                         label = stringResource(R.string.lyrics_info_action),
@@ -600,14 +600,14 @@ internal fun App(
                 )
             }
             if (showLyricsInfoSheet) {
-                AirmedyBottomSheet(
+                SistrumBottomSheet(
                     title = { Text(stringResource(R.string.lyrics_info_title)) },
                     onDismiss = { showLyricsInfoSheet = false },
                 ) {
                     Text(
                         text = stringResource(R.string.lyrics_info_description),
                         modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp),
-                        color = LocalAirmedyColors.current.textMuted,
+                        color = LocalSistrumColors.current.textMuted,
                     )
                 }
             }
@@ -638,7 +638,7 @@ internal fun App(
                         equalizerProfileSheet = null
                     },
                 )
-                EqualizerProfileSheet.DeleteConfirmation -> AirmedyDialog(
+                EqualizerProfileSheet.DeleteConfirmation -> SistrumDialog(
                     title = stringResource(R.string.equalizer_profile_delete_title),
                     description = settings.equalizer.selectedProfile.name,
                     dismissLabel = stringResource(R.string.cancel),
@@ -648,7 +648,7 @@ internal fun App(
                         settings.onEqualizerProfileDelete(settings.equalizer.presetKey)
                         equalizerProfileSheet = null
                     },
-                    confirmVariant = AirmedyPillButtonVariant.Destructive,
+                    confirmVariant = SistrumPillButtonVariant.Destructive,
                 )
                 null -> Unit
             }
@@ -794,7 +794,7 @@ internal fun App(
             var dismissedFailure by rememberSaveable { mutableStateOf<String?>(null) }
             if (playbackFailure != null && "${playbackFailure.trackId}:${playbackFailure.reason}" != dismissedFailure) {
                 val dismiss = { dismissedFailure = "${playbackFailure.trackId}:${playbackFailure.reason}" }
-                AirmedyDialog(
+                SistrumDialog(
                     title = stringResource(R.string.playback_error_title),
                     description = playbackFailure.reason,
                     dismissLabel = stringResource(R.string.ok),
@@ -847,7 +847,7 @@ internal fun App(
                     if (playlistActionError != null) playlistActionError = null
                     else library.playlists.onDismissExportError()
                 }
-                AirmedyDialog(
+                SistrumDialog(
                     title = stringResource(R.string.playlist_error),
                     description = message,
                     dismissLabel = stringResource(R.string.ok),

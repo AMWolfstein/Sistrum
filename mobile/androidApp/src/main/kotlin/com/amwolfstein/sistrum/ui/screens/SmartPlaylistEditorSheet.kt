@@ -56,12 +56,12 @@ import com.amwolfstein.sistrum.smart.SmartPlaylistOrder
 import com.amwolfstein.sistrum.smart.SmartRuleField
 import com.amwolfstein.sistrum.smart.SmartRuleMatch
 import com.amwolfstein.sistrum.smart.SmartRuleOperator
-import com.amwolfstein.sistrum.ui.components.AirmedyBottomSheet
-import com.amwolfstein.sistrum.ui.components.AirmedyGlassIconButton
-import com.amwolfstein.sistrum.ui.components.AirmedyTextField
-import com.amwolfstein.sistrum.ui.components.AirmedyTextFieldSize
+import com.amwolfstein.sistrum.ui.components.SistrumBottomSheet
+import com.amwolfstein.sistrum.ui.components.SistrumGlassIconButton
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
+import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /**
  * Smart playlist rule and mood editor. The same sheet creates a new smart
@@ -140,9 +140,9 @@ internal fun SmartPlaylistEditorSheet(
     val latestName by rememberUpdatedState(name)
     val latestTab by rememberUpdatedState(tab)
     val latestRecheck by rememberUpdatedState(recheckMoodAnalysis)
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
 
-    AirmedyBottomSheet(
+    SistrumBottomSheet(
         title = {
             Text(
                 stringResource(if (editing) R.string.playlist_edit_rules else R.string.playlist_new_smart),
@@ -152,7 +152,7 @@ internal fun SmartPlaylistEditorSheet(
         },
         onDismiss = onDismiss,
         leadingAction = { dismiss ->
-            AirmedyGlassIconButton(
+            SistrumGlassIconButton(
                 hazeState = null,
                 symbol = MaterialSymbols.Close,
                 label = stringResource(R.string.cancel),
@@ -160,7 +160,7 @@ internal fun SmartPlaylistEditorSheet(
             )
         },
         trailingAction = {
-            AirmedyGlassIconButton(
+            SistrumGlassIconButton(
                 hazeState = null,
                 symbol = MaterialSymbols.Check,
                 label = stringResource(R.string.save),
@@ -197,12 +197,12 @@ internal fun SmartPlaylistEditorSheet(
                 .padding(horizontal = 24.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            AirmedyTextField(
+            SistrumTextField(
                 value = name,
                 onValueChange = { name = it },
                 modifier = Modifier.fillMaxWidth().testTag("smart-playlist-name"),
                 placeholder = stringResource(R.string.playlist_name),
-                size = AirmedyTextFieldSize.Medium,
+                size = SistrumTextFieldSize.Medium,
             )
             if (!canEditRules) {
                 Text(stringResource(R.string.playlist_smart_unsupported_rules), color = colors.qualityHiRes)
@@ -337,12 +337,12 @@ internal fun SmartPlaylistEditorSheet(
             }
             if (limitEnabled) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    AirmedyTextField(
+                    SistrumTextField(
                         value = limitCount,
                         onValueChange = { limitCount = it },
                         modifier = Modifier.size(width = 96.dp, height = 48.dp).testTag("smart-limit-count"),
                         placeholder = "25",
-                        size = AirmedyTextFieldSize.Medium,
+                        size = SistrumTextFieldSize.Medium,
                     )
                     OrderChoice(limitBy) { limitBy = it }
                 }
@@ -373,7 +373,7 @@ internal fun MoodDensityMap(
     selection: MoodPlaylistSelection,
     onSelection: (MoodPlaylistSelection) -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val latestSelection by rememberUpdatedState(selection)
     val latestOnSelection by rememberUpdatedState(onSelection)
     val peak = grid.counts.maxOfOrNull { row -> row.maxOrNull() ?: 0 }?.coerceAtLeast(1) ?: 1
@@ -538,7 +538,7 @@ private fun RuleRow(
     onRule: (SmartPlaylistDraft.Rule) -> Unit,
     onRemove: () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             DropdownChoice(rule.field.raw, SmartRuleField.entries.map { it.raw to it.raw }) { raw ->
@@ -555,20 +555,20 @@ private fun RuleRow(
                     onRule(rule.copy(flag = it == "true"))
                 }
             } else {
-                AirmedyTextField(
+                SistrumTextField(
                     value = rule.value,
                     onValueChange = { onRule(rule.copy(value = it)) },
                     modifier = Modifier.weight(1f).testTag("smart-rule-value"),
                     placeholder = if (rule.op == SmartRuleOperator.Between) "min" else "value",
-                    size = AirmedyTextFieldSize.Small,
+                    size = SistrumTextFieldSize.Small,
                 )
                 if (rule.op == SmartRuleOperator.Between) {
-                    AirmedyTextField(
+                    SistrumTextField(
                         value = rule.upper,
                         onValueChange = { onRule(rule.copy(upper = it)) },
                         modifier = Modifier.weight(1f).testTag("smart-rule-upper"),
                         placeholder = "max",
-                        size = AirmedyTextFieldSize.Small,
+                        size = SistrumTextFieldSize.Small,
                     )
                 }
             }
@@ -603,7 +603,7 @@ private fun ChoiceChip(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(
         modifier.border(1.dp, if (selected) colors.primary else colors.borderGlass, RoundedCornerShape(18.dp))
             .background(if (selected) colors.primary.copy(alpha = 0.18f) else colors.glassElevated, RoundedCornerShape(18.dp))
@@ -634,7 +634,7 @@ private fun DropdownChoice(
     onSelect: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box {
         Box(
             Modifier.border(1.dp, colors.borderGlass, RoundedCornerShape(10.dp))

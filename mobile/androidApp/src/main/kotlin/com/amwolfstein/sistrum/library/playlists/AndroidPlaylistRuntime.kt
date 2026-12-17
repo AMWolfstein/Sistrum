@@ -15,7 +15,7 @@ internal object AndroidPlaylistRuntime {
     private var library: LocalLibraryRepository? = null
     private var artwork: DiskArtworkCache? = null
 
-    fun initialize(context: Context, application: com.amwolfstein.sistrum.AirmedyApplication) {
+    fun initialize(context: Context, application: com.amwolfstein.sistrum.SistrumApplication) {
         val appContext = context.applicationContext
         if (this.appContext === appContext && service != null) return
         // Share the scanner's cache instance so cleanup sees this service's

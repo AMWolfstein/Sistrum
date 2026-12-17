@@ -42,7 +42,7 @@ import com.amwolfstein.sistrum.lyrics.LyricsSearchResult
 import com.amwolfstein.sistrum.lyrics.trackLyricsQuery
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.library.model.metadataObject
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 internal class FindLyricsSearchState(track: LibraryTrack) {
     var title by mutableStateOf(track.title)
@@ -62,7 +62,7 @@ internal fun FindLyricsContent(
     onPreview: (LyricsSearchResult) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val density = LocalDensity.current
     val topSafeInset = with(density) { WindowInsets.statusBars.getTop(this).toDp() }
     val duration = track.metadataObject()?.get("duration")
@@ -100,10 +100,10 @@ internal fun FindLyricsContent(
                 FindLyricsField(stringResource(R.string.find_lyrics_artist), MaterialSymbols.Person, state.artist, { state.artist = it }, Modifier.weight(1f), enabled = !state.searching)
                 FindLyricsField(stringResource(R.string.find_lyrics_duration), MaterialSymbols.Schedule, duration, {}, Modifier.width(IntrinsicSize.Max), readOnly = true)
             }
-            AirmedyPillButton(
+            SistrumPillButton(
                 label = stringResource(if (state.searching) R.string.find_lyrics_searching else R.string.find_lyrics_search),
                 onClick = ::search,
-                variant = AirmedyPillButtonVariant.Primary,
+                variant = SistrumPillButtonVariant.Primary,
                 enabled = state.title.isNotBlank() && !state.searching,
                 modifier = Modifier.padding(top = 12.dp),
             )
@@ -157,7 +157,7 @@ private fun FindLyricsField(
     enabled: Boolean = true,
     onDone: () -> Unit = {},
 ) {
-    AirmedyTextField(
+    SistrumTextField(
         value = value,
         onValueChange = onValueChange,
         placeholder = placeholder,

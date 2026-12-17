@@ -44,7 +44,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ArtworkParityTest {
-    private val root: File = File(System.getProperty("java.io.tmpdir"), "airmedy-tags-${System.nanoTime()}").apply { mkdirs() }
+    private val root: File = File(System.getProperty("java.io.tmpdir"), "sistrum-tags-${System.nanoTime()}").apply { mkdirs() }
 
     @Test
     fun D_LIB_16_embedded_artwork_limits_are_enforced_before_use() {

@@ -15,13 +15,13 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-class AirmedyMarqueeTextTest {
+class SistrumMarqueeTextTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -52,11 +52,11 @@ class AirmedyMarqueeTextTest {
         var containerWidth = 0
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = theme) {
+            SistrumTheme(themeMode = theme) {
                 fadeWidth = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.roundToPx() }
                 containerWidth = with(androidx.compose.ui.platform.LocalDensity.current) { 120.dp.roundToPx() }
                 Box(Modifier.width(120.dp)) {
-                    AirmedyMarqueeText(text, MaterialTheme.colorScheme.onSurface, MaterialTheme.typography.bodyMedium, fade = fade)
+                    SistrumMarqueeText(text, MaterialTheme.colorScheme.onSurface, MaterialTheme.typography.bodyMedium, fade = fade)
                 }
             }
         }
@@ -82,9 +82,9 @@ class AirmedyMarqueeTextTest {
     private fun checkMotion(text: String, scrolls: Boolean) {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 Box(Modifier.width(120.dp)) {
-                    AirmedyMarqueeText(
+                    SistrumMarqueeText(
                         text = text,
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.bodyMedium,

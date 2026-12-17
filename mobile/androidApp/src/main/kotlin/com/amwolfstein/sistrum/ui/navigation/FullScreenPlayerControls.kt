@@ -63,7 +63,7 @@ import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.RepeatMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.components.AirmedyTrackSlider
+import com.amwolfstein.sistrum.ui.components.SistrumTrackSlider
 import com.amwolfstein.sistrum.ui.components.AnimatedPlayPauseSymbol
 import com.amwolfstein.sistrum.ui.components.AnimatedSkipSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
@@ -72,8 +72,8 @@ import com.amwolfstein.sistrum.ui.components.TrackQualityBadgeSpec
 import com.amwolfstein.sistrum.ui.components.sliderFilledTrackColor
 import com.amwolfstein.sistrum.ui.components.trackAudioQuality
 import com.amwolfstein.sistrum.ui.components.trackQualityBadgeSpec
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 internal const val FullScreenPlayerControlsTestTag = "full_screen_player_controls"
 internal const val QueueReorderTransitionDurationMs = 360
@@ -135,7 +135,7 @@ internal fun FullScreenPlayerControls(
     onToggleMute: () -> Unit = {},
     onTrackInfo: () -> Unit = {},
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val volumeLabel = stringResource(R.string.player_volume)
     var restingHeightPx by remember { mutableIntStateOf(0) }
     var volumeInteracting by remember { mutableStateOf(false) }
@@ -170,7 +170,7 @@ internal fun FullScreenPlayerControls(
                             .clickable(role = Role.Button, onClick = onToggleMute),
                     )
                     Spacer(Modifier.width(10.dp))
-                    AirmedyTrackSlider(volume, onVolumeChange, onInteractionChange = { volumeInteracting = it }, trackHeight = 7.dp,
+                    SistrumTrackSlider(volume, onVolumeChange, onInteractionChange = { volumeInteracting = it }, trackHeight = 7.dp,
                         modifier = Modifier.weight(1f).semantics { contentDescription = volumeLabel })
                     Spacer(Modifier.width(10.dp))
                     MaterialSymbol(MaterialSymbols.VolumeUp, null, tint = volumeColor, size = 20.dp, filled = true, modifier = Modifier.offset(x = volumeOffset))
@@ -198,7 +198,7 @@ internal fun FullScreenSeekControls(
     onSeekConfirmed: () -> Unit,
     onTrackInfo: () -> Unit = {},
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val seekLabel = stringResource(R.string.player_seek)
     var pendingSeekFraction by seekState.pendingFraction
     var awaitingSeekConfirmation by seekState.awaitingConfirmation
@@ -219,7 +219,7 @@ internal fun FullScreenSeekControls(
     val qualitySlot = qualityBadge ?: TrackQualityBadgeSpec(R.string.track_info_quality_lossless, MaterialSymbols.GraphicEq)
     val qualityVisible = showQualityBadge && qualityBadge != null
     Column {
-        AirmedyTrackSlider(
+        SistrumTrackSlider(
             value = pendingSeekFraction ?: if (durationMs > 0) currentPositionMs.toFloat() / durationMs else 0f,
             onValueChange = { pendingSeekFraction = it },
             onValueChangeFinished = {
@@ -287,7 +287,7 @@ internal fun FullScreenPanelButtons(
     onPanelSelected: (FullScreenPlayerPanel?) -> Unit,
     output: (@Composable () -> Unit)? = null,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var queueBadgeVisible by remember { mutableStateOf(true) }
     LaunchedEffect(selectedPanel) {
         if (selectedPanel == FullScreenPlayerPanel.Queue) queueBadgeVisible = false
@@ -327,11 +327,11 @@ internal fun queueStatusBadgeSymbol(queue: PlaybackQueueSnapshot): String? = whe
     else -> null
 }
 
-internal fun fullScreenSecondaryControlBackground(colors: AirmedyColors): Color = colors.sliderInactive.copy(alpha = 0.06f)
+internal fun fullScreenSecondaryControlBackground(colors: SistrumColors): Color = colors.sliderInactive.copy(alpha = 0.06f)
 
 @Composable
 internal fun BoxScope.QueueStatusBadge(symbol: String) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(
         Modifier.align(Alignment.TopEnd).padding(2.dp).size(20.dp)
             .semantics { testTag = FullScreenQueueStatusBadgeTestTag }
@@ -356,7 +356,7 @@ internal fun FullScreenTransportButton(
     skipForward: Boolean? = null,
     selected: Boolean? = null,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     Box(
@@ -389,7 +389,7 @@ internal const val FullScreenPlayerMuteTestTag = "full_screen_player_mute"
 
 @Composable
 internal fun FullScreenMuteButton(muted: Boolean, onToggleMute: () -> Unit) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     FullScreenTransportButton(
         if (muted) MaterialSymbols.VolumeOff else MaterialSymbols.VolumeUp,
         stringResource(if (muted) R.string.player_unmute else R.string.player_mute),

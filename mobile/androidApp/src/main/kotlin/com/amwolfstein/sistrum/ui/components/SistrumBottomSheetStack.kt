@@ -21,10 +21,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Stable
-internal class AirmedyBottomSheetStack<T>(root: T) {
+internal class SistrumBottomSheetStack<T>(root: T) {
     private val entries = mutableStateListOf(root)
     private var lastNavigationWasPush by mutableStateOf(true)
 
@@ -48,12 +48,12 @@ internal class AirmedyBottomSheetStack<T>(root: T) {
 private data class BottomSheetStackPage<T>(val value: T, val canPop: Boolean)
 
 @Composable
-internal fun <T> rememberAirmedyBottomSheetStack(root: T): AirmedyBottomSheetStack<T> =
-    remember(root) { AirmedyBottomSheetStack(root) }
+internal fun <T> rememberSistrumBottomSheetStack(root: T): SistrumBottomSheetStack<T> =
+    remember(root) { SistrumBottomSheetStack(root) }
 
 @Composable
-internal fun <T> AirmedyBottomSheetStack(
-    stack: AirmedyBottomSheetStack<T>,
+internal fun <T> SistrumBottomSheetStack(
+    stack: SistrumBottomSheetStack<T>,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     title: @Composable (T) -> Unit,
@@ -61,11 +61,11 @@ internal fun <T> AirmedyBottomSheetStack(
 ) {
     val current = stack.current ?: return
     val page = BottomSheetStackPage(current, stack.canPop)
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val pop = {
         if (!stack.pop()) onDismiss()
     }
-    AirmedyBottomSheet(
+    SistrumBottomSheet(
         title = {
             AnimatedContent(
                 targetState = page,
@@ -90,14 +90,14 @@ internal fun <T> AirmedyBottomSheetStack(
                 label = "bottom-sheet-stack-action",
             ) { sheet ->
                 if (sheet.canPop) {
-                    AirmedyGlassIconButton(
+                    SistrumGlassIconButton(
                         hazeState = null,
                         symbol = MaterialSymbols.ChevronLeft,
                         label = stringResource(R.string.bottom_sheet_back),
                         onClick = dismiss,
                     )
                 } else {
-                    AirmedyGlassIconButton(
+                    SistrumGlassIconButton(
                         hazeState = null,
                         symbol = MaterialSymbols.Close,
                         label = stringResource(R.string.bottom_sheet_dismiss),

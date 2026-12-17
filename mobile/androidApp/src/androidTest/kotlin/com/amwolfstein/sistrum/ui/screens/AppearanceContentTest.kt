@@ -6,8 +6,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -28,11 +28,11 @@ class AppearanceContentTest {
     @Test
     fun selectingOledAppliesBlackBackgroundAndDarkForeground() {
         var mode by mutableStateOf(ThemeMode.Dark)
-        lateinit var colors: AirmedyColors
+        lateinit var colors: SistrumColors
         var materialBackground = Color.Unspecified
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = mode) { AnchoredPopupMenuHost(hazeState = null) {
-                colors = LocalAirmedyColors.current
+            SistrumTheme(themeMode = mode) { AnchoredPopupMenuHost(hazeState = null) {
+                colors = LocalSistrumColors.current
                 materialBackground = MaterialTheme.colorScheme.background
                 AppearanceContent(
                     themeMode = mode,
@@ -61,7 +61,7 @@ class AppearanceContentTest {
         var reduceTransparencyState = false
 
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AppearanceContent(
                     themeMode = ThemeMode.Dark,
                     onThemeModeSelected = { selectedThemeMode = it },

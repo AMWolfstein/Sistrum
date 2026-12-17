@@ -42,7 +42,7 @@ import com.amwolfstein.sistrum.library.search.SearchDocument
 import com.amwolfstein.sistrum.library.search.SearchDocumentType
 import com.amwolfstein.sistrum.library.search.SearchHit
 import com.amwolfstein.sistrum.library.search.SearchQuery
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.ui.screens.AlbumDetailsViewModel
 import com.amwolfstein.sistrum.ui.screens.ArtistDetailsViewModel
@@ -74,7 +74,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class SearchParityTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var library: LocalLibraryRepository
     private lateinit var playlists: LocalPlaylistRepository
     private lateinit var service: LocalSearchService
@@ -82,8 +82,8 @@ class SearchParityTest {
 
     @Before
     fun setUp() = runBlocking {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-search-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-search-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(
             RuntimeEnvironment.getApplication(),
             root,
             development = false,

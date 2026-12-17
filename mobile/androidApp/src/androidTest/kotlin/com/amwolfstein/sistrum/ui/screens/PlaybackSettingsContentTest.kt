@@ -14,8 +14,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import org.junit.Assert.assertEquals
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,7 +30,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.player.LivingArtworkStyle
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -41,11 +41,11 @@ class PlaybackSettingsContentTest {
 
     @Test fun playbackCardStaysDistinctFromThePaddedScrollablePageInBothThemes() {
         var theme by mutableStateOf(ThemeMode.Light)
-        lateinit var colors: AirmedyColors
+        lateinit var colors: SistrumColors
         var density = 1f
         compose.setContent {
-            AirmedyTheme(themeMode = theme) {
-                colors = LocalAirmedyColors.current
+            SistrumTheme(themeMode = theme) {
+                colors = LocalSistrumColors.current
                 density = LocalDensity.current.density
                 Box(Modifier.requiredSize(320.dp, 560.dp).background(colors.background).testTag("playback_page")) {
                     PlaybackSettingsContent(
@@ -85,7 +85,7 @@ class PlaybackSettingsContentTest {
         val animated = context.getString(R.string.playback_background_living)
         val helper = context.getString(R.string.playback_background_helper, animated, solid)
         compose.setContent {
-            AirmedyTheme(themeMode = theme) {
+            SistrumTheme(themeMode = theme) {
                 PlaybackSettingsContent(
                     showFullscreenQualityBadge = true, onShowFullscreenQualityBadgeChanged = {},
                     keepScreenOnForLyrics = false, onKeepScreenOnForLyricsChanged = {},
@@ -128,7 +128,7 @@ class PlaybackSettingsContentTest {
         val mesh = context.getString(R.string.playback_living_style_mesh)
         val blurred = context.getString(R.string.playback_living_style_blurred)
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 PlaybackSettingsContent(
                     showFullscreenQualityBadge = true, onShowFullscreenQualityBadgeChanged = {},
                     keepScreenOnForLyrics = false, onKeepScreenOnForLyricsChanged = {},

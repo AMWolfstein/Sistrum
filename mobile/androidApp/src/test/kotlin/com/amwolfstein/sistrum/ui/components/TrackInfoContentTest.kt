@@ -4,14 +4,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrackInfoContentTest {
-    private val colors = AirmedyColors(
+    private val colors = SistrumColors(
         background = Color(0xFF18181B),
         playerBackdrop = Color(0xFF0A0A0A),
         card = Color(0xFF27272A),

@@ -37,4 +37,4 @@ Build a debug APK, reproduce the lookup, and read the Android logs (logcat and t
 | `category=lyrics` | [Lua calls, HTTP responses and returned lyrics](lyrics-provider.md#read-debug-logs) |
 | `category=artist-artwork` | [Search results, API requests and image downloads](artist-artwork-provider.md#read-debug-logs) |
 
-Release builds omit debug traces and still record reported warnings and errors. Lua `print()` produces no log output. [App logging](../../mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/logging/AirmedyLog.kt) · [Lua sandbox](../../mobile/NativeLua/README.md)
+Release builds omit debug traces and still record reported warnings and errors. Lua `print()` produces no log output. [App logging](../../mobile/androidApp/src/main/kotlin/com/amwolfstein/sistrum/logging/SistrumLog.kt) · [Lua sandbox](../../mobile/NativeLua/README.md)

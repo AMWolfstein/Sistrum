@@ -13,7 +13,7 @@ import androidx.compose.ui.test.longClick
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryAlbum
 import com.amwolfstein.sistrum.library.model.LibraryTrack
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
@@ -27,7 +27,7 @@ class AlbumDetailsContentTest {
     @Test
     fun displaysPublishedYearTrackCountAndTotalDurationInHeroMetadata() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AlbumDetailsContent(
                     AlbumDetailsUiState(
                         album = LibraryAlbum("album", "Absolution", "Muse", releaseDate = "2003-09-15"),
@@ -48,7 +48,7 @@ class AlbumDetailsContentTest {
     @Test
     fun displaysCopyrightBelowTheTrackListWhenPresent() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 AlbumDetailsContent(
                     AlbumDetailsUiState(
                         album = LibraryAlbum("album", "Absolution", "Muse", copyright = "© 2003 Taste Media"),
@@ -64,7 +64,7 @@ class AlbumDetailsContentTest {
     @Test
     fun trackOverflowShowsContextMenuWithoutGoToAlbum() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
                         uiState = AlbumDetailsUiState(
@@ -84,7 +84,7 @@ class AlbumDetailsContentTest {
     @Test
     fun holdingTrackOpensContextMenu() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
                         uiState = AlbumDetailsUiState(
@@ -105,7 +105,7 @@ class AlbumDetailsContentTest {
     fun heroOverflowShowsAlbumActionsAndAddsOnlyNonFavoriteTracks() {
         var favoriteIds = emptyList<String>()
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
                         uiState = AlbumDetailsUiState(
@@ -132,7 +132,7 @@ class AlbumDetailsContentTest {
     @Test
     fun heroOverflowMenuIsAnchoredToAlbumOptions() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
                         uiState = AlbumDetailsUiState(
@@ -156,7 +156,7 @@ class AlbumDetailsContentTest {
     fun heroOverflowHidesAddToQueueAndRequestsPlaylistPicker() {
         var request: TrackContextBottomSheetRequest? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     AlbumDetailsContent(
                         uiState = AlbumDetailsUiState(

@@ -31,13 +31,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.domain.MetadataUpdate
-import com.amwolfstein.sistrum.ui.components.AirmedyDialog
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButton
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButtonVariant
-import com.amwolfstein.sistrum.ui.components.AirmedyTextField
-import com.amwolfstein.sistrum.ui.components.AirmedyTextFieldSize
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
+import com.amwolfstein.sistrum.ui.components.SistrumPillButton
+import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
+import com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun MetadataEditContent(
@@ -52,32 +52,32 @@ internal fun MetadataEditContent(
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var tab by rememberSaveable { mutableStateOf(0) }
-    AirmedyDialog(
+    SistrumDialog(
         title = stringResource(R.string.metadata_edit_title),
         description = state.draft.title,
         dismissLabel = stringResource(R.string.cancel),
         onDismiss = onDismiss,
         showDismissButton = !state.saving,
         dismissPolicy = if (state.saving) {
-            com.amwolfstein.sistrum.ui.components.AirmedyDialogDismissPolicy.NonDismissable
+            com.amwolfstein.sistrum.ui.components.SistrumDialogDismissPolicy.NonDismissable
         } else {
-            com.amwolfstein.sistrum.ui.components.AirmedyDialogDismissPolicy.Default
+            com.amwolfstein.sistrum.ui.components.SistrumDialogDismissPolicy.Default
         },
         content = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AirmedyPillButton(
+                SistrumPillButton(
                     label = stringResource(R.string.metadata_tab_info),
                     onClick = { tab = 0 },
-                    variant = if (tab == 0) AirmedyPillButtonVariant.Primary else AirmedyPillButtonVariant.Secondary,
+                    variant = if (tab == 0) SistrumPillButtonVariant.Primary else SistrumPillButtonVariant.Secondary,
                     enabled = !state.saving,
                     modifier = Modifier.weight(1f).testTag("metadata.tab.info"),
                 )
-                AirmedyPillButton(
+                SistrumPillButton(
                     label = stringResource(R.string.metadata_tab_lyrics),
                     onClick = { tab = 1 },
-                    variant = if (tab == 1) AirmedyPillButtonVariant.Primary else AirmedyPillButtonVariant.Secondary,
+                    variant = if (tab == 1) SistrumPillButtonVariant.Primary else SistrumPillButtonVariant.Secondary,
                     enabled = !state.saving,
                     modifier = Modifier.weight(1f).testTag("metadata.tab.lyrics"),
                 )
@@ -89,10 +89,10 @@ internal fun MetadataEditContent(
                         color = colors.textMuted,
                         modifier = Modifier.testTag("metadata.loadFailed"),
                     )
-                    AirmedyPillButton(
+                    SistrumPillButton(
                         label = stringResource(R.string.metadata_retry),
                         onClick = onRetry,
-                        variant = AirmedyPillButtonVariant.Secondary,
+                        variant = SistrumPillButtonVariant.Secondary,
                         enabled = !state.saving,
                         modifier = Modifier.testTag("metadata.retry"),
                     )
@@ -115,10 +115,10 @@ internal fun MetadataEditContent(
                 )
             }
             if (state.error == MetadataEditUiError.RecoveryConflict) {
-                AirmedyPillButton(
+                SistrumPillButton(
                     label = stringResource(R.string.metadata_save_original),
                     onClick = onSaveOriginal,
-                    variant = AirmedyPillButtonVariant.Secondary,
+                    variant = SistrumPillButtonVariant.Secondary,
                     enabled = !state.saving,
                     modifier = Modifier.testTag("metadata.saveOriginal"),
                 )
@@ -130,10 +130,10 @@ internal fun MetadataEditContent(
                     modifier = Modifier.testTag("metadata.exportFailed"),
                 )
             }
-            AirmedyPillButton(
+            SistrumPillButton(
                 label = stringResource(if (state.saving) R.string.metadata_saving else R.string.metadata_save),
                 onClick = onSave,
-                variant = AirmedyPillButtonVariant.Primary,
+                variant = SistrumPillButtonVariant.Primary,
                 enabled = state.ready && !state.saving,
                 modifier = Modifier.testTag("metadata.save"),
             )
@@ -150,7 +150,7 @@ private fun MetadataInformationForm(
     onRemoveArtwork: () -> Unit,
     onExportArtwork: () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Column(
         Modifier.fillMaxWidth().heightIn(max = 430.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -165,40 +165,40 @@ private fun MetadataInformationForm(
                 } ?: Text("♪", color = colors.textMuted)
             }
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                AirmedyPillButton(
+                SistrumPillButton(
                     label = stringResource(R.string.metadata_change_artwork),
                     onClick = onChooseArtwork,
-                    variant = AirmedyPillButtonVariant.Secondary,
+                    variant = SistrumPillButtonVariant.Secondary,
                     modifier = Modifier.testTag("metadata.changeArtwork"),
                 )
-                AirmedyPillButton(
+                SistrumPillButton(
                     label = stringResource(R.string.metadata_remove_artwork),
                     onClick = onRemoveArtwork,
-                    variant = AirmedyPillButtonVariant.Secondary,
+                    variant = SistrumPillButtonVariant.Secondary,
                     enabled = state.preview != null,
                     modifier = Modifier.testTag("metadata.removeArtwork"),
                 )
                 if (state.originalArtwork != null) {
-                    AirmedyPillButton(
+                    SistrumPillButton(
                         label = stringResource(R.string.metadata_export_artwork),
                         onClick = onExportArtwork,
-                        variant = AirmedyPillButtonVariant.Secondary,
+                        variant = SistrumPillButtonVariant.Secondary,
                         modifier = Modifier.testTag("metadata.exportArtwork"),
                     )
                 }
             }
         }
-        AirmedyTextField(state.draft.title, { value -> onUpdate { it.title = value } }, stringResource(R.string.metadata_title), size = AirmedyTextFieldSize.Medium, modifier = Modifier.testTag("metadata.title"))
-        AirmedyTextField(state.draft.artist, { value -> onUpdate { it.artist = value } }, stringResource(R.string.metadata_artist), size = AirmedyTextFieldSize.Medium, modifier = Modifier.testTag("metadata.artist"))
-        AirmedyTextField(state.draft.albumTitle, { value -> onUpdate { it.albumTitle = value } }, stringResource(R.string.metadata_album), size = AirmedyTextFieldSize.Medium, modifier = Modifier.testTag("metadata.album"))
-        AirmedyTextField(state.draft.albumArtist, { value -> onUpdate { it.albumArtist = value } }, stringResource(R.string.metadata_album_artist), size = AirmedyTextFieldSize.Medium, modifier = Modifier.testTag("metadata.albumArtist"))
+        SistrumTextField(state.draft.title, { value -> onUpdate { it.title = value } }, stringResource(R.string.metadata_title), size = SistrumTextFieldSize.Medium, modifier = Modifier.testTag("metadata.title"))
+        SistrumTextField(state.draft.artist, { value -> onUpdate { it.artist = value } }, stringResource(R.string.metadata_artist), size = SistrumTextFieldSize.Medium, modifier = Modifier.testTag("metadata.artist"))
+        SistrumTextField(state.draft.albumTitle, { value -> onUpdate { it.albumTitle = value } }, stringResource(R.string.metadata_album), size = SistrumTextFieldSize.Medium, modifier = Modifier.testTag("metadata.album"))
+        SistrumTextField(state.draft.albumArtist, { value -> onUpdate { it.albumArtist = value } }, stringResource(R.string.metadata_album_artist), size = SistrumTextFieldSize.Medium, modifier = Modifier.testTag("metadata.albumArtist"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AirmedyTextField(state.draft.genre, { value -> onUpdate { it.genre = value } }, stringResource(R.string.metadata_genre), size = AirmedyTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.genre"))
-            AirmedyTextField(state.draft.composer, { value -> onUpdate { it.composer = value } }, stringResource(R.string.metadata_composer), size = AirmedyTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.composer"))
+            SistrumTextField(state.draft.genre, { value -> onUpdate { it.genre = value } }, stringResource(R.string.metadata_genre), size = SistrumTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.genre"))
+            SistrumTextField(state.draft.composer, { value -> onUpdate { it.composer = value } }, stringResource(R.string.metadata_composer), size = SistrumTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.composer"))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AirmedyTextField(state.draft.releaseDate, { value -> onUpdate { it.releaseDate = value } }, stringResource(R.string.metadata_release_date), size = AirmedyTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.releaseDate"))
-            AirmedyTextField(state.draft.originalDate, { value -> onUpdate { it.originalDate = value } }, stringResource(R.string.metadata_original_date), size = AirmedyTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.originalDate"))
+            SistrumTextField(state.draft.releaseDate, { value -> onUpdate { it.releaseDate = value } }, stringResource(R.string.metadata_release_date), size = SistrumTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.releaseDate"))
+            SistrumTextField(state.draft.originalDate, { value -> onUpdate { it.originalDate = value } }, stringResource(R.string.metadata_original_date), size = SistrumTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.originalDate"))
         }
         Text(stringResource(R.string.metadata_date_hint), style = MaterialTheme.typography.labelSmall, color = colors.textMuted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -211,15 +211,15 @@ private fun MetadataInformationForm(
             NumberField(state.number(MetadataEditUiState.NumberField.TotalDiscs), { onNumber(MetadataEditUiState.NumberField.TotalDiscs, it) }, stringResource(R.string.metadata_total_discs), "metadata.totalDiscs", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AirmedyTextField(state.draft.label, { value -> onUpdate { it.label = value } }, stringResource(R.string.metadata_label), size = AirmedyTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.label"))
-            AirmedyTextField(state.draft.isrc, { value -> onUpdate { it.isrc = value } }, stringResource(R.string.metadata_isrc), size = AirmedyTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.isrc"))
+            SistrumTextField(state.draft.label, { value -> onUpdate { it.label = value } }, stringResource(R.string.metadata_label), size = SistrumTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.label"))
+            SistrumTextField(state.draft.isrc, { value -> onUpdate { it.isrc = value } }, stringResource(R.string.metadata_isrc), size = SistrumTextFieldSize.Medium, modifier = Modifier.weight(1f).testTag("metadata.isrc"))
         }
     }
 }
 
 @Composable
 private fun NumberField(value: String, onChange: (String) -> Unit, label: String, tag: String, modifier: Modifier) {
-    AirmedyTextField(value, onChange, label, size = AirmedyTextFieldSize.Medium, modifier = modifier.testTag(tag))
+    SistrumTextField(value, onChange, label, size = SistrumTextFieldSize.Medium, modifier = modifier.testTag(tag))
 }
 
 private fun MetadataEditUiError.messageRes(): Int = when (this) {
@@ -245,8 +245,8 @@ internal fun MetadataRecoveryDialog(
     onSaveOriginal: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
-    AirmedyDialog(
+    val colors = LocalSistrumColors.current
+    SistrumDialog(
         title = stringResource(R.string.metadata_recovery_title),
         description = stringResource(R.string.metadata_recovery_conflict_notice),
         dismissLabel = stringResource(R.string.close),
@@ -258,10 +258,10 @@ internal fun MetadataRecoveryDialog(
         ) {
             paths.forEach { path ->
                 Text(path.substringAfterLast('/'), color = colors.textMuted)
-                AirmedyPillButton(
+                SistrumPillButton(
                     label = stringResource(R.string.metadata_save_original),
                     onClick = { onSaveOriginal(path) },
-                    variant = AirmedyPillButtonVariant.Secondary,
+                    variant = SistrumPillButtonVariant.Secondary,
                     modifier = Modifier.testTag("metadata.recovery.save"),
                 )
             }

@@ -23,7 +23,7 @@ import com.amwolfstein.sistrum.library.scan.ForegroundScanOwner
 import com.amwolfstein.sistrum.library.scan.LibraryFiles
 import com.amwolfstein.sistrum.library.scan.LibraryService
 import com.amwolfstein.sistrum.library.scan.ScanScheduling
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.parity.scan.FakeArtwork
 import com.amwolfstein.sistrum.parity.scan.FakeExtractor
@@ -53,15 +53,15 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = ScanTestApplication::class, manifest = Config.NONE)
 class LibraryRelinkRetryTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalLibraryRepository
     private val services = mutableListOf<LibraryService>()
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-relink-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-relink-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(
             context = RuntimeEnvironment.getApplication(),
             filesDir = root,
             development = false,

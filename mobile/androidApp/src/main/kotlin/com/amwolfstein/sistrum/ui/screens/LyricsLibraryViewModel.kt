@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.library.scan.SafPaths
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.storage.StorageStatus
@@ -31,7 +31,7 @@ internal data class LyricsSettingsUiState(
 
 /** Desktop `LocalLyricsSettingsSection` state over the local database. */
 internal class LyricsLibraryViewModel(application: Application) : AndroidViewModel(application) {
-    private val app = application as AirmedyApplication
+    private val app = application as SistrumApplication
     private val repository by lazy { LocalLibraryRepository(app.storage.database) }
     val service: LyricsLibraryService by lazy {
         LyricsLibraryService(

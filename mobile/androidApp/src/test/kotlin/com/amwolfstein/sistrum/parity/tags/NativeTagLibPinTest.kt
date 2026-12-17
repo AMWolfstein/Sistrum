@@ -37,25 +37,30 @@ class NativeTagLibPinTest {
         assertTrue("C bindings", cmake.contains("BUILD_BINDINGS ON"))
         assertTrue("C++17", cmake.contains("cxx_std_17") || cmake.contains("CMAKE_CXX_STANDARD 17"))
 
-        // The shim is byte-identical to the pinned original; only the JNI
-        // bridge is new code and it calls these three exported functions.
+        // The shim matches the pinned original byte for byte apart from the
+        // approved symbol prefix rename; only the JNI bridge is new code and
+        // it calls these three exported functions.
         for (relative in listOf(
             "Packages/NativeTagLib/Sources/NativeTagLib/Properties.cpp",
             "Packages/NativeTagLib/Sources/NativeTagLib/include/NativeTagLib.h",
         )) {
+            val expected = gitBytes(root, "show", "e03ae81:$relative")
+                .toString(Charsets.UTF_8)
+                .replace("airmedy_", "sistrum_")
+                .toByteArray(Charsets.UTF_8)
             assertEquals(
-                "$relative was modified",
-                gitBytes(root, "show", "e03ae81:$relative").toList(),
+                "$relative was modified beyond the approved symbol rename",
+                expected.toList(),
                 File(root, "mobile/NativeTagLib/${relative.removePrefix("Packages/NativeTagLib/")}")
                     .readBytes().toList(),
             )
         }
         val shim = File(root, "mobile/NativeTagLib/Sources/NativeTagLib/Properties.cpp").readText()
-        for (symbol in listOf("airmedy_bit_depth", "airmedy_codec", "airmedy_set_picture")) {
+        for (symbol in listOf("sistrum_bit_depth", "sistrum_codec", "sistrum_set_picture")) {
             assertTrue("$symbol missing from the shim", shim.contains(symbol))
         }
         val bridge = File(root, "mobile/androidApp/src/main/cpp/taglib_jni.cpp").readText()
-        for (symbol in listOf("airmedy_bit_depth", "airmedy_codec", "taglib_complex_property_get")) {
+        for (symbol in listOf("sistrum_bit_depth", "sistrum_codec", "taglib_complex_property_get")) {
             assertTrue("$symbol is not called through JNI", bridge.contains(symbol))
         }
         // The bit-depth and codec values for these formats are asserted field by
@@ -119,11 +124,11 @@ class NativeTagLibPinTest {
         assertTrue("a caller's TAGLIB_SOURCE cache entry is overwritten", cmake.contains("CACHE INTERNAL"))
         assertFalse("a caller cannot keep a PATH override", cmake.contains("CACHE PATH \"Extracted TagLib source\""))
         val fetch = File(root, "mobile/NativeTagLib/fetch.sh").readText()
-        assertTrue("the extracted tree carries an ownership marker", fetch.contains("OWNED=\".airmedy-taglib-build-owned\""))
+        assertTrue("the extracted tree carries an ownership marker", fetch.contains("OWNED=\".sistrum-taglib-build-owned\""))
         assertTrue("reuse is compared with a fresh extraction", fetch.contains("diff -r -q"))
         assertTrue("an external directory is refused", fetch.contains("refusing to delete a TagLib directory"))
 
-        val temporary = File(System.getProperty("java.io.tmpdir"), "airmedy-taglib-pin-${System.nanoTime()}")
+        val temporary = File(System.getProperty("java.io.tmpdir"), "sistrum-taglib-pin-${System.nanoTime()}")
         try {
             // A modified tree is re-extracted from the verified archive.
             val owned = File(temporary, "owned")
@@ -141,12 +146,12 @@ class NativeTagLibPinTest {
             // and forged records from the earlier manifest scheme are all discarded.
             val pristine = File(owned, "CMakeLists.txt").readText()
             File(owned, "CMakeLists.txt").writeText(modified)
-            File(owned, ".airmedy-taglib-manifest.sha256").writeText("forged\n")
+            File(owned, ".sistrum-taglib-manifest.sha256").writeText("forged\n")
             File(owned, "injected.cmake").writeText("# not in the archive\n")
             assertEquals(0, runFetch(root, owned).first)
             assertEquals(pristine, File(owned, "CMakeLists.txt").readText())
             assertFalse(File(owned, "injected.cmake").exists())
-            assertFalse(File(owned, ".airmedy-taglib-manifest.sha256").exists())
+            assertFalse(File(owned, ".sistrum-taglib-manifest.sha256").exists())
 
             // An identical tree is kept, so incremental builds stay incremental.
             val probe = File(owned, "CMakeLists.txt")
@@ -162,7 +167,7 @@ class NativeTagLibPinTest {
             val refused = runFetch(root, external)
             assertFalse("fetch.sh must refuse an external directory", refused.first == 0)
             assertEquals("# external checkout\n", sentinel.readText())
-            assertFalse(File(external, ".airmedy-taglib-build-owned").exists())
+            assertFalse(File(external, ".sistrum-taglib-build-owned").exists())
 
             // A CMake TAGLIB_SOURCE override still builds in a build-owned path.
             val externalForConfigure = File(temporary, "external-configure").apply { mkdirs() }

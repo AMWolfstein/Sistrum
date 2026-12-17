@@ -26,7 +26,7 @@ import com.amwolfstein.sistrum.library.playlists.LocalPlaylistRepository
 import com.amwolfstein.sistrum.library.playlists.PlaylistArtworkStore
 import com.amwolfstein.sistrum.library.playlists.PlaylistFiles
 import com.amwolfstein.sistrum.library.playlists.PlaylistService
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.player.PlaybackController
 import com.amwolfstein.sistrum.ui.screens.InsightPeriod
@@ -48,7 +48,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class InsightRefreshPathTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var listening: LocalListeningRepository
     private lateinit var artwork: DiskArtworkCache
     private lateinit var analytics: FakeAnalytics
@@ -58,8 +58,8 @@ class InsightRefreshPathTest {
     @Before
     fun setUp() = runBlocking {
         Dispatchers.setMain(mainDispatcher)
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-insight-path-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-insight-path-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         storage.start()
         listening = LocalListeningRepository(storage.database, sourceDeviceId = { "phone" })
         artwork = DiskArtworkCache(File(root, "artwork"), Dispatchers.IO)

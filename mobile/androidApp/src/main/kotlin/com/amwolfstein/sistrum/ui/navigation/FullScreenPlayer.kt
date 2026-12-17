@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.testTag
 import com.amwolfstein.sistrum.BuildConfig
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -584,7 +584,7 @@ internal fun FullScreenPlayer(
                 }
             }
             if (BuildConfig.FLAVOR == "dev") {
-                val colors = LocalAirmedyColors.current
+                val colors = LocalSistrumColors.current
                 Text(
                     text = layoutMode.name,
                     color = colors.onPrimary,

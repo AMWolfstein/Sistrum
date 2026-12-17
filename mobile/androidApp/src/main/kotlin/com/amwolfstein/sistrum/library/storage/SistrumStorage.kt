@@ -16,7 +16,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.library.listening.ListeningTrackSnapshots
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 
 internal sealed interface StorageStatus {
     data object Loading : StorageStatus
@@ -31,7 +31,7 @@ internal sealed interface StorageStatus {
  */
 internal interface LibraryStorage {
     val status: StateFlow<StorageStatus>
-    val database: AirmedyDatabase
+    val database: SistrumDatabase
     suspend fun start()
     fun close()
 }
@@ -62,13 +62,13 @@ internal class StorageOpenAttempt {
  * I/O, so every service can obtain the store immediately and simply query it;
  * the query itself waits for the first open on a background thread.
  *
- * The legacy move and identity validation run inside [AirmedyOpenHelperFactory]
+ * The legacy move and identity validation run inside [SistrumOpenHelperFactory]
  * before the framework helper opens the new file. The native ledger and PRAGMAs
  * are checked on the opened handle before any caller receives it, and that
  * verdict publishes Ready or Failed. [start] triggers the open. The same
  * instance is retried after a failure: no second database is ever built.
  */
-internal class AirmedyStorage(
+internal class SistrumStorage(
     context: Context,
     private val filesDir: File,
     private val development: Boolean,
@@ -82,7 +82,7 @@ internal class AirmedyStorage(
     private val _status = MutableStateFlow<StorageStatus>(StorageStatus.Loading)
     private val startMutex = Mutex()
 
-    private val databaseInstance = AirmedyDatabase.create(
+    private val databaseInstance = SistrumDatabase.create(
         context = appContext,
         databaseFile = file,
         beforeOpen = { prepareDatabase(openAttempt) },
@@ -93,7 +93,7 @@ internal class AirmedyStorage(
     )
 
     override val status: StateFlow<StorageStatus> = _status.asStateFlow()
-    override val database: AirmedyDatabase get() = databaseInstance
+    override val database: SistrumDatabase get() = databaseInstance
 
     internal val isReady: Boolean get() = _status.value is StorageStatus.Ready
 
@@ -127,8 +127,8 @@ internal class AirmedyStorage(
      * prefix ledger and the native history is then validated explicitly.
      */
     private fun admit(db: SupportSQLiteDatabase) {
-        LocalSchemaMigrator.upgrade(db, AirmedyLocalSchema.migrations, openAttempt::check)
-        LocalSchemaMigrator.validate(db, AirmedyLocalSchema.migrations)
+        LocalSchemaMigrator.upgrade(db, SistrumLocalSchema.migrations, openAttempt::check)
+        LocalSchemaMigrator.validate(db, SistrumLocalSchema.migrations)
         // Sync tracks can arrive after V006 ran; keep their display metadata
         // available to history even if the local file is never imported.
         ListeningTrackSnapshots.refreshForHistory(db)
@@ -148,23 +148,23 @@ internal class AirmedyStorage(
         StoragePaths.migrateLegacyRoomDatabase(legacyFile, file, legacyRename)
         StoragePaths.prepareDatabaseDirectory(file)
         attempt.check()
-        val inspection = AirmedyDatabaseIdentity.inspect(file)
+        val inspection = SistrumDatabaseIdentity.inspect(file)
         when (inspection.kind) {
-            AirmedyDatabaseIdentity.Kind.Foreign -> throw SchemaHistoryException(
+            SistrumDatabaseIdentity.Kind.Foreign -> throw SchemaHistoryException(
                 "This is not a Sistrum native database; desktop import is not supported",
             )
-            AirmedyDatabaseIdentity.Kind.Unreadable -> throw inspection.failure
+            SistrumDatabaseIdentity.Kind.Unreadable -> throw inspection.failure
                 ?: SchemaHistoryException("The database file cannot be read")
-            AirmedyDatabaseIdentity.Kind.New -> Unit
-            AirmedyDatabaseIdentity.Kind.Native,
-            AirmedyDatabaseIdentity.Kind.LegacyAndroid,
+            SistrumDatabaseIdentity.Kind.New -> Unit
+            SistrumDatabaseIdentity.Kind.Native,
+            SistrumDatabaseIdentity.Kind.LegacyAndroid,
             -> {
                 if (inspection.userVersion < 2) {
                     throw SchemaHistoryException(
                         "Native schema migration from version ${inspection.userVersion} is not available; the database was not changed",
                     )
                 }
-                if (inspection.userVersion > AirmedyDatabaseIdentity.CurrentRoomSchemaVersion) {
+                if (inspection.userVersion > SistrumDatabaseIdentity.CurrentRoomSchemaVersion) {
                     throw SchemaHistoryException(
                         "Database schema version ${inspection.userVersion} is newer than this app supports; the database was not changed",
                     )
@@ -180,15 +180,15 @@ internal class AirmedyStorage(
      * migration on an existing file. A valid shorter prefix is allowed: the
      * native migrator applies its remaining versions after Room opens.
      */
-    private fun validateExistingNativeLedger(file: File, inspection: AirmedyDatabaseIdentity.Inspection) {
-        if (inspection.kind != AirmedyDatabaseIdentity.Kind.Native &&
-            inspection.kind != AirmedyDatabaseIdentity.Kind.LegacyAndroid
+    private fun validateExistingNativeLedger(file: File, inspection: SistrumDatabaseIdentity.Inspection) {
+        if (inspection.kind != SistrumDatabaseIdentity.Kind.Native &&
+            inspection.kind != SistrumDatabaseIdentity.Kind.LegacyAndroid
         ) return
         val database = android.database.sqlite.SQLiteDatabase.openDatabase(
             file.path,
             null,
             android.database.sqlite.SQLiteDatabase.OPEN_READONLY,
-            AirmedyDatabaseIdentity.NoDeleteOnCorruption,
+            SistrumDatabaseIdentity.NoDeleteOnCorruption,
         )
         try {
             val hasLedger = database.rawQuery(
@@ -199,7 +199,7 @@ internal class AirmedyStorage(
             val applied = database.rawQuery("SELECT version FROM schema_migrations ORDER BY version", null).use { cursor ->
                 buildList { while (cursor.moveToNext()) add(cursor.getInt(0)) }
             }
-            val migrations = AirmedyLocalSchema.migrations
+            val migrations = SistrumLocalSchema.migrations
             val expected = migrations.take(applied.size).map { it.version }
             if (applied != expected) {
                 throw SchemaHistoryException("Unsupported or inconsistent native schema history")
@@ -227,11 +227,11 @@ internal class AirmedyStorage(
         if (intPragma(db, "PRAGMA synchronous") != 1) {
             throw SchemaHistoryException("Synchronous mode is not NORMAL")
         }
-        if (intPragma(db, "PRAGMA application_id") != AirmedyDatabaseIdentity.ApplicationId) {
+        if (intPragma(db, "PRAGMA application_id") != SistrumDatabaseIdentity.ApplicationId) {
             throw SchemaHistoryException("Native database identity was not adopted")
         }
         val version = intPragma(db, "PRAGMA user_version")
-        if (version != AirmedyDatabaseIdentity.CurrentRoomSchemaVersion) {
+        if (version != SistrumDatabaseIdentity.CurrentRoomSchemaVersion) {
             throw SchemaHistoryException("Unexpected database schema version $version")
         }
     }

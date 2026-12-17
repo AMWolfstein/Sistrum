@@ -41,7 +41,7 @@ import com.amwolfstein.sistrum.library.model.LibraryPlaylist
 import com.amwolfstein.sistrum.library.model.isSmartDocument
 import com.amwolfstein.sistrum.library.model.metadataObject
 import com.amwolfstein.sistrum.ui.screens.isFavorite
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Per-host visibility policy for the reusable track overflow sheet. */
 data class TrackContextMenuActions(
@@ -293,8 +293,8 @@ internal fun TrackContextBottomSheet(
     onCreatePlaylistRequested: (trackIds: List<String>) -> Unit = {},
 ) {
     val root: TrackContextSheet = remember(request) { TrackContextSheet.Root(request) }
-    val stack = rememberAirmedyBottomSheetStack(root)
-    AirmedyBottomSheetStack(
+    val stack = rememberSistrumBottomSheetStack(root)
+    SistrumBottomSheetStack(
         stack = stack,
         onDismiss = onDismiss,
         modifier = modifier,
@@ -352,7 +352,7 @@ internal fun TrackContextBottomSheet(
     )
 }
 
-@Composable private fun TrackContextSheetTitle(title: Int) = Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = LocalAirmedyColors.current.textMain)
+@Composable private fun TrackContextSheetTitle(title: Int) = Text(stringResource(title), style = MaterialTheme.typography.titleMedium, color = LocalSistrumColors.current.textMain)
 
 @Composable
 private fun PlaylistPickerContent(
@@ -362,7 +362,7 @@ private fun PlaylistPickerContent(
     onPlaylistMembershipChange: (playlistId: String, trackIds: List<String>, add: Boolean) -> Unit,
     onCreatePlaylistRequested: (trackIds: List<String>) -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val editable = remember(playlists) { playlists.filter(::playlistIsEditable) }
     val singleTrack = trackIds.distinct().singleOrNull()
     var locallyAddedPlaylistIds by remember(trackIds, addOnly) { mutableStateOf<Set<String>>(emptySet()) }
@@ -421,7 +421,7 @@ private fun PlaylistPickerContent(
 
 @Composable
 private fun PlaylistPickerCheckbox(checked: Boolean, modifier: Modifier = Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val shape = RoundedCornerShape(9.dp)
     Box(
         modifier = modifier

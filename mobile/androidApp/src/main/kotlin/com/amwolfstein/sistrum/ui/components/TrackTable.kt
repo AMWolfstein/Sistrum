@@ -44,7 +44,7 @@ import com.amwolfstein.sistrum.ui.screens.TrackColumn
 import com.amwolfstein.sistrum.ui.screens.TrackTableOptions
 import com.amwolfstein.sistrum.ui.screens.columnWidths
 import com.amwolfstein.sistrum.ui.screens.isFavorite
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** Room that stays for the scrolling columns beside a wide number column. */
 private const val ScrollingColumnsReserve = 120f
@@ -135,7 +135,7 @@ internal fun TrackTableRow(
     /** Desktop marks the row that is playing. */
     current: Boolean = false,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Row(
         modifier
             .fillMaxWidth()
@@ -213,7 +213,7 @@ internal fun TrackTableRow(
 
 @Composable
 private fun TrackTableArtwork(path: String?) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val bitmap = rememberArtworkThumbnail(path)
     Box(
         Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).background(colors.glassElevated),

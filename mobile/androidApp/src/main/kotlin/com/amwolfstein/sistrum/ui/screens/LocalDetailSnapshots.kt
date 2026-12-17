@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import com.amwolfstein.sistrum.domain.ArtworkSize
 import com.amwolfstein.sistrum.domain.Track
-import com.amwolfstein.sistrum.logging.AirmedyLog
+import com.amwolfstein.sistrum.logging.SistrumLog
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
 import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
@@ -91,7 +91,7 @@ internal class LocalDetailSnapshots(
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (error: Exception) {
-                        AirmedyLog.w("LocalLibrary", "Reading the library failed: ${error.javaClass.simpleName}")
+                        SistrumLog.w("LocalLibrary", "Reading the library failed: ${error.javaClass.simpleName}")
                         (current ?: LocalDetailSnapshot()).copy(failed = true)
                     }
                     next.also { current = it }

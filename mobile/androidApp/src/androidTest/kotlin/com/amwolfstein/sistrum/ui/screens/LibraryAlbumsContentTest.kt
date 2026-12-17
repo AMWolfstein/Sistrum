@@ -19,7 +19,7 @@ import com.amwolfstein.sistrum.library.model.LibraryAlbum
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -31,7 +31,7 @@ class LibraryAlbumsContentTest {
     @Test
     fun displaysEmptyStateWhenNoAlbums() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) { LibraryAlbumsContent(LibraryAlbumsUiState())} }
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) { LibraryAlbumsContent(LibraryAlbumsUiState())} }
         }
         composeTestRule.onNodeWithText("No albums in library").assertExists()
     }
@@ -39,7 +39,7 @@ class LibraryAlbumsContentTest {
     @Test
     fun displaysAlbumsInVirtualizedRowsAndUsesUnknownArtistFallback() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryAlbumsContent(
                     LibraryAlbumsUiState(
                         albums = listOf(
@@ -60,7 +60,7 @@ class LibraryAlbumsContentTest {
     fun playbackActionsAppearForAlbumsAndDispatchTheirMode() {
         var playMode: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryAlbumsContent(
                     LibraryAlbumsUiState(albums = listOf(LibraryAlbum(id = "album", title = "Album"))),
                     onPlayAll = { playMode = it },
@@ -78,7 +78,7 @@ class LibraryAlbumsContentTest {
     fun holdingAnAlbumOpensItsContextMenu() {
         var request: TrackContextBottomSheetRequest? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryAlbumsContent(
                         LibraryAlbumsUiState(
@@ -105,7 +105,7 @@ class LibraryAlbumsContentTest {
     @Test
     fun displaysAlbumsInTwoColumnGridWithoutListDividers() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryAlbumsContent(
                     LibraryAlbumsUiState(
                         layoutMode = AlbumLayoutMode.Grid,
@@ -129,7 +129,7 @@ class LibraryAlbumsContentTest {
         val width = mutableStateOf(360.dp)
         var clicked: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryAlbumsContent(
                     uiState = LibraryAlbumsUiState(
                         layoutMode = AlbumLayoutMode.Grid,
@@ -159,7 +159,7 @@ class LibraryAlbumsContentTest {
         val width = mutableStateOf(360.dp)
         val listState = LazyListState()
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryAlbumsContent(
                     uiState = LibraryAlbumsUiState(
                         layoutMode = AlbumLayoutMode.Grid,

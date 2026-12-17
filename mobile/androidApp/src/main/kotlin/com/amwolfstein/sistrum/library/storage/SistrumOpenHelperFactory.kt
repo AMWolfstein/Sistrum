@@ -23,7 +23,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
  * `SupportSQLiteOpenHelper.Callback.onCorruption` normally deletes the file;
  * [NoDeleteCallback] keeps every byte for repair.
  */
-internal class AirmedyOpenHelperFactory(
+internal class SistrumOpenHelperFactory(
     private val beforeOpen: () -> Unit = {},
     private val beforeCommit: (SupportSQLiteDatabase) -> Unit = {},
     private val admit: (SupportSQLiteDatabase) -> Unit = {},
@@ -120,7 +120,7 @@ private class ConfigureCallback(
 ) : SupportSQLiteOpenHelper.Callback(delegate.version) {
     override fun onConfigure(db: SupportSQLiteDatabase) {
         delegate.onConfigure(db)
-        AirmedyDatabaseIdentity.configure(db)
+        SistrumDatabaseIdentity.configure(db)
     }
 
     override fun onCreate(db: SupportSQLiteDatabase) {

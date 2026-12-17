@@ -29,7 +29,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 data class SelectionOption<T>(
     val value: T,
@@ -47,7 +47,7 @@ fun <T> Selection(
     hazeState: HazeState? = null,
     enabled: Boolean = true,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var expanded by remember { mutableStateOf(false) }
     if (!enabled && expanded) expanded = false
     val selectedOption = options.firstOrNull { it.value == selectedValue }
@@ -90,7 +90,7 @@ private fun <T> SelectionValue(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
@@ -128,7 +128,7 @@ private fun <T> SelectionMenu(
     selectedValue: T,
     onOptionSelected: (T) -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
 
     androidx.compose.foundation.layout.Column(
         modifier = Modifier.width(252.dp).heightIn(max = 420.dp).verticalScroll(rememberScrollState()),

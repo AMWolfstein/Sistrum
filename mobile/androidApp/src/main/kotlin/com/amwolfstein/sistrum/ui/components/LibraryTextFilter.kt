@@ -20,14 +20,14 @@ fun LibraryTextFilter(
     modifier: Modifier = Modifier,
 ) {
     var inputValue by rememberSaveable { mutableStateOf(value) }
-    AirmedyTextField(
+    SistrumTextField(
         value = inputValue,
         onValueChange = { newValue ->
             inputValue = newValue
             onValueChange(newValue)
         },
         placeholder = placeholder,
-        size = AirmedyTextFieldSize.Medium,
+        size = SistrumTextFieldSize.Medium,
         leadingSymbol = MaterialSymbols.Search,
         showPlaceholderAndLeadingSymbol = showPlaceholderAndLeadingSymbol,
         modifier = modifier

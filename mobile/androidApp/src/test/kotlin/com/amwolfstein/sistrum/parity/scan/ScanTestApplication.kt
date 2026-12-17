@@ -1,12 +1,12 @@
 package com.amwolfstein.sistrum.parity.scan
 
 import android.content.Context
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.library.scan.AndroidLibraryRuntime
 import com.amwolfstein.sistrum.library.scan.LibraryService
 
 /** Test host that skips the real startup graph and supplies one prepared scanner. */
-internal class ScanTestApplication : AirmedyApplication() {
+internal class ScanTestApplication : SistrumApplication() {
     var runtime: AndroidLibraryRuntime? = null
 
     override val libraryRuntime: AndroidLibraryRuntime

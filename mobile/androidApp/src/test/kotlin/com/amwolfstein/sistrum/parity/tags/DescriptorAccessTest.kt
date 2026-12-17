@@ -43,7 +43,7 @@ class DescriptorAccessTest {
         .first { File(it, ".git").exists() }
 
     private fun copy(name: String): File = files.newFile("copy-$name").also {
-        File(repoRoot(), "AirmedyTests/LibraryFixtures.bundle/$name").copyTo(it, overwrite = true)
+        File(repoRoot(), "SistrumTests/LibraryFixtures.bundle/$name").copyTo(it, overwrite = true)
     }
 
     /** Opens [file], revokes path access, and hands over only the descriptor path. */

@@ -53,7 +53,7 @@ import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.library.Md5LibraryIdentity
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
 import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.player.MaxCommandTracks
 import com.amwolfstein.sistrum.player.PlaybackController
@@ -84,7 +84,7 @@ import com.amwolfstein.sistrum.ui.screens.TrackColumn
 import com.amwolfstein.sistrum.ui.screens.artistDetailsUiStateFor
 import com.amwolfstein.sistrum.ui.screens.composerDetailsUiStateFor
 import com.amwolfstein.sistrum.ui.screens.genreDetailsUiStateFor
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -107,7 +107,7 @@ class LibraryBrowserActionsParityTest {
     val compose = createComposeRule()
 
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var library: LocalLibraryRepository
     private lateinit var db: SupportSQLiteDatabase
     private lateinit var snapshots: LocalDetailSnapshots
@@ -119,8 +119,8 @@ class LibraryBrowserActionsParityTest {
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-browsers-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, false, Dispatchers.IO)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-browsers-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, false, Dispatchers.IO)
         runBlocking { storage.start() }
         db = storage.database.openHelper.writableDatabase
         library = LocalLibraryRepository(storage.database)
@@ -630,7 +630,7 @@ class LibraryBrowserActionsParityTest {
     }
 
     private fun show(content: @Composable () -> Unit) = compose.setContent {
-        AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) { content() } }
+        SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) { content() } }
     }
 
     private fun longPress(name: String) {

@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 val MaterialSymbolsFilledFontFamily = FontFamily(
     Font(
@@ -128,7 +128,7 @@ fun MaterialSymbol(
     contentDescription: String? = null,
     modifier: Modifier = Modifier,
     size: Dp = 24.dp,
-    tint: Color = LocalAirmedyColors.current.textMain,
+    tint: Color = LocalSistrumColors.current.textMain,
     filled: Boolean = false,
 ) {
     Text(

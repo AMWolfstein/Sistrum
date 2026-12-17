@@ -19,7 +19,7 @@ import androidx.compose.runtime.setValue
 import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import com.amwolfstein.sistrum.ui.components.AnchoredPopupMenuHost
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertEquals
@@ -33,7 +33,7 @@ class LibraryTracksContentTest {
     @Test
     fun displaysEmptyStateWhenNoTracks() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = emptyList()),
                     onSortOptionSelected = {},
@@ -48,7 +48,7 @@ class LibraryTracksContentTest {
     @Test
     fun doesNotDisplayEmptyStateBeforeInitialLoad() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(isLoaded = false),
                     onSortOptionSelected = {},
@@ -68,7 +68,7 @@ class LibraryTracksContentTest {
         )
 
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(
                         tracks = sampleTracks,
@@ -90,7 +90,7 @@ class LibraryTracksContentTest {
     fun keepsTheFilterVisibleAndReportsChangesWhenAQueryIsActive() {
         var changedQuery: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(
                         tracks = listOf(LibraryTrack(id = "1", title = "Song A", artists = "Artist A")),
@@ -110,7 +110,7 @@ class LibraryTracksContentTest {
     @Test
     fun showsTheMatchingEmptyStateForAnActiveFilter() {
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(filterQuery = "missing"),
                     onSortOptionSelected = {},
@@ -131,7 +131,7 @@ class LibraryTracksContentTest {
             ),
         )
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = state,
                     onSortOptionSelected = {},
@@ -159,7 +159,7 @@ class LibraryTracksContentTest {
     fun playbackActionsAppearForTracksAndDispatchTheirMode() {
         var playMode: Boolean? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = listOf(LibraryTrack("track", "Song", "Artist"))),
                     onSortOptionSelected = {},
@@ -180,7 +180,7 @@ class LibraryTracksContentTest {
         val track = LibraryTrack(id = "selected", title = "Song A", artists = "Artist A", album = "Album A")
         var selectedId: String? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 LibraryTracksContent(
                     uiState = LibraryTracksUiState(tracks = listOf(track)),
                     onSortOptionSelected = {},
@@ -198,7 +198,7 @@ class LibraryTracksContentTest {
     fun moreOptionsOpensTrackContextMenu() {
         val track = LibraryTrack(id = "track-1", title = "Song A", artists = "Artist A")
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
@@ -220,7 +220,7 @@ class LibraryTracksContentTest {
     fun holdingTrackOpensTrackContextMenu() {
         val track = LibraryTrack(id = "track-1", title = "Song A", artists = "Artist A")
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
@@ -240,7 +240,7 @@ class LibraryTracksContentTest {
     fun contextMenuHidesMissingAlbumAndArtistNavigation() {
         val track = LibraryTrack(id = "track-1", title = "Song A", artists = "")
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
@@ -264,7 +264,7 @@ class LibraryTracksContentTest {
         // The app, not this list, draws the sheet: the list asks for it.
         var request: TrackContextBottomSheetRequest? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
@@ -287,7 +287,7 @@ class LibraryTracksContentTest {
     fun currentTrackHidesQueueActions() {
         val track = LibraryTrack(id = "track-1", title = "Song A", artists = "Artist A")
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),
@@ -311,7 +311,7 @@ class LibraryTracksContentTest {
     fun alreadyQueuedTrackHidesAddToQueueAction() {
         val track = LibraryTrack(id = "track-1", title = "Song A", artists = "Artist A")
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryTracksContent(
                         uiState = LibraryTracksUiState(tracks = listOf(track)),

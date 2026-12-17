@@ -51,13 +51,13 @@ import com.amwolfstein.sistrum.ui.components.TrackContextMenuActions
 import com.amwolfstein.sistrum.ui.components.TrackContextArtist
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.PlaylistContextMenu
-import com.amwolfstein.sistrum.ui.components.AirmedyDialog
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButtonVariant
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
+import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
 import com.amwolfstein.sistrum.ui.components.trackInfoArtworkSize
 import com.amwolfstein.sistrum.ui.components.liquidGlassBackground
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryPlaylist
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -99,7 +99,7 @@ internal fun PlaylistDetailsContent(
         )
         return
     }
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var contextTrack by remember(playlist.id) { mutableStateOf<String?>(null) }
     var playlistMenuExpanded by remember(playlist.id) { mutableStateOf(false) }
     var showPlaylistEditor by remember(playlist.id) { mutableStateOf(false) }
@@ -329,14 +329,14 @@ internal fun PlaylistDetailsContent(
         )
     }
     if (showDeleteConfirmation) {
-        AirmedyDialog(
+        SistrumDialog(
             title = stringResource(R.string.playlist_delete_confirm_title),
             description = stringResource(R.string.playlist_delete_confirm_description),
             dismissLabel = stringResource(R.string.cancel),
             onDismiss = { showDeleteConfirmation = false },
             confirmLabel = stringResource(R.string.playlist_delete),
             onConfirm = { onPlaylistDelete(playlist.id); showDeleteConfirmation = false },
-            confirmVariant = AirmedyPillButtonVariant.Destructive,
+            confirmVariant = SistrumPillButtonVariant.Destructive,
         )
     }
 }
@@ -345,14 +345,14 @@ internal fun PlaylistDetailsContent(
 private fun PlaylistTrackDivider(visible: Boolean = true) {
     Box(
         Modifier.fillMaxWidth().padding(horizontal = 22.dp).height(1.dp)
-            .background(if (visible) LocalAirmedyColors.current.borderGlass else Color.Transparent)
+            .background(if (visible) LocalSistrumColors.current.borderGlass else Color.Transparent)
             .testTag(PlaylistTrackDividerTag),
     )
 }
 
 @Composable
 private fun PlaylistDragHandle(isDragged: Boolean, modifier: Modifier) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     androidx.compose.foundation.layout.Box(
         Modifier.size(48.dp).then(modifier),
         contentAlignment = androidx.compose.ui.Alignment.Center,

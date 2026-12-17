@@ -2,7 +2,7 @@ package com.amwolfstein.sistrum.player
 
 import android.content.Context
 import android.content.Intent
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow

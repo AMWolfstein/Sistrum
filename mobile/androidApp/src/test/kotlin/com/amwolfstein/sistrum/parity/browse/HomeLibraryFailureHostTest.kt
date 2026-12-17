@@ -31,7 +31,7 @@ import com.amwolfstein.sistrum.domain.Track
 import com.amwolfstein.sistrum.library.Md5LibraryIdentity
 import com.amwolfstein.sistrum.library.metadata.DiskArtworkCache
 import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.player.PlaybackController
 import com.amwolfstein.sistrum.settings.AppLanguage
@@ -61,7 +61,7 @@ class HomeLibraryFailureHostTest {
 
     private val app get() = RuntimeEnvironment.getApplication() as Application
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var library: LocalLibraryRepository
     private lateinit var tracks: LibraryTracksViewModel
     private lateinit var viewModel: MainViewModel
@@ -79,8 +79,8 @@ class HomeLibraryFailureHostTest {
 
     @Before
     fun setUp() {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-home-failure-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(app, root, false, Dispatchers.IO)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-home-failure-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(app, root, false, Dispatchers.IO)
         runBlocking { storage.start() }
         library = LocalLibraryRepository(storage.database)
         val snapshots = LocalDetailSnapshots(

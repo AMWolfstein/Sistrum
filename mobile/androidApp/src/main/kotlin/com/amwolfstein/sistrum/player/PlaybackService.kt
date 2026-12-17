@@ -31,7 +31,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
 import android.os.SystemClock
-import com.amwolfstein.sistrum.logging.AirmedyLog as Log
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
@@ -66,7 +66,7 @@ import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.amwolfstein.sistrum.MainActivity
-import com.amwolfstein.sistrum.AirmedyApplication
+import com.amwolfstein.sistrum.SistrumApplication
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.library.listening.ListeningEffect
 import com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate
@@ -90,16 +90,16 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     private data class MetadataSession(val trackId: String)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val localLibrary by lazy {
-        LocalLibraryRepository((application as AirmedyApplication).storage.database)
+        LocalLibraryRepository((application as SistrumApplication).storage.database)
     }
     private val localAnalysis by lazy {
-        LocalAnalysisRepository((application as AirmedyApplication).storage.database)
+        LocalAnalysisRepository((application as SistrumApplication).storage.database)
     }
     private val lyricsLibrary by lazy {
         LyricsLibraryService(
             repository = localLibrary,
             files = SafLocalLyricsFiles(applicationContext),
-            plugins = (application as AirmedyApplication).lyricsPlugins,
+            plugins = (application as SistrumApplication).lyricsPlugins,
         )
     }
     private val commandMutex = Mutex()
@@ -146,7 +146,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     private lateinit var playbackNormalization: PlaybackNormalization
     private lateinit var playbackDeckGains: PlaybackDeckGains
     @Volatile private var listeningTracker: PlaybackListeningTracker? = null
-    private val listeningRuntime by lazy { (application as AirmedyApplication).listening }
+    private val listeningRuntime by lazy { (application as SistrumApplication).listening }
     private var fadeJob: Job? = null
     @Volatile private var pollDelayMs = PlaybackPollIntervalMs
     private var listeningFadeOutgoing: String? = null
@@ -248,7 +248,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         // The player is running, so the offer left by a refused resume is stale.
         getSystemService(NotificationManager::class.java).cancel(MediaResumptionService.ResumeNotificationId)
         metadataPlayback = this
-        AndroidPlaybackRuntime.initialize(applicationContext, application as AirmedyApplication)
+        AndroidPlaybackRuntime.initialize(applicationContext, application as SistrumApplication)
         listeningTracker = listeningRuntime.tracker
         sessionStore = PlaybackSessionStore(applicationContext)
         scope.launch {
@@ -272,7 +272,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         equalizerPreferences = EqualizerPreferences(applicationContext)
         normalizationPreferences = NormalizationPreferences(applicationContext)
         playbackNormalization = PlaybackNormalization(
-            repository = { LocalAnalysisRepository((application as AirmedyApplication).storage.database) },
+            repository = { LocalAnalysisRepository((application as SistrumApplication).storage.database) },
             disable = { normalizationPreferences.disable() },
             resolve = { AndroidPlaybackRuntime.controller().resolve(it) },
         )
@@ -833,7 +833,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         }
         return scope.launch {
         try {
-            val storage = (application as AirmedyApplication).storage.status.first { it !is StorageStatus.Loading }
+            val storage = (application as SistrumApplication).storage.status.first { it !is StorageStatus.Loading }
             if (storage is StorageStatus.Failed) {
                 handleCommandFailure(action, IllegalStateException("Storage could not open"))
                 return@launch
@@ -1054,7 +1054,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     }
 
     private suspend fun awaitStorageReady() {
-        (application as AirmedyApplication).storage.status.first { it is StorageStatus.Ready }
+        (application as SistrumApplication).storage.status.first { it is StorageStatus.Ready }
     }
 
     private fun settleCommand() = foreground.commandFinished(::hasPlaybackPresentation) {
@@ -2405,10 +2405,10 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     }
 
     private fun storageReady(): Boolean =
-        (application as AirmedyApplication).storage.status.value is StorageStatus.Ready
+        (application as SistrumApplication).storage.status.value is StorageStatus.Ready
 
     private fun storageFailed(): Boolean =
-        (application as AirmedyApplication).storage.status.value is StorageStatus.Failed
+        (application as SistrumApplication).storage.status.value is StorageStatus.Failed
 
     private fun updateNotification() {
         val item = when (val current = state.value) {

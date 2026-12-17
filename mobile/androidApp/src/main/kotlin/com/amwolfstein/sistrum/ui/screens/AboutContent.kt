@@ -38,9 +38,9 @@ import com.amwolfstein.sistrum.ui.components.ActionList
 import com.amwolfstein.sistrum.ui.components.ActionListContainerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListDividerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListItem
-import com.amwolfstein.sistrum.ui.components.AirmedyDialog
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyDarkTheme
+import com.amwolfstein.sistrum.ui.components.SistrumDialog
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumDarkTheme
 
 private const val SistrumGithubUrl = "https://github.com/AMWolfstein/Sistrum"
 
@@ -49,8 +49,8 @@ internal fun AboutContent(
     onOpenExternalUrl: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
-    val isDarkTheme = LocalAirmedyDarkTheme.current
+    val colors = LocalSistrumColors.current
+    val isDarkTheme = LocalSistrumDarkTheme.current
     val logoRes = if (isDarkTheme) {
         R.drawable.sistrum_about_banner_dark
     } else {
@@ -153,7 +153,7 @@ internal fun AboutContent(
         )
     }
     viewedLicense?.let { document ->
-        AirmedyDialog(
+        SistrumDialog(
             title = stringResource(document.labelRes),
             description = "",
             dismissLabel = stringResource(R.string.close),

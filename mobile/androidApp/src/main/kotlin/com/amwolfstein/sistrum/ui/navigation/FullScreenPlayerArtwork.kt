@@ -40,7 +40,7 @@ import com.amwolfstein.sistrum.player.ArtworkCrossfadeTransition
 import com.amwolfstein.sistrum.player.LivingArtworkStyle
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import java.io.File
 
 private val FullScreenArtworkShape = RoundedCornerShape(16.dp)
@@ -68,7 +68,7 @@ internal fun FullScreenPlayerBackground(
     isPlaying: Boolean = false,
     progress: Float = 0f,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val dominantColor by animateColorAsState(
         targetValue = artwork?.dominant ?: colors.playerBackdrop,
         animationSpec = tween(280, easing = FastOutSlowInEasing),
@@ -140,7 +140,7 @@ internal fun FullScreenPlayerArtwork(
     isPlaying: Boolean = false,
     progress: Float = 0f,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     if (vinyl) {
         Box(modifier, contentAlignment = Alignment.Center) {
             VinylArtwork(isPlaying, progress, Modifier.fillMaxSize()) {
@@ -177,7 +177,7 @@ internal fun FullScreenPlayerArtwork(
 
 @Composable
 private fun ArtworkLayer(artwork: FullScreenArtwork?, alpha: Float) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     if (artwork != null) Image(artwork.image, null, Modifier.fillMaxSize().alpha(alpha), contentScale = ContentScale.Crop)
     else Box(Modifier.fillMaxSize().alpha(alpha), contentAlignment = Alignment.Center) {
         MaterialSymbol(MaterialSymbols.MusicNote, null, tint = colors.textMuted, size = 64.dp)

@@ -38,13 +38,13 @@ import com.amwolfstein.sistrum.ui.components.ActionListContainerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListDivider
 import com.amwolfstein.sistrum.ui.components.ActionListDividerStyle
 import com.amwolfstein.sistrum.ui.components.ActionListItem
-import com.amwolfstein.sistrum.ui.components.AirmedyTextField
+import com.amwolfstein.sistrum.ui.components.SistrumTextField
 import com.amwolfstein.sistrum.ui.components.Card
 import com.amwolfstein.sistrum.ui.components.LabeledCard
 import com.amwolfstein.sistrum.ui.components.Selection
 import com.amwolfstein.sistrum.ui.components.SelectionOption
 import com.amwolfstein.sistrum.ui.components.TextHelper
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun AppearanceContent(
@@ -59,7 +59,7 @@ internal fun AppearanceContent(
     accentColor: String = SettingsDefaults.AccentHex,
     onAccentColorSelected: (String) -> Unit = {},
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(SettingsSectionSpacing),
@@ -115,7 +115,7 @@ private fun AccentColorCard(
     accentColor: String,
     onAccentColorSelected: (String) -> Unit,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val selected = AccentColor.parse(accentColor)
     var custom by remember(accentColor) { mutableStateOf(selected?.hex ?: SettingsDefaults.AccentHex) }
     val parsedCustom = AccentColor.parse(custom)
@@ -153,13 +153,13 @@ private fun AccentColorCard(
                     )
                 }
             }
-            AirmedyTextField(
+            SistrumTextField(
                 value = custom,
                 onValueChange = { custom = it.take(7).uppercase() },
                 placeholder = stringResource(R.string.appearance_accent_custom),
                 leadingSymbol = null,
                 showClearButton = false,
-                size = com.amwolfstein.sistrum.ui.components.AirmedyTextFieldSize.Small,
+                size = com.amwolfstein.sistrum.ui.components.SistrumTextFieldSize.Small,
                 onDone = { parsedCustom?.let { onAccentColorSelected(it.hex) } },
                 trailingContent = {
                     Box(

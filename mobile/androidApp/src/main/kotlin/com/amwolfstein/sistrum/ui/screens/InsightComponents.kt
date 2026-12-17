@@ -32,7 +32,7 @@ import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.Selection
 import com.amwolfstein.sistrum.ui.components.SelectionOption
 import com.amwolfstein.sistrum.ui.components.TrackAudioQuality
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun ChartCard(
@@ -44,8 +44,8 @@ internal fun ChartCard(
 ) {
     Card(contentPadding = contentPadding, modifier = Modifier.testTag("insight-card-$titleRes")) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(headerPadding).padding(bottom = 16.dp)) {
-            MaterialSymbol(symbol, null, size = 18.dp, tint = LocalAirmedyColors.current.textMuted)
-            Text(stringResource(titleRes), style = MaterialTheme.typography.labelLarge, color = LocalAirmedyColors.current.textMuted, modifier = Modifier.padding(start = 8.dp))
+            MaterialSymbol(symbol, null, size = 18.dp, tint = LocalSistrumColors.current.textMuted)
+            Text(stringResource(titleRes), style = MaterialTheme.typography.labelLarge, color = LocalSistrumColors.current.textMuted, modifier = Modifier.padding(start = 8.dp))
         }
         content()
     }
@@ -89,8 +89,8 @@ internal fun MetricPair(
 @Composable
 internal fun MetricCard(labelRes: Int, value: String, modifier: Modifier = Modifier) {
     Card(modifier = modifier, contentPadding = PaddingValues(18.dp)) {
-        Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, color = LocalAirmedyColors.current.textMuted)
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = LocalAirmedyColors.current.textMain, modifier = Modifier.padding(top = 8.dp))
+        Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, color = LocalSistrumColors.current.textMuted)
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = LocalSistrumColors.current.textMain, modifier = Modifier.padding(top = 8.dp))
     }
 }
 
@@ -98,14 +98,14 @@ internal fun MetricCard(labelRes: Int, value: String, modifier: Modifier = Modif
 internal fun BreakdownRow(label: String, value: Int, total: Int, color: Color, duration: Boolean = false) {
     Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-        Text(label, Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodySmall, color = LocalAirmedyColors.current.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(if (duration) formatDuration(value) else number(value), style = MaterialTheme.typography.bodySmall, color = LocalAirmedyColors.current.textMuted)
-        Text(stringResource(R.string.insight_percent_value, if (total == 0) 0 else value * 100 / total), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodySmall, color = LocalAirmedyColors.current.textMuted)
+        Text(label, Modifier.weight(1f).padding(start = 10.dp), style = MaterialTheme.typography.bodySmall, color = LocalSistrumColors.current.textMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(if (duration) formatDuration(value) else number(value), style = MaterialTheme.typography.bodySmall, color = LocalSistrumColors.current.textMuted)
+        Text(stringResource(R.string.insight_percent_value, if (total == 0) 0 else value * 100 / total), Modifier.padding(start = 10.dp), style = MaterialTheme.typography.bodySmall, color = LocalSistrumColors.current.textMuted)
     }
 }
 
-@Composable internal fun SectionHeader(titleRes: Int, modifier: Modifier = Modifier) = Text(stringResource(titleRes), modifier, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = LocalAirmedyColors.current.textMain)
-@Composable internal fun EmptyInsightText(textRes: Int, modifier: Modifier = Modifier) = Text(stringResource(textRes), modifier.fillMaxWidth().padding(vertical = 36.dp), style = MaterialTheme.typography.bodyMedium, color = LocalAirmedyColors.current.textMuted)
+@Composable internal fun SectionHeader(titleRes: Int, modifier: Modifier = Modifier) = Text(stringResource(titleRes), modifier, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = LocalSistrumColors.current.textMain)
+@Composable internal fun EmptyInsightText(textRes: Int, modifier: Modifier = Modifier) = Text(stringResource(textRes), modifier.fillMaxWidth().padding(vertical = 36.dp), style = MaterialTheme.typography.bodyMedium, color = LocalSistrumColors.current.textMuted)
 internal fun number(value: Int): String = NumberFormat.getIntegerInstance().format(value)
 
 @Composable
@@ -133,7 +133,7 @@ internal fun qualityLabel(value: TrackAudioQuality): String = stringResource(whe
 
 @Composable
 internal fun qualityColor(value: TrackAudioQuality): Color {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     return when (value) {
         TrackAudioQuality.Lossy -> colors.primary
         TrackAudioQuality.Lossless -> colors.success
@@ -145,6 +145,6 @@ internal fun qualityColor(value: TrackAudioQuality): Color {
 
 @Composable
 internal fun insightPalette(index: Int): Color {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     return listOf(colors.primary, colors.success, colors.qualityHiRes, colors.qualityDsd, colors.textMain.copy(alpha = .65f), colors.textMuted)[index.coerceAtMost(5)]
 }

@@ -68,14 +68,14 @@ import com.amwolfstein.sistrum.player.RepeatMode
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.components.MaterialSymbol
 import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.components.AirmedyPlayingIndicator
+import com.amwolfstein.sistrum.ui.components.SistrumPlayingIndicator
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
 import com.amwolfstein.sistrum.ui.components.TrackContextMenu
 import com.amwolfstein.sistrum.ui.components.TrackContextMenuActions
 import com.amwolfstein.sistrum.ui.components.TrackContextArtist
 import com.amwolfstein.sistrum.ui.components.rememberArtworkThumbnail
 import com.amwolfstein.sistrum.ui.components.sliderFilledTrackColor
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -107,7 +107,7 @@ internal fun FullScreenQueuePanel(
     reservedBottom: Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // A drop near the end can land where the returning controls will hide it.
@@ -341,7 +341,7 @@ private fun ReorderableCollectionItemScope.queueDragHandleModifier(
 
 @Composable
 internal fun PlayerModeButton(symbol: String, label: String, active: Boolean, onClick: () -> Unit) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val backgroundColor by animateColorAsState(
         targetValue = if (active) {
             sliderFilledTrackColor(colors, isInteracting = false)
@@ -398,7 +398,7 @@ private fun FullScreenQueueTrackRow(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val artwork = rememberArtworkThumbnail(track?.artworkPath)
     val title = track?.title ?: stringResource(R.string.player_queue_unknown_track)
     val artist = track?.artists.orEmpty()
@@ -496,7 +496,7 @@ private fun FullScreenQueueTrackRow(
                             .background(colors.playerBackdrop.copy(alpha = 0.64f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        AirmedyPlayingIndicator(isPlaying = isPlaying)
+                        SistrumPlayingIndicator(isPlaying = isPlaying)
                     }
                 }
             }
@@ -555,7 +555,7 @@ internal fun shouldOpenQueueTrackContextMenu(
     dragHandleWidthPx: Float,
 ): Boolean = longPressX < rowWidthPx - dragHandleWidthPx
 
-private fun queueDraggedRowBackground(colors: com.amwolfstein.sistrum.ui.theme.AirmedyColors) =
+private fun queueDraggedRowBackground(colors: com.amwolfstein.sistrum.ui.theme.SistrumColors) =
     colors.sliderInactive.copy(alpha = 0.20f)
 
 internal fun moveQueueTrack(trackIds: List<String>, fromIndex: Int, toIndex: Int): List<String> =

@@ -40,13 +40,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.domain.AudioQuality
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButton
-import com.amwolfstein.sistrum.ui.components.AirmedyPillButtonVariant
+import com.amwolfstein.sistrum.ui.components.SistrumPillButton
+import com.amwolfstein.sistrum.ui.components.SistrumPillButtonVariant
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.library.model.metadataObject
 import com.amwolfstein.sistrum.library.model.releaseYear
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 internal enum class TrackAudioQuality { Lossy, Lossless, HiRes, Dsd, Unknown }
 
@@ -58,7 +58,7 @@ internal data class TrackQualityBadgeStyle(
 
 internal fun trackQualityBadgeStyle(
     quality: TrackAudioQuality,
-    colors: AirmedyColors,
+    colors: SistrumColors,
 ): TrackQualityBadgeStyle? = when (quality) {
     // Desktop: bg-foreground/8 text-foreground/50 border-foreground/15.
     TrackAudioQuality.Lossy -> TrackQualityBadgeStyle(
@@ -198,7 +198,7 @@ internal fun TrackInfoContent(
     onOpenFile: (() -> Unit)? = null,
     onShareFile: (() -> Unit)? = null,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val details = remember(track) { trackInfoValues(track) }
     val quality = remember(track) { trackAudioQuality(track) }
     val artwork = rememberArtworkThumbnail(track.artworkPath, targetPx = 480)
@@ -238,29 +238,29 @@ internal fun TrackInfoContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     onEditMetadata?.let {
-                        AirmedyPillButton(
+                        SistrumPillButton(
                             label = stringResource(R.string.track_info_edit_metadata),
                             onClick = it,
                             fullWidth = false,
-                            variant = AirmedyPillButtonVariant.Secondary,
+                            variant = SistrumPillButtonVariant.Secondary,
                             modifier = Modifier.testTag("trackInfo.editMetadata"),
                         )
                     }
                     onOpenFile?.let {
-                        AirmedyPillButton(
+                        SistrumPillButton(
                             label = stringResource(R.string.track_info_open_file),
                             onClick = it,
                             fullWidth = false,
-                            variant = AirmedyPillButtonVariant.Secondary,
+                            variant = SistrumPillButtonVariant.Secondary,
                             modifier = Modifier.testTag("trackInfo.openFile"),
                         )
                     }
                     onShareFile?.let {
-                        AirmedyPillButton(
+                        SistrumPillButton(
                             label = stringResource(R.string.track_info_share_file),
                             onClick = it,
                             fullWidth = false,
-                            variant = AirmedyPillButtonVariant.Secondary,
+                            variant = SistrumPillButtonVariant.Secondary,
                             modifier = Modifier.testTag("trackInfo.shareFile"),
                         )
                     }
@@ -285,7 +285,7 @@ internal fun TrackInfoContent(
 @Composable
 private fun TrackQualityBadge(quality: TrackAudioQuality, modifier: Modifier = Modifier) {
     if (quality == TrackAudioQuality.Unknown) return
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val style = trackQualityBadgeStyle(quality, colors) ?: return
     val spec = trackQualityBadgeSpec(quality) ?: return
     Row(

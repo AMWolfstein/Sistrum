@@ -36,7 +36,7 @@ import com.amwolfstein.sistrum.ui.screens.PlaylistDetailsContent
 import com.amwolfstein.sistrum.ui.screens.PlaylistDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.PlaylistListItem
 import com.amwolfstein.sistrum.ui.screens.SmartPlaylistEditorSheet
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -55,7 +55,7 @@ class PlaylistEditorDeviceTest {
         var importing by androidx.compose.runtime.mutableStateOf(false)
         var imported: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 if (importing) ImportPlaylistBottomSheet(initialName = "Écoute", onDismiss = {}, onImport = { imported = it })
                 else CreatePlaylistBottomSheet(onDismiss = {}, onCreate = { name, _ -> created = name })
             }
@@ -74,7 +74,7 @@ class PlaylistEditorDeviceTest {
     @Test
     fun U_LIB_13_browser_shows_a_smart_playlist_row() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 LibraryPlaylistsContent(
                     uiState = LibraryPlaylistsUiState(
                         listOf(PlaylistListItem("smart", "Smart Mix", isSmart = true)),
@@ -90,7 +90,7 @@ class PlaylistEditorDeviceTest {
     fun U_LIB_14_context_menu_offers_edit_rules_only_for_smart_playlists() {
         var edited = false
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     PlaylistContextMenu(
                         playlistId = "smart",
@@ -110,7 +110,7 @@ class PlaylistEditorDeviceTest {
     @Test
     fun U_LIB_15_playlist_detail_renders_live_smart_tracks() {
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 PlaylistDetailsContent(
                     uiState = PlaylistDetailsUiState(
                         playlist = com.amwolfstein.sistrum.library.model.LibraryPlaylist(
@@ -133,7 +133,7 @@ class PlaylistEditorDeviceTest {
     fun U_LIB_16_smart_editor_saves_valid_rules() {
         var saved: SmartPlaylistConfig? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 SmartPlaylistEditorSheet(
                     editing = false,
                     initialName = "Mood Mix",
@@ -162,7 +162,7 @@ class PlaylistEditorDeviceTest {
     fun U_PLAY_12_mood_radio_action_is_offered_for_analyzed_tracks() {
         var started: String? = null
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
+            SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) {
                 TrackContextMenu(
                     track = LibraryTrack(id = "seed", title = "Seed", artists = "Artist"),
                     expanded = true,
@@ -186,7 +186,7 @@ class PlaylistEditorDeviceTest {
     fun D_23_pinned_playlists_drag_reorders_and_favorites_has_no_handle() {
         val pinCalls = mutableListOf<String>()
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     LibraryPlaylistsContent(
                         uiState = LibraryPlaylistsUiState(

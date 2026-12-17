@@ -12,7 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -25,7 +25,7 @@ class SelectionTest {
     fun selectingAnOptionInvokesTheCallbackAndMarksItSelected() {
         var selectedValue by mutableStateOf(ThemeMode.System)
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 AnchoredPopupMenuHost(hazeState = null) {
                     Selection(
                         labelRes = R.string.appearance_theme_title,

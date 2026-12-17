@@ -823,7 +823,7 @@ class PlaybackServiceCommandTest {
 
     @Test
     fun D_PLAY_33_production_runtime_resolves_only_local_library_tracks() {
-        AndroidPlaybackRuntime.initialize(app(), app() as com.amwolfstein.sistrum.AirmedyApplication)
+        AndroidPlaybackRuntime.initialize(app(), app() as com.amwolfstein.sistrum.SistrumApplication)
         assertTrue(AndroidPlaybackRuntime.requireLibrary() is com.amwolfstein.sistrum.player.LocalPlaybackLibrary)
         assertEquals(emptySet<String>(), runBlocking { AndroidPlaybackRuntime.availableTrackIds(listOf("sync-1")) })
     }

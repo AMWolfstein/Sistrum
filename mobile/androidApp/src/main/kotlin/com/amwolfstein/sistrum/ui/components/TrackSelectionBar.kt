@@ -29,7 +29,7 @@ import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.library.model.LibraryTrack
 import com.amwolfstein.sistrum.ui.screens.isFavorite
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** What the desktop menu offers for several tracks. */
 internal data class TrackSelectionActions(
@@ -74,7 +74,7 @@ internal fun TrackSelectionBar(
     val actions = trackSelectionActions(list, host.selection, queue)
     if (actions.ids.isEmpty()) return
     BackHandler { host.clear() }
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     var menuExpanded by remember { mutableStateOf(false) }
     fun finish(action: () -> Unit) {
         action()

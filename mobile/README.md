@@ -16,7 +16,7 @@ manager built with Jetpack Compose and Kotlin.
   The fullscreen "Living artwork" setting animates a background derived from a
   static cover; it is not an animated-artwork file format.
 
-See [AIRMEDY-MOBILE-REFERENCE.md](AIRMEDY-MOBILE-REFERENCE.md) for architecture
+See [SISTRUM-MOBILE-REFERENCE.md](SISTRUM-MOBILE-REFERENCE.md) for architecture
 and conventions, and the [mobile feature catalog](catalog/README.md) for feature
 behavior and contracts.
 

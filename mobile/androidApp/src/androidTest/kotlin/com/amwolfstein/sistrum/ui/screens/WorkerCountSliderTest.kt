@@ -13,7 +13,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -28,7 +28,7 @@ class WorkerCountSliderTest {
         var selectedWorkers by mutableStateOf(2)
         var committed = 0
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 WorkerCountSlider(
                     workers = selectedWorkers,
                     maxWorkers = 4,
@@ -76,7 +76,7 @@ class WorkerCountSliderTest {
         var selectedWorkers by mutableStateOf(3)
         var committed = 0
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 WorkerCountSlider(
                     workers = selectedWorkers,
                     maxWorkers = 4,

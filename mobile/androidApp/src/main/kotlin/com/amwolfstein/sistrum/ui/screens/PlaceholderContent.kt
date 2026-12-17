@@ -7,7 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.amwolfstein.sistrum.AppDestination
 import com.amwolfstein.sistrum.ui.navigation.placeholderRes
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 @Composable
 internal fun PlaceholderContent(destination: AppDestination, modifier: Modifier = Modifier) {
@@ -15,6 +15,6 @@ internal fun PlaceholderContent(destination: AppDestination, modifier: Modifier 
         text = stringResource(destination.placeholderRes),
         modifier = modifier,
         style = MaterialTheme.typography.bodyLarge,
-        color = LocalAirmedyColors.current.textMuted,
+        color = LocalSistrumColors.current.textMuted,
     )
 }

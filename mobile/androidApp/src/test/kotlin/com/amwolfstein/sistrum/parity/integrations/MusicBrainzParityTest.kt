@@ -9,7 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.musicbrainz.LocalMusicBrainzCache
 import com.amwolfstein.sistrum.musicbrainz.MusicBrainzArtist
 import com.amwolfstein.sistrum.musicbrainz.MusicBrainzArtistQuery
@@ -46,15 +46,15 @@ import kotlinx.coroutines.CancellationException
 @Config(sdk = [35], application = android.app.Application::class, manifest = Config.NONE)
 class MusicBrainzParityTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var server: FakeHttpServer
     private val artistId = "00000000-0000-4000-8000-000000000001"
     private val recordingId = "00000000-0000-4000-8000-000000000002"
 
     @Before
     fun setUp() = runBlocking {
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-musicbrainz-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-musicbrainz-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         storage.start()
         server = FakeHttpServer()
     }
@@ -67,9 +67,9 @@ class MusicBrainzParityTest {
     }
 
     @Test
-    @Config(application = com.amwolfstein.sistrum.AirmedyApplication::class)
+    @Config(application = com.amwolfstein.sistrum.SistrumApplication::class)
     fun D_DEP_16_application_exposes_one_musicbrainz_service() {
-        val app = RuntimeEnvironment.getApplication() as com.amwolfstein.sistrum.AirmedyApplication
+        val app = RuntimeEnvironment.getApplication() as com.amwolfstein.sistrum.SistrumApplication
         assertSame(app.musicBrainz, app.musicBrainz)
         runBlocking { app.musicBrainz.shutdown() }
     }

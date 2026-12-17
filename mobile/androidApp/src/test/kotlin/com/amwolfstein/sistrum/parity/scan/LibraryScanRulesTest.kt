@@ -36,7 +36,7 @@ class LibraryScanRulesTest {
 
     @Test
     fun D_LIB_04_scan_access_path_does_not_change_the_canonical_track_path() = runBlocking {
-        val readable = java.io.File.createTempFile("airmedy-access-", ".bin").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
+        val readable = java.io.File.createTempFile("sistrum-access-", ".bin").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
         try {
             var readPath = ""
             val json = """

@@ -11,12 +11,12 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.blur.HazeBlurStyle
 import dev.chrisbanes.haze.blur.HazeColorEffect
 import dev.chrisbanes.haze.blur.hazeBlur
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
 
 /** The shared backdrop treatment for the persistent navigation and page header. */
 fun Modifier.liquidGlassBackground(
     hazeState: HazeState?,
-    colors: AirmedyColors,
+    colors: SistrumColors,
     hazeBlurRadius: Dp = 16.dp,
     glassTint: Color? = null,
 ): Modifier = if (hazeState == null) {

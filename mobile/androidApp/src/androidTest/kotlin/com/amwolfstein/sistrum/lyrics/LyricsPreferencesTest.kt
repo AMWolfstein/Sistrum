@@ -38,7 +38,7 @@ class LyricsPreferencesTest {
         val original = context.lyricsDataStore.data.first()[key]
         // The legacy value is imported into the database once; make this database import it again
         // and put the stored row back afterwards.
-        val database = (context.applicationContext as com.amwolfstein.sistrum.AirmedyApplication).storage.database
+        val database = (context.applicationContext as com.amwolfstein.sistrum.SistrumApplication).storage.database
         val stored = database.openHelper.writableDatabase
             .query("SELECT lyrics_providers, lyrics_format_order, lyrics_plugins_migrated FROM app_settings WHERE id = 1")
             .use { check(it.moveToFirst()); arrayOf<Any>(it.getString(0), it.getString(1), it.getInt(2)) }

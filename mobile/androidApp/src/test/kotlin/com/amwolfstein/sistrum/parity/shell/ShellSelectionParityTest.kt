@@ -43,7 +43,7 @@ import com.amwolfstein.sistrum.ui.screens.AlbumDetailsContent
 import com.amwolfstein.sistrum.ui.screens.AlbumDetailsUiState
 import com.amwolfstein.sistrum.ui.screens.ArtistDetailsContent
 import com.amwolfstein.sistrum.ui.screens.ArtistDetailsUiState
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -70,7 +70,7 @@ class ShellSelectionParityTest {
     private fun show(queue: PlaybackQueueSnapshot = PlaybackQueueSnapshot(), playlist: LibraryPlaylist? = null) {
         val host = TrackSelectionHost(selection)
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 CompositionLocalProvider(LocalTrackSelectionHost provides host) {
                     AnchoredPopupMenuHost(hazeState = null) {
                         Column {
@@ -164,7 +164,7 @@ class ShellSelectionParityTest {
         val host = TrackSelectionHost(selected)
         val actions = mutableListOf<String>()
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 CompositionLocalProvider(LocalTrackSelectionHost provides host) {
                     AnchoredPopupMenuHost(hazeState = null) {
                         Box {
@@ -219,7 +219,7 @@ class ShellSelectionParityTest {
         val host = TrackSelectionHost(selected)
         val clicked = mutableListOf<String>()
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 CompositionLocalProvider(LocalTrackSelectionHost provides host) {
                     AnchoredPopupMenuHost(hazeState = null) {
                         Box {
@@ -262,7 +262,7 @@ class ShellSelectionParityTest {
         val host = TrackSelectionHost(selected)
         val clicked = mutableListOf<String>()
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 CompositionLocalProvider(LocalTrackSelectionHost provides host) {
                     AnchoredPopupMenuHost(hazeState = null) {
                         Box(Modifier.fillMaxSize()) {

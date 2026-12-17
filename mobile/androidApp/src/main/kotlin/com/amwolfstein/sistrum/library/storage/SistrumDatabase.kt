@@ -14,21 +14,22 @@ import com.amwolfstein.sistrum.library.playlists.LocalPlaylistDao
 
 /**
  * The one app-scoped database. Local tables are created by the native schema
- * ledger (`AirmedyLocalSchema`); Room owns the file lifecycle, migrations and
+ * ledger (`SistrumLocalSchema`); Room owns the file lifecycle, migrations and
  * transactions. Version 15 removes the desktop sync mirror after converting
- * its rows into local library data.
+ * its rows into local library data. Version 16 renames the Room anchor table
+ * to its Sistrum name while preserving existing rows.
  */
-@Entity(tableName = "airmedy_database_anchor")
-internal data class AirmedyDatabaseAnchorEntity(
+@Entity(tableName = "sistrum_database_anchor")
+internal data class SistrumDatabaseAnchorEntity(
     @PrimaryKey val id: Int,
 )
 
 @Database(
-    entities = [AirmedyDatabaseAnchorEntity::class],
-    version = 15,
+    entities = [SistrumDatabaseAnchorEntity::class],
+    version = 16,
     exportSchema = false,
 )
-internal abstract class AirmedyDatabase : RoomDatabase() {
+internal abstract class SistrumDatabase : RoomDatabase() {
     abstract fun localLibraryDao(): LocalLibraryDao
     abstract fun localPlaylistDao(): LocalPlaylistDao
     abstract fun localListeningDao(): LocalListeningDao
@@ -42,21 +43,22 @@ internal abstract class AirmedyDatabase : RoomDatabase() {
             beforeCommit: (SupportSQLiteDatabase) -> Unit = { checkCancelled() },
             admit: (SupportSQLiteDatabase) -> Unit = {},
             onRejected: (Throwable) -> Unit = {},
-        ): AirmedyDatabase = Room.databaseBuilder(context, AirmedyDatabase::class.java, databaseFile.absolutePath)
+        ): SistrumDatabase = Room.databaseBuilder(context, SistrumDatabase::class.java, databaseFile.absolutePath)
             // Room's AUTOMATIC choice enables the Android WAL connection pool,
             // whose readers do not carry the desktop PRAGMAs. TRUNCATE keeps the
             // framework on one connection; the database itself is switched to
-            // WAL by PRAGMA in AirmedyDatabaseIdentity.configure.
+            // WAL by PRAGMA in SistrumDatabaseIdentity.configure.
             .setJournalMode(RoomDatabase.JournalMode.TRUNCATE)
             .addMigrations(
                 Migration2To3, Migration3To4, Migration4To5, Migration5To6, Migration6To7, Migration7To8, Migration8To9,
                 Migration9To10, Migration10To11, Migration11To12, Migration12To13, migration13To14(checkCancelled),
                 migration14To15(context.filesDir, File(databaseFile.parentFile, "artwork")),
+                Migration15To16,
             )
             .openHelperFactory(
-                AirmedyOpenHelperFactory(beforeOpen, beforeCommit, admit, onRejected),
+                SistrumOpenHelperFactory(beforeOpen, beforeCommit, admit, onRejected),
             )
-            .addCallback(AirmedyNativeStorageCallback(checkCancelled))
+            .addCallback(SistrumNativeStorageCallback(checkCancelled))
             .build()
 
         /**
@@ -66,8 +68,8 @@ internal abstract class AirmedyDatabase : RoomDatabase() {
          */
         internal fun migration13To14(checkCancelled: () -> Unit = {}): Migration = object : Migration(13, 14) {
             override fun migrate(db: SupportSQLiteDatabase) {
-                LocalSchemaMigrator.apply(db, AirmedyLocalSchema.migrations, checkCancelled = checkCancelled)
-                AirmedyDatabaseIdentity.adoptApplicationId(db)
+                LocalSchemaMigrator.apply(db, SistrumLocalSchema.migrations, checkCancelled = checkCancelled)
+                SistrumDatabaseIdentity.adoptApplicationId(db)
             }
         }
 
@@ -86,20 +88,32 @@ internal abstract class AirmedyDatabase : RoomDatabase() {
                 db.execSQL("CREATE TABLE IF NOT EXISTS airmedy_database_anchor (id INTEGER NOT NULL, PRIMARY KEY(id))")
                 LegacySyncConversion.migrate(db, filesDir, artworkDir)
                 checkCancelled()
-                AirmedyDatabaseIdentity.adoptApplicationId(db)
+                SistrumDatabaseIdentity.adoptApplicationId(db)
+            }
+        }
+
+        /**
+         * Renames the Room anchor table left by version 15. SQLite's
+         * ALTER TABLE ... RENAME TO keeps the rows and primary key, so an
+         * installed database upgrades in place without recreating the table.
+         */
+        internal fun migration15To16(): Migration = object : Migration(15, 16) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE airmedy_database_anchor RENAME TO sistrum_database_anchor")
             }
         }
 
         /** Default no-check instance for tests that open a version-13/14 file directly. */
         internal val Migration13To14: Migration = migration13To14()
         internal val Migration14To15: Migration = migration14To15()
+        internal val Migration15To16: Migration = migration15To16()
 
-        private class AirmedyNativeStorageCallback(
+        private class SistrumNativeStorageCallback(
             private val checkCancelled: () -> Unit,
         ) : Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
-                LocalSchemaMigrator.apply(db, AirmedyLocalSchema.migrations, checkCancelled = checkCancelled)
-                AirmedyDatabaseIdentity.adoptApplicationId(db)
+                LocalSchemaMigrator.apply(db, SistrumLocalSchema.migrations, checkCancelled = checkCancelled)
+                SistrumDatabaseIdentity.adoptApplicationId(db)
             }
         }
 

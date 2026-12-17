@@ -25,8 +25,10 @@
     public <init>(android.content.Context, androidx.work.WorkerParameters);
 }
 
-# JNI method names are resolved by the native player and Lua bridge at runtime.
--keepclasseswithmembernames class * {
+# JNI method names are resolved by the native player, TagLib and analysis
+# bridges and the Lua runtime at runtime. Keep the declaring classes and every
+# declared native method, including entry points reached only from native code.
+-keepclasseswithmembers class * {
     native <methods>;
 }
 -keepclassmembers class com.amwolfstein.sistrum.lyrics.LuaPluginHost {

@@ -12,13 +12,13 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-class AirmedyTrackSliderTest {
+class SistrumTrackSliderTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -26,8 +26,8 @@ class AirmedyTrackSliderTest {
     fun preservesRangeSemanticsForTheThickerThumblessProgressBar() {
         var value = 0f
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyTrackSlider(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumTrackSlider(
                     value = value,
                     onValueChange = { value = it },
                     modifier = androidx.compose.ui.Modifier.semantics {
@@ -54,8 +54,8 @@ class AirmedyTrackSliderTest {
         var oldTrackValue = -1f
         var newTrackValue = -1f
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyTrackSlider(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumTrackSlider(
                     value = 0.25f,
                     onValueChange = { value ->
                         if (useNewTrackCallback.value) newTrackValue = value else oldTrackValue = value
@@ -87,12 +87,12 @@ class AirmedyTrackSliderTest {
     fun tapDoesNotChangeTheSliderValue() {
         var value = 0.25f
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyTrackSlider(value = value, onValueChange = { value = it })
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumTrackSlider(value = value, onValueChange = { value = it })
             }
         }
 
-        composeTestRule.onNodeWithTag(AirmedyTrackSliderTrackTestTag)
+        composeTestRule.onNodeWithTag(SistrumTrackSliderTrackTestTag)
             .performTouchInput { down(center); up() }
 
         composeTestRule.runOnIdle { assertEquals(0.25f, value, 0.001f) }
@@ -102,8 +102,8 @@ class AirmedyTrackSliderTest {
     fun pressSmoothlyExpandsTheGlassTrack() {
         composeTestRule.mainClock.autoAdvance = false
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                AirmedyTrackSlider(
+            SistrumTheme(themeMode = ThemeMode.Dark) {
+                SistrumTrackSlider(
                     value = 0.5f,
                     onValueChange = {},
                     trackHeight = 6.dp,
@@ -111,13 +111,13 @@ class AirmedyTrackSliderTest {
             }
         }
 
-        val restingHeight = composeTestRule.onNodeWithTag(AirmedyTrackSliderTrackTestTag)
+        val restingHeight = composeTestRule.onNodeWithTag(SistrumTrackSliderTrackTestTag)
             .fetchSemanticsNode().boundsInRoot.height
-        composeTestRule.onNodeWithTag(AirmedyTrackSliderTrackTestTag)
+        composeTestRule.onNodeWithTag(SistrumTrackSliderTrackTestTag)
             .performTouchInput { down(center) }
         composeTestRule.mainClock.advanceTimeBy(220)
 
-        val expandedHeight = composeTestRule.onNodeWithTag(AirmedyTrackSliderTrackTestTag)
+        val expandedHeight = composeTestRule.onNodeWithTag(SistrumTrackSliderTrackTestTag)
             .fetchSemanticsNode().boundsInRoot.height
         assertTrue(expandedHeight > restingHeight)
     }

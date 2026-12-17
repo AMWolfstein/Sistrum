@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 /** One header cell of a horizontally scrolling table. [label] is also its accessible name. */
 internal data class TableHeaderColumn<K>(
@@ -69,7 +69,7 @@ internal fun <K> ColumnTableHeader(
     onMove: (K, K) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
-    val colors = LocalAirmedyColors.current
+    val colors = LocalSistrumColors.current
     val density = LocalDensity.current.density
     val current by rememberUpdatedState(columns)
     val latestResize by rememberUpdatedState(onResize)

@@ -47,7 +47,7 @@ import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsPluginQuery
 import com.amwolfstein.sistrum.lyrics.LyricsRepository
 import com.amwolfstein.sistrum.lyrics.StoredLyrics
-import com.amwolfstein.sistrum.library.storage.AirmedyDatabase
+import com.amwolfstein.sistrum.library.storage.SistrumDatabase
 
 internal data class LocalLibraryState(
     val settings: LibrarySettings,
@@ -69,7 +69,7 @@ internal data class FolderGrant(
  * works with domain values; SQL stays behind this boundary.
  */
 internal class LocalLibraryRepository(
-    private val database: AirmedyDatabase,
+    private val database: SistrumDatabase,
     private val identity: (String) -> String = Md5LibraryIdentity::id,
     private val timestamp: () -> String = { LocalLibraryTimestamp.format() },
     private val beforeLyricsSettingsWrite: suspend () -> Unit = {},

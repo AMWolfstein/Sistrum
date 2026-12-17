@@ -45,7 +45,7 @@ import com.amwolfstein.sistrum.ui.screens.LibraryGenresUiState
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksContent
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksUiState
 import com.amwolfstein.sistrum.ui.screens.SortOrder
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -62,7 +62,7 @@ class LibraryScreensDeviceTest {
     private fun string(id: Int) = compose.activity.getString(id)
 
     private fun show(content: @Composable () -> Unit) =
-        compose.setContent { AirmedyTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) { content()} } }
+        compose.setContent { SistrumTheme(themeMode = ThemeMode.Dark) { AnchoredPopupMenuHost(hazeState = null) { content()} } }
 
     @Test
     fun U_SHELL_04_a_library_page_header_offers_play_and_shuffle() {

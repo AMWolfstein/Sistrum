@@ -35,7 +35,7 @@ import com.amwolfstein.sistrum.ui.components.MaterialSymbols
 import com.amwolfstein.sistrum.ui.components.SelectableTrackList
 import com.amwolfstein.sistrum.ui.components.TrackContextArtist
 import com.amwolfstein.sistrum.ui.components.TrackContextBottomSheetRequest
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 
 private const val ArtistAlbumDividerTag = "artist-detail-album-divider"
 
@@ -125,7 +125,7 @@ internal fun ArtistDetailsContent(
                         modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 16.dp)
                             .testTag("artistArtwork.syncOnly"),
                         style = MaterialTheme.typography.bodySmall,
-                        color = LocalAirmedyColors.current.textMuted,
+                        color = LocalSistrumColors.current.textMuted,
                     )
                 }
             }

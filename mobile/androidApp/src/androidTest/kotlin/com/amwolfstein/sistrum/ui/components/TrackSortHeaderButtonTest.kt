@@ -14,7 +14,7 @@ import com.amwolfstein.sistrum.settings.ThemeMode
 import com.amwolfstein.sistrum.ui.screens.SortOrder
 import com.amwolfstein.sistrum.ui.screens.AlbumLayoutMode
 import com.amwolfstein.sistrum.ui.screens.TrackSortOption
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -30,7 +30,7 @@ class LibrarySortHeaderButtonTest {
 
         composeTestRule.setContent {
             val hazeState = rememberHazeState()
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = hazeState) {
                     LibrarySortHeaderButton(
                         hazeState = hazeState,
@@ -58,7 +58,7 @@ class LibrarySortHeaderButtonTest {
     fun scrollsToTheLastTrackSortOptionInAShortWindow() {
         var selectedOption: TrackSortOption? = null
         composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 Box(Modifier.height(240.dp)) {
                     AnchoredPopupMenuHost(hazeState = null) {
                         LibrarySortHeaderButton(
@@ -85,7 +85,7 @@ class LibrarySortHeaderButtonTest {
 
         composeTestRule.setContent {
             val hazeState = rememberHazeState()
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 AnchoredPopupMenuHost(hazeState = hazeState) {
                     LibrarySortHeaderButton(
                         hazeState = hazeState,

@@ -15,7 +15,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -29,7 +29,7 @@ class AppUpdateDialogTest {
         var updateLabel = ""
         val update = AppUpdate("2.0.0", (1..100).joinToString("\n") { "- Release change $it" }, "https://github.com/AMWolfstein/Sistrum/releases/tag/android-v2.0.0")
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Light) {
+            SistrumTheme(themeMode = ThemeMode.Light) {
                 updateLabel = stringResource(R.string.app_update_action)
                 if (visible) AppUpdateDialog(update, { visible = false }, { opened = it })
             }
@@ -52,7 +52,7 @@ class AppUpdateDialogTest {
         var later = ""
         var fallback = ""
         compose.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
+            SistrumTheme(themeMode = ThemeMode.Dark) {
                 later = stringResource(R.string.app_update_later)
                 fallback = stringResource(R.string.app_update_no_notes)
                 if (visible) AppUpdateDialog(AppUpdate("2.0.0", "", "https://github.com/release"), { visible = false }, { fail("Unexpected navigation") })

@@ -51,7 +51,7 @@ import com.amwolfstein.sistrum.library.scan.LibraryFiles
 import com.amwolfstein.sistrum.library.scan.LibraryService
 import com.amwolfstein.sistrum.library.scan.LibrarySnapshot
 import com.amwolfstein.sistrum.library.scan.ScanScheduling
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.player.PlaybackController
 import com.amwolfstein.sistrum.player.PlaybackItemResolver
@@ -92,7 +92,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class PlaylistScreenParityTest {
     private lateinit var root: File
-    private lateinit var storage: AirmedyStorage
+    private lateinit var storage: SistrumStorage
     private lateinit var library: LocalLibraryRepository
     private lateinit var repository: LocalPlaylistRepository
     private lateinit var files: FilePlaylistFiles
@@ -105,8 +105,8 @@ class PlaylistScreenParityTest {
     @Before
     fun setUp() = runBlocking {
         Dispatchers.setMain(StandardTestDispatcher(scheduler))
-        root = File(System.getProperty("java.io.tmpdir"), "airmedy-playlist-screen-${System.nanoTime()}").apply { mkdirs() }
-        storage = AirmedyStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
+        root = File(System.getProperty("java.io.tmpdir"), "sistrum-playlist-screen-${System.nanoTime()}").apply { mkdirs() }
+        storage = SistrumStorage(RuntimeEnvironment.getApplication(), root, development = false, ioDispatcher = Dispatchers.IO)
         storage.start()
         library = LocalLibraryRepository(storage.database)
         repository = LocalPlaylistRepository(storage.database, library)

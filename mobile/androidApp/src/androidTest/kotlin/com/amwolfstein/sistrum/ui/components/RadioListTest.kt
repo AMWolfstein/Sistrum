@@ -15,9 +15,9 @@ import androidx.compose.ui.test.performClick
 import androidx.test.platform.app.InstrumentationRegistry
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.settings.ThemeMode
-import com.amwolfstein.sistrum.ui.theme.AirmedyColors
-import com.amwolfstein.sistrum.ui.theme.AirmedyTheme
-import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
+import com.amwolfstein.sistrum.ui.theme.SistrumColors
+import com.amwolfstein.sistrum.ui.theme.SistrumTheme
+import com.amwolfstein.sistrum.ui.theme.LocalSistrumColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -30,11 +30,11 @@ class RadioListTest {
     @Test fun genericValuesResourceLabelsAndPrimaryCheckFollowTheCallerState() {
         var selected by mutableStateOf(0)
         var theme by mutableStateOf(ThemeMode.Light)
-        lateinit var colors: AirmedyColors
+        lateinit var colors: SistrumColors
         val resourceLabel = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.theme_light)
         compose.setContent {
-            AirmedyTheme(themeMode = theme) {
-                colors = LocalAirmedyColors.current
+            SistrumTheme(themeMode = theme) {
+                colors = LocalSistrumColors.current
                 RadioList(
                     options = listOf(
                         SelectionOption(0, label = "First"),

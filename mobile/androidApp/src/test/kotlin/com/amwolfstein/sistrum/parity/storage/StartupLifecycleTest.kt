@@ -7,7 +7,7 @@ import android.os.Looper
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import com.amwolfstein.sistrum.MainActivity
-import com.amwolfstein.sistrum.library.storage.AirmedyStorage
+import com.amwolfstein.sistrum.library.storage.SistrumStorage
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
 import com.amwolfstein.sistrum.library.storage.StoragePaths
 import com.amwolfstein.sistrum.library.storage.StorageStatus
@@ -153,7 +153,7 @@ class StartupLifecycleTest {
     fun D_DB_08_D_APP_03_services_never_write_to_a_database_startup_rejects() {
         val development = com.amwolfstein.sistrum.BuildConfig.FLAVOR == "dev"
         val file = StoragePaths.databaseFile(app().filesDir, development)
-        val seed = AirmedyStorage(app(), app().filesDir, development)
+        val seed = SistrumStorage(app(), app().filesDir, development)
         runBlocking { seed.start() }
         // Old enough for the listening retention cleanup to delete it.
         seed.database.openHelper.writableDatabase.execSQL(
