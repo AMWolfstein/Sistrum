@@ -1,0 +1,24 @@
+{
+  "gradle_root": ".",
+  "checks": [],
+  "reference": [],
+  "development": [],
+  "cgc_tree": "2575747b06db6379c4e7de2f5e65cbe9dddc4780",
+  "timeout_seconds": 1800,
+  "quality": {
+    "roots": [
+      "."
+    ],
+    "exclude": []
+  },
+  "profiles": {
+    "docs": [],
+    "resources": [],
+    "kotlin": [],
+    "ui": [],
+    "database": [],
+    "plugins": [],
+    "native": [],
+    "full": []
+  }
+}

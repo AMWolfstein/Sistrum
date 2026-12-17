@@ -12,3 +12,5 @@ ECC and DeepSeek skill directories are under `skills/ECC-main/` and `skills/deep
 
 ## Workflow planning integration
 Read `workflow/PLANNING.md`: full Superpowers design and detailed planning, then one final PLAN.md execution queue. Use `plan-ready`, `next`, `check`, `review --evidence`, `task-done T001` and repeat; final check/review then `complete`. Resume from the first unchecked task without replanning.
+
+See [UPGRADE.md](UPGRADE.md) for current review format, profiles, recovery and integration commands.

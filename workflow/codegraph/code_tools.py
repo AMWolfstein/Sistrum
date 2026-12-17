@@ -147,7 +147,8 @@ def update(root, selected=None, workflow=False):
         try:
             previous = json.loads(target.read_text(encoding='utf-8'))
             retained = (previous.get('scope') or {}).get('graph_files') or (previous.get('scope') or {}).get('files') or []
-            graph_paths = sorted(set(paths) | {p for p in retained if isinstance(p, str) and (root / p).is_file()})
+            retained_paths, _ = inputs(root, [p for p in retained if isinstance(p, str)], workflow)
+            graph_paths = sorted(set(paths) | set(retained_paths))
         except (OSError, ValueError, TypeError):
             graph_paths = paths
     graph.write_managed(request, json.dumps({'root': str(root), 'files': [p for p in graph_paths if Path(p).suffix in SOURCES],
