@@ -1,5 +1,5 @@
 # Add to existing AGENTS.md
-For Android migration and development, read workflow/RULES.md and the relevant workflow/modes/ guide. Preserve original domain and architecture rules; use original Apple code as reference, not a build target. Follow the Workflow lifecycle and record actual verification. Existing mobile/AIRMEDY-MOBILE-REFERENCE.md remains applicable.
+For Android migration and development, read workflow/RULES.md and the relevant workflow/modes/ guide. Preserve original domain and architecture rules; use original Apple code as reference, not a build target. Follow the Workflow lifecycle and record actual verification. Existing mobile/SISTRUM-MOBILE-REFERENCE.md remains applicable.
 
 Read workflow/SKILLS.md when available and load the relevant SKILL.md before each phase.
 
@@ -19,3 +19,6 @@ All application changes must follow the CLI lifecycle; no direct implementation 
 Git hooks are mandatory after the initial workflow baseline commit. Never use --no-verify, change core.hooksPath, edit runtime state manually or bypass the lifecycle using Git plumbing. Run doctor before starting.
 
 Mandatory local commit after planning, each task and final review. Immediately invoke `next` (or `complete` after final commit); the CLI validates the commit and attempts a normal push to the same-name branch on the configured remote (origin by default). Push failure or timeout is non-blocking; continue locally and retry automatically at the next approved commit, which includes earlier pending commits. No force push or extra delivery commits. Report pending delivery at project completion; retry normal git push when connectivity returns.
+
+## Application analysis boundary
+For every normal Mission and TOR, exclude the entire `workflow/` tree and `AGENTS.md` from application code discovery, audits, Desloppify, CGC, lint, duplication checks, refactoring and application findings. Use explicit application paths, never repository-wide scans. Read workflow instructions and skills and write required mission evidence normally; these are control-plane data, not application targets. Do not propose changes to workflow internals from application findings. Workflow maintenance requires explicit approved Maintenance Mode; use dedicated workflow tests there. Never suppress evidence integrity or Git guards.

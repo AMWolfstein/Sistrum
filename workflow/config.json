@@ -1,1 +1,61 @@
-{"gradle_root":"mobile","checks":[":sharedLogic:testAndroidHostTest",":androidApp:assembleDebug"],"reference":["Airmedy","AirmedyTests","AirmedyUITests","Packages","mobile/iosApp"],"development":["mobile/androidApp","mobile/sharedLogic","mobile/NativeLua","plugins"],"cgc_tree":"2575747b06db6379c4e7de2f5e65cbe9dddc4780"}
+{
+  "gradle_root": "mobile",
+  "checks": [
+    ":sharedLogic:testAndroidHostTest",
+    ":androidApp:assembleDebug"
+  ],
+  "reference": [
+    "Airmedy",
+    "AirmedyTests",
+    "AirmedyUITests",
+    "Packages",
+    "mobile/iosApp"
+  ],
+  "development": [
+    "mobile/androidApp",
+    "mobile/sharedLogic",
+    "mobile/NativeLua",
+    "plugins"
+  ],
+  "cgc_tree": "2575747b06db6379c4e7de2f5e65cbe9dddc4780",
+  "timeout_seconds": 1800,
+  "profiles": {
+    "docs": [],
+    "resources": [
+      ":androidApp:assembleDevDebug"
+    ],
+    "kotlin": [
+      ":sharedLogic:testAndroidHostTest",
+      ":androidApp:testDevDebugUnitTest"
+    ],
+    "ui": [
+      ":androidApp:testDevDebugUnitTest",
+      ":androidApp:assembleDevDebug"
+    ],
+    "database": [
+      ":androidApp:testDevDebugUnitTest"
+    ],
+    "plugins": [
+      ":androidApp:testDevDebugUnitTest"
+    ],
+    "native": [
+      ":androidApp:testDevDebugUnitTest",
+      ":androidApp:assembleDevDebug"
+    ],
+    "full": [
+      ":sharedLogic:testAndroidHostTest",
+      ":androidApp:testDevDebugUnitTest",
+      ":androidApp:testProdDebugUnitTest",
+      ":androidApp:assembleDevDebug",
+      ":androidApp:assembleProdDebug"
+    ]
+  },
+  "quality": {
+    "roots": [
+      "mobile"
+    ],
+    "exclude": [
+      "mobile/iosApp"
+    ]
+  }
+}
