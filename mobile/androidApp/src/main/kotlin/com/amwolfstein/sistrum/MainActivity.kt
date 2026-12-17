@@ -80,8 +80,6 @@ import com.amwolfstein.sistrum.player.PlaybackService
 import com.amwolfstein.sistrum.player.PlaybackState
 import com.amwolfstein.sistrum.player.itemOrNull
 import com.amwolfstein.sistrum.player.selectPlaybackLyricsAndExport
-import com.amwolfstein.sistrum.lastfm.LastFmService
-import com.amwolfstein.sistrum.lastfm.isLastFmAuthRoute
 import com.amwolfstein.sistrum.lyrics.AndroidLyricsService
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsAction
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsViewModel
@@ -247,12 +245,9 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    private lateinit var lastFm: LastFmService
     private var activityStarted = false
     /** A playback command may have stopped the service while storage was failed. */
     private var playbackRestartPending = false
-    /** Undelivered Last.fm opens; saved across recreation and process death. */
-    private var pendingLinks = mutableListOf<Intent>()
     private var systemMusicVolumeState by mutableFloatStateOf(0f)
     private val viewModel: MainViewModel by viewModels {
         MainViewModel.Factory(ThemePreferences(applicationContext))
@@ -391,9 +386,6 @@ class MainActivity : ComponentActivity() {
 
     private fun bootstrapReady(): Boolean = bootstrap().status.value is BootstrapStatus.Ready
 
-    /** Test-only view of links still waiting for the Ready state. */
-    internal fun pendingLinkCount(): Int = pendingLinks.size
-
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.amwolfstein.sistrum.settings.AppLocale.wrap(newBase))
     }
@@ -426,16 +418,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         libraryRelinkFolder = savedInstanceState.restoredLibraryRelinkTarget()
-        lastFm = (application as AirmedyApplication).lastFm
-        pendingLinks = if (savedInstanceState == null) {
-            // A fresh create is a new open. A recreated Activity receives the
-            // same launch intent again and must not treat it as another one.
-            mutableListOf<Intent>().also { addPendingLink(it, intent) }
-        } else {
-            savedInstanceState.getParcelableArrayList<Intent>(PendingLinksKey)
-                ?.toMutableList()
-                ?: mutableListOf()
-        }
         updateRequestedOrientation(resources.configuration)
         // Start the restore once per Activity create; the service does not need
         // the database to be open, only the app-scoped instance.
@@ -505,7 +487,6 @@ class MainActivity : ComponentActivity() {
                 }
             }
             val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-            val lastFmStatus by lastFm.status.collectAsStateWithLifecycle()
             val activePage = uiState.currentPage
             val activeDestination = uiState.selectedDestination
             val pluginSettings by lyricsPluginSettingsViewModel.uiState.collectAsStateWithLifecycle()
@@ -905,11 +886,6 @@ class MainActivity : ComponentActivity() {
                         onResume = analysisSettingsViewModel::resume,
                         onErrorDismissed = analysisSettingsViewModel::dismissError,
                     ),
-                    lastFmStatus = lastFmStatus,
-                    onLastFmConnect = {
-                        lastFm.authorizationUrl()?.let { url -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-                    },
-                    onLastFmDisconnect = { lastFm.requestDisconnect() },
                     lyricsSettings = lyricsSettings,
                     localLyrics = localLyricsSettings,
                     onPreferLocalLyricsChanged = lyricsLibraryViewModel::setPreferLocal,
@@ -1219,15 +1195,7 @@ class MainActivity : ComponentActivity() {
         if (requestedOrientation != orientation) requestedOrientation = orientation
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        addPendingLink(pendingLinks, intent)
-        deliverStartedWork()
-    }
-
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putParcelableArrayList(PendingLinksKey, ArrayList(pendingLinks))
         outState.putString(RelinkFolderIDKey, libraryRelinkFolder?.id)
         outState.putString(RelinkFolderPathKey, libraryRelinkFolder?.path)
         super.onSaveInstanceState(outState)
@@ -1274,16 +1242,9 @@ class MainActivity : ComponentActivity() {
         return WatchedFolder(id, path)
     }
 
-    private fun addPendingLink(target: MutableList<Intent>, intent: Intent?) {
-        if (intent?.data == null) return
-        target += intent
-    }
-
     /**
-     * The single drain path for started work. Links are owned by the Activity
-     * and saved in its instance state, so rotation and process recreation keep
-     * them; nothing is delivered while the Activity is stopped. A link is
-     * removed before handling, and every open is a separate delivery.
+     * The single drain path for started work. Nothing is delivered while the
+     * Activity is stopped; a pending playback restart stays queued until Ready.
      */
     private fun deliverStartedWork() {
         if (!activityStarted || !bootstrapReady()) return
@@ -1291,18 +1252,6 @@ class MainActivity : ComponentActivity() {
             // Stays pending if Android refuses, so the next start tries again.
             runCatching { startService(Intent(this, PlaybackService::class.java)) }
                 .onSuccess { playbackRestartPending = false }
-        }
-        while (pendingLinks.isNotEmpty()) {
-            val link = pendingLinks.removeAt(0)
-            handleLastFmIntent(link)
-        }
-    }
-
-    private fun handleLastFmIntent(intent: Intent?) {
-        val uri = intent?.data ?: return
-        if (isLastFmAuthRoute(uri.scheme, uri.host, uri.path)) {
-            intent.data = null
-            lastFm.completeAuthorization(uri)
         }
     }
 
@@ -1327,7 +1276,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val NotificationPermissionRequest = 51
-        const val PendingLinksKey = "pending_links"
         const val RelinkFolderIDKey = "relink_folder_id"
         const val RelinkFolderPathKey = "relink_folder_path"
     }

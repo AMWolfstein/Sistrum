@@ -195,17 +195,6 @@ android {
         versionCode = 10000
         versionName = "1.0.0"
 
-        val lastFmApiKey = localProperties.getProperty("LASTFM_API_KEY")
-            ?: providers.environmentVariable("LASTFM_API_KEY").getOrElse("")
-        val lastFmApiSecret = localProperties.getProperty("LASTFM_API_SECRET")
-            ?: providers.environmentVariable("LASTFM_API_SECRET").getOrElse("")
-        buildConfigField("String", "LASTFM_API_KEY", "\"${lastFmApiKey.replace("\"", "\\\"")}\"")
-        buildConfigField(
-            "String",
-            "LASTFM_API_SECRET",
-            "\"${lastFmApiSecret.replace("\"", "\\\"")}\""
-        )
-
         externalNativeBuild {
             cmake {
                 cppFlags += listOf("-std=c++20", "-fexceptions", "-frtti")

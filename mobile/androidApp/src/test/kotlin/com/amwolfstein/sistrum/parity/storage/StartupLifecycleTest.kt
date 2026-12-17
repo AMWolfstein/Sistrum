@@ -3,8 +3,6 @@ package com.amwolfstein.sistrum.parity.storage
 import android.app.Application
 import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
-import android.net.Uri
-import android.os.Bundle
 import android.os.Looper
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
@@ -107,70 +105,6 @@ class StartupLifecycleTest {
         assertNull(shadowOf(playback.get()).lastForegroundNotification)
         assertFalse(shadowOf(playback.get()).isStoppedBySelf)
         playback.destroy()
-    }
-
-    @Test
-    fun D_APP_02_launch_and_new_intents_survive_activity_recreation() {
-        val launch = Intent(Intent.ACTION_VIEW, Uri.parse("sistrum://lastfm/auth?token=launch"))
-        val first = Robolectric.buildActivity(MainActivity::class.java, launch).create().start().resume()
-        assertEquals(1, first.get().pendingLinkCount())
-
-        val lastFm = Intent(Intent.ACTION_VIEW, Uri.parse("sistrum://lastfm/auth?token=token-2"))
-        first.newIntent(lastFm)
-        assertEquals(2, first.get().pendingLinkCount())
-        val state = Bundle()
-        first.saveInstanceState(state).pause().stop().destroy()
-
-        // The recreated Activity sees the same launch intent but a non-null
-        // saved state, so it must not treat it as another open.
-        val recreated = Robolectric.buildActivity(MainActivity::class.java, launch).create(state).start().resume()
-        assertEquals(2, recreated.get().pendingLinkCount())
-        app().releaseStartup()
-        awaitReady()
-        // Ready is published off the main thread; its collector may post late.
-        awaitCondition { recreated.get().pendingLinkCount() == 0 }
-        // The new intent object was delivered once, so its data is consumed.
-        assertNull(lastFm.data)
-        recreated.pause().stop().destroy()
-    }
-
-    @Test
-    fun D_APP_02_same_uri_opened_twice_after_delivery_is_delivered_twice() {
-        val uri = Uri.parse("sistrum://lastfm/auth?token=again")
-        val controller = Robolectric.buildActivity(MainActivity::class.java).create().start().resume()
-        app().releaseStartup()
-        awaitReady()
-        idle()
-
-        val first = Intent(Intent.ACTION_VIEW, uri)
-        controller.newIntent(first)
-        idle()
-        assertNull(first.data)
-
-        val second = Intent(Intent.ACTION_VIEW, uri)
-        controller.newIntent(second)
-        idle()
-        assertNull(second.data)
-        assertEquals(0, controller.get().pendingLinkCount())
-        controller.pause().stop().destroy()
-    }
-
-    @Test
-    fun D_APP_03_links_wait_while_the_activity_is_stopped() {
-        val link = Intent(Intent.ACTION_VIEW, Uri.parse("sistrum://lastfm/auth?token=stopped"))
-        val controller = Robolectric.buildActivity(MainActivity::class.java).create()
-        controller.newIntent(link)
-        app().releaseStartup()
-        awaitReady()
-        idle()
-        assertNotNull("stopped Activity must not consume the link", link.data)
-        assertEquals(1, controller.get().pendingLinkCount())
-
-        controller.start().resume()
-        idle()
-        assertNull(link.data)
-        assertEquals(0, controller.get().pendingLinkCount())
-        controller.pause().stop().destroy()
     }
 
     @Test

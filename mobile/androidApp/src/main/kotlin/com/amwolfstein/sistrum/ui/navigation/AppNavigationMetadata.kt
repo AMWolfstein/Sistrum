@@ -28,7 +28,6 @@ internal fun AppStackPage.titleRes(destination: AppDestination): Int = when (thi
     AppStackPage.SettingsVolumeNormalization -> R.string.playback_volume_normalization
     AppStackPage.SettingsEqualizer -> R.string.equalizer_title
     AppStackPage.SettingsIntegration -> R.string.integration_title
-    AppStackPage.SettingsLastFm -> R.string.lastfm_title
     AppStackPage.SettingsLyrics -> R.string.lyrics_title
     AppStackPage.SettingsArtistArtwork -> R.string.artist_artwork_title
     AppStackPage.SettingsAbout -> R.string.about_title

@@ -191,14 +191,6 @@
     <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">การเชื่อมต่อ</string>
     <string name="integration_title">การเชื่อมต่อ</string>
-    <string name="lastfm_title">Last.fm</string>
-    <string name="lastfm_description">Scrobble เพลงที่คุณเล่นและซิงค์แทร็กโปรดกับ Last.fm</string>
-    <string name="lastfm_connected_as">เชื่อมต่อในชื่อ %1$s</string>
-    <string name="lastfm_connect">เชื่อมต่อ</string>
-    <string name="lastfm_connecting">กำลังเชื่อมต่อ…</string>
-    <string name="lastfm_disconnect">ยกเลิกการเชื่อมต่อ</string>
-    <string name="lastfm_error">ไม่สามารถเชื่อมต่อกับ Last.fm ได้ โปรดลองอีกครั้ง</string>
-    <string name="lastfm_not_configured">ข้อมูลประจำตัว Last.fm ยังไม่ได้กำหนดค่าสำหรับบิลด์นี้</string>
     <string name="settings_about">เกี่ยวกับ</string>
     <string name="about_title">เกี่ยวกับ</string>
     <string name="about_description">เครื่องเล่นเพลงในเครื่องที่ทันสมัย</string>

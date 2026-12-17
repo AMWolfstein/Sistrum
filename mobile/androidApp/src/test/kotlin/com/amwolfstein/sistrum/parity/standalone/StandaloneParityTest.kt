@@ -71,8 +71,6 @@ class StandaloneParityTest {
         "music.apple.com",
         "musicbrainz.org",
         "raw.githubusercontent.com",
-        "ws.audioscrobbler.com",
-        "www.last.fm",
         "www.wikidata.org",
     )
 
@@ -791,7 +789,7 @@ class StandaloneParityTest {
         val xmlNamespaces = setOf("www.w3.org", "www.example.com")
         val unexpected = hosts.keys - approvedHosts - xmlNamespaces
         assertTrue("unexpected network hosts: $unexpected", unexpected.isEmpty())
-        assertTrue(hosts.keys.containsAll(setOf("ws.audioscrobbler.com", "musicbrainz.org")))
+        assertTrue(hosts.keys.containsAll(setOf("musicbrainz.org")))
         val production = productionKotlinFiles().joinToString("\n") { it.readText() }
         listOf(
             "telemetry", "firebase", "crashlytics", "sentry", "amplitude", "mixpanel",

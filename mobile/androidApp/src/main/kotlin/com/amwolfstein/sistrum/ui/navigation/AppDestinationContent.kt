@@ -61,13 +61,11 @@ import com.amwolfstein.sistrum.ui.screens.InsightUiState
 import com.amwolfstein.sistrum.ui.screens.LibrarySettingsContent
 import com.amwolfstein.sistrum.ui.screens.SettingsContent
 import com.amwolfstein.sistrum.ui.screens.IntegrationContent
-import com.amwolfstein.sistrum.ui.screens.LastFmContent
 import com.amwolfstein.sistrum.ui.screens.LyricsContent
 import com.amwolfstein.sistrum.ui.screens.PlaybackSettingsContent
 import com.amwolfstein.sistrum.ui.screens.VolumeNormalizationContent
 import com.amwolfstein.sistrum.ui.screens.SongTransitionContent
 import com.amwolfstein.sistrum.ui.screens.EqualizerContent
-import com.amwolfstein.sistrum.lastfm.LastFmStatus
 import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
 
 import com.amwolfstein.sistrum.ui.screens.LibraryTracksContent
@@ -251,9 +249,6 @@ internal fun AppDestinationContent(
     val onArtistTrackContextBottomSheet = onTrackContextBottomSheet
     val onGenreTrackContextBottomSheet = onTrackContextBottomSheet
     val onComposerTrackContextBottomSheet = onTrackContextBottomSheet
-    val lastFmStatus = settings.lastFmStatus
-    val onLastFmConnect = settings.onLastFmConnect
-    val onLastFmDisconnect = settings.onLastFmDisconnect
     val lyricsSettings = settings.lyricsSettings
     val onLyricsGlowChanged = settings.onLyricsGlowChanged
     val artistArtwork = settings.artistArtwork
@@ -508,15 +503,8 @@ internal fun AppDestinationContent(
                                 modifier = settingsPageModifier,
                             )
                             AppStackPage.SettingsIntegration -> IntegrationContent(
-                                onLastFmSelected = { onIntent(AppIntent.OpenPage(AppStackPage.SettingsLastFm)) },
                                 onLyricsSelected = { onIntent(AppIntent.OpenPage(AppStackPage.SettingsLyrics)) },
                                 onArtistArtworkSelected = { onIntent(AppIntent.OpenPage(AppStackPage.SettingsArtistArtwork)) },
-                                modifier = settingsPageModifier,
-                            )
-                            AppStackPage.SettingsLastFm -> LastFmContent(
-                                status = lastFmStatus,
-                                onConnect = onLastFmConnect,
-                                onDisconnect = onLastFmDisconnect,
                                 modifier = settingsPageModifier,
                             )
                             AppStackPage.SettingsLyrics -> LyricsContent(

@@ -11,7 +11,7 @@ Remove Last.fm, simplify Insight, apply the new logo, produce a code-quality rep
 
 ## Execution tasks
 
-- [ ] T001 — Remove Last.fm
+- [x] T001 — Remove Last.fm
   - Depends on: none.
   - Files: `lastfm/` packages in app and sharedLogic, navigation, settings, listening, playback service, manifest, strings, Gradle, `.github/`, docs.
   - Steps: delete the integration end to end and clear its stored session on upgrade.

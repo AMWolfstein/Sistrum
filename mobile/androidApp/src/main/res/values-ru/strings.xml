@@ -194,14 +194,6 @@
     <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">Интеграции</string>
     <string name="integration_title">Интеграции</string>
-    <string name="lastfm_title">Last.fm</string>
-    <string name="lastfm_description">Скробблинг треков и синхронизация избранного с Last.fm.</string>
-    <string name="lastfm_connected_as">Подключено как %1$s</string>
-    <string name="lastfm_connect">Подключить</string>
-    <string name="lastfm_connecting">Подключение…</string>
-    <string name="lastfm_disconnect">Отключить</string>
-    <string name="lastfm_error">Не удалось подключиться к Last.fm. Попробуйте еще раз.</string>
-    <string name="lastfm_not_configured">Учетные данные Last.fm не настроены для этой сборки.</string>
     <string name="settings_about">О программе</string>
     <string name="about_title">О программе</string>
     <string name="about_description">Современный локальный аудиоплеер</string>

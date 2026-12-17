@@ -192,14 +192,6 @@
     <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">Integrazioni</string>
     <string name="integration_title">Integrazioni</string>
-    <string name="lastfm_title">Last.fm</string>
-    <string name="lastfm_description">Invia lo scrobbling dei tuoi ascolti e sincronizza i preferiti con Last.fm.</string>
-    <string name="lastfm_connected_as">Connesso come %1$s</string>
-    <string name="lastfm_connect">Connetti</string>
-    <string name="lastfm_connecting">Connessione in corso…</string>
-    <string name="lastfm_disconnect">Disconnetti</string>
-    <string name="lastfm_error">Impossibile connettersi a Last.fm. Riprova.</string>
-    <string name="lastfm_not_configured">Le credenziali di Last.fm non sono configurate per questa build.</string>
     <string name="settings_about">Informazioni</string>
     <string name="about_title">Informazioni</string>
     <string name="about_description">Un moderno lettore musicale locale</string>

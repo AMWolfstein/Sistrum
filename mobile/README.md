@@ -190,14 +190,6 @@ Plugin author guides are in [docs/plugins](../docs/plugins/plugin.md).
 See the [mobile Lyrics catalog](catalog/lyrics/README.md) for source selection,
 Find Lyrics, provider caching, supported formats, and fullscreen rendering.
 
-## Last.fm
-
-See the [mobile Last.fm catalog](catalog/lastfm/README.md) for account
-authorization, Now Playing, scrobbling, and Favorites integration. Last.fm
-credentials can be set in the ignored `mobile/local.properties` as
-`LASTFM_API_KEY` and `LASTFM_API_SECRET` (or the matching environment
-variables) before building.
-
 ## Listening tracking
 
 See [Listening](catalog/listening/README.md) for playback accounting, local

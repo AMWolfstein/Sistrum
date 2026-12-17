@@ -6,7 +6,3 @@
 
 # Optional Python executable for the Material Symbols font subset task.
 # python3=/path/to/python3
-
-# Optional Last.fm API credentials for Android.
-# LASTFM_API_KEY=
-# LASTFM_API_SECRET=

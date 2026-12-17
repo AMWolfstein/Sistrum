@@ -12,12 +12,6 @@ import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import java.util.concurrent.CopyOnWriteArrayList
-import com.amwolfstein.sistrum.lastfm.InMemoryLastFmSessionStore
-import com.amwolfstein.sistrum.lastfm.LastFmApi
-import com.amwolfstein.sistrum.lastfm.LastFmService
-import com.amwolfstein.sistrum.lastfm.LastFmSession
-import com.amwolfstein.sistrum.lastfm.LastFmTrack
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
 import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.lyrics.Lyric
@@ -198,43 +192,6 @@ class PlaybackCrossfadeTest {
         fail("Timed out waiting for listening history; state=$state")
     }
 
-    /** Swaps the service's Last.fm account for one the test can observe. */
-    private fun observeLastFm(): CopyOnWriteArrayList<String> {
-        val sent = CopyOnWriteArrayList<String>()
-        val api = object : LastFmApi {
-            override val isConfigured = true
-            override fun authorizationUrl(callback: String) = callback
-            override suspend fun session(token: String) = LastFmSession("listener", "sk")
-            override suspend fun avatarUrl(username: String): String? = null
-            override suspend fun updateNowPlaying(track: LastFmTrack, session: LastFmSession) { sent += "now" }
-            override suspend fun scrobble(track: LastFmTrack, startedAtSeconds: Long, session: LastFmSession) { sent += "scrobble" }
-            override suspend fun setLoved(loved: Boolean, track: LastFmTrack, session: LastFmSession) = Unit
-        }
-        val lastFm = LastFmService(
-            api,
-            InMemoryLastFmSessionStore(LastFmSession("listener", "sk")),
-            { id -> LastFmTrack(id, id, "Artist") },
-        )
-        await { lastFm.status.value.connected }
-        val owner = service!!.get()
-        owner.javaClass.getDeclaredField("lastFm").apply { isAccessible = true }.set(owner, lastFm)
-        return sent
-    }
-
-    private fun fortySecondTrack(id: String) {
-        seedTrack(id)
-        val file = File(app.filesDir, "$id.wav")
-        wav(file, 40 * 48_000, 4096)
-        tracks[id] = PlaybackItem(id, id, id, file.absolutePath)
-    }
-
-    /** Renders a little and lets the service poll the new position a few times. */
-    private fun playOn() {
-        withPlayer { render(24_000) }
-        val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(900)
-        await { System.nanoTime() > deadline }
-    }
-
     @Test
     fun D_LYR_02_D_LYR_06_every_new_play_of_the_same_track_rereads_local_lyrics() {
         longTrack("g")
@@ -298,68 +255,6 @@ class PlaybackCrossfadeTest {
         await { state is PlaybackState.Paused }
         command(PlaybackService.ActionResume)
         await { playing("g") && shown() == "second" }
-    }
-
-    private fun startObserved(id: String): CopyOnWriteArrayList<String> {
-        fortySecondTrack(id)
-        service = Robolectric.buildService(PlaybackService::class.java).create()
-        val sent = observeLastFm()
-        command(PlaybackService.ActionPlay) { putExtra(PlaybackService.TrackIdsExtra, arrayOf(id)) }
-        await { playing(id) }
-        return sent
-    }
-
-    @Test
-    fun D_LST_19_D_LST_21_output_recovery_does_not_submit_the_same_play_again() {
-        val sent = startObserved("lf")
-        command(PlaybackService.ActionSeek) { putExtra(PlaybackService.PositionMsExtra, 25_000L) }
-        await { (state as? PlaybackState.Playing)?.positionMs?.let { it >= 24_000L } == true }
-        playOn()
-        await { sent.size == 2 }
-        withPlayer { AudioHost.disconnect(handle()) }
-        await { playing("lf") && withPlayer { !isOutputDisconnected() } }
-        playOn()
-        assertEquals(listOf("now", "scrobble"), sent.toList())
-    }
-
-    @Test
-    fun D_LST_19_D_LST_21_resume_of_a_restored_position_waits_for_a_seek() {
-        startObserved("lf")
-        command(PlaybackService.ActionSeek) { putExtra(PlaybackService.PositionMsExtra, 25_000L) }
-        await { (state as? PlaybackState.Playing)?.positionMs?.let { it >= 24_000L } == true }
-        command(PlaybackService.ActionPause)
-        await { state is PlaybackState.Paused }
-        withPlayer { }
-        service!!.destroy()
-        service = Robolectric.buildService(PlaybackService::class.java).create()
-        val sent = observeLastFm()
-        await { state is PlaybackState.Paused && state.trackIdOrNull() == "lf" }
-        command(PlaybackService.ActionResume)
-        await { playing("lf") }
-        playOn()
-        assertEquals("a saved position is not a confirmed start", emptyList<String>(), sent.toList())
-        command(PlaybackService.ActionSeek) { putExtra(PlaybackService.PositionMsExtra, 26_000L) }
-        await { (state as? PlaybackState.Playing)?.positionMs?.let { it >= 25_500L } == true }
-        playOn()
-        await { sent.size == 2 }
-    }
-
-    @Test
-    fun D_LST_19_D_LST_21_replay_after_the_queue_ends_is_a_new_play() {
-        val sent = startObserved("lf")
-        command(PlaybackService.ActionSeek) { putExtra(PlaybackService.PositionMsExtra, 25_000L) }
-        await { (state as? PlaybackState.Playing)?.positionMs?.let { it >= 24_000L } == true }
-        playOn()
-        await { sent.size == 2 }
-        command(PlaybackService.ActionNext)
-        await { state is PlaybackState.Paused }
-        command(PlaybackService.ActionResume)
-        await { playing("lf") }
-        command(PlaybackService.ActionSeek) { putExtra(PlaybackService.PositionMsExtra, 25_000L) }
-        await { (state as? PlaybackState.Playing)?.positionMs?.let { it >= 24_000L } == true }
-        playOn()
-        await { sent.size == 4 }
-        assertEquals(listOf("now", "scrobble", "now", "scrobble"), sent.toList())
     }
 
     private fun <T> withPlayer(block: FfmpegDecoder.() -> T): T {

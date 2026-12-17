@@ -57,7 +57,7 @@ sequenceDiagram
 
 Markwon renders scrollable notes, including tables, task lists, and Markdown or HTML images. Image loads are asynchronous and fit the available width. For example, a relative image path resolves to raw repository content at the release tag, while a relative link opens the tagged file on GitHub. Links and images require HTTP(S) destinations. The notes view releases its image-loading resources when removed. [ReleaseNotesMarkdown](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/update/ReleaseNotesMarkdown.kt) · [ReleaseNotesUrl](../../androidApp/src/main/kotlin/com/amwolfstein/sistrum/update/ReleaseNotesUrl.kt)
 
-Release-note images are the reason `usesCleartextTraffic="true"` remains in the manifest: the image loader uses `HttpURLConnection` and accepts both `http` and `https` image URLs. Last.fm, MusicBrainz, artist artwork, update checks, and the bundled plugins use HTTPS only.
+Release-note images are the reason `usesCleartextTraffic="true"` remains in the manifest: the image loader uses `HttpURLConnection` and accepts both `http` and `https` image URLs. MusicBrainz, artist artwork, update checks, and the bundled plugins use HTTPS only.
 
 ## Persistence and lifecycle
 

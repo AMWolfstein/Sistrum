@@ -30,7 +30,6 @@ internal class PlaybackListeningTracker(
         val trackId: String,
         val durationMs: Int,
         var start: Long,
-        var nowPlayingReported: Boolean = false,
         var counted: Boolean = false,
         var confirmed: Boolean = false,
     )
@@ -190,22 +189,15 @@ internal class PlaybackListeningTracker(
             value.start = now
         }
         if (!playing || !value.confirmed) return emptyList()
-        val effects = mutableListOf<ListeningEffect>()
-        if (!value.nowPlayingReported && positionMs >= NowPlayingPositionMs) {
-            value.nowPlayingReported = true
-            effects += ListeningEffect.NowPlaying(trackId)
-        }
-        if (value.counted || value.durationMs < MinimumScrobbleDurationMs ||
-            (positionMs < value.durationMs / 2 && positionMs < ScrobbleCapPositionMs)
+        if (value.counted || value.durationMs < MinimumPlayCountDurationMs ||
+            (positionMs < value.durationMs / 2 && positionMs < PlayCountCapPositionMs)
         ) {
-            return effects
+            return emptyList()
         }
         value.counted = true
         value.confirmed = false
         if (session?.trackId == trackId) session?.qualified = true
-        effects += ListeningEffect.PlayCounted(trackId)
-        effects += ListeningEffect.Scrobble(trackId, value.start)
-        return effects
+        return listOf(ListeningEffect.PlayCounted(trackId))
     }
 
     /** Persists long uninterrupted sessions every minute so a crash loses little. */
@@ -271,8 +263,7 @@ internal class PlaybackListeningTracker(
     private companion object {
         const val MinimumSessionSeconds = 10
         const val CheckpointIntervalMs = 60_000L
-        const val NowPlayingPositionMs = 3_000L
-        const val ScrobbleCapPositionMs = 240_000L
-        const val MinimumScrobbleDurationMs = 30_000
+        const val PlayCountCapPositionMs = 240_000L
+        const val MinimumPlayCountDurationMs = 30_000
     }
 }

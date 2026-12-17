@@ -3,33 +3,25 @@ package com.amwolfstein.sistrum.ui.screens
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.CompositionLocalProvider
-import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
-import androidx.compose.ui.test.assertHeightIsEqualTo
-import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import java.io.File
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.lastfm.LastFmStatus
 import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsPluginInfo
 import com.amwolfstein.sistrum.lyrics.LyricsPluginPreferences
@@ -51,55 +43,24 @@ class IntegrationContentTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun connectedAccountShowsUsernameAndDisconnects() {
-        U_SET_12_connectedAccountShowsUsernameAndDisconnects()
-    }
-
-    @Test
-    fun U_SET_12_connectedAccountShowsUsernameAndDisconnects() {
-        var disconnected = false
+    fun integrationListsLyricsAndArtistArtwork() {
+        var lyrics = false
+        var artwork = false
         composeTestRule.setContent {
             AirmedyTheme(themeMode = ThemeMode.Dark) {
-                LastFmContent(
-                    status = LastFmStatus(connected = true, username = "listener"),
-                    onConnect = {},
-                    onDisconnect = { disconnected = true },
+                IntegrationContent(
+                    onLyricsSelected = { lyrics = true },
+                    onArtistArtworkSelected = { artwork = true },
                 )
             }
         }
-
-        composeTestRule.onNodeWithText("Connected as listener").assertIsDisplayed()
-        composeTestRule.onNodeWithTag("lastfm-icon").assertIsDisplayed()
-            .assertWidthIsEqualTo(64.dp).assertHeightIsEqualTo(64.dp)
-        composeTestRule.onNodeWithText("Disconnect").performClick()
-        assertTrue(disconnected)
-    }
-
-    @Test
-    fun connectedAccountUsesAvatarInsteadOfIcon() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val avatar = File(context.filesDir, "lastfm-test-avatar.png")
-        avatar.outputStream().use {
-            Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it)
+        composeTestRule.onNodeWithText("Lyrics").performClick()
+        composeTestRule.onNodeWithText("Artist artwork").performClick()
+        composeTestRule.runOnIdle {
+            assertTrue(lyrics)
+            assertTrue(artwork)
         }
-
-        composeTestRule.setContent {
-            AirmedyTheme(themeMode = ThemeMode.Dark) {
-                LastFmContent(
-                    status = LastFmStatus(connected = true, username = "listener", avatarPath = avatar.absolutePath),
-                    onConnect = {},
-                    onDisconnect = {},
-                )
-            }
-        }
-
-        composeTestRule.waitUntil {
-            composeTestRule.onAllNodesWithTag("lastfm-avatar").fetchSemanticsNodes().isNotEmpty()
-        }
-        composeTestRule.onNodeWithTag("lastfm-avatar").assertIsDisplayed()
-            .assertWidthIsEqualTo(64.dp).assertHeightIsEqualTo(64.dp)
-        composeTestRule.onAllNodesWithTag("lastfm-icon").assertCountEquals(0)
-        avatar.delete()
+        composeTestRule.onNodeWithText("Last.fm").assertDoesNotExist()
     }
 
     @Test

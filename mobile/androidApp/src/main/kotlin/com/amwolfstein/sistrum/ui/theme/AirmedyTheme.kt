@@ -107,7 +107,6 @@ internal object SettingsIconTint {
     val Playback = Color(0xFFFE3056)
     val Integration = Color(0xFF38C95C)
     val About = Color(0xFF939498)
-    val LastFm = Color(0xFFFE3A3D)
 }
 
 @Composable

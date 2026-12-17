@@ -191,14 +191,6 @@
     <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">連携</string>
     <string name="integration_title">連携</string>
-    <string name="lastfm_title">Last.fm</string>
-    <string name="lastfm_description">再生履歴をScrobbleし、お気に入りトラックをLast.fmと同期します。</string>
-    <string name="lastfm_connected_as">%1$s として接続中</string>
-    <string name="lastfm_connect">接続</string>
-    <string name="lastfm_connecting">接続中…</string>
-    <string name="lastfm_disconnect">切断</string>
-    <string name="lastfm_error">Last.fmに接続できませんでした。もう一度お試しください。</string>
-    <string name="lastfm_not_configured">このビルドではLast.fmの認証情報が設定されていません。</string>
     <string name="settings_about">情報</string>
     <string name="about_title">情報</string>
     <string name="about_description">モダンなローカル音楽プレーヤー</string>

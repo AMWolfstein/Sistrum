@@ -28,6 +28,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -63,6 +64,14 @@ class MusicBrainzParityTest {
         storage.close()
         server.close()
         root.deleteRecursively()
+    }
+
+    @Test
+    @Config(application = com.amwolfstein.sistrum.AirmedyApplication::class)
+    fun D_DEP_16_application_exposes_one_musicbrainz_service() {
+        val app = RuntimeEnvironment.getApplication() as com.amwolfstein.sistrum.AirmedyApplication
+        assertSame(app.musicBrainz, app.musicBrainz)
+        runBlocking { app.musicBrainz.shutdown() }
     }
 
     @Test

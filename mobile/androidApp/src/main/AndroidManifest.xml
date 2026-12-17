@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Update checker, Last.fm, MusicBrainz, release-notes images, and Lua lyrics/artist artwork plugins. -->
+    <!-- Update checker, MusicBrainz, release-notes images, and Lua lyrics/artist artwork plugins. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Foreground library scans/analysis and background playback. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -19,7 +19,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
     <!-- Retained because release-note images are fetched with HttpURLConnection from
-         both http and https URLs. Artist artwork, Last.fm, MusicBrainz, update checks,
+         both http and https URLs. Artist artwork, MusicBrainz, update checks,
          and the bundled plugins use HTTPS only. -->
     <application
         android:name=".AirmedyApplication"
@@ -76,27 +76,6 @@
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="auth"
-                    android:scheme="sistrum" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data
-                    android:host="lastfm"
-                    android:path="/auth"
-                    android:scheme="sistrum" />
             </intent-filter>
         </activity>
         <receiver

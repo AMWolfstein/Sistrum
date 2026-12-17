@@ -34,10 +34,6 @@ bash mobile/tools/provision.sh
 
 `provision.sh` fetches Lua 5.5.1 and builds FFmpeg 9.1 with fixed SHA-256 checks, and creates `mobile/build/provision-python` with fontTools and brotli. The FFmpeg script checks the pinned 9.1 source archive checksum and generates headers under `mobile/androidApp/build/ffmpeg/include` and shared libraries under `mobile/androidApp/src/main/jniLibs/arm64-v8a`. Missing artifacts stop CMake configuration. FFmpeg supplies the decoder, demuxer, and parser registry for local playback, with the file protocol and shared libraries enabled. The build excludes programs, encoders, muxers, filters, devices, network protocols, GPL components, and nonfree components. For attribution when distributing the LGPL build, provide the matching source archive, configure command, and any patches. [FFmpeg build script](../../../scripts/build-ffmpeg-android.sh) · [Provisioning script](../../tools/provision.sh) · [Android CMake configuration](../../androidApp/src/main/cpp/CMakeLists.txt) · [Mobile README](../../README.md)
 
-### Optional Last.fm credentials
-
-Android reads `LASTFM_API_KEY` and `LASTFM_API_SECRET` from the ignored `mobile/local.properties` first and uses the corresponding environment variable when a property is absent. A build without both values leaves Last.fm Connect disabled. [Android local properties example](../../local.properties.example) · [Android build configuration](../../androidApp/build.gradle.kts) · [Mobile README](../../README.md)
-
 ## Versions and workflow ownership
 
 The Android bump script accepts a three-part `X.Y.Z` value and derives the version code as `major * 10000 + minor * 100 + patch`. For example, from the checked-in Android `1.0.0` (10000), the command below produces `1.0.1` (10001). Use the script for a local bump. [Android version settings](../../androidApp/build.gradle.kts) · [Android bump script](../../../scripts/bump-mobile-version.sh)

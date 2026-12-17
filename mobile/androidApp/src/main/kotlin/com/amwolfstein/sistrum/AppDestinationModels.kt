@@ -7,7 +7,6 @@ import android.net.Uri
 import androidx.compose.ui.graphics.Color
 import com.amwolfstein.sistrum.widget.PlayerWidgetSettings
 import com.amwolfstein.sistrum.widget.PlayerWidgetTheme
-import com.amwolfstein.sistrum.lastfm.LastFmStatus
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsAction
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsState
 import com.amwolfstein.sistrum.lyrics.LyricsSettings
@@ -225,9 +224,6 @@ internal data class SettingsDestinationModel(
     val onWidgetTheme: (PlayerWidgetTheme) -> Unit = {},
     val libraryAnalysis: AnalysisSettingsUiState? = null,
     val libraryAnalysisActions: LibraryAnalysisActions = LibraryAnalysisActions(),
-    val lastFmStatus: LastFmStatus = LastFmStatus(),
-    val onLastFmConnect: () -> Unit = {},
-    val onLastFmDisconnect: () -> Unit = {},
     val lyricsSettings: LyricsSettings = LyricsSettings(),
     val localLyrics: LyricsSettingsUiState = LyricsSettingsUiState(),
     val onLyricsSourceChanged: (LyricsSource) -> Unit = {},

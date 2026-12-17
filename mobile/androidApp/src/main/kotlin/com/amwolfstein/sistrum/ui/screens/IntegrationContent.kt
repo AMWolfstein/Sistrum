@@ -1,11 +1,9 @@
 package com.amwolfstein.sistrum.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -17,13 +15,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.amwolfstein.sistrum.R
-import com.amwolfstein.sistrum.lastfm.LastFmStatus
 import com.amwolfstein.sistrum.lyrics.LyricsFormat
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsAction
 import com.amwolfstein.sistrum.lyrics.LyricsPluginSettingsState
@@ -39,16 +35,10 @@ import com.amwolfstein.sistrum.ui.components.Selection
 import com.amwolfstein.sistrum.ui.components.SelectionOption
 import com.amwolfstein.sistrum.ui.components.AirmedyPillButton
 import com.amwolfstein.sistrum.ui.components.AirmedyPillButtonVariant
-import com.amwolfstein.sistrum.ui.components.HeroCard
-import com.amwolfstein.sistrum.ui.components.IconTile
-import com.amwolfstein.sistrum.ui.components.MaterialSymbols
-import com.amwolfstein.sistrum.ui.components.rememberArtworkThumbnail
 import com.amwolfstein.sistrum.ui.theme.LocalAirmedyColors
-import com.amwolfstein.sistrum.ui.theme.SettingsIconTint
 
 @Composable
 internal fun IntegrationContent(
-    onLastFmSelected: () -> Unit,
     onLyricsSelected: () -> Unit,
     onArtistArtworkSelected: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -56,75 +46,12 @@ internal fun IntegrationContent(
     Column(modifier = modifier) {
         ActionList(
             items = listOf(
-                ActionListItem(R.string.lastfm_title, onClick = onLastFmSelected),
                 ActionListItem(R.string.lyrics_title, onClick = onLyricsSelected),
                 ActionListItem(R.string.artist_artwork_title, onClick = onArtistArtworkSelected),
             ),
             containerStyle = ActionListContainerStyle.Card,
             dividerStyle = ActionListDividerStyle.FullWidth,
         )
-    }
-}
-
-@Composable
-internal fun LastFmContent(
-    status: LastFmStatus,
-    onConnect: () -> Unit,
-    onDisconnect: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = LocalAirmedyColors.current
-    val avatar = rememberArtworkThumbnail(status.avatarPath)
-    Column(modifier = modifier) {
-        HeroCard(
-            title = stringResource(R.string.lastfm_title),
-            description = if (status.connected) {
-                stringResource(R.string.lastfm_connected_as, status.username)
-            } else {
-                stringResource(R.string.lastfm_description)
-            },
-            bottomContent = {
-                AirmedyPillButton(
-                    label = stringResource(
-                        when {
-                            status.connected -> R.string.lastfm_disconnect
-                            status.working -> R.string.lastfm_connecting
-                            else -> R.string.lastfm_connect
-                        },
-                    ),
-                    onClick = if (status.connected) onDisconnect else onConnect,
-                    enabled = status.configured && !status.working,
-                    variant = if (status.connected) AirmedyPillButtonVariant.Secondary else AirmedyPillButtonVariant.Primary,
-                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 16.dp),
-                )
-            },
-        ) {
-            if (status.connected && avatar != null) {
-                IconTile(tint = SettingsIconTint.LastFm, size = 64.dp, modifier = Modifier.testTag("lastfm-avatar")) {
-                    Image(
-                        bitmap = avatar,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            } else {
-                IconTile(
-                    symbol = MaterialSymbols.GraphicEq,
-                    tint = SettingsIconTint.LastFm,
-                    size = 64.dp,
-                    modifier = Modifier.testTag("lastfm-icon"),
-                )
-            }
-        }
-        if (!status.configured || status.failed) {
-            Text(
-                text = stringResource(if (status.configured) R.string.lastfm_error else R.string.lastfm_not_configured),
-                modifier = Modifier.padding(top = 16.dp),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.textMuted,
-            )
-        }
     }
 }
 

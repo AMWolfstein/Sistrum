@@ -22,7 +22,6 @@ commands, see the [mobile README](../README.md).
 | [Insight](insight/README.md) | Library and History metrics, filters, charts, and rankings | [ListeningTracker](../sharedLogic/src/main/kotlin/com/amwolfstein/sistrum/player/ListeningTracker.kt) | [InsightViewModel](../androidApp/src/main/kotlin/com/amwolfstein/sistrum/ui/screens/InsightViewModel.kt) |
 | [Lyrics](lyrics/README.md) | Sources, Find Lyrics, parsing, timelines, and rendering | [PrepareLyrics](../sharedLogic/src/main/kotlin/com/amwolfstein/sistrum/lyrics/PrepareLyrics.kt) | [LyricsLibraryService](../androidApp/src/main/kotlin/com/amwolfstein/sistrum/lyrics/LyricsLibraryService.kt) |
 | [Lyrics plugins](lyrics-plugins/README.md) | Provider installation, ranking, and Lua runtime | [LyricsPluginService](../sharedLogic/src/main/kotlin/com/amwolfstein/sistrum/lyrics/LyricsPluginService.kt) | [AndroidLyricsPlugins](../androidApp/src/main/kotlin/com/amwolfstein/sistrum/lyrics/AndroidLyricsPlugins.kt) |
-| [Last.fm](lastfm/README.md) | Account authorization, Now Playing, scrobbling, and Favorites | [LastFmScrobbleTracker](../sharedLogic/src/main/kotlin/com/amwolfstein/sistrum/lastfm/LastFmScrobbleTracker.kt) | [LastFmService](../androidApp/src/main/kotlin/com/amwolfstein/sistrum/lastfm/LastFmService.kt) |
 | [App updates](app-update/README.md) | Startup checks, release channel, and update notices | [CheckForAppUpdate](../sharedLogic/src/main/kotlin/com/amwolfstein/sistrum/update/CheckForAppUpdate.kt) | [AppUpdateViewModel](../androidApp/src/main/kotlin/com/amwolfstein/sistrum/update/AppUpdateViewModel.kt) |
 
 ## Feature capabilities
@@ -37,7 +36,6 @@ commands, see the [mobile README](../README.md).
 | Mood Radio | Seed and refill from eligible tracks in the local library with complete analysis features. |
 | Listening and Insight | Room-backed local history and daily aggregates. Vico charts in Insight. |
 | Lyrics and providers | Local lyrics, embedded lyrics, and Lua provider lyrics; shared timeline rendered by Compose and a Room provider cache. |
-| Last.fm | Account linking, Now Playing, scrobbles, and love/unlove from the player's Favorites toggle. |
 | Update notices | Production builds check the Android release channel. The dialog supports Markdown and images and opens the GitHub release page for manual download. |
 
 ## Catalog maintenance

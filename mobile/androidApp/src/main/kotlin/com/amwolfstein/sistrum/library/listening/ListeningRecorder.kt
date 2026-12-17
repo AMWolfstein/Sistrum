@@ -17,7 +17,6 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 internal class ListeningRecorder(
     private val repository: ListeningRepository,
-    private val sink: ScrobbleSink? = null,
     private val report: (String) -> Unit = {},
     private val now: () -> Long = System::currentTimeMillis,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
@@ -70,8 +69,6 @@ internal class ListeningRecorder(
                     is ListeningEffect.AttemptStarted -> repository.recordAttemptStart(effect.value)
                     is ListeningEffect.AttemptFinished -> repository.finalizeAttempt(effect.value)
                     is ListeningEffect.PlayCounted -> repository.incrementPlayCount(effect.trackId)
-                    is ListeningEffect.NowPlaying -> sink?.nowPlaying(effect.trackId)
-                    is ListeningEffect.Scrobble -> sink?.scrobble(effect.trackId, effect.startedAt)
                 }
             }
         } catch (cancelled: CancellationException) {

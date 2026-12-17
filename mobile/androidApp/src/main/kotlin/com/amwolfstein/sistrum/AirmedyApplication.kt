@@ -2,7 +2,6 @@ package com.amwolfstein.sistrum
 
 import android.app.Application
 import kotlinx.coroutines.launch
-import com.amwolfstein.sistrum.lastfm.AndroidLastFmRuntime
 import com.amwolfstein.sistrum.library.listening.ListeningRuntime
 import com.amwolfstein.sistrum.musicbrainz.LocalMusicBrainzCache
 import com.amwolfstein.sistrum.musicbrainz.MusicBrainzHttpClient
@@ -80,7 +79,6 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost,
             onTracksDeleted = { ids -> PlaybackLibraryEvents.tracksDeleted(ids) },
             onFavoriteChanged = { change ->
                 PlaybackLibraryEvents.favoriteChanged(change.trackID, change.isFavorite)
-                lastFm.favoriteChanged(change.trackID, change.isFavorite)
             },
         )
     }
@@ -97,9 +95,6 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost,
         ListeningRuntime(this, storage.database)
     }
 
-    /** One app-scoped Last.fm service, used by the UI and playback alike. */
-    internal val lastFm by lazy { AndroidLastFmRuntime.initialize(this) }
-
     /** One app-scoped MusicBrainz service and response cache. */
     internal val musicBrainz by lazy {
         MusicBrainzService(LocalMusicBrainzCache(storage.database), MusicBrainzHttpClient())
@@ -114,6 +109,8 @@ internal open class AirmedyApplication : Application(), LibraryRuntimeHost,
         // Resolve the private directory and start the writer on a worker. No
         // storage check or directory creation belongs on the main thread.
         kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+            // A 1.0.0 install may have left Last.fm session files or a Keystore key.
+            com.amwolfstein.sistrum.settings.LegacyLastFmCleanup.clear(filesDir)
             com.amwolfstein.sistrum.logging.AirmedyLog.install(
                 com.amwolfstein.sistrum.logging.RotatingLogFile(java.io.File(filesDir, "logs")),
             )

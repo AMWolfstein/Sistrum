@@ -26,18 +26,6 @@ For local signed builds, Gradle reads all four signing values exclusively from e
 export `MOBILE_KEYSTORE_PASSWORD`, `MOBILE_KEY_ALIAS`, and `MOBILE_KEY_PASSWORD`. If any of the four is
 missing or blank, the release build is unsigned.
 
-## Last.fm
-
-Used by **Android Build** and **Android Release**. When empty, the app is compiled with blank Last.fm
-credentials and Last.fm sign-in and scrobbling cannot be used.
-
-| Secret | Value |
-| --- | --- |
-| `LASTFM_API_KEY` | Last.fm API key for the Sistrum application. |
-| `LASTFM_API_SECRET` | Matching Last.fm API shared secret. |
-
-Local builds can set the same names in `mobile/local.properties` or the environment.
-
 ## Release changelog
 
 Used by **Publish Changelog**, which **Android Release** calls after publishing a release.

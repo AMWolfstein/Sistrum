@@ -191,14 +191,6 @@
     <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">Tích hợp</string>
     <string name="integration_title">Tích hợp</string>
-    <string name="lastfm_title">Last.fm</string>
-    <string name="lastfm_description">Scrobble các lượt nghe và đồng bộ bài hát yêu thích với Last.fm.</string>
-    <string name="lastfm_connected_as">Đã kết nối với tên %1$s</string>
-    <string name="lastfm_connect">Kết nối</string>
-    <string name="lastfm_connecting">Đang kết nối…</string>
-    <string name="lastfm_disconnect">Ngắt kết nối</string>
-    <string name="lastfm_error">Không thể kết nối với Last.fm. Vui lòng thử lại.</string>
-    <string name="lastfm_not_configured">Thông tin xác thực Last.fm chưa được cấu hình cho bản dựng này.</string>
     <string name="settings_about">Giới thiệu</string>
     <string name="about_title">Giới thiệu</string>
     <string name="about_description">Trình phát nhạc cục bộ hiện đại</string>

@@ -43,17 +43,6 @@ internal sealed interface ListeningEffect {
 
     /** The track crossed the play threshold: increment its library play count. */
     data class PlayCounted(val trackId: String) : ListeningEffect
-
-    /** Desktop now-playing threshold (3 s of confirmed playback). */
-    data class NowPlaying(val trackId: String) : ListeningEffect
-
-    /** Desktop scrobble threshold; [startedAt] is adjusted for seeks. */
-    data class Scrobble(val trackId: String, val startedAt: Long) : ListeningEffect
-}
-
-internal interface ScrobbleSink {
-    fun nowPlaying(trackId: String)
-    fun scrobble(trackId: String, startedAt: Long)
 }
 
 /** Durable listening-history write side (desktop `ListeningRepository`). */

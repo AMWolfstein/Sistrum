@@ -8,7 +8,6 @@
 
 [![License](https://img.shields.io/badge/license-GPL--3.0-0d1117?style=flat-square)](LICENSE)
 [![Kotlin](https://img.shields.io/badge/Kotlin-Android-%237f52ff?style=flat-square&logo=kotlin&logoColor=white)](https://kotlinlang.org/)
-[![Last.fm](https://img.shields.io/badge/last.fm-da0b0b?style=flat-square&logo=last.fm&logoColor=white)](https://www.last.fm/)
 
 </div>
 
@@ -18,7 +17,7 @@
 
 ## Get started
 
-Sistrum requires **Android 12 or later** on an **ARM64** device. No signed APK has been published yet: the [GitHub releases page](https://github.com/AMWolfstein/Sistrum/releases) has no releases and the `android-v1.0.0` tag does not exist. Until a release is published (which requires the signing and Last.fm secrets in [.github/SECRETS.md](.github/SECRETS.md)), build from source below. After installing Sistrum, open **Settings → Library → Add folder** and choose where you keep your music. Sistrum reads the files in place and keeps its library database on the device. On Android 13 and later, allow notifications so playback and scanning controls are visible.
+Sistrum requires **Android 12 or later** on an **ARM64** device. No signed APK has been published yet: the [GitHub releases page](https://github.com/AMWolfstein/Sistrum/releases) has no releases and the `android-v1.0.0` tag does not exist. Until a release is published (which requires the signing and release changelog secrets in [.github/SECRETS.md](.github/SECRETS.md)), build from source below. After installing Sistrum, open **Settings → Library → Add folder** and choose where you keep your music. Sistrum reads the files in place and keeps its library database on the device. On Android 13 and later, allow notifications so playback and scanning controls are visible.
 
 Sistrum uses the application IDs `com.amwolfstein.sistrum` (prod) and `com.amwolfstein.sistrum.dev` (dev). These are new apps to Android; they install beside Airmedy and do not inherit Airmedy's library, playlists, favorites or settings.
 
@@ -30,7 +29,7 @@ Sistrum uses the application IDs `com.amwolfstein.sistrum` (prod) and `com.amwol
 - **Sound controls** — 10-band equalizer with preamp and stereo width, volume normalization, and Library Analysis for loudness and mood features.
 - **Lyrics** — Read embedded lyrics, local sidecar files and a chosen lyrics folder, or look up lyrics through bundled or installed Lua providers. Timed lines follow playback, with translations, romanizations and karaoke word timing when available.
 - **Artist artwork** — Edit artist artwork manually or use bundled and installed Lua providers for online artist images.
-- **Listening insights and Last.fm** — Track listening history, genres and top artists or tracks on the device, and optionally connect Last.fm for scrobbling and favorite sync.
+- **Listening insights** — Track listening history, genres and top artists or tracks on the device.
 - **Customization** — System, Light, Dark and OLED themes, custom accent color, 12 interface languages, and tablet and foldable layouts.
 
 ### Audio formats
@@ -86,7 +85,7 @@ Sistrum bundles the **LRCLIB** and **lrc.red** lyrics providers and the **Wikime
 | TagLib                  | 2.3.2         | Reading and writing audio metadata         |
 | Lua                     | 5.5.1         | Running provider plugins                   |
 
-Prerequisites: JDK 21, an Android SDK with Platform 37.2, Build Tools 37.0.0, NDK 30.0.16248370 and CMake 4.1.2, plus Python 3 with the `venv` module and network access for the first dependency download. See [mobile/local.properties.example](mobile/local.properties.example) for the SDK path and optional Last.fm credentials.
+Prerequisites: JDK 21, an Android SDK with Platform 37.2, Build Tools 37.0.0, NDK 30.0.16248370 and CMake 4.1.2, plus Python 3 with the `venv` module and network access for the first dependency download. See [mobile/local.properties.example](mobile/local.properties.example) for the SDK path.
 
 Copy the local properties template, set `sdk.dir` to your Android SDK, then provision the native inputs and build from the repository root:
 

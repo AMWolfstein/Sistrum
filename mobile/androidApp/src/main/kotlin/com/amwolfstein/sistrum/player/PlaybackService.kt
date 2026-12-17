@@ -79,8 +79,6 @@ import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
 import com.amwolfstein.sistrum.lyrics.Lyric
 import com.amwolfstein.sistrum.lyrics.LyricsLibraryService
 import com.amwolfstein.sistrum.lyrics.SafLocalLyricsFiles
-import com.amwolfstein.sistrum.lastfm.LastFmService
-import com.amwolfstein.sistrum.lastfm.LastFmTrack
 import com.amwolfstein.sistrum.mood.MoodRadioBatchSize
 import com.amwolfstein.sistrum.mood.MoodRadioCandidateLimit
 import com.amwolfstein.sistrum.mood.MoodRadioRefillThreshold
@@ -147,7 +145,6 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     private lateinit var normalizationPreferences: NormalizationPreferences
     private lateinit var playbackNormalization: PlaybackNormalization
     private lateinit var playbackDeckGains: PlaybackDeckGains
-    private lateinit var lastFm: LastFmService
     @Volatile private var listeningTracker: PlaybackListeningTracker? = null
     private val listeningRuntime by lazy { (application as AirmedyApplication).listening }
     private var fadeJob: Job? = null
@@ -252,7 +249,6 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         getSystemService(NotificationManager::class.java).cancel(MediaResumptionService.ResumeNotificationId)
         metadataPlayback = this
         AndroidPlaybackRuntime.initialize(applicationContext, application as AirmedyApplication)
-        lastFm = (application as AirmedyApplication).lastFm
         listeningTracker = listeningRuntime.tracker
         sessionStore = PlaybackSessionStore(applicationContext)
         scope.launch {
@@ -1416,7 +1412,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         skipOnFailure: Boolean = false,
         preserveSeekedToEnd: Boolean = false,
         skipBackwards: Boolean = false,
-        newLastFmAttempt: Boolean = true,
+        newAttempt: Boolean = true,
         requestFocus: Boolean = true,
     ) {
         if (!preserveSeekedToEnd) listeningSeekedToEnd = false
@@ -1429,7 +1425,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
             val item = AndroidPlaybackRuntime.controller().resolve(trackId)
                 ?: return if (skipOnFailure) skipFailedTrack(trackId, "Audio asset is not available", startPaused, skipBackwards)
                 else fail(trackId, "Audio asset is not available")
-            return holdCurrent(item, startPositionMs, startPaused, newLastFmAttempt, skipBackwards)
+            return holdCurrent(item, startPositionMs, startPaused, newAttempt, skipBackwards)
         }
         Log.d(PlaybackLogTag, "Preparing current queue track id=$trackId")
         val item = AndroidPlaybackRuntime.controller().resolve(trackId)
@@ -1440,8 +1436,8 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
                 recordFailedAttempt(trackId)
                 fail(trackId, "Audio asset is not available")
             }
-        if (holdForRecovery(item)) return holdCurrent(item, startPositionMs, startPaused, newLastFmAttempt, skipBackwards)
-        if (newLastFmAttempt || currentPlayEnded) lyricsPlay.value++
+        if (holdForRecovery(item)) return holdCurrent(item, startPositionMs, startPaused, newAttempt, skipBackwards)
+        if (newAttempt || currentPlayEnded) lyricsPlay.value++
         currentPlayEnded = false
         state.value = PlaybackState.Preparing(item, startPaused = startPaused)
         publishNowPlaying(item, AndroidMediaPlaybackState.STATE_BUFFERING, positionMs = 0L, durationMs = 0L)
@@ -1481,7 +1477,6 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
                 // Desktop `load` applies gain again after the deck opens, so a
                 // change that landed during the open is not lost.
                 refreshNormalizationGains()
-                lastFm.startPlayback(item.trackId, preparedDecoder.positionMs(), newAttempt = newLastFmAttempt)
                 if (!startPaused && startTracking) {
                     enqueueListening(
                         listeningTracker?.start(
@@ -1595,7 +1590,6 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
                 state.value = PlaybackState.Paused(item, positionMs, it.durationMs())
                 publishNowPlaying(item, AndroidMediaPlaybackState.STATE_PAUSED, positionMs, it.durationMs())
                 refreshNormalizationGains()
-                lastFm.startPlayback(item.trackId, positionMs)
             }
             preloadNext()
             showForeground(item)
@@ -1694,7 +1688,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
             val positionMs = paused?.let {
                 resumePositionMs(it.positionMs, it.durationMs, hasDecoder = currentDecoder != null)
             } ?: 0L
-            playCurrent(positionMs, preserveSeekedToEnd = true, skipOnFailure = true, newLastFmAttempt = false)
+            playCurrent(positionMs, preserveSeekedToEnd = true, skipOnFailure = true, newAttempt = false)
             return
         }
         if (audioManager.requestAudioFocus(focusRequest) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
@@ -1870,7 +1864,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
             startTracking = false,
             skipOnFailure = true,
             preserveSeekedToEnd = true,
-            newLastFmAttempt = false,
+            newAttempt = false,
         )
     }
 
@@ -1908,7 +1902,6 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
             if (metadataEditTrackId == null && recoveringTrackId == null) return
             metadataEditHeld = true
         }
-        lastFm.seek(targetPositionMs)
         listeningTracker?.seeked(targetPositionMs, System.currentTimeMillis())
         if (playing) {
             state.value = PlaybackState.Playing(item, targetPositionMs, durationMs)
@@ -1954,7 +1947,6 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         }
         finishListeningCrossfade()
         enqueueListening(listeningTracker?.finish(listeningReason(reason), System.currentTimeMillis(), SystemClock.elapsedRealtime()))
-        lastFm.endPlayback()
         currentPlayEnded = true
         clearArtworkCrossfade()
         decoder?.snapCrossfade()
@@ -2315,8 +2307,6 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         }
         lyricsPlay.value++
         state.value = PlaybackState.Playing(incoming, positionMs, durationMs)
-        // The incoming deck really started when the fade began, however far it is by now.
-        lastFm.startPlayback(incoming.trackId, positionMs, confirmedStart = true)
         // Repeat One promotes the same track again; it is a new attempt but
         // never a false track-change notification.
         publishNowPlaying(incoming, AndroidMediaPlaybackState.STATE_PLAYING, positionMs, durationMs)
@@ -2476,7 +2466,6 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         if (positionMs == current.positionMs) return
         state.value = current.copy(positionMs = positionMs)
         mediaSession.setPlaybackState(androidPlaybackState(AndroidMediaPlaybackState.STATE_PLAYING, positionMs))
-        if (!listeningSeekedToEnd) lastFm.reportPlayback(current.item.toLastFmTrack(), positionMs, current.durationMs)
     }
 
     private fun enqueueListening(effects: List<ListeningEffect>?) {
@@ -2500,15 +2489,6 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         listeningFadeStartedElapsed = 0
         listeningFadeMaxMs = 0
     }
-
-    private fun PlaybackItem.toLastFmTrack() = LastFmTrack(
-        id = trackId,
-        title = title,
-        artist = artist,
-        album = album,
-        albumArtist = albumArtist,
-        trackNumber = trackNumber,
-    )
 
     private fun androidPlaybackState(state: Int, positionMs: Long): AndroidMediaPlaybackState =
         AndroidMediaPlaybackState.Builder()
@@ -2680,7 +2660,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
             preserveSeekedToEnd = true,
             skipOnFailure = true,
             skipBackwards = skipBackwards,
-            newLastFmAttempt = newAttempt,
+            newAttempt = newAttempt,
             requestFocus = false,
         )
         if (current is PlaybackState.Playing && state.value is PlaybackState.Paused) resumeCurrent()

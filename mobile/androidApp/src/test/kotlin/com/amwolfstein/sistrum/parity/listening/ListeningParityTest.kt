@@ -164,19 +164,16 @@ class ListeningParityTest {
     }
 
     @Test
-    fun D_LST_03_now_playing_and_play_thresholds_count_once() {
+    fun D_LST_03_play_threshold_counts_once() {
         val tracker = tracker()
         tracker.start("t", 200_000, 0, t0, t0)
         assertTrue(tracker.tick("t", 500, true, t0 + 500, t0 + 500).isEmpty())
-        assertEquals(listOf<ListeningEffect>(ListeningEffect.NowPlaying("t")), tracker.tick("t", 3_000, true, t0 + 3_000, t0 + 3_000))
+        assertTrue(tracker.tick("t", 3_000, true, t0 + 3_000, t0 + 3_000).isEmpty())
         val checkpoint = tracker.tick("t", 99_000, true, t0 + 99_000, t0 + 99_000)
         assertFalse(counted(checkpoint))
         assertEquals(listOf(false), sessions(checkpoint).map { it.qualifiedPlay })
         assertEquals(
-            listOf<ListeningEffect>(
-                ListeningEffect.PlayCounted("t"),
-                ListeningEffect.Scrobble("t", t0),
-            ),
+            listOf<ListeningEffect>(ListeningEffect.PlayCounted("t")),
             tracker.tick("t", 100_000, true, t0 + 100_000, t0 + 100_000),
         )
         assertTrue(tracker.tick("t", 150_000, true, t0 + 150_000, t0 + 150_000).isEmpty())
@@ -186,7 +183,7 @@ class ListeningParityTest {
     }
 
     @Test
-    fun D_LST_03_scrobble_cap_short_tracks_and_stale_reports_do_not_count() {
+    fun D_LST_03_play_count_cap_short_tracks_and_stale_reports_do_not_count() {
         val long = tracker()
         long.start("long", 1_200_000, 0, t0, t0)
         long.tick("long", 1_000, true, t0 + 1_000, t0 + 1_000)
@@ -207,12 +204,12 @@ class ListeningParityTest {
     }
 
     @Test
-    fun D_LST_02_seek_adjusts_scrobble_start_and_restart_counts_again() {
+    fun D_LST_02_seek_and_restart_count_again() {
         val tracker = tracker()
         tracker.start("t", 200_000, 0, t0, t0)
         tracker.seeked(120_000, t0 + 5_000)
         val afterSeek = tracker.tick("t", 120_500, true, t0 + 5_500, t0 + 5_500)
-        assertTrue(afterSeek.contains(ListeningEffect.Scrobble("t", t0 - 115_000)))
+        assertTrue(counted(afterSeek))
         assertFalse(counted(tracker.tick("t", 500, true, t0 + 200_000, t0 + 200_000)))
         assertTrue(counted(tracker.tick("t", 100_000, true, t0 + 300_000, t0 + 300_000)))
     }
