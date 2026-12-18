@@ -1,0 +1,21 @@
+{
+ "fixtures": [],
+ "T001": {
+  "commands": [
+   [
+    "bash",
+    "-c",
+    "set -e; bash mobile/tools/parity/build.sh; rm -f mobile/build/host-jni/*.so; cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni; cmake --build mobile/build/host-jni --parallel 4; l=$(ls mobile/build/host-jni/lib*_lyrics.so); ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest -PlyricsHostLibrary=build/host-jni/$(basename $l) -PhostJniDir=build/host-jni"
+   ]
+  ]
+ },
+ "FINAL": {
+  "commands": [
+   [
+    "bash",
+    "-c",
+    "set -e; bash mobile/tools/parity/build.sh; rm -f mobile/build/host-jni/*.so; cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni; cmake --build mobile/build/host-jni --parallel 4; l=$(ls mobile/build/host-jni/lib*_lyrics.so); ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest -PlyricsHostLibrary=build/host-jni/$(basename $l) -PhostJniDir=build/host-jni"
+   ]
+  ]
+ }
+}

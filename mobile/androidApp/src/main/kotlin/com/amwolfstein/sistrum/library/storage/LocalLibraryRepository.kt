@@ -69,17 +69,17 @@ internal data class FolderGrant(
  * works with domain values; SQL stays behind this boundary.
  */
 internal class LocalLibraryRepository(
-    private val database: SistrumDatabase,
-    private val identity: (String) -> String = Md5LibraryIdentity::id,
-    private val timestamp: () -> String = { LocalLibraryTimestamp.format() },
+    internal val database: SistrumDatabase,
+    internal val identity: (String) -> String = Md5LibraryIdentity::id,
+    internal val timestamp: () -> String = { LocalLibraryTimestamp.format() },
     private val beforeLyricsSettingsWrite: suspend () -> Unit = {},
 ) : LyricsRepository {
     /** Per-album artwork revisions; only albums whose cover changed are invalidated. */
     val artworkRevisions = AlbumArtworkRevisions()
-    private val dao = database.localLibraryDao()
+    internal val dao = database.localLibraryDao()
     internal val searchIndex = LocalSearchIndex(database)
-    private val search get() = searchIndex
-    private val json = Json
+    internal val search get() = searchIndex
+    internal val json = Json
 
     /** Favorite flag of every local track. */
     suspend fun favorites(): Map<String, Boolean> = dao.favorites().associate { it.id to it.isFavorite }
@@ -233,157 +233,6 @@ internal class LocalLibraryRepository(
         coverStillEmbedded: Boolean = false,
     ) = persist(value, editing = true, artworkRemoved = artworkRemoved, coverStillEmbedded = coverStillEmbedded)
 
-    private suspend fun persist(
-        value: TrackImport,
-        editing: Boolean,
-        artworkRemoved: Boolean = false,
-        coverStillEmbedded: Boolean = false,
-    ) {
-        val now = timestamp()
-        var before = emptyMap<String, String?>()
-        var after = emptyMap<String, String?>()
-        database.withTransaction {
-            currentCoroutineContext().ensureActive()
-            val previousStamp = dao.previousStamp(value.track.path)
-            val previousMetadata = dao.previousMetadata(value.track.path)
-            val previousAlbumID = dao.albumIDForPath(value.track.path)
-            val affectedAlbums = setOfNotNull(previousAlbumID, value.track.albumID)
-            before = effectiveAlbumCovers(affectedAlbums)
-            for (artist in (value.artists + value.albumArtists).distinctBy { it.id }) {
-                dao.upsertArtist(artist.id, artist.name, artist.sortName, artist.normalizationKey, now)
-            }
-            for (genre in value.genres) dao.upsertGenre(genre.id, genre.name, genre.normalizationKey)
-            for (composer in value.composers) dao.upsertComposer(composer.id, composer.name, composer.normalizationKey)
-
-            var track = value.track
-            val albumID = track.albumID
-            val previousTrackArtwork = dao.trackArtworkKey(track.id).orEmpty()
-            if (albumID != null) {
-                var album = value.album
-                if (track.artworkKey.isEmpty()) {
-                    if (editing && artworkRemoved) {
-                        // The edited track no longer supplies a cover. Another track's inherited
-                        // copy of the removed album key is not an independent cover, so only a
-                        // different embedded key may replace it.
-                        val replacement = if (previousTrackArtwork.isEmpty()) {
-                            ""
-                        } else if (coverStillEmbedded) {
-                            previousTrackArtwork
-                        } else {
-                            dao.otherTrackArtworkKey(
-                                albumID,
-                                track.id,
-                                previousTrackArtwork,
-                            ).orEmpty()
-                        }
-                        album = album.copy(artworkKey = replacement)
-                        if (previousTrackArtwork.isNotEmpty()) {
-                            dao.replaceInheritedTrackArtwork(
-                                albumID,
-                                track.id,
-                                previousTrackArtwork,
-                                replacement,
-                            )
-                        }
-                    } else {
-                        val existing = dao.albumArtworkKey(albumID)
-                        if (existing != null) {
-                            album = album.copy(artworkKey = existing)
-                            track = track.copy(artworkKey = existing)
-                        }
-                    }
-                }
-                dao.upsertAlbum(
-                    id = albumID,
-                    title = album.title,
-                    sortTitle = album.sortTitle,
-                    normalizationKey = album.normalizationKey,
-                    releaseDate = album.releaseDate,
-                    originalDate = album.originalDate,
-                    copyright = album.copyright,
-                    artworkKey = album.artworkKey,
-                    now = now,
-                )
-                val credits = if (value.albumArtists.isEmpty()) value.artists else value.albumArtists
-                dao.clearAlbumArtists(albumID)
-                credits.forEachIndexed { position, artist -> dao.insertAlbumArtist(albumID, artist.id, position) }
-            }
-
-            dao.upsertTrack(
-                id = track.id,
-                path = track.path,
-                title = track.title,
-                sortTitle = track.sortTitle,
-                albumId = albumID,
-                releaseDate = track.releaseDate,
-                originalDate = track.originalDate,
-                trackNumber = track.trackNumber,
-                totalTracks = track.totalTracks,
-                discNumber = track.discNumber,
-                totalDiscs = track.totalDiscs,
-                duration = track.duration,
-                bitrate = track.bitrate,
-                sampleRate = track.sampleRate,
-                bitDepth = track.bitDepth,
-                format = track.format,
-                codec = track.codec,
-                artworkKey = track.artworkKey,
-                rawArtists = track.rawArtistNames,
-                rawAlbumArtists = track.rawAlbumArtistNames,
-                rawGenres = track.rawGenreNames,
-                rawComposers = track.rawComposerNames,
-                copyright = track.copyright,
-                label = track.label,
-                isrc = track.isrc,
-                bpm = track.bpm,
-                otherMetadata = track.otherMetadata,
-                fileSize = track.fileSize,
-                mtime = track.mtime,
-                now = now,
-            )
-            // Desktop `SQLiteStore.persist`: a changed size or mtime puts both
-            // analysis components back into the queue and drops the stale rows.
-            if (previousStamp != null &&
-                (previousStamp.fileSize != track.fileSize || previousStamp.mtime != track.mtime)
-            ) {
-                dao.resetAnalysisPending(track.id)
-                dao.deleteAnalysisComponents(track.id)
-                dao.deleteTrackFeatures(track.id)
-            }
-
-            dao.clearTrackArtists(track.id)
-            value.artists.forEachIndexed { position, artist -> dao.insertTrackArtist(track.id, artist.id, position) }
-            dao.clearTrackAlbumArtists(track.id)
-            value.albumArtists.forEachIndexed { position, artist ->
-                dao.insertTrackAlbumArtist(track.id, artist.id, position)
-            }
-            dao.clearTrackGenres(track.id)
-            value.genres.forEachIndexed { position, genre -> dao.insertTrackGenre(track.id, genre.id, position) }
-            dao.clearTrackComposers(track.id)
-            value.composers.forEachIndexed { position, composer -> dao.insertTrackComposer(track.id, composer.id, position) }
-            val metadataChanged = previousMetadata != null && (
-                previousMetadata.title != value.track.title ||
-                    previousMetadata.rawArtists != value.track.rawArtistNames ||
-                    previousMetadata.isrc != value.track.isrc ||
-                    previousMetadata.duration != value.track.duration ||
-                    previousMetadata.albumTitle.orEmpty() != value.album.title
-                )
-            // Desktop metadata edits clear the cached provider lyric; the embedded tag text survives
-            // because upsertLyrics only replaces meta_content below.
-            if (metadataChanged) invalidateProviderLyrics(track.id)
-            if (editing || value.lyrics.isNotEmpty()) dao.upsertLyrics(track.id, value.lyrics, now)
-            search.indexImport(database.openHelper.writableDatabase, value, track)
-            if (editing) cleanupEntities()
-            currentCoroutineContext().ensureActive()
-            after = effectiveAlbumCovers(affectedAlbums)
-        }
-        LocalDataInvalidation.changed(
-            "lyrics", "tracks", "albums", "artists", "genres", "composers",
-            "daily_track_listening_stats", "daily_playback_attempt_stats",
-        )
-        publishCoverChanges(before, after)
-    }
-
     /**
      * Deletes tracks under [root] that the completed scan did not find. The
      * caller only reaches this after a fully successful folder walk; an
@@ -511,14 +360,6 @@ internal class LocalLibraryRepository(
         check(dao.updateArtistArtworkProviders(encoded) == 1) { "The settings row is missing" }
     }
 
-    private fun validateArtistArtworkOrder(providers: List<ArtistArtworkProviderPreference>) {
-        if (providers.map { it.id }.toSet().size != providers.size ||
-            !providers.all { com.amwolfstein.sistrum.lyrics.validLyricsPluginId(it.id) }
-        ) {
-            throw LibraryException(LibraryError.InvalidSettings)
-        }
-    }
-
     suspend fun lyricsPluginSettingsState(): com.amwolfstein.sistrum.lyrics.StoredLyricsPluginSettings {
         val row = dao.lyricsPluginSettings() ?: throw LibraryException(LibraryError.InvalidSettings)
         val providers = json.decodeFromString(
@@ -584,27 +425,6 @@ internal class LocalLibraryRepository(
      */
     suspend fun albumArtworkKey(albumID: String): String? =
         dao.albumArtworkKey(albumID)?.takeIf { it.isNotBlank() }
-
-    /**
-     * Snapshot of the covers before/after a mutation. Only the stored album key
-     * can change the displayed cover, so only a stored-key change bumps the
-     * album revision.
-     */
-    private suspend fun effectiveAlbumCovers(albumIDs: Collection<String>): Map<String, String?> =
-        albumIDs.toSet().associateWith { albumArtworkKey(it) }
-
-    private suspend fun albumIDsForTracks(trackIDs: Collection<String>): Set<String> {
-        if (trackIDs.isEmpty()) return emptySet()
-        val albums = mutableSetOf<String>()
-        for (batch in trackIDs.toList().chunked(500)) albums += dao.albumIDsForTracks(batch)
-        return albums
-    }
-
-    private fun publishCoverChanges(before: Map<String, String?>, after: Map<String, String?>) {
-        for (albumID in before.keys + after.keys) {
-            if (before[albumID] != after[albumID]) artworkRevisions.artworkChanged(albumID)
-        }
-    }
 
     suspend fun artworkKeys(): Set<String> =
         dao.artworkKeys().filterNotNull().filter { it.isNotEmpty() }.toSet()
@@ -678,19 +498,6 @@ internal class LocalLibraryRepository(
         if (ids.isEmpty()) return emptyList()
         return moodRadioModels(dao.moodRadioTracks(ids))
     }
-
-    private fun moodRadioModels(rows: List<LocalMoodRadioRow>): List<com.amwolfstein.sistrum.mood.MoodRadioTrack> =
-        rows.map { row ->
-            com.amwolfstein.sistrum.mood.MoodRadioTrack(
-                id = row.id,
-                albumId = row.albumId,
-                primaryArtistId = row.artistId,
-                energy = row.energy,
-                danceability = row.danceability,
-                brightness = row.brightness,
-                tempo = row.tempo,
-            )
-        }
 
     /** Tracks the Mood Radio action can offer: analysis on and every feature present. */
     suspend fun moodRadioEligibleTrackIDs(): Set<String> = dao.moodRadioEligibleTrackIDs().toSet()
@@ -777,29 +584,6 @@ internal class LocalLibraryRepository(
         return entityDetails(name, albumsForTracksAndIDs(tracks, emptyList()), tracks, artworkKey = null)
     }
 
-    private fun entityDetails(
-        name: String,
-        albums: List<Album>,
-        tracks: List<Track>,
-        artworkKey: String?,
-    ): LibraryEntityDetails {
-        val grouped = GroupedAlbumTracks.prepare(tracks, albums, java.util.Locale.getDefault())
-        val groupedAlbums = grouped.groups.mapNotNull { it.album }
-        val groupedIDs = groupedAlbums.map(Album::id).toSet()
-        val orderedAlbums = groupedAlbums + albums.filter { it.id !in groupedIDs }
-        val orderedTracks = grouped.groups.flatMap(GroupedAlbumTracks.Group::tracks)
-        return LibraryEntityDetails(name, orderedAlbums, orderedTracks, artworkKey)
-    }
-
-    private suspend fun albumsForTracksAndIDs(
-        tracks: List<Track>,
-        extraAlbumIDs: List<String>,
-    ): List<Album> {
-        val ids = (tracks.mapNotNull(Track::albumID) + extraAlbumIDs).distinct()
-        if (ids.isEmpty()) return emptyList()
-        return albumsByIds(ids)
-    }
-
     suspend fun albumsByIds(ids: List<String>): List<Album> {
         val unique = ids.distinct()
         if (unique.isEmpty()) return emptyList()
@@ -812,286 +596,11 @@ internal class LocalLibraryRepository(
         return albumModels(rows, credits)
     }
 
-    private fun albumModels(rows: List<LocalAlbumRow>, credits: List<LocalAlbumCreditRow>): List<Album> {
-        val artists = credits.groupBy(LocalAlbumCreditRow::albumId)
-        return rows.map { row ->
-            Album(
-                id = row.id,
-                title = row.title,
-                sortTitle = row.sortTitle,
-                normalizationKey = row.normalizationKey,
-                releaseDate = row.releaseDate,
-                originalDate = row.originalDate,
-                copyright = row.copyright,
-                artworkKey = row.artworkKey,
-                artists = artists[row.id].orEmpty().map {
-                    Artist(it.id, it.name, it.normalizationKey, it.sortName)
-                },
-                dateAdded = parseDateAdded(row.createdAt),
-            )
-        }
-    }
-
-    private suspend fun hydrateTracks(ids: List<String>): List<Track> {
-        if (ids.isEmpty()) return emptyList()
-        val rows = mutableMapOf<String, RawTrackRow>()
-        for (batch in ids.distinct().chunked(500)) {
-            dao.browseTracksByIds(batch).forEach { rows[it.id] = it }
-        }
-        return hydrateRows(ids.mapNotNull(rows::get))
-    }
-
-    private suspend fun hydrateRows(rows: List<RawTrackRow>): List<Track> {
-        if (rows.isEmpty()) return emptyList()
-        currentCoroutineContext().ensureActive()
-        val tracks = rows.map(::browseTrack).toMutableList()
-        val ids = tracks.map(Track::id)
-        val artists = mutableMapOf<String, MutableList<com.amwolfstein.sistrum.domain.ArtistReference>>()
-        val albumArtists = mutableMapOf<String, MutableList<com.amwolfstein.sistrum.domain.ArtistReference>>()
-        val genres = mutableMapOf<String, MutableList<Genre>>()
-        val composers = mutableMapOf<String, MutableList<Composer>>()
-        for (batch in ids.chunked(500)) {
-            dao.trackArtists(batch).forEach {
-                artists.getOrPut(it.trackId, ::mutableListOf) += com.amwolfstein.sistrum.domain.ArtistReference(it.id, it.name)
-            }
-            dao.trackAlbumArtists(batch).forEach {
-                albumArtists.getOrPut(it.trackId, ::mutableListOf) += com.amwolfstein.sistrum.domain.ArtistReference(it.id, it.name)
-            }
-            dao.trackGenres(batch).forEach {
-                genres.getOrPut(it.trackId, ::mutableListOf) += Genre(it.id, it.name, it.normalizationKey)
-            }
-            dao.trackComposers(batch).forEach {
-                composers.getOrPut(it.trackId, ::mutableListOf) += Composer(it.id, it.name, it.normalizationKey)
-            }
-        }
-        tracks.forEach { track ->
-            track.artists = artists[track.id].orEmpty()
-            track.albumArtists = albumArtists[track.id].orEmpty()
-            track.genres = genres[track.id].orEmpty()
-            track.composers = composers[track.id].orEmpty()
-        }
-        return tracks
-    }
-
-    private fun browseTrack(row: RawTrackRow): Track = Track(
-        id = row.id,
-        path = row.path,
-        title = row.title,
-        sortTitle = row.sortTitle,
-        albumID = row.albumId,
-        albumTitle = row.albumTitle,
-        albumSortTitle = row.albumSortTitle,
-        albumReleaseDate = row.albumReleaseDate,
-        albumOriginalDate = row.albumOriginalDate,
-        releaseDate = row.releaseDate,
-        originalDate = row.originalDate,
-        dateAdded = parseDateAdded(row.createdAt),
-        playCount = row.playCount,
-        isFavorite = row.isFavorite,
-        trackNumber = row.trackNumber,
-        totalTracks = row.totalTracks,
-        discNumber = row.discNumber,
-        totalDiscs = row.totalDiscs,
-        duration = row.duration,
-        bitrate = row.bitrate,
-        sampleRate = row.sampleRate,
-        bitDepth = row.bitDepth,
-        format = row.format,
-        codec = row.codec,
-        artworkKey = row.artworkKey.ifBlank { row.albumArtworkKey },
-        rawArtistNames = row.rawArtists,
-        rawAlbumArtistNames = row.rawAlbumArtists,
-        rawGenreNames = row.rawGenres,
-        rawComposerNames = row.rawComposers,
-        copyright = row.copyright,
-        bpm = row.bpm,
-        label = row.label,
-        isrc = row.isrc,
-        otherMetadata = row.otherMetadata,
-        fileSize = row.fileSize,
-        mtime = row.mtime,
-    )
-
-    private fun parseDateAdded(value: String): Long? {
-        if (value.isBlank()) return null
-        return runCatching { Instant.parse(value).toEpochMilli() }.getOrElse {
-            runCatching { OffsetDateTime.parse(value).toInstant().toEpochMilli() }.getOrElse {
-                runCatching {
-                    LocalDate.parse(value).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
-                }.getOrNull()
-            }
-        }
-    }
-
     /** Desktop `updateFavorite`: atomically flips or sets the persisted flag. */
     suspend fun updateFavorite(id: String, setTo: Boolean?): Boolean = database.withTransaction {
         val updated = dao.setFavorite(id, setTo)
         if (updated == 0) throw LibraryException(LibraryError.MissingTrack)
         dao.isFavorite(id) ?: throw LibraryException(LibraryError.MissingTrack)
-    }
-
-    private suspend fun deleteTracksInBatches(ids: List<String>) {
-        for (batch in ids.chunked(500)) {
-            currentCoroutineContext().ensureActive()
-            dao.deleteTracks(batch)
-        }
-    }
-
-    private suspend fun cleanupEntities() {
-        // Same order as Swift SQLiteStore.cleanupEntities: albums first so an
-        // album_artists row cannot keep an otherwise orphan artist (and its
-        // cached artwork key) alive after its last album is removed.
-        dao.cleanupAlbums()
-        dao.cleanupArtists()
-        dao.cleanupGenres()
-        dao.cleanupComposers()
-    }
-
-    private fun prefix(root: String): String = if (root == "/") "/" else "$root/"
-
-    private fun metadataRead(row: RawTrackRow): MetadataRead {
-        val track = Track(
-            id = row.id,
-            path = row.path,
-            title = row.title,
-            sortTitle = row.sortTitle,
-            albumID = row.albumId,
-            releaseDate = row.releaseDate,
-            originalDate = row.originalDate,
-            trackNumber = row.trackNumber,
-            totalTracks = row.totalTracks,
-            discNumber = row.discNumber,
-            totalDiscs = row.totalDiscs,
-            duration = row.duration,
-            bitrate = row.bitrate,
-            sampleRate = row.sampleRate,
-            bitDepth = row.bitDepth,
-            format = row.format,
-            codec = row.codec,
-            artworkKey = row.artworkKey,
-            rawArtistNames = row.rawArtists,
-            rawAlbumArtistNames = row.rawAlbumArtists,
-            rawGenreNames = row.rawGenres,
-            rawComposerNames = row.rawComposers,
-            copyright = row.copyright,
-            bpm = row.bpm,
-            label = row.label,
-            isrc = row.isrc,
-            otherMetadata = row.otherMetadata,
-            fileSize = row.fileSize,
-            mtime = row.mtime,
-            playCount = row.playCount,
-            isFavorite = row.isFavorite,
-            dateAdded = parseDateAdded(row.createdAt),
-        )
-        val album = Album(
-            id = row.albumId.orEmpty(),
-            title = row.albumTitle,
-            sortTitle = row.albumSortTitle,
-            normalizationKey = row.albumNormalizationKey,
-            releaseDate = row.albumReleaseDate,
-            originalDate = row.albumOriginalDate,
-            copyright = row.albumCopyright,
-            artworkKey = row.albumArtworkKey,
-        )
-        return MetadataRead(track = track, album = album)
-    }
-
-    /**
-     * Re-runs the domain import rules for every raw track. Album identity is
-     * derived from the album title and the first credited artist, exactly as
-     * `LibraryPolicy.build` does for a new import, so changing the album-artist
-     * split can move a track to a different album instead of rewriting the
-     * credits of the old album.
-     */
-    private suspend fun rebuildRelationships(settings: LibrarySettings) {
-        for (raw in dao.rawTracks()) {
-            val metadata = MetadataRead(
-                track = Track(
-                    id = raw.id,
-                    path = raw.path,
-                    title = raw.title,
-                    artworkKey = raw.artworkKey,
-                    rawArtistNames = raw.rawArtists,
-                    rawAlbumArtistNames = raw.rawAlbumArtists,
-                    rawGenreNames = raw.rawGenres,
-                    rawComposerNames = raw.rawComposers,
-                ),
-                album = Album(
-                    title = raw.albumTitle,
-                    sortTitle = raw.albumSortTitle,
-                    releaseDate = raw.albumReleaseDate,
-                    originalDate = raw.albumOriginalDate,
-                    copyright = raw.albumCopyright,
-                    artworkKey = raw.albumArtworkKey,
-                ),
-            )
-            val import = LibraryPolicy.build(metadata, settings, identity)
-            val artists = import.artists
-            val albumArtists = import.albumArtists
-
-            // Both credit sets become rows before any album_artists foreign key
-            // is inserted. A track whose album credits an artist the track
-            // itself does not credit is a valid import.
-            for (artist in (artists + albumArtists).distinctBy { it.id }) {
-                dao.upsertArtist(artist.id, artist.name, artist.sortName, artist.normalizationKey, timestamp())
-            }
-            for (genre in import.genres) dao.upsertGenre(genre.id, genre.name, genre.normalizationKey)
-            for (composer in import.composers) dao.upsertComposer(composer.id, composer.name, composer.normalizationKey)
-
-            dao.clearTrackArtists(raw.id)
-            artists.forEachIndexed { position, artist -> dao.insertTrackArtist(raw.id, artist.id, position) }
-            dao.clearTrackAlbumArtists(raw.id)
-            albumArtists.forEachIndexed { position, artist ->
-                dao.insertTrackAlbumArtist(raw.id, artist.id, position)
-            }
-            dao.clearTrackGenres(raw.id)
-            import.genres.forEachIndexed { position, genre -> dao.insertTrackGenre(raw.id, genre.id, position) }
-            dao.clearTrackComposers(raw.id)
-            import.composers.forEachIndexed { position, composer -> dao.insertTrackComposer(raw.id, composer.id, position) }
-
-            if (import.album.title.isNotEmpty()) {
-                val album = import.album
-                // SQLiteStore.swift:232-303 keeps two keys. The album carries
-                // the source album's artwork. Only a track without artwork
-                // inherits an existing destination album's key, and that key is
-                // written back to the track; an existing album wins even when
-                // its key is empty.
-                var trackArtwork = raw.artworkKey
-                if (trackArtwork.isEmpty()) {
-                    val existing = dao.albumArtworkKey(album.id)
-                    if (existing != null) {
-                        album.artworkKey = existing
-                        trackArtwork = existing
-                    }
-                }
-                dao.upsertAlbum(
-                    id = album.id,
-                    title = album.title,
-                    sortTitle = album.sortTitle,
-                    normalizationKey = album.normalizationKey,
-                    releaseDate = album.releaseDate,
-                    originalDate = album.originalDate,
-                    copyright = album.copyright,
-                    artworkKey = album.artworkKey,
-                    now = timestamp(),
-                )
-                dao.updateTrackAlbum(raw.id, album.id)
-                if (trackArtwork != raw.artworkKey) dao.updateTrackArtwork(raw.id, trackArtwork)
-                val credits = if (albumArtists.isEmpty()) artists else albumArtists
-                dao.clearAlbumArtists(album.id)
-                credits.forEachIndexed { position, artist -> dao.insertAlbumArtist(album.id, artist.id, position) }
-            } else {
-                dao.updateTrackAlbum(raw.id, null)
-            }
-        }
-        dao.cleanupArtists()
-        dao.cleanupGenres()
-        dao.cleanupComposers()
-        dao.cleanupAlbums()
-        // The relationships are current, but the applied delimiter signature
-        // stays unchanged so the service still marks a resync pending and runs
-        // the desktop re-split path. File tags are never read again.
     }
 
     // Local lyrics
@@ -1224,25 +733,6 @@ internal class LocalLibraryRepository(
             durationSeconds = track.duration,
         )
     }
-
-    private fun decodeDelimiters(encoded: String): List<String> {
-        val values = try {
-            json.decodeFromString(ListSerializer(String.serializer()), encoded)
-        } catch (failure: IllegalArgumentException) {
-            throw LibraryException(LibraryError.InvalidSettings)
-        }
-        val settingsCheck = LibrarySettings(
-            artists = values,
-            albumArtists = values,
-            genres = values,
-            composers = values,
-        )
-        settingsCheck.validate()
-        return values
-    }
-
-    private fun encodeDelimiters(values: List<String>): String =
-        json.encodeToString(ListSerializer(String.serializer()), values)
 
     private companion object {
         const val HomeOverviewLimit = 28

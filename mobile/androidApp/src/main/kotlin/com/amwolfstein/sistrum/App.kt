@@ -94,65 +94,6 @@ import com.amwolfstein.sistrum.update.AppUpdate
 import com.amwolfstein.sistrum.update.AppUpdateDialog
 import com.amwolfstein.sistrum.library.model.LibraryPlaylist
 
-private enum class EqualizerProfileSheet { Menu, Create, Rename, DeleteConfirmation }
-
-/** One create-playlist request: the open sheet and, for a selection, the tracks it will contain. */
-internal data class CreatePlaylistSheetRequest(val trackIds: List<String>? = null)
-
-internal val CreatePlaylistSheetRequestSaver: Saver<CreatePlaylistSheetRequest?, Any> = Saver(
-    save = { request ->
-        request?.let { listOf<Any>(it.trackIds != null) + it.trackIds.orEmpty() }
-    },
-    restore = { saved ->
-        val values = saved as? List<*> ?: return@Saver null
-        val fromSelection = values.firstOrNull() as? Boolean ?: false
-        val ids = values.drop(1).filterIsInstance<String>()
-        CreatePlaylistSheetRequest(trackIds = if (fromSelection) ids else null)
-    },
-)
-
-internal fun shouldShowHeaderBlur(
-    isContentScrolled: Boolean,
-    destinationChanged: Boolean,
-    previousHeaderWasBlurred: Boolean,
-): Boolean = isContentScrolled || (destinationChanged && previousHeaderWasBlurred)
-
-internal fun homeGreetingTitleRes(hour: Int): Int = when (hour) {
-    in 0..11 -> R.string.home_greeting_morning
-    in 12..16 -> R.string.home_greeting_afternoon
-    in 17..20 -> R.string.home_greeting_evening
-    else -> R.string.home_greeting_night
-}
-
-@Composable
-private fun AlbumHeroHeaderGradient(color: Color?, visible: Boolean) {
-    val fade by animateFloatAsState(
-        targetValue = if (visible) 1f else 0f,
-        animationSpec = tween(1500, easing = FastOutSlowInEasing),
-        label = "album-header-glass-colour-fade",
-    )
-    color?.takeIf { fade > 0.01f }?.let {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(180.dp)
-                .background(
-                    Brush.verticalGradient(
-                        0f to it.copy(alpha = 0.36f * fade),
-                        1f to it.copy(alpha = 0f),
-                    ),
-                ),
-        )
-    }
-}
-
-@Composable
-private fun LazyListState.resetAfterPagePop(generation: Int) {
-    LaunchedEffect(generation) {
-        if (generation > 0) scrollToItem(0)
-    }
-}
-
 @Composable
 internal fun App(
     uiState: AppUiState = AppUiState(),

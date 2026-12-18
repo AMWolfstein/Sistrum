@@ -90,46 +90,46 @@ internal data class FavoriteChange(val trackID: String, val isFavorite: Boolean)
  * active scan and never deletes existing tracks.
  */
 internal class LibraryService(
-    private val repository: LocalLibraryRepository,
-    private val files: LibraryFiles,
-    private val extractor: MetadataExtractor,
-    private val artwork: ArtworkCache,
-    private val identity: (String) -> String = Md5LibraryIdentity::id,
-    private val clock: LibraryClock = SystemLibraryClock,
-    private val scheduling: ScanScheduling = ScanScheduling.None,
-    private val foregroundOwner: ForegroundScanOwner = ForegroundScanOwner.Direct,
+    internal val repository: LocalLibraryRepository,
+    internal val files: LibraryFiles,
+    internal val extractor: MetadataExtractor,
+    internal val artwork: ArtworkCache,
+    internal val identity: (String) -> String = Md5LibraryIdentity::id,
+    internal val clock: LibraryClock = SystemLibraryClock,
+    internal val scheduling: ScanScheduling = ScanScheduling.None,
+    internal val foregroundOwner: ForegroundScanOwner = ForegroundScanOwner.Direct,
     workers: Int = 8,
-    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-    private val scanDispatcher: CoroutineDispatcher? = null,
-    private val onChanged: suspend () -> Unit = {},
-    private val onTracksDeleted: suspend (Set<String>) -> Unit = {},
+    internal val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    internal val scanDispatcher: CoroutineDispatcher? = null,
+    internal val onChanged: suspend () -> Unit = {},
+    internal val onTracksDeleted: suspend (Set<String>) -> Unit = {},
     private val onFavoriteChanged: suspend (FavoriteChange) -> Unit = {},
-    private val editRegistry: com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry =
+    internal val editRegistry: com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry =
         com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry(),
 ) {
-    private val workers = maxOf(1, minOf(workers, 8))
-    private val _snapshot = MutableStateFlow(LibrarySnapshot())
+    internal val workers = maxOf(1, minOf(workers, 8))
+    internal val _snapshot = MutableStateFlow(LibrarySnapshot())
     private val _favoriteChanges = MutableSharedFlow<FavoriteChange>(extraBufferCapacity = 64)
-    private val busy = AtomicBoolean(false)
-    private var state: LocalLibraryState? = null
-    private var scheduler: Job? = null
-    private var mutation: Job? = null
-    @Volatile private var stopped = false
-    private val admissionLock = Any()
-    private val relinkOutcomes = java.util.concurrent.ConcurrentHashMap<Long, CompletableDeferred<Unit>>()
-    private var admissionCounter = 0L
-    private val completedAdmission = MutableStateFlow(0L)
-    private var admission: Admission? = null
+    internal val busy = AtomicBoolean(false)
+    internal var state: LocalLibraryState? = null
+    internal var scheduler: Job? = null
+    internal var mutation: Job? = null
+    @Volatile internal var stopped = false
+    internal val admissionLock = Any()
+    internal val relinkOutcomes = java.util.concurrent.ConcurrentHashMap<Long, CompletableDeferred<Unit>>()
+    internal var admissionCounter = 0L
+    internal val completedAdmission = MutableStateFlow(0L)
+    internal var admission: Admission? = null
 
-    private enum class ScanOwner { User, Scheduler, Worker }
-    private enum class SchedulerStart { Startup, Immediate, AfterWorkerScan }
+    internal enum class ScanOwner { User, Scheduler, Worker }
+    internal enum class SchedulerStart { Startup, Immediate, AfterWorkerScan }
 
     /**
      * One reserved run. A request keeps its [id] until the admitted operation
      * consumes it, so a Cancel that arrives before consumption can release the
      * Busy reservation without releasing a newer run.
      */
-    private class Admission(val id: Long, val owner: ScanOwner, val scan: Boolean) {
+    internal class Admission(val id: Long, val owner: ScanOwner, val scan: Boolean) {
         var cancelled = false
         var workStarted = false
         var job: Job? = null
@@ -202,24 +202,6 @@ internal class LibraryService(
         if (release) failBusy(LibraryPhase.Cancelled)
     }
 
-    private fun cancelAdmission(workerOnly: Boolean, onlyId: Long? = null) {
-        var release = false
-        val job = synchronized(admissionLock) {
-            val active = admission
-            if (active == null) return
-            if (workerOnly && (active.owner != ScanOwner.Worker || !active.scan)) return
-            if (onlyId != null && active.id != onlyId) return
-            active.cancelled = true
-            if (active.job == null && !active.workStarted) {
-                release = true
-                null
-            } else {
-                active.job
-            }
-        }
-        if (release) failBusy(LibraryPhase.Cancelled) else job?.cancel()
-    }
-
     /**
      * A WorkManager wake replaces the in-process startup pass. No interval is
      * scheduled here: the worker calls [onWorkerScanFinished] after its run so
@@ -273,49 +255,6 @@ internal class LibraryService(
         addFolderNow(locator, admission)
     }
 
-    private suspend fun addFolderNow(locator: String, id: Long) {
-        if (!markWorkStarted(id)) return
-        if (stopped) {
-            failIfCurrent(id, LibraryPhase.Cancelled)
-            return
-        }
-        val gate = CompletableDeferred<List<AccessibleFolder>>()
-        var started = false
-        try {
-            mutate {
-                val folder = files.select(locator)
-                try {
-                    currentCoroutineContext().ensureActive()
-                    if (stopped) throw CancellationException("The library service is shutting down")
-                    val current = repository.state()
-                    val children = current.folders
-                        .filter { LibraryPolicy.contains(root = folder.path, path = it.path) }
-                        .map { it.id }
-                    repository.addFolder(WatchedFolder(folder.id, folder.path), folder.bookmark, children)
-                } catch (error: Throwable) {
-                    discardRejected(folder)
-                    throw error
-                }
-                refresh()
-                currentCoroutineContext().ensureActive()
-                if (stopped) throw CancellationException("The library service is shutting down")
-                // The registration is committed like Swift's mutate, but a
-                // cancel that arrived during admission prevents the scan.
-                if (!admissionCancelled(id)) {
-                    gate.complete(listOf(folder))
-                    started = startScan(id, gate, fullSync = false)
-                }
-            }
-            if (!started) failIfCurrent(id, LibraryPhase.Cancelled)
-        } catch (cancelled: CancellationException) {
-            if (!started) failIfCurrent(id, LibraryPhase.Cancelled)
-            throw cancelled
-        } catch (error: Throwable) {
-            if (!started) failIfCurrent(id, LibraryPhase.Failed)
-            throw error
-        }
-    }
-
     suspend fun restoreAccess(folder: WatchedFolder, locator: String) {
         val id = begin(false, LibraryPhase.Scanning, ScanOwner.User)
             ?: throw LibraryException(LibraryError.Busy)
@@ -344,53 +283,6 @@ internal class LibraryService(
     /** Runs a relink already reserved by [restoreAccess] and started by the foreground service. */
     internal suspend fun restoreAccessAdmitted(folder: WatchedFolder, locator: String, admission: Long) {
         restoreAccessNow(folder, locator, admission)
-    }
-
-    private suspend fun restoreAccessNow(folder: WatchedFolder, locator: String, id: Long) {
-        if (!markWorkStarted(id)) return
-        if (stopped) {
-            failIfCurrent(id, LibraryPhase.Cancelled)
-            return
-        }
-        val gate = CompletableDeferred<List<AccessibleFolder>>()
-        var started = false
-        try {
-            mutate {
-                val selected = files.select(locator)
-                try {
-                    currentCoroutineContext().ensureActive()
-                    if (stopped || selected.path != folder.path) {
-                        throw LibraryException(LibraryError.UnavailableFolder)
-                    }
-                    val current = repository.state()
-                    if (current.folders.none { it.id == folder.id }) {
-                        throw LibraryException(LibraryError.UnavailableFolder)
-                    }
-                    repository.updateBookmark(folder.id, selected.bookmark)
-                } catch (error: Throwable) {
-                    discardRejected(selected)
-                    throw error
-                }
-                refresh()
-                relinkOutcomes[id]?.complete(Unit)
-                currentCoroutineContext().ensureActive()
-                if (stopped) throw CancellationException("The library service is shutting down")
-                if (!admissionCancelled(id)) {
-                    val restored = AccessibleFolder(folder.id, folder.path, selected.bookmark)
-                    gate.complete(listOf(restored))
-                    started = startScan(id, gate, fullSync = false)
-                }
-            }
-            if (!started) failIfCurrent(id, LibraryPhase.Cancelled)
-        } catch (cancelled: CancellationException) {
-            relinkOutcomes[id]?.completeExceptionally(LibraryException(LibraryError.UnavailableFolder))
-            if (!started) failIfCurrent(id, LibraryPhase.Cancelled)
-            throw cancelled
-        } catch (error: Throwable) {
-            relinkOutcomes[id]?.completeExceptionally(error)
-            if (!started) failIfCurrent(id, LibraryPhase.Failed)
-            throw error
-        }
     }
 
     suspend fun removeFolder(folder: WatchedFolder) {
@@ -542,79 +434,9 @@ internal class LibraryService(
         syncNow(background, admitted = true, admission = id)
     }
 
-    /**
-     * One timer pass. Returns false when the foreground owner refused and
-     * handed the scan to the WorkManager fallback, which schedules the next
-     * pass itself after it finishes. Otherwise the pass has completed when
-     * this returns, so the interval always counts from completion.
-     */
-    private suspend fun timerPass(): Boolean {
-        if (!foregroundOwner.ownsScans) {
-            sync(background = true)
-            waitForSync()
-            return true
-        }
-        val id = begin(true, LibraryPhase.Scanning, ScanOwner.Scheduler)
-        if (id == null) {
-            // A run is active: leave it alone and wait for it, like Swift's Busy.
-            val active = synchronized(admissionLock) { admission?.id }
-            if (active != null) completedAdmission.first { it >= active }
-            return true
-        }
-        val accepted = try {
-            foregroundOwner.request(ForegroundScanRequest.FullSync(id, true))
-        } catch (error: Throwable) {
-            report(error, "")
-            failIfCurrent(id, LibraryPhase.Failed)
-            return true
-        }
-        if (!accepted) {
-            failIfCurrent(id, LibraryPhase.Cancelled)
-            return false
-        }
-        completedAdmission.first { it >= id }
-        return true
-    }
-
     /** Runs a full sync already reserved by [sync] and started by the foreground service. */
     internal suspend fun syncAdmitted(background: Boolean, admission: Long) {
         syncNow(background, admitted = true, admission = admission)
-    }
-
-    private suspend fun syncNow(background: Boolean, admitted: Boolean, admission: Long) {
-        if (!markWorkStarted(admission)) {
-            if (!admitted) failIfCurrent(admission, LibraryPhase.Cancelled)
-            return
-        }
-        if (stopped) {
-            failIfCurrent(admission, LibraryPhase.Cancelled)
-            return
-        }
-        val gate = CompletableDeferred<List<AccessibleFolder>>()
-        var started = false
-        try {
-            refresh()
-            currentCoroutineContext().ensureActive()
-            if (stopped) throw CancellationException("The library service is shutting down")
-            val folders = repository.folderGrants().map {
-                AccessibleFolder(it.id, it.path, it.bookmark)
-            }
-            // A cancel during state/grant reads is remembered by the token,
-            // even though the scan job does not exist yet.
-            if (!admissionCancelled(admission)) {
-                gate.complete(folders)
-                started = startScan(admission, gate, fullSync = true)
-            }
-            if (!started) failIfCurrent(admission, LibraryPhase.Cancelled)
-        } catch (cancelled: CancellationException) {
-            if (!started) failIfCurrent(admission, LibraryPhase.Cancelled)
-            throw cancelled
-        } catch (error: Throwable) {
-            if (!started) {
-                report(error, "")
-                failIfCurrent(admission, LibraryPhase.Failed)
-            }
-        }
     }
 
     suspend fun toggleFavorite(id: String): Boolean = updateFavorite(id, null)
@@ -735,78 +557,17 @@ internal class LibraryService(
         }
     }
 
-    private suspend fun run(folders: List<AccessibleFolder>, fullSync: Boolean) {
-        val settings = _snapshot.value.settings
-        val priorCount = _snapshot.value.count
-        val force = (state?.metadataVersion ?: 0) < MetadataVersion
-        try {
-            for (original in folders) {
-                currentCoroutineContext().ensureActive()
-                try {
-                    var folder = original
-                    files.refreshedBookmark(folder)?.let { bookmark ->
-                        repository.updateBookmark(folder.id, bookmark)
-                        folder = folder.copy(bookmark = bookmark)
-                    }
-                    val selected = folder
-                    files.withAccess(selected) {
-                        scanFolder(selected, settings, force)
-                    }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: Throwable) {
-                    report(error, original.path)
-                }
-            }
-            currentCoroutineContext().ensureActive()
-            if (fullSync && state?.appliedSignature != settings.signature()) {
-                setPhase(LibraryPhase.Splitting)
-                val tracks = repository.tracks(root = null)
-                _snapshot.update {
-                    it.copy(total = tracks.size, current = 0, revision = it.revision + 1)
-                }
-                for (metadata in tracks) {
-                    currentCoroutineContext().ensureActive()
-                    repository.persist(LibraryPolicy.build(metadata, settings, identity))
-                    _snapshot.update { snapshot ->
-                        val current = snapshot.current + 1
-                        snapshot.copy(
-                            current = current,
-                            path = metadata.track.path,
-                            revision = if (current % 32 == 0) snapshot.revision + 1 else snapshot.revision,
-                        )
-                    }
-                }
-                repository.applySyncState(signature = settings.signature(), metadataVersion = null)
-            }
-            if (_snapshot.value.failed == 0) {
-                repository.applySyncState(
-                    signature = if (priorCount == 0) settings.signature() else null,
-                    metadataVersion = if (fullSync) MetadataVersion else null,
-                )
-            }
-            currentCoroutineContext().ensureActive()
-            artwork.cleanup { repository.artworkKeys() }
-            onChanged()
-            refresh()
-            setPhase(LibraryPhase.Complete)
-        } catch (cancelled: CancellationException) {
-            setPhase(LibraryPhase.Cancelled)
-            withContext(NonCancellable) { runCatching { refresh() } }
-        } catch (error: Throwable) {
-            report(error, _snapshot.value.path)
-            setPhase(LibraryPhase.Failed)
-        } finally {
-            finishBusy()
-        }
-    }
-
-    private sealed interface Parsed {
+    internal sealed interface Parsed {
         data class Metadata(val value: MetadataRead, val epoch: Long) : Parsed
         data class Failure(val path: String, val message: String) : Parsed
     }
 
-    private suspend fun scanFolder(folder: AccessibleFolder, settings: LibrarySettings, force: Boolean) {
+    /** A metadata edit changed the database without a folder scan. */
+    internal suspend fun notifyExternalEdit() {
+        refresh()
+    }
+
+    internal suspend fun scanFolder(folder: AccessibleFolder, settings: LibrarySettings, force: Boolean) {
         setPhase(LibraryPhase.Scanning)
         _snapshot.update { it.copy(path = folder.path, revision = it.revision + 1) }
         val scan = files.scan(folder)
@@ -974,248 +735,7 @@ internal class LibraryService(
         refresh()
     }
 
-    private suspend fun notifyTracksDeleted(ids: Set<String>) {
-        if (ids.isEmpty()) return
-        // The deletion is already committed, even if the scan was just cancelled.
-        withContext(NonCancellable) { onTracksDeleted(ids) }
-    }
-
-    private fun schedule(start: SchedulerStart) {
-        scheduler?.cancel()
-        scheduler = scope.launch {
-            try {
-                when (start) {
-                    SchedulerStart.Startup -> {
-                        clock.sleep(schedulerStartupDelay)
-                        waitForSync()
-                    }
-                    SchedulerStart.AfterWorkerScan -> {
-                        // The worker just scanned. Wait one full interval before
-                        // the in-process timer scans again; never fire the
-                        // startup pass that a cold WorkManager wake would
-                        // otherwise duplicate.
-                        val period = _snapshot.value.settings.periodSeconds
-                        if (period == null) return@launch
-                        clock.sleep(period.seconds)
-                    }
-                    SchedulerStart.Immediate -> Unit
-                }
-                while (!stopped) {
-                    val settings = _snapshot.value.settings
-                    if (settings.interval == "manual") break
-                    if (!timerPass()) break
-                    val period = settings.periodSeconds
-                    if (period != null) clock.sleep(period.seconds) else break
-                }
-            } catch (_: CancellationException) {
-                // Re-scheduling and shutdown both cancel this loop.
-            } catch (error: Throwable) {
-                report(error, "")
-            }
-        }
-    }
-
-    /** A metadata edit changed the database without a folder scan. */
-    internal suspend fun notifyExternalEdit() {
-        refresh()
-    }
-
-    private suspend fun refresh() {
-        val state = repository.state()
-        this.state = state
-        _snapshot.update {
-            it.copy(
-                folders = state.folders,
-                settings = state.settings,
-                count = state.trackCount,
-                pendingResync = state.trackCount > 0 && state.appliedSignature != state.settings.signature(),
-                revision = it.revision + 1,
-            )
-        }
-    }
-
-    /**
-     * A rejected pick must not keep a long-term platform grant. A grant that
-     * another watched folder already owns is left alone.
-     */
-    private suspend fun discardRejected(selected: AccessibleFolder) {
-        withContext(NonCancellable) {
-            runCatching {
-                val owned = repository.folderGrants().map { AccessibleFolder(it.id, it.path, it.bookmark) }
-                files.discard(selected, owned)
-            }
-        }
-    }
-
-    private fun admissionCancelled(id: Long): Boolean = synchronized(admissionLock) {
-        admission?.let { it.id == id && it.cancelled } ?: true
-    }
-
-    private fun markWorkStarted(id: Long): Boolean = synchronized(admissionLock) {
-        val active = admission ?: return@synchronized false
-        if (active.id != id || active.cancelled) return@synchronized false
-        active.workStarted = true
-        true
-    }
-
-    private fun begin(
-        background: Boolean,
-        phase: LibraryPhase,
-        owner: ScanOwner,
-        scan: Boolean = true,
-    ): Long? {
-        if (stopped || !busy.compareAndSet(false, true)) return null
-        val id = synchronized(admissionLock) {
-            val next = Admission(++admissionCounter, owner, scan)
-            admission = next
-            next.id
-        }
-        _snapshot.update {
-            it.copy(
-                busy = true,
-                background = background,
-                phase = phase,
-                current = 0,
-                total = 0,
-                path = "",
-                failed = 0,
-                issues = emptyList(),
-                revision = it.revision + 1,
-            )
-        }
-        return id
-    }
-
-    /**
-     * Starts the scan job after state/registration work. The completion hook
-     * releases Busy even when the coroutine body never runs, which is what
-     * `launch(start = LAZY)` plus an immediate cancel can do.
-     */
-    private fun startScan(
-        id: Long,
-        gate: CompletableDeferred<List<AccessibleFolder>>,
-        fullSync: Boolean,
-    ): Boolean {
-        val scanJob = synchronized(admissionLock) {
-            val active = admission
-            if (active == null || active.id != id || active.cancelled) return false
-            val job = scope.launch(
-                context = scanDispatcher ?: EmptyCoroutineContext,
-                start = CoroutineStart.LAZY,
-            ) {
-                run(gate.await(), fullSync)
-            }
-            active.job = job
-            job
-        }
-        scanJob.invokeOnCompletion { cause -> onScanCompleted(id, cause) }
-        if (!scanJob.start()) {
-            synchronized(admissionLock) {
-                if (admission?.id == id && admission?.job === scanJob) admission?.job = null
-            }
-            return false
-        }
-        return true
-    }
-
-    private fun onScanCompleted(id: Long, cause: Throwable?) {
-        val release = synchronized(admissionLock) {
-            val active = admission ?: return@synchronized false
-            if (active.id != id) return@synchronized false
-            active.job = null
-            busy.get()
-        }
-        if (release) {
-            failBusy(
-                if (cause is CancellationException) LibraryPhase.Cancelled else LibraryPhase.Failed,
-            )
-        }
-    }
-
-    private fun failIfCurrent(id: Long, phase: LibraryPhase) {
-        val current = synchronized(admissionLock) { admission?.id == id }
-        if (current) failBusy(phase)
-    }
-
-    private fun claimAdmission(id: Long, job: Job) = synchronized(admissionLock) {
-        val active = admission?.takeIf { it.id == id && !it.cancelled }
-            ?: throw CancellationException("Playlist import cancelled")
-        active.job = job
-        active.workStarted = true
-    }
-
-    private fun ownsAdmission(id: Long): Boolean = synchronized(admissionLock) { admission?.id == id }
-
-    /** Releases only the caller's own run, never a later one. */
-    private fun finishBusy(id: Long) = synchronized(admissionLock) {
-        if (admission?.id == id) finishBusy()
-    }
-
-    private fun finishBusy() {
-        synchronized(admissionLock) { markCompleted(); admission = null }
-        busy.set(false)
-        _snapshot.update { it.copy(busy = false, revision = it.revision + 1) }
-    }
-
-    private fun markCompleted() {
-        admission?.let {
-            completedAdmission.value = maxOf(completedAdmission.value, it.id)
-            // A relink released before it wrote the bookmark never hangs its caller.
-            relinkOutcomes[it.id]?.completeExceptionally(LibraryException(LibraryError.UnavailableFolder))
-        }
-    }
-
-    private fun failBusy(phase: LibraryPhase) {
-        synchronized(admissionLock) { markCompleted(); admission = null }
-        busy.set(false)
-        _snapshot.update { it.copy(busy = false, phase = phase, revision = it.revision + 1) }
-    }
-
-    private fun setPhase(phase: LibraryPhase) {
-        _snapshot.update { it.copy(phase = phase, revision = it.revision + 1) }
-    }
-
-    private fun applyScheduling(settings: LibrarySettings) {
-        try {
-            scheduling.apply(settings)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Throwable) {
-            // A platform scheduler failure must not take the scanner down; the
-            // in-process timer still runs and the error stays visible.
-            report(error, "")
-        }
-    }
-
-    private fun report(error: Throwable, path: String) {
-        report(LibraryIssue(path, error.message?.takeIf { it.isNotBlank() } ?: error::class.java.simpleName))
-    }
-
-    private fun report(issue: LibraryIssue) {
-        _snapshot.update {
-            it.copy(
-                failed = it.failed + 1,
-                // Keep a bounded diagnostic sample even for a library with many
-                // broken files, exactly like the desktop service.
-                issues = if (it.issues.size < 100) it.issues + issue else it.issues,
-                revision = it.revision + 1,
-            )
-        }
-    }
-
-    private suspend fun <T> mutate(operation: suspend () -> T): T {
-        val task = scope.async { operation() }
-        mutation = task
-        try {
-            // A folder mutation accepted by the service survives cancellation
-            // of the caller, matching the Swift mutate helper.
-            return withContext(NonCancellable) { task.await() }
-        } finally {
-            if (mutation === task) mutation = null
-        }
-    }
-
-    private companion object {
+    internal companion object {
         const val MetadataVersion = 1
     }
 }

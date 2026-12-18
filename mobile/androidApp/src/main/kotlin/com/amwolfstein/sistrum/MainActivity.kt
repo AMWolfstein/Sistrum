@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private var libraryRelinkFolder: WatchedFolder? = null
+    internal var libraryRelinkFolder: WatchedFolder? = null
     private val libraryFolderPicker = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) handleLibraryFolderPicked(uri)
     }
@@ -168,7 +168,7 @@ class MainActivity : ComponentActivity() {
     private val artistArtworkEditorViewModel: ArtistArtworkEditorViewModel by viewModels {
         ArtistArtworkEditorViewModel.Factory(application as SistrumApplication)
     }
-    private val metadataEditViewModel: com.amwolfstein.sistrum.ui.screens.MetadataEditViewModel by viewModels {
+    internal val metadataEditViewModel: com.amwolfstein.sistrum.ui.screens.MetadataEditViewModel by viewModels {
         com.amwolfstein.sistrum.ui.screens.MetadataEditViewModel.Factory(application as SistrumApplication)
     }
     private var artistArtworkEditing: LibraryArtist? = null
@@ -200,7 +200,7 @@ class MainActivity : ComponentActivity() {
             resolver.openInputStream(uri)?.use { input -> input.readBounded(32 shl 20) }
         }
     }
-    private val metadataArtworkExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+    internal val metadataArtworkExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data
         if (uri == null) {
             metadataEditViewModel.cancelArtworkExport()
@@ -208,7 +208,7 @@ class MainActivity : ComponentActivity() {
             metadataEditViewModel.completeArtworkExport(exportDocument(uri))
         }
     }
-    private val metadataOriginalExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+    internal val metadataOriginalExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data
         if (uri == null) {
             metadataEditViewModel.cancelOriginalExport()
@@ -216,7 +216,7 @@ class MainActivity : ComponentActivity() {
             metadataEditViewModel.completeOriginalExport(exportDocument(uri))
         }
     }
-    private val metadataRecoveredExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+    internal val metadataRecoveredExporter = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data
         if (uri == null) {
             metadataEditViewModel.cancelRecoveryExport()
@@ -245,14 +245,14 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
-    private var activityStarted = false
+    internal var activityStarted = false
     /** A playback command may have stopped the service while storage was failed. */
-    private var playbackRestartPending = false
-    private var systemMusicVolumeState by mutableFloatStateOf(0f)
+    internal var playbackRestartPending = false
+    internal var systemMusicVolumeState by mutableFloatStateOf(0f)
     private val viewModel: MainViewModel by viewModels {
         MainViewModel.Factory(ThemePreferences(applicationContext))
     }
-    private val librarySettingsViewModel: LibrarySettingsViewModel by viewModels()
+    internal val librarySettingsViewModel: LibrarySettingsViewModel by viewModels()
     private val analysisSettingsViewModel: com.amwolfstein.sistrum.ui.screens.AnalysisSettingsViewModel by viewModels()
     private val libraryDisplayPreferences by lazy { LibraryDisplayPreferences(applicationContext) }
     private val localDetailSnapshots: LocalDetailSnapshots by lazy {
@@ -384,7 +384,7 @@ class MainActivity : ComponentActivity() {
 
     private fun bootstrap(): LibraryBootstrap = (application as SistrumApplication).bootstrap
 
-    private fun bootstrapReady(): Boolean = bootstrap().status.value is BootstrapStatus.Ready
+    internal fun bootstrapReady(): Boolean = bootstrap().status.value is BootstrapStatus.Ready
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.amwolfstein.sistrum.settings.AppLocale.wrap(newBase))
@@ -1125,70 +1125,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun exportMetadataArtwork() {
-        val data = metadataEditViewModel.beginArtworkExport() ?: return
-        val mime = runCatching { com.amwolfstein.sistrum.library.metadata.MetadataArtworkValidator.mime(data) }
-            .getOrDefault("image/jpeg")
-        val extension = if (mime == "image/png") "png" else "jpg"
-        metadataArtworkExporter.launch(
-            Intent(Intent.ACTION_CREATE_DOCUMENT)
-                .setType(mime)
-                .putExtra(Intent.EXTRA_TITLE, "Artwork.$extension"),
-        )
-    }
-
-    private fun exportMetadataOriginal(name: String) {
-        if (!metadataEditViewModel.beginOriginalExport()) return
-        metadataOriginalExporter.launch(originalDocumentIntent(name))
-    }
-
-    @androidx.compose.runtime.Composable
-    private fun MetadataRecoveryPrompt() {
-        val problems by (application as SistrumApplication).metadataEditTransaction.recoveryProblems
-            .collectAsStateWithLifecycle()
-        val exportFailed by metadataEditViewModel.recoveryExportFailed.collectAsStateWithLifecycle()
-        var dismissed by androidx.compose.runtime.saveable.rememberSaveable {
-            androidx.compose.runtime.mutableStateOf(listOf<String>())
-        }
-        val paths = problems.mapNotNull { it.path }.distinct().filterNot { it in dismissed }
-        if (paths.isEmpty()) return
-        SistrumTheme(themeMode = ThemeMode.System) {
-            com.amwolfstein.sistrum.ui.screens.MetadataRecoveryDialog(
-                paths = paths,
-                exportFailed = exportFailed,
-                onSaveOriginal = { path ->
-                    metadataEditViewModel.beginRecoveryExport(path)
-                    metadataRecoveredExporter.launch(originalDocumentIntent(path.substringAfterLast('/')))
-                },
-                onDismiss = { dismissed = dismissed + paths },
-            )
-        }
-    }
-
-    private fun originalDocumentIntent(name: String) = Intent(Intent.ACTION_CREATE_DOCUMENT)
-        .setType("audio/*")
-        .putExtra(Intent.EXTRA_TITLE, name)
-
-    /** Holds only the application resolver, so an export can finish after this Activity is gone. */
-    private fun exportDocument(uri: android.net.Uri): com.amwolfstein.sistrum.library.metadata.ExportTarget {
-        val resolver = applicationContext.contentResolver
-        return object : com.amwolfstein.sistrum.library.metadata.ExportTarget {
-            override fun output() = resolver.openOutputStream(uri, "wt") ?: error("No output stream")
-            override fun input() = resolver.openInputStream(uri) ?: error("No input stream")
-            override fun delete() {
-                android.provider.DocumentsContract.deleteDocument(resolver, uri)
-            }
-        }
-    }
-
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         updateRequestedOrientation(newConfig)
-    }
-
-    private fun updateRequestedOrientation(configuration: Configuration) {
-        val orientation = appRequestedOrientation(configuration.smallestScreenWidthDp)
-        if (requestedOrientation != orientation) requestedOrientation = orientation
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -1238,56 +1177,10 @@ class MainActivity : ComponentActivity() {
         return WatchedFolder(id, path)
     }
 
-    /**
-     * The single drain path for started work. Nothing is delivered while the
-     * Activity is stopped; a pending playback restart stays queued until Ready.
-     */
-    private fun deliverStartedWork() {
-        if (!activityStarted || !bootstrapReady()) return
-        if (playbackRestartPending) {
-            // Stays pending if Android refuses, so the next start tries again.
-            runCatching { startService(Intent(this, PlaybackService::class.java)) }
-                .onSuccess { playbackRestartPending = false }
-        }
-    }
-
-    private fun updateSystemBarAppearance(darkTheme: Boolean, fullScreenPlayerVisible: Boolean) {
-        val lightSystemBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        val statusBarAppearance = if (darkTheme || fullScreenPlayerVisible) {
-            0
-        } else {
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-        }
-        val navigationBarAppearance = if (darkTheme) {
-            0
-        } else {
-            WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-        }
-        window.insetsController?.setSystemBarsAppearance(
-            statusBarAppearance or navigationBarAppearance,
-            lightSystemBars,
-        )
-    }
-
     private companion object {
         const val NotificationPermissionRequest = 51
         const val RelinkFolderIDKey = "relink_folder_id"
         const val RelinkFolderPathKey = "relink_folder_path"
-    }
-
-    private fun currentSystemMusicVolume(): Float {
-        val manager = getSystemService(AudioManager::class.java)
-        return normalizeSystemMusicVolume(
-            current = manager.getStreamVolume(AudioManager.STREAM_MUSIC),
-            maximum = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC),
-        )
-    }
-
-    private fun setSystemMusicVolume(volume: Float) {
-        val manager = getSystemService(AudioManager::class.java)
-        val maximum = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        manager.setStreamVolume(AudioManager.STREAM_MUSIC, (maximum * volume).roundToInt(), 0)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
@@ -1298,59 +1191,6 @@ class MainActivity : ComponentActivity() {
         return super.onKeyDown(keyCode, event)
     }
 
-    private fun predictSystemMusicVolumeChange(direction: Int) {
-        val manager = getSystemService(AudioManager::class.java)
-        val maximum = manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-        systemMusicVolumeState = adjustSystemMusicVolume(systemMusicVolumeState, maximum, direction)
-    }
-
-    private fun openMediaOutputSwitcher() {
-        if (canShowSystemMediaOutputSwitcher(Build.VERSION.SDK_INT)) {
-            showSystemOutputSwitcher(
-                router = MediaRouter2.getInstance(this),
-                sessionToken = AndroidPlaybackSession.tokenOrNull(),
-            )
-        }
-    }
-
-    private fun isDarkTheme(themeMode: ThemeMode): Boolean = when (themeMode) {
-        ThemeMode.System -> {
-            resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        }
-        ThemeMode.Light -> false
-        ThemeMode.Dark, ThemeMode.Oled -> true
-    }
-}
-
-internal fun canShowSystemMediaOutputSwitcher(sdkInt: Int): Boolean =
-    sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE
-
-internal fun normalizeSystemMusicVolume(current: Int, maximum: Int): Float =
-    current.coerceIn(0, maximum.coerceAtLeast(1)).toFloat() / maximum.coerceAtLeast(1)
-
-internal fun adjustSystemMusicVolume(current: Float, maximum: Int, direction: Int): Float =
-    normalizeSystemMusicVolume(
-        current = (current.coerceIn(0f, 1f) * maximum.coerceAtLeast(1)).roundToInt() + direction,
-        maximum = maximum,
-    )
-
-/**
- * Android 16 QPR 1 added the session-bound overload. Reflection keeps the app
- * buildable with API 36 while using it on devices where the platform provides it.
- */
-internal fun showSystemOutputSwitcher(router: MediaRouter2, sessionToken: MediaSession.Token?): Boolean {
-    if (sessionToken != null) {
-        val method = router.javaClass.methods.firstOrNull { candidate ->
-            candidate.name == "showSystemOutputSwitcher" &&
-                candidate.parameterTypes.contentEquals(arrayOf(MediaSession.Token::class.java))
-        }
-        if (method != null) {
-            runCatching { method.invoke(router, sessionToken) as Boolean }.getOrNull()?.let { result ->
-                return result
-            }
-        }
-    }
-    return router.showSystemOutputSwitcher()
 }
 
 @Preview
@@ -1358,7 +1198,3 @@ internal fun showSystemOutputSwitcher(router: MediaRouter2, sessionToken: MediaS
 fun AppAndroidPreview() {
     App()
 }
-
-internal fun appRequestedOrientation(smallestScreenWidthDp: Int): Int =
-    if (smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_USER
-    else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT

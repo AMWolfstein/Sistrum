@@ -1,0 +1,64 @@
+{
+  "state": {
+    "awaiting_commit": "TOR008",
+    "base": "b413e1269455f03373a03c636aedc8226b1a4dc3",
+    "checks": {
+      ":androidApp:assembleDevDebug": 0,
+      ":androidApp:assembleProdDebug": 0,
+      ":androidApp:testDevDebugUnitTest": 0,
+      ":androidApp:testProdDebugUnitTest": 0,
+      ":sharedLogic:testAndroidHostTest": 0,
+      "[\"bash\", \"-c\", \"set -e; bash mobile/tools/parity/build.sh; rm -f mobile/build/host-jni/*.so; cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni; cmake --build mobile/build/host-jni --parallel 4; l=$(ls mobile/build/host-jni/lib*_lyrics.so); ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest -PlyricsHostLibrary=build/host-jni/$(basename $l) -PhostJniDir=build/host-jni\"]": 0
+    },
+    "completed_tasks": [
+      "T001"
+    ],
+    "contract_hash": "ffb1912277e818f2571f1093316d42c924bcd1b29b73d40a2bf890c9c139d34c",
+    "design_hash": "efe9a139b1c10d9b416b8c7957396ccdff257eab1a267acf2d6b48f4e9b81c2b",
+    "failures": 0,
+    "final_pending": true,
+    "fixtures": [],
+    "graph": {
+      "error": "Traceback (most recent call last):\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 264, in <module>\n    main()\n    ~~~~^^\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 240, in main\n    path, data = update(root, args.paths, args.workflow)\n                 ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 163, in update\n    native_bindings=native_bindings.inventory(texts, jvm_symbols(result['nodes'], texts)),\n                                                     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/codegraph/code_tools.py\", line 96, in jvm_symbols\n    code = native_bindings.masked(texts[file])\n                                  ~~~~~^^^^^^\nKeyError: 'mobile/androidApp/src/androidTest/kotlin/com/amwolfstein/sistrum/InsightContentTest.kt'\n",
+      "output": "",
+      "status": "FAILED"
+    },
+    "id": "TOR008",
+    "mode": "fix",
+    "plan_hash": "ced48b1b7e0152958bb7167cdae7eb59ccbcb6768de79b62a11ccbdfd00c7f04",
+    "review_evidence": {
+      "author": "Ptah",
+      "debt_schema": 1,
+      "evidence": "workflow/tasks/TOR008/evidence/T001-review.md",
+      "report_hash": "9e6625575705454d151c3d873d7e836deffc043634c6d7abed8069290f5f8c16",
+      "result": "PASS",
+      "reviewer": "Anubis",
+      "snapshot": "b3cd25e0d6a5a99383be0411934bc03f13122250cf3eda4edb3fb563e639e4b3"
+    },
+    "task_evidence": {
+      "T001": {
+        "checks": {
+          ":androidApp:assembleDevDebug": 0,
+          ":androidApp:assembleProdDebug": 0,
+          ":androidApp:testDevDebugUnitTest": 0,
+          ":androidApp:testProdDebugUnitTest": 0,
+          ":sharedLogic:testAndroidHostTest": 0,
+          "[\"bash\", \"-c\", \"set -e; bash mobile/tools/parity/build.sh; rm -f mobile/build/host-jni/*.so; cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni; cmake --build mobile/build/host-jni --parallel 4; l=$(ls mobile/build/host-jni/lib*_lyrics.so); ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest -PlyricsHostLibrary=build/host-jni/$(basename $l) -PhostJniDir=build/host-jni\"]": 0
+        },
+        "review": {
+          "author": "Ptah",
+          "debt_schema": 1,
+          "evidence": "workflow/tasks/TOR008/evidence/T001-review.md",
+          "report_hash": "9e6625575705454d151c3d873d7e836deffc043634c6d7abed8069290f5f8c16",
+          "result": "PASS",
+          "reviewer": "Anubis",
+          "snapshot": "b3cd25e0d6a5a99383be0411934bc03f13122250cf3eda4edb3fb563e639e4b3"
+        },
+        "snapshot": "b3cd25e0d6a5a99383be0411934bc03f13122250cf3eda4edb3fb563e639e4b3"
+      }
+    },
+    "title": "Split large files",
+    "tor": true
+  },
+  "status": "COMPLETED"
+}

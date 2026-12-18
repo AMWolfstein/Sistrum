@@ -105,24 +105,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalLayoutDirection
 
-internal typealias PageKey = StackPageEntry
-
-internal enum class ContentScrollDirection {
-    Up,
-    Down,
-}
-
-internal data class ContentScrollDelta(
-    val direction: ContentScrollDirection,
-    val distancePx: Float,
-)
-
-internal fun contentScrollDelta(consumedY: Float): ContentScrollDelta? = when {
-    consumedY < 0f -> ContentScrollDelta(ContentScrollDirection.Up, -consumedY)
-    consumedY > 0f -> ContentScrollDelta(ContentScrollDirection.Down, consumedY)
-    else -> null
-}
-
 @Composable
 internal fun AppDestinationContent(
     stackPage: StackPageEntry,
@@ -810,18 +792,3 @@ internal fun AppDestinationContent(
         }
     }
 }
-
-@Composable
-internal fun HomeDestinationContent(content: @Composable () -> Unit) = content()
-
-@Composable
-internal fun InsightDestinationContent(content: @Composable () -> Unit) = content()
-
-@Composable
-internal fun LibraryDestinationContent(content: @Composable () -> Unit) = content()
-
-@Composable
-internal fun SettingsDestinationContent(content: @Composable () -> Unit) = content()
-
-internal fun isForwardTransition(target: PageKey, initial: PageKey): Boolean =
-    target.index > initial.index
