@@ -1,0 +1,62 @@
+{
+  "state": {
+    "awaiting_commit": "TOR004",
+    "base": "895ef123c4d929974ef72dc3e4419a67bb6376b8",
+    "checks": {
+      ":androidApp:assembleDevDebug": 0,
+      ":androidApp:assembleProdDebug": 0,
+      ":androidApp:testDevDebugUnitTest": 0,
+      ":androidApp:testProdDebugUnitTest": 0,
+      ":sharedLogic:testAndroidHostTest": 0,
+      "[\"bash\", \"-c\", \"test -s workflow/tasks/TOR004/audit-report.md && [ -z \\\"$(git status --porcelain | grep -v 'workflow/tasks/TOR004/')\\\" ]\"]": 0
+    },
+    "completed_tasks": [
+      "T001"
+    ],
+    "contract_hash": "65915d44aa5c83fc34387d40ff49cd03e080e21012166c614e89b7466f0aadf5",
+    "design_hash": "d6ed53d70e360d8c805ce579aab4147f95b36db962b73ebc99031cbb5314b420",
+    "failures": 0,
+    "final_pending": true,
+    "fixtures": [],
+    "graph": {
+      "status": "NOT_NEEDED"
+    },
+    "id": "TOR004",
+    "mode": "audit",
+    "plan_hash": "4f72968671ab6b1e684722afa7dc633cb29e76b811e1d4167ba455a68b562f47",
+    "review_evidence": {
+      "author": "Thoth",
+      "debt_schema": 1,
+      "evidence": "workflow/tasks/TOR004/evidence/T001-review.md",
+      "report_hash": "b3958a3b8aa2d512170e06022acc56128af0f070e98bab280d5da3b4f8be1691",
+      "result": "PASS",
+      "reviewer": "Anubis",
+      "snapshot": "842e544d33b55ef3140e8701e183b2b22cf6f46fa2a21060dac90f4ff8abcdfb"
+    },
+    "task_evidence": {
+      "T001": {
+        "checks": {
+          ":androidApp:assembleDevDebug": 0,
+          ":androidApp:assembleProdDebug": 0,
+          ":androidApp:testDevDebugUnitTest": 0,
+          ":androidApp:testProdDebugUnitTest": 0,
+          ":sharedLogic:testAndroidHostTest": 0,
+          "[\"bash\", \"-c\", \"test -s workflow/tasks/TOR004/audit-report.md && [ -z \\\"$(git status --porcelain | grep -v 'workflow/tasks/TOR004/')\\\" ]\"]": 0
+        },
+        "review": {
+          "author": "Thoth",
+          "debt_schema": 1,
+          "evidence": "workflow/tasks/TOR004/evidence/T001-review.md",
+          "report_hash": "b3958a3b8aa2d512170e06022acc56128af0f070e98bab280d5da3b4f8be1691",
+          "result": "PASS",
+          "reviewer": "Anubis",
+          "snapshot": "842e544d33b55ef3140e8701e183b2b22cf6f46fa2a21060dac90f4ff8abcdfb"
+        },
+        "snapshot": "842e544d33b55ef3140e8701e183b2b22cf6f46fa2a21060dac90f4ff8abcdfb"
+      }
+    },
+    "title": "App code audit (whole app)",
+    "tor": true
+  },
+  "status": "COMPLETED"
+}

@@ -1,0 +1,5 @@
+{
+ "fixtures": [],
+ "T001": {"commands": [["bash","-c","test -s workflow/tasks/TOR004/audit-report.md && [ -z \"$(git status --porcelain | grep -v 'workflow/tasks/TOR004/')\" ]"]]},
+ "FINAL": {"commands": [["bash","-c","test -s workflow/tasks/TOR004/audit-report.md && [ -z \"$(git status --porcelain | grep -v 'workflow/tasks/TOR004/')\" ]"]]}
+}

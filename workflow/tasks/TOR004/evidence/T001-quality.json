@@ -1,0 +1,25 @@
+{
+  "base": "895ef123c4d929974ef72dc3e4419a67bb6376b8",
+  "paths": [],
+  "policy": "Advisory candidates only; reviewer verifies with CGC/compiler/tests; confirmed debt via knowledge command. No score or autofix.",
+  "results": {
+    "cxx": {
+      "after_count": 129,
+      "before_count": 129,
+      "new": [],
+      "no_longer_reported": [],
+      "persistent_count": 129,
+      "status": "OK"
+    },
+    "kotlin": {
+      "after_count": 12645,
+      "before_count": 12645,
+      "new": [],
+      "no_longer_reported": [],
+      "persistent_count": 12645,
+      "status": "OK"
+    }
+  },
+  "scope": "full",
+  "status": "OK"
+}
