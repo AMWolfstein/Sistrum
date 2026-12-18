@@ -48,9 +48,6 @@ internal object SistrumLog {
     fun e(tag: String, message: String, throwable: Throwable) =
         emit(ERROR, "ERROR", tag, message, throwable)
 
-    fun wtf(tag: String, message: String, throwable: Throwable? = null) =
-        emit(ASSERT, "ASSERT", tag, message, throwable)
-
     @Suppress("UNUSED_PARAMETER")
     fun isLoggable(tag: String, level: Int): Boolean = true
 

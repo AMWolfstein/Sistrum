@@ -130,5 +130,5 @@ class AdaptivePlayerContentTest {
         assertEquals(PlayerPosture.Tabletop, resolvePlayerPosture(listOf(flat, book, tabletop)))
     }
     private fun fold(orientation: PlayerFoldOrientation, halfOpened: Boolean) =
-        PlayerFoldingFeature(0, 400, 800, 400, orientation, halfOpened, halfOpened, false)
+        PlayerFoldingFeature(0, 400, 800, 400, orientation, halfOpened, halfOpened)
 }

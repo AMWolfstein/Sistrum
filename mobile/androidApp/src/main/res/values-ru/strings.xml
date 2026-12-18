@@ -16,7 +16,6 @@
     <string name="insight_range_7d">7 дней</string>
     <string name="insight_range_30d">30 дней</string>
     <string name="insight_range_all">Все</string>
-    <string name="insight_other_devices">Другие синхронизированные устройства</string>
     <string name="insight_library_growth">Рост медиатеки</string>
     <string name="insight_audio_quality">Качество звука</string>
     <string name="insight_library_size">Размер медиатеки</string>
@@ -79,7 +78,6 @@
     <string name="player_more">Другие параметры</string>
     <string name="player_shuffle">Случайный порядок</string>
     <string name="player_shuffle_on">Случайный порядок вкл.</string>
-    <string name="player_repeat">Повтор</string>
     <string name="player_repeat_off">Повтор выкл.</string>
     <string name="player_repeat_all">Повторять все</string>
     <string name="player_repeat_one">Повторять один трек</string>
@@ -168,7 +166,6 @@
     <string name="equalizer_bands">Полосы</string>
     <string name="equalizer_frequency_hz">%1$d Гц</string>
     <string name="equalizer_frequency_khz">%1$d кГц</string>
-    <string name="equalizer_band_value">%1$s · %2$.1f дБ</string>
     <string name="equalizer_gain_value">%1$.1f дБ</string>
     <string name="equalizer_profile_options">Параметры эквалайзера</string>
     <string name="equalizer_profile_menu">Параметры эквалайзера</string>
@@ -177,18 +174,7 @@
     <string name="equalizer_profile_reset">Сбросить по умолчанию</string>
     <string name="equalizer_profile_delete">Удалить</string>
     <string name="equalizer_profile_delete_title">Удалить этот профиль?</string>
-    <string name="equalizer_profile_delete_description">Это навсегда удалит выбранный профиль эквалайзера.</string>
     <string name="playback_volume_normalization">Нормализация громкости</string>
-    <string name="playback_normalization_track">Режим: Трек</string>
-    <string name="playback_normalization_album">Режим: Альбом</string>
-    <string name="playback_normalization_prevent_clip">Предотвращать клиппинг</string>
-    <string name="playback_normalization_target">Целевая громкость</string>
-    <string name="playback_normalization_target_value">%1$d LUFS</string>
-    <string name="playback_normalization_mode">Режим</string>
-    <string name="playback_normalization_mode_track">Трек</string>
-    <string name="playback_normalization_mode_album">Альбом</string>
-    <string name="playback_normalization_target_minimum">-30 LUFS</string>
-    <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">Интеграции</string>
     <string name="integration_title">Интеграции</string>
     <string name="settings_about">О программе</string>
@@ -222,7 +208,6 @@
     <string name="sort_order_asc">По возрастанию</string>
     <string name="sort_order_desc">По убыванию</string>
     <string name="track_row_more_options">Параметры трека</string>
-    <string name="track_context_menu_title">Параметры трека</string>
     <string name="track_context_play_next">Воспроизвести следующим</string>
     <string name="track_context_add_to_queue">Добавить в очередь</string>
     <string name="track_context_start_mood_radio">Запустить Mood Radio</string>
@@ -278,7 +263,6 @@
     <string name="track_info_codec">Кодек</string>
     <string name="track_info_bpm">BPM</string>
     <string name="track_info_file_size">Размер файла</string>
-    <string name="tracks_count">%1$d треков</string>
     <string name="tracks_empty_title">В медиатеке нет треков</string>
     <string name="tracks_empty_description">Синхронизированные треки появятся здесь после завершения синхронизации.</string>
     <string name="tracks_no_match_title">Нет подходящих треков</string>
@@ -368,8 +352,6 @@
     <string name="composers_empty_description">Синхронизированные композиторы появятся здесь после завершения синхронизации.</string>
     <string name="composers_no_match_title">Нет подходящих композиторов</string>
     <string name="lyrics_title">Тексты песен</string>
-    <string name="lyrics_data_sources">Источники данных</string>
-    <string name="lyrics_preferred_source">Предпочтительный источник</string>
     <string name="lyrics_glow">Свечение текста песни</string>
     <string name="lyrics_plugin_providers">Поставщики</string>
     <string name="lyrics_plugin_bundled">Встроенный</string>
@@ -384,15 +366,9 @@
     <string name="lyrics_plugins_retry">Повторить</string>
     <string name="lyrics_plugins_install">Установить плагин</string>
     <string name="lyrics_plugins_install_error">Не удалось установить плагин текстов песен. Проверьте ZIP-файл.</string>
-    <string name="lyrics_source_auto_fetch">Загружать автоматически</string>
     <string name="lyrics_info_action">Информация о текстах</string>
     <string name="lyrics_info_title">Источники текстов</string>
     <string name="lyrics_info_description">Можно выбрать: отдавать приоритет локальным текстам или получать их автоматически от поставщиков текстов.</string>
-    <string name="player_layout_square">Square player layout</string>
-    <string name="player_layout_wide">Wide player layout</string>
-    <string name="player_posture_normal">Normal</string>
-    <string name="player_posture_tabletop">Tabletop</string>
-    <string name="player_posture_book">Book</string>
     <string name="playback_fullscreen_background">Полноэкранный фон</string>
     <string name="playback_background_solid">Сплошной</string>
     <string name="playback_background_living">Живая обложка</string>
@@ -418,7 +394,6 @@
     <string name="library_analysis_worker_count_desc">Большее число воркеров ускоряет анализ, но сильнее нагружает процессор и может привести к большему нагреву компьютера.</string>
     <string name="library_analysis_error">Ошибка анализа</string>
     <string name="library_analysis_requires_enable">Включите анализ библиотеки, чтобы использовать нормализацию громкости</string>
-    <string name="normalization_title">Нормализация громкости</string>
     <string name="normalization_enable">Включить нормализацию громкости</string>
     <string name="normalization_enable_desc">Регулирует громкость воспроизведения до целевого уровня громкости</string>
     <string name="normalization_mode">Режим</string>
@@ -459,7 +434,6 @@
     <string name="library_search_error_description">Не удалось прочитать локальный индекс. Повторите попытку.</string>
     <string name="library_search_loading_title">Поиск…</string>
     <string name="library_search_loading_description">Чтение локального поискового индекса.</string>
-    <string name="playlists_no_match_title">Нет подходящих плейлистов</string>
     <string name="playlist_new_smart">Новый умный плейлист</string>
     <string name="playlist_edit_rules">Изменить умный плейлист</string>
     <string name="playlist_smart_filters">Фильтры</string>
@@ -503,7 +477,6 @@
     <string name="lyrics_settings_failed">Не удалось загрузить или сохранить настройки текстов песен</string>
     <string name="lyrics_selected_folder">Выбранная папка</string>
     <string name="artist_artwork_title">Изображения исполнителей</string>
-    <string name="artist_artwork_description">Lua-источники для онлайн-изображений исполнителей</string>
     <string name="artist_artwork_edit">Изменить фото исполнителя</string>
     <string name="artist_artwork_query">Имя исполнителя</string>
     <string name="artist_artwork_search">Поиск</string>
@@ -633,11 +606,6 @@
     <string name="track_table_actions">Действия с треком</string>
     <string name="track_table_columns">Столбцы</string>
     <string name="track_table_compact">Компактный режим</string>
-    <string name="home_welcome">С возвращением</string>
-    <string name="home_ready">Готовы к музыке?</string>
-    <string name="home_discover">Откройте для себя что-то новое</string>
-    <string name="home_empty_title">Ваша медиатека пуста</string>
-    <string name="home_empty_description">Добавьте папки с музыкой, чтобы начать прослушивание.</string>
     <string name="home_empty_action">Перейти в Настройки</string>
     <string name="home_tab_overview">Обзор</string>
     <string name="album_unknown_title">Неизвестный альбом</string>

@@ -16,7 +16,6 @@
     <string name="insight_range_7d">7 dias</string>
     <string name="insight_range_30d">30 dias</string>
     <string name="insight_range_all">Tudo</string>
-    <string name="insight_other_devices">Outros dispositivos sincronizados</string>
     <string name="insight_library_growth">Crescimento da biblioteca</string>
     <string name="insight_audio_quality">Qualidade do áudio</string>
     <string name="insight_library_size">Tamanho da biblioteca</string>
@@ -79,7 +78,6 @@
     <string name="player_more">Mais opções</string>
     <string name="player_shuffle">Aleatório</string>
     <string name="player_shuffle_on">Aleatório ativado</string>
-    <string name="player_repeat">Repetir</string>
     <string name="player_repeat_off">Repetição desativada</string>
     <string name="player_repeat_all">Repetir tudo</string>
     <string name="player_repeat_one">Repetir uma</string>
@@ -166,7 +164,6 @@
     <string name="equalizer_bands">Bandas</string>
     <string name="equalizer_frequency_hz">%1$d Hz</string>
     <string name="equalizer_frequency_khz">%1$d kHz</string>
-    <string name="equalizer_band_value">%1$s · %2$.1f dB</string>
     <string name="equalizer_gain_value">%1$.1f dB</string>
     <string name="equalizer_profile_options">Opções do equalizador</string>
     <string name="equalizer_profile_menu">Opções do equalizador</string>
@@ -175,18 +172,7 @@
     <string name="equalizer_profile_reset">Repor predefinições</string>
     <string name="equalizer_profile_delete">Eliminar</string>
     <string name="equalizer_profile_delete_title">Eliminar este perfil?</string>
-    <string name="equalizer_profile_delete_description">Isto removerá permanentemente o perfil de equalizador selecionado.</string>
     <string name="playback_volume_normalization">Normalização de volume</string>
-    <string name="playback_normalization_track">Modo: Faixa</string>
-    <string name="playback_normalization_album">Modo: Álbum</string>
-    <string name="playback_normalization_prevent_clip">Prevenir distorção</string>
-    <string name="playback_normalization_target">Volume alvo</string>
-    <string name="playback_normalization_target_value">%1$d LUFS</string>
-    <string name="playback_normalization_mode">Modo</string>
-    <string name="playback_normalization_mode_track">Faixa</string>
-    <string name="playback_normalization_mode_album">Álbum</string>
-    <string name="playback_normalization_target_minimum">-30 LUFS</string>
-    <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">Integrações</string>
     <string name="integration_title">Integrações</string>
     <string name="settings_about">Sobre</string>
@@ -220,7 +206,6 @@
     <string name="sort_order_asc">Ascendente</string>
     <string name="sort_order_desc">Descendente</string>
     <string name="track_row_more_options">Opções da faixa</string>
-    <string name="track_context_menu_title">Opções da faixa</string>
     <string name="track_context_play_next">Reproduzir a seguir</string>
     <string name="track_context_add_to_queue">Adicionar à fila</string>
     <string name="track_context_start_mood_radio">Iniciar Rádio de Humor</string>
@@ -276,7 +261,6 @@
     <string name="track_info_codec">Codec</string>
     <string name="track_info_bpm">BPM</string>
     <string name="track_info_file_size">Tamanho do ficheiro</string>
-    <string name="tracks_count">%1$d faixas</string>
     <string name="tracks_empty_title">Sem faixas na biblioteca</string>
     <string name="tracks_empty_description">As faixas sincronizadas aparecerão aqui assim que a sincronização terminar.</string>
     <string name="tracks_no_match_title">Nenhuma faixa correspondente</string>
@@ -352,8 +336,6 @@
     <string name="composers_empty_description">Os compositores sincronizados aparecerão aqui assim que a sincronização terminar.</string>
     <string name="composers_no_match_title">Nenhum compositor correspondente</string>
     <string name="lyrics_title">Letras</string>
-    <string name="lyrics_data_sources">Fontes de dados</string>
-    <string name="lyrics_preferred_source">Fonte preferida</string>
     <string name="lyrics_glow">Brilho da letra</string>
     <string name="lyrics_plugin_providers">Provedores</string>
     <string name="lyrics_plugin_bundled">Integrado</string>
@@ -368,15 +350,9 @@
     <string name="lyrics_plugins_retry">Tentar novamente</string>
     <string name="lyrics_plugins_install">Instalar plugin</string>
     <string name="lyrics_plugins_install_error">Não foi possível instalar o plugin de letras. Verifique o arquivo ZIP.</string>
-    <string name="lyrics_source_auto_fetch">Obter automaticamente</string>
     <string name="lyrics_info_action">Informações das letras</string>
     <string name="lyrics_info_title">Fontes das letras</string>
     <string name="lyrics_info_description">Pode escolher entre dar prioridade às letras locais ou obtê-las automaticamente através de fornecedores de letras.</string>
-    <string name="player_layout_square">Square player layout</string>
-    <string name="player_layout_wide">Wide player layout</string>
-    <string name="player_posture_normal">Normal</string>
-    <string name="player_posture_tabletop">Tabletop</string>
-    <string name="player_posture_book">Book</string>
     <string name="playback_fullscreen_background">Fundo em tela cheia</string>
     <string name="playback_background_solid">Sólido</string>
     <string name="playback_background_living">Capa viva</string>
@@ -402,7 +378,6 @@
     <string name="library_analysis_worker_count_desc">Mais workers aceleram a análise, mas usam mais CPU e podem aquecer mais o computador.</string>
     <string name="library_analysis_error">Erro de análise</string>
     <string name="library_analysis_requires_enable">Ative a análise da biblioteca para usar a normalização de volume</string>
-    <string name="normalization_title">Normalização de volume</string>
     <string name="normalization_enable">Ativar normalização de volume</string>
     <string name="normalization_enable_desc">Ajusta o volume de reprodução para um nível de sonoridade alvo</string>
     <string name="normalization_mode">Modo</string>
@@ -443,7 +418,6 @@
     <string name="library_search_error_description">Não foi possível ler o índice local. Tente novamente.</string>
     <string name="library_search_loading_title">Pesquisando…</string>
     <string name="library_search_loading_description">A ler o índice de pesquisa local.</string>
-    <string name="playlists_no_match_title">Nenhuma playlist correspondente</string>
     <string name="playlist_new_smart">Nova playlist inteligente</string>
     <string name="playlist_edit_rules">Editar playlist inteligente</string>
     <string name="playlist_smart_filters">Filtros</string>
@@ -487,7 +461,6 @@
     <string name="lyrics_settings_failed">Não foi possível carregar ou salvar as configurações de letras</string>
     <string name="lyrics_selected_folder">Pasta selecionada</string>
     <string name="artist_artwork_title">Imagens de artistas</string>
-    <string name="artist_artwork_description">Fornecedores Lua para imagens de artistas online</string>
     <string name="artist_artwork_edit">Editar imagem do artista</string>
     <string name="artist_artwork_query">Nome do artista</string>
     <string name="artist_artwork_search">Buscar</string>
@@ -617,11 +590,6 @@
     <string name="track_table_actions">Ações da faixa</string>
     <string name="track_table_columns">Colunas</string>
     <string name="track_table_compact">Modo compacto</string>
-    <string name="home_welcome">Bem-vindo de volta</string>
-    <string name="home_ready">Pronto para música?</string>
-    <string name="home_discover">Descubra algo novo</string>
-    <string name="home_empty_title">Sua biblioteca está vazia</string>
-    <string name="home_empty_description">Adicione pastas de música para começar a ouvir.</string>
     <string name="home_empty_action">Ir para Configurações</string>
     <string name="home_tab_overview">Visão geral</string>
     <string name="album_unknown_title">Álbum Desconhecido</string>

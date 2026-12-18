@@ -92,14 +92,6 @@ internal data class SearchQuery(val text: String) {
 
     val isEmpty: Boolean get() = terms.isEmpty()
 
-    /** FTS5 expression: each term is a quoted token sequence with its last token as prefix. */
-    val expression: String
-        get() = terms.joinToString(" ") { tokens -> "\"${tokens.joinToString(" ")}\"*" }
-
-    /** The exact phrase boosted when the query has more than one whitespace-separated term. */
-    val phraseExpression: String?
-        get() = if (terms.size > 1) "\"${terms.flatten().joinToString(" ")}\"" else null
-
     companion object {
         const val Limit = 200
     }

@@ -16,7 +16,6 @@
     <string name="insight_range_7d">7 ngày</string>
     <string name="insight_range_30d">30 ngày</string>
     <string name="insight_range_all">Tất cả</string>
-    <string name="insight_other_devices">Thiết bị đồng bộ khác</string>
     <string name="insight_library_growth">Tăng trưởng thư viện</string>
     <string name="insight_audio_quality">Chất lượng âm thanh</string>
     <string name="insight_library_size">Dung lượng thư viện</string>
@@ -79,7 +78,6 @@
     <string name="player_more">Tùy chọn khác</string>
     <string name="player_shuffle">Trộn bài</string>
     <string name="player_shuffle_on">Bật trộn bài</string>
-    <string name="player_repeat">Lặp lại</string>
     <string name="player_repeat_off">Tắt lặp lại</string>
     <string name="player_repeat_all">Lặp lại tất cả</string>
     <string name="player_repeat_one">Lặp lại một bài</string>
@@ -165,7 +163,6 @@
     <string name="equalizer_bands">Dải tần</string>
     <string name="equalizer_frequency_hz">%1$d Hz</string>
     <string name="equalizer_frequency_khz">%1$d kHz</string>
-    <string name="equalizer_band_value">%1$s · %2$.1f dB</string>
     <string name="equalizer_gain_value">%1$.1f dB</string>
     <string name="equalizer_profile_options">Tùy chọn bộ cân bằng</string>
     <string name="equalizer_profile_menu">Tùy chọn bộ cân bằng</string>
@@ -174,18 +171,7 @@
     <string name="equalizer_profile_reset">Đặt lại về mặc định</string>
     <string name="equalizer_profile_delete">Xóa</string>
     <string name="equalizer_profile_delete_title">Xóa cấu hình này?</string>
-    <string name="equalizer_profile_delete_description">Thao tác này sẽ xóa vĩnh viễn cấu hình bộ cân bằng đã chọn.</string>
     <string name="playback_volume_normalization">Chuẩn hóa âm lượng</string>
-    <string name="playback_normalization_track">Chế độ: Bài hát</string>
-    <string name="playback_normalization_album">Chế độ: Album</string>
-    <string name="playback_normalization_prevent_clip">Ngăn chặn vỡ tiếng</string>
-    <string name="playback_normalization_target">Độ lớn âm thanh mục tiêu</string>
-    <string name="playback_normalization_target_value">%1$d LUFS</string>
-    <string name="playback_normalization_mode">Chế độ</string>
-    <string name="playback_normalization_mode_track">Bài hát</string>
-    <string name="playback_normalization_mode_album">Album</string>
-    <string name="playback_normalization_target_minimum">-30 LUFS</string>
-    <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">Tích hợp</string>
     <string name="integration_title">Tích hợp</string>
     <string name="settings_about">Giới thiệu</string>
@@ -219,7 +205,6 @@
     <string name="sort_order_asc">Tăng dần</string>
     <string name="sort_order_desc">Giảm dần</string>
     <string name="track_row_more_options">Tùy chọn bài hát</string>
-    <string name="track_context_menu_title">Tùy chọn bài hát</string>
     <string name="track_context_play_next">Phát tiếp theo</string>
     <string name="track_context_add_to_queue">Thêm vào hàng chờ</string>
     <string name="track_context_start_mood_radio">Bắt đầu Radio Tâm trạng</string>
@@ -275,7 +260,6 @@
     <string name="track_info_codec">Bộ giải mã</string>
     <string name="track_info_bpm">BPM</string>
     <string name="track_info_file_size">Kích thước tệp</string>
-    <string name="tracks_count">%1$d bài hát</string>
     <string name="tracks_empty_title">Chưa có bài hát nào trong thư viện</string>
     <string name="tracks_empty_description">Các bài hát được đồng bộ sẽ xuất hiện ở đây sau khi hoàn tất đồng bộ.</string>
     <string name="tracks_no_match_title">Không có bài hát phù hợp</string>
@@ -344,8 +328,6 @@
     <string name="composers_empty_description">Các nhà soạn nhạc được đồng bộ sẽ xuất hiện ở đây sau khi hoàn tất đồng bộ.</string>
     <string name="composers_no_match_title">Không có nhà soạn nhạc phù hợp</string>
     <string name="lyrics_title">Lời bài hát</string>
-    <string name="lyrics_data_sources">Nguồn dữ liệu</string>
-    <string name="lyrics_preferred_source">Nguồn ưu tiên</string>
     <string name="lyrics_glow">Hiệu ứng sáng lời bài hát</string>
     <string name="lyrics_plugin_providers">Nhà cung cấp</string>
     <string name="lyrics_plugin_bundled">Tích hợp sẵn</string>
@@ -360,15 +342,9 @@
     <string name="lyrics_plugins_retry">Thử lại</string>
     <string name="lyrics_plugins_install">Cài plugin</string>
     <string name="lyrics_plugins_install_error">Không cài được plugin lời bài hát. Hãy kiểm tra tệp ZIP.</string>
-    <string name="lyrics_source_auto_fetch">Tự động tìm</string>
     <string name="lyrics_info_action">Thông tin lời bài hát</string>
     <string name="lyrics_info_title">Nguồn lời bài hát</string>
     <string name="lyrics_info_description">Bạn có thể chọn ưu tiên lời bài hát cục bộ hoặc tự động tìm lời từ các nhà cung cấp lời bài hát.</string>
-    <string name="player_layout_square">Square player layout</string>
-    <string name="player_layout_wide">Wide player layout</string>
-    <string name="player_posture_normal">Normal</string>
-    <string name="player_posture_tabletop">Tabletop</string>
-    <string name="player_posture_book">Book</string>
     <string name="playback_fullscreen_background">Nền toàn màn hình</string>
     <string name="playback_background_solid">Màu đơn</string>
     <string name="playback_background_living">Artwork sống động</string>
@@ -395,7 +371,6 @@
     <string name="library_analysis_worker_count_desc">Nhiều luồng xử lý hơn giúp tăng tốc quá trình phân tích, nhưng dùng nhiều CPU hơn và có thể làm máy nóng hơn.</string>
     <string name="library_analysis_error">Lỗi phân tích</string>
     <string name="library_analysis_requires_enable">Bật Phân tích thư viện để dùng Chuẩn hóa âm lượng</string>
-    <string name="normalization_title">Chuẩn hóa âm lượng</string>
     <string name="normalization_enable">Bật chuẩn hóa âm lượng</string>
     <string name="normalization_enable_desc">Điều chỉnh âm lượng phát theo mức độ to mục tiêu</string>
     <string name="normalization_mode">Chế độ</string>
@@ -436,7 +411,6 @@
     <string name="library_search_error_description">Không thể đọc chỉ mục cục bộ. Hãy thử lại.</string>
     <string name="library_search_loading_title">Đang tìm kiếm…</string>
     <string name="library_search_loading_description">Đang đọc chỉ mục tìm kiếm cục bộ.</string>
-    <string name="playlists_no_match_title">Không có danh sách phát phù hợp</string>
     <string name="playlist_new_smart">Danh sách phát thông minh mới</string>
     <string name="playlist_edit_rules">Chỉnh sửa danh sách phát thông minh</string>
     <string name="playlist_smart_filters">Bộ lọc</string>
@@ -480,7 +454,6 @@
     <string name="lyrics_settings_failed">Không thể tải hoặc lưu cài đặt lời bài hát</string>
     <string name="lyrics_selected_folder">Thư mục đã chọn</string>
     <string name="artist_artwork_title">Ảnh nghệ sĩ</string>
-    <string name="artist_artwork_description">Nhà cung cấp Lua cho ảnh nghệ sĩ trực tuyến</string>
     <string name="artist_artwork_edit">Sửa ảnh nghệ sĩ</string>
     <string name="artist_artwork_query">Tên nghệ sĩ</string>
     <string name="artist_artwork_search">Tìm</string>
@@ -610,11 +583,6 @@
     <string name="track_table_actions">Thao tác với bài hát</string>
     <string name="track_table_columns">Cột</string>
     <string name="track_table_compact">Chế độ thu gọn</string>
-    <string name="home_welcome">Chào mừng trở lại</string>
-    <string name="home_ready">Sẵn sàng nghe nhạc chưa?</string>
-    <string name="home_discover">Khám phá điều mới mẻ</string>
-    <string name="home_empty_title">Thư viện trống</string>
-    <string name="home_empty_description">Thêm thư mục nhạc để bắt đầu nghe.</string>
     <string name="home_empty_action">Đến Cài đặt</string>
     <string name="home_tab_overview">Tổng quan</string>
     <string name="album_unknown_title">Album không xác định</string>

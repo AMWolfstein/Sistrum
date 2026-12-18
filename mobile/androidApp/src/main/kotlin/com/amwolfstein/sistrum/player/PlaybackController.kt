@@ -104,22 +104,6 @@ internal class PlaybackController(
         selectedTrackId?.let { intent.putExtra(PlaybackService.TrackIdExtra, it) }
         context.startForegroundService(intent)
     }
-    fun playArtist(artistId: String, selectedTrackId: String? = null) =
-        playCollection(PlaybackCollectionKind.Artist, artistId, selectedTrackId)
-    fun playGenre(genreId: String, selectedTrackId: String? = null) =
-        playCollection(PlaybackCollectionKind.Genre, genreId, selectedTrackId)
-    fun playComposer(composerId: String, selectedTrackId: String? = null) =
-        playCollection(PlaybackCollectionKind.Composer, composerId, selectedTrackId)
-    fun shuffleLibrary() = context.startForegroundService(
-        PlaybackService.intent(context, PlaybackService.ActionShuffleLibrary),
-    )
-    private fun playCollection(kind: PlaybackCollectionKind, id: String, selectedTrackId: String?) {
-        val intent = PlaybackService.intent(context, PlaybackService.ActionPlayCollection)
-            .putExtra(PlaybackService.CollectionKindExtra, kind.raw)
-            .putExtra(PlaybackService.CollectionIdExtra, id)
-        selectedTrackId?.let { intent.putExtra(PlaybackService.TrackIdExtra, it) }
-        context.startForegroundService(intent)
-    }
     fun reorderQueue(trackIds: List<String>) = backgroundTracksCommand(PlaybackService.ActionReorder, trackIds)
     fun seekTo(positionMs: Long) {
         val intent = PlaybackService.intent(context, PlaybackService.ActionSeek)

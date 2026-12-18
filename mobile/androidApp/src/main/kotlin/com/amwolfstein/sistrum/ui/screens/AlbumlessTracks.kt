@@ -105,68 +105,6 @@ internal fun albumGroupRequest(
     return albumPlaybackRequestFor(group, trackId)
 }
 
-/** The actions an album group header offers for its own tracks. */
-internal data class AlbumGroupActions(
-    val playbackQueue: PlaybackQueueSnapshot,
-    val hazeState: HazeState?,
-    /** Plays or shuffles exactly the given tracks. */
-    val onPlay: (List<String>, Boolean) -> Unit,
-    val onPlayNext: (List<String>) -> Unit,
-    val onAddToQueue: (List<String>) -> Unit,
-    val onAddToFavorites: (List<String>) -> Unit,
-    val onBottomSheetRequested: (TrackContextBottomSheetRequest) -> Unit,
-)
-
-/** Desktop grouped album header: opens the album, with the group's own menu. */
-@Composable
-internal fun AlbumGroupHeader(
-    key: String,
-    title: String,
-    artist: String,
-    artworkPath: String?,
-    tracks: List<LibraryTrack>,
-    actions: AlbumGroupActions,
-    onClick: (() -> Unit)?,
-) {
-    var menuExpanded by remember(key) { mutableStateOf(false) }
-    val play: (Boolean) -> Unit = { shuffle -> actions.onPlay(tracks.map(LibraryTrack::id), shuffle) }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        AlbumRow(
-            title = title,
-            artist = artist,
-            modifier = Modifier.weight(1f),
-            artworkPath = artworkPath,
-            onClick = onClick,
-            onLongClick = { menuExpanded = true },
-        )
-        AlbumContextMenu(
-            tracks = tracks,
-            expanded = menuExpanded,
-            onDismiss = { menuExpanded = false },
-            hazeState = actions.hazeState,
-            playbackQueue = actions.playbackQueue,
-            onPlay = { play(false) },
-            onShuffle = { play(true) },
-            onPlayNext = actions.onPlayNext,
-            onAddToQueue = actions.onAddToQueue,
-            onAddToFavorites = actions.onAddToFavorites,
-            onBottomSheetRequested = actions.onBottomSheetRequested,
-        ) {
-            IconButton(
-                onClick = { menuExpanded = true },
-                modifier = Modifier.padding(end = 12.dp).testTag("album-group-more-$key"),
-            ) {
-                MaterialSymbol(
-                    symbol = MaterialSymbols.MoreVert,
-                    contentDescription = stringResource(R.string.album_row_more_options),
-                    size = 20.dp,
-                    tint = LocalSistrumColors.current.textMuted,
-                )
-            }
-        }
-    }
-}
-
 /** Rows for the tracks an artist or composer page cannot reach through an album. */
 internal fun LazyListScope.albumlessTrackRows(
     tracks: List<LibraryTrack>,

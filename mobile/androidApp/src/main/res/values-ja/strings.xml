@@ -16,7 +16,6 @@
     <string name="insight_range_7d">7日間</string>
     <string name="insight_range_30d">30日間</string>
     <string name="insight_range_all">すべて</string>
-    <string name="insight_other_devices">その他の同期済みデバイス</string>
     <string name="insight_library_growth">ライブラリの増加</string>
     <string name="insight_audio_quality">音質</string>
     <string name="insight_library_size">ライブラリのサイズ</string>
@@ -79,7 +78,6 @@
     <string name="player_more">その他のオプション</string>
     <string name="player_shuffle">シャッフル</string>
     <string name="player_shuffle_on">シャッフル オン</string>
-    <string name="player_repeat">リピート</string>
     <string name="player_repeat_off">リピート オフ</string>
     <string name="player_repeat_all">すべてリピート</string>
     <string name="player_repeat_one">1曲リピート</string>
@@ -165,7 +163,6 @@
     <string name="equalizer_bands">バンド</string>
     <string name="equalizer_frequency_hz">%1$d Hz</string>
     <string name="equalizer_frequency_khz">%1$d kHz</string>
-    <string name="equalizer_band_value">%1$s · %2$.1f dB</string>
     <string name="equalizer_gain_value">%1$.1f dB</string>
     <string name="equalizer_profile_options">イコライザーのオプション</string>
     <string name="equalizer_profile_menu">イコライザーのオプション</string>
@@ -174,18 +171,7 @@
     <string name="equalizer_profile_reset">デフォルトに戻す</string>
     <string name="equalizer_profile_delete">削除</string>
     <string name="equalizer_profile_delete_title">このプロファイルを削除しますか？</string>
-    <string name="equalizer_profile_delete_description">選択したイコライザープロファイルが完全に削除されます。</string>
     <string name="playback_volume_normalization">音量正規化</string>
-    <string name="playback_normalization_track">モード: トラック</string>
-    <string name="playback_normalization_album">モード: アルバム</string>
-    <string name="playback_normalization_prevent_clip">クリッピング防止</string>
-    <string name="playback_normalization_target">目標ラウドネス</string>
-    <string name="playback_normalization_target_value">%1$d LUFS</string>
-    <string name="playback_normalization_mode">モード</string>
-    <string name="playback_normalization_mode_track">トラック</string>
-    <string name="playback_normalization_mode_album">アルバム</string>
-    <string name="playback_normalization_target_minimum">-30 LUFS</string>
-    <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">連携</string>
     <string name="integration_title">連携</string>
     <string name="settings_about">情報</string>
@@ -219,7 +205,6 @@
     <string name="sort_order_asc">昇順</string>
     <string name="sort_order_desc">降順</string>
     <string name="track_row_more_options">トラックのオプション</string>
-    <string name="track_context_menu_title">トラックのオプション</string>
     <string name="track_context_play_next">次に再生</string>
     <string name="track_context_add_to_queue">キューに追加</string>
     <string name="track_context_start_mood_radio">ムードラジオを開始</string>
@@ -275,7 +260,6 @@
     <string name="track_info_codec">コーデック</string>
     <string name="track_info_bpm">BPM</string>
     <string name="track_info_file_size">ファイルサイズ</string>
-    <string name="tracks_count">%1$d曲</string>
     <string name="tracks_empty_title">ライブラリにトラックがありません</string>
     <string name="tracks_empty_description">モバイル同期が完了すると、同期されたトラックがここに表示されます。</string>
     <string name="tracks_no_match_title">一致するトラックがありません</string>
@@ -344,8 +328,6 @@
     <string name="composers_empty_description">モバイル同期が完了すると、同期された作曲者がここに表示されます。</string>
     <string name="composers_no_match_title">一致する作曲者がいません</string>
     <string name="lyrics_title">歌詞</string>
-    <string name="lyrics_data_sources">データソース</string>
-    <string name="lyrics_preferred_source">優先するソース</string>
     <string name="lyrics_glow">歌詞のグロー効果</string>
     <string name="lyrics_plugin_providers">提供元</string>
     <string name="lyrics_plugin_bundled">内蔵</string>
@@ -360,15 +342,9 @@
     <string name="lyrics_plugins_retry">再試行</string>
     <string name="lyrics_plugins_install">プラグインをインストール</string>
     <string name="lyrics_plugins_install_error">歌詞プラグインをインストールできませんでした。ZIP ファイルを確認してください。</string>
-    <string name="lyrics_source_auto_fetch">自動取得</string>
     <string name="lyrics_info_action">歌詞情報</string>
     <string name="lyrics_info_title">歌詞のデータソース</string>
     <string name="lyrics_info_description">ローカルの歌詞を優先するか、歌詞プロバイダーから自動取得するかを選択できます。</string>
-    <string name="player_layout_square">Square player layout</string>
-    <string name="player_layout_wide">Wide player layout</string>
-    <string name="player_posture_normal">Normal</string>
-    <string name="player_posture_tabletop">Tabletop</string>
-    <string name="player_posture_book">Book</string>
     <string name="playback_fullscreen_background">フルスクリーン背景</string>
     <string name="playback_background_solid">単色</string>
     <string name="playback_background_living">リビングアートワーク</string>
@@ -394,7 +370,6 @@
     <string name="library_analysis_worker_count_desc">ワーカー数を増やすと解析は速くなりますが、CPU 使用率が上がり、コンピューターが熱くなりやすくなります。</string>
     <string name="library_analysis_error">解析エラー</string>
     <string name="library_analysis_requires_enable">音量正規化を使うには、ライブラリ分析を有効にしてください</string>
-    <string name="normalization_title">音量正規化</string>
     <string name="normalization_enable">音量正規化を有効にする</string>
     <string name="normalization_enable_desc">再生音量を目標ラウドネスレベルに調整します</string>
     <string name="normalization_mode">モード</string>
@@ -435,7 +410,6 @@
     <string name="library_search_error_description">ローカルインデックスを読み取れませんでした。もう一度お試しください。</string>
     <string name="library_search_loading_title">検索中…</string>
     <string name="library_search_loading_description">ローカル検索インデックスを読み取っています。</string>
-    <string name="playlists_no_match_title">一致するプレイリストはありません</string>
     <string name="playlist_new_smart">新規スマートプレイリスト</string>
     <string name="playlist_edit_rules">スマートプレイリストを編集</string>
     <string name="playlist_smart_filters">フィルター</string>
@@ -479,7 +453,6 @@
     <string name="lyrics_settings_failed">歌詞設定を読み込めないか、保存できませんでした</string>
     <string name="lyrics_selected_folder">選択したフォルダー</string>
     <string name="artist_artwork_title">アーティスト画像</string>
-    <string name="artist_artwork_description">オンラインのアーティスト画像向け Lua プロバイダー</string>
     <string name="artist_artwork_edit">アーティスト画像を編集</string>
     <string name="artist_artwork_query">アーティスト名</string>
     <string name="artist_artwork_search">検索</string>
@@ -609,11 +582,6 @@
     <string name="track_table_actions">曲の操作</string>
     <string name="track_table_columns">列</string>
     <string name="track_table_compact">コンパクトモード</string>
-    <string name="home_welcome">おかえりなさい</string>
-    <string name="home_ready">音楽を聴く準備はいいですか？</string>
-    <string name="home_discover">新しい発見をしましょう</string>
-    <string name="home_empty_title">ライブラリが空です</string>
-    <string name="home_empty_description">音楽フォルダを追加して再生を開始しましょう。</string>
     <string name="home_empty_action">設定へ移動</string>
     <string name="home_tab_overview">概要</string>
     <string name="album_unknown_title">不明なアルバム</string>

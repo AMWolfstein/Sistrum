@@ -19,8 +19,6 @@ internal enum class LicenseDocument(
 }
 
 internal object LicenseAssets {
-    const val Directory = "licenses"
-
     suspend fun read(context: Context, document: LicenseDocument): String = withContext(Dispatchers.IO) {
         try {
             context.applicationContext.assets.open(document.assetPath).use { input ->

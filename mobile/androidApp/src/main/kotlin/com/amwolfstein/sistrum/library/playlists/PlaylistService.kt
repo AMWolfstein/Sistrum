@@ -145,13 +145,6 @@ internal class PlaylistService(
         return tracksOf(playlist(id), cap = limit)
     }
 
-    suspend fun previewTrackIDs(id: String, limit: Int): List<String> {
-        if (limit <= 0) throw PlaylistException(PlaylistError.InvalidLimit)
-        val playlist = playlist(id)
-        if (!playlist.isSmart) return repository.trackIDs(id, limit)
-        return tracksOf(playlist, cap = limit).map { it.id }
-    }
-
     private suspend fun tracksOf(playlist: Playlist, cap: Int?): List<Track> {
         // Favorites is virtual: never read from stored membership.
         if (playlist.isFavorites) return repository.playlistTracks(FavoritesPlaylistID, cap)

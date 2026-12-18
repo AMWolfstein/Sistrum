@@ -7,11 +7,6 @@ internal enum class PlaybackEndReason(val wireValue: String) {
     COMPLETED("completed"),
     SKIPPED("skipped"),
     STOPPED("stopped"),
-    ;
-
-    companion object {
-        fun fromWire(value: String?): PlaybackEndReason? = entries.firstOrNull { it.wireValue == value }
-    }
 }
 
 /** A continuous span of audible listening for one track. */

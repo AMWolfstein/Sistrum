@@ -116,9 +116,6 @@ internal class LyricsLibraryService(
     suspend fun updateSettings(update: (LocalLyricsSettings) -> LocalLyricsSettings): LocalLyricsSettings =
         repository.updateLocalLyricsSettings(update)
 
-    suspend fun selectFolder(folder: LyricsFolder): LocalLyricsSettings =
-        repository.updateLocalLyricsSettings { it.copy(folder = folder) }
-
     /** The user's global format order, shared with provider ranking. */
     suspend fun localFormatOrder(): List<LyricsFormat> {
         val saved = try {
@@ -130,9 +127,5 @@ internal class LyricsLibraryService(
             null
         }
         return completedLyricsFormats(saved.orEmpty())
-    }
-
-    suspend fun playbackContent(lyric: Lyric): LyricsPlaybackContent = withContext(Dispatchers.Default) {
-        PrepareLyrics(lyric)
     }
 }

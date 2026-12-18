@@ -38,7 +38,6 @@ internal class AppUpdatePreferences(
 
     companion object {
         const val DefaultAutomaticChecks = true
-        const val AutomaticChecksPreferenceKey = "updates.auto_check"
     }
 }
 

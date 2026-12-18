@@ -482,7 +482,6 @@ class MainActivity : ComponentActivity() {
                         if (fold.orientation == FoldingFeature.Orientation.HORIZONTAL) PlayerFoldOrientation.Horizontal else PlayerFoldOrientation.Vertical,
                         fold.state == FoldingFeature.State.HALF_OPENED,
                         fold.isSeparating,
-                        fold.occlusionType == FoldingFeature.OcclusionType.FULL,
                     )
                 }
             }

@@ -1,0 +1,28 @@
+{
+  "task": "T001",
+  "base": "b6f54e3ea914ee66f59221d3995b1ef6da080e0e",
+  "snapshot": "7d77d8434d11e7cb36f5a80a5d20296fa58f77fc6ce5b7193cf4d787992c3daf",
+  "checks": {
+    ":sharedLogic:testAndroidHostTest": 0,
+    ":androidApp:testDevDebugUnitTest": 0,
+    ":androidApp:testProdDebugUnitTest": 0,
+    ":androidApp:assembleDevDebug": 0,
+    ":androidApp:assembleProdDebug": 0,
+    "[\"bash\", \"-c\", \"set -e; bash mobile/tools/parity/build.sh; rm -f mobile/build/host-jni/*.so; cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni; cmake --build mobile/build/host-jni --parallel 4; l=$(ls mobile/build/host-jni/lib*_lyrics.so); ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest -PlyricsHostLibrary=build/host-jni/$(basename $l) -PhostJniDir=build/host-jni\"]": 0
+  },
+  "graph": {
+    "status": "OK",
+    "output": "{\"map\": \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/runtime/codegraph/map.json\", \"symbols\": 8630, \"relationships\": 34597, \"stats\": {\"extracted_sources\": 651, \"partial_sources\": 0, \"unindexed_sources\": 4, \"rejected_cross_language_calls\": 95, \"index_seconds\": 54.1, \"reused_graph\": false}, \"graph\": {\"stale\": false, \"stale_reason\": null}}\n",
+    "error": ""
+  },
+  "review": {
+    "debt_schema": 1,
+    "author": "Ptah",
+    "reviewer": "Anubis",
+    "result": "PASS",
+    "evidence": "workflow/tasks/TOR007/evidence/T001-review.md",
+    "report_hash": "19df1b4f4442b4ba7d18d8ab6a258b9ec1295709d5eb778d3af63381de27b59b",
+    "snapshot": "7d77d8434d11e7cb36f5a80a5d20296fa58f77fc6ce5b7193cf4d787992c3daf"
+  },
+  "recovery": []
+}

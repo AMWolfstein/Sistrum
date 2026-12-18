@@ -645,7 +645,3 @@ internal fun playlistArtworkKey(metadataJson: String): String? = runCatching {
     val playlist = root?.get("playlist") as? kotlinx.serialization.json.JsonObject ?: root
     (playlist?.get("artwork_key") as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
 }.getOrNull()?.takeIf { it.isNotBlank() }
-
-private fun LibraryTrack.isLegacyFavorite(): Boolean =
-    (metadataObject()?.get("is_favorite") as? kotlinx.serialization.json.JsonPrimitive)
-        ?.booleanOrNull == true

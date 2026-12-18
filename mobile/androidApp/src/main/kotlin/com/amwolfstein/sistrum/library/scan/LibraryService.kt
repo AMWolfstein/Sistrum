@@ -619,13 +619,6 @@ internal class LibraryService(
 
     suspend fun toggleFavorite(id: String): Boolean = updateFavorite(id, null)
 
-    suspend fun addFavorites(ids: List<String>) {
-        for (id in ids) {
-            currentCoroutineContext().ensureActive()
-            updateFavorite(id, true)
-        }
-    }
-
     suspend fun updateFavorite(id: String, setTo: Boolean?): Boolean {
         val favorite = repository.updateFavorite(id, setTo)
         val change = FavoriteChange(id, favorite)
@@ -739,14 +732,6 @@ internal class LibraryService(
             throw error
         } finally {
             if (!released) finishBusy(id)
-        }
-    }
-
-    /** Favorites already persisted elsewhere (mobile reconciliation) reach the same observers. */
-    suspend fun favoritesChangedExternally(changes: List<FavoriteChange>) {
-        for (change in changes) {
-            _favoriteChanges.emit(change)
-            onFavoriteChanged(change)
         }
     }
 

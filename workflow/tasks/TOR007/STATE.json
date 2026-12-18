@@ -1,0 +1,64 @@
+{
+  "state": {
+    "awaiting_commit": "TOR007",
+    "base": "b6f54e3ea914ee66f59221d3995b1ef6da080e0e",
+    "checks": {
+      ":androidApp:assembleDevDebug": 0,
+      ":androidApp:assembleProdDebug": 0,
+      ":androidApp:testDevDebugUnitTest": 0,
+      ":androidApp:testProdDebugUnitTest": 0,
+      ":sharedLogic:testAndroidHostTest": 0,
+      "[\"bash\", \"-c\", \"set -e; bash mobile/tools/parity/build.sh; rm -f mobile/build/host-jni/*.so; cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni; cmake --build mobile/build/host-jni --parallel 4; l=$(ls mobile/build/host-jni/lib*_lyrics.so); ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest -PlyricsHostLibrary=build/host-jni/$(basename $l) -PhostJniDir=build/host-jni\"]": 0
+    },
+    "completed_tasks": [
+      "T001"
+    ],
+    "contract_hash": "ffb1912277e818f2571f1093316d42c924bcd1b29b73d40a2bf890c9c139d34c",
+    "design_hash": "345dc4c20f2e97295ead094f8b2417d2911ecd83f909313e8f4028cf0b23f288",
+    "failures": 0,
+    "final_pending": true,
+    "fixtures": [],
+    "graph": {
+      "error": "",
+      "output": "{\"map\": \"/home/amwolfstein/Documents/GitHub/Sistrum/workflow/runtime/codegraph/map.json\", \"symbols\": 8630, \"relationships\": 34597, \"stats\": {\"extracted_sources\": 651, \"partial_sources\": 0, \"unindexed_sources\": 4, \"rejected_cross_language_calls\": 95, \"index_seconds\": 54.1, \"reused_graph\": false}, \"graph\": {\"stale\": false, \"stale_reason\": null}}\n",
+      "status": "OK"
+    },
+    "id": "TOR007",
+    "mode": "fix",
+    "plan_hash": "ba40420e7e2d9d54578625b8fc402fb8d845c87066d934f5fc54fa551ea14492",
+    "review_evidence": {
+      "author": "Ptah",
+      "debt_schema": 1,
+      "evidence": "workflow/tasks/TOR007/evidence/T001-review.md",
+      "report_hash": "19df1b4f4442b4ba7d18d8ab6a258b9ec1295709d5eb778d3af63381de27b59b",
+      "result": "PASS",
+      "reviewer": "Anubis",
+      "snapshot": "7d77d8434d11e7cb36f5a80a5d20296fa58f77fc6ce5b7193cf4d787992c3daf"
+    },
+    "task_evidence": {
+      "T001": {
+        "checks": {
+          ":androidApp:assembleDevDebug": 0,
+          ":androidApp:assembleProdDebug": 0,
+          ":androidApp:testDevDebugUnitTest": 0,
+          ":androidApp:testProdDebugUnitTest": 0,
+          ":sharedLogic:testAndroidHostTest": 0,
+          "[\"bash\", \"-c\", \"set -e; bash mobile/tools/parity/build.sh; rm -f mobile/build/host-jni/*.so; cmake -S mobile/androidApp/src/main/cpp -B mobile/build/host-jni; cmake --build mobile/build/host-jni --parallel 4; l=$(ls mobile/build/host-jni/lib*_lyrics.so); ./mobile/gradlew -p mobile :androidApp:testDevDebugUnitTest -PlyricsHostLibrary=build/host-jni/$(basename $l) -PhostJniDir=build/host-jni\"]": 0
+        },
+        "review": {
+          "author": "Ptah",
+          "debt_schema": 1,
+          "evidence": "workflow/tasks/TOR007/evidence/T001-review.md",
+          "report_hash": "19df1b4f4442b4ba7d18d8ab6a258b9ec1295709d5eb778d3af63381de27b59b",
+          "result": "PASS",
+          "reviewer": "Anubis",
+          "snapshot": "7d77d8434d11e7cb36f5a80a5d20296fa58f77fc6ce5b7193cf4d787992c3daf"
+        },
+        "snapshot": "7d77d8434d11e7cb36f5a80a5d20296fa58f77fc6ce5b7193cf4d787992c3daf"
+      }
+    },
+    "title": "Remove dead code, unused strings and dependencies",
+    "tor": true
+  },
+  "status": "COMPLETED"
+}

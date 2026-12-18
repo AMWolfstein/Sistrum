@@ -16,7 +16,6 @@
     <string name="insight_range_7d">7일</string>
     <string name="insight_range_30d">30일</string>
     <string name="insight_range_all">전체</string>
-    <string name="insight_other_devices">동기화된 다른 기기</string>
     <string name="insight_library_growth">라이브러리 성장</string>
     <string name="insight_audio_quality">오디오 품질</string>
     <string name="insight_library_size">라이브러리 크기</string>
@@ -79,7 +78,6 @@
     <string name="player_more">더 많은 옵션</string>
     <string name="player_shuffle">셔플</string>
     <string name="player_shuffle_on">셔플 켜짐</string>
-    <string name="player_repeat">반복</string>
     <string name="player_repeat_off">반복 꺼짐</string>
     <string name="player_repeat_all">전체 반복</string>
     <string name="player_repeat_one">한 곡 반복</string>
@@ -165,7 +163,6 @@
     <string name="equalizer_bands">밴드</string>
     <string name="equalizer_frequency_hz">%1$d Hz</string>
     <string name="equalizer_frequency_khz">%1$d kHz</string>
-    <string name="equalizer_band_value">%1$s · %2$.1f dB</string>
     <string name="equalizer_gain_value">%1$.1f dB</string>
     <string name="equalizer_profile_options">이퀄라이저 옵션</string>
     <string name="equalizer_profile_menu">이퀄라이저 옵션</string>
@@ -174,18 +171,7 @@
     <string name="equalizer_profile_reset">기본값으로 재설정</string>
     <string name="equalizer_profile_delete">삭제</string>
     <string name="equalizer_profile_delete_title">이 프로필을 삭제할까요?</string>
-    <string name="equalizer_profile_delete_description">선택한 이퀄라이저 프로필이 영구적으로 삭제됩니다.</string>
     <string name="playback_volume_normalization">음량 정규화</string>
-    <string name="playback_normalization_track">모드: 트랙</string>
-    <string name="playback_normalization_album">모드: 앨범</string>
-    <string name="playback_normalization_prevent_clip">클리핑 방지</string>
-    <string name="playback_normalization_target">목표 음량</string>
-    <string name="playback_normalization_target_value">%1$d LUFS</string>
-    <string name="playback_normalization_mode">모드</string>
-    <string name="playback_normalization_mode_track">트랙</string>
-    <string name="playback_normalization_mode_album">앨범</string>
-    <string name="playback_normalization_target_minimum">-30 LUFS</string>
-    <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">연동</string>
     <string name="integration_title">연동</string>
     <string name="settings_about">정보</string>
@@ -219,7 +205,6 @@
     <string name="sort_order_asc">오름차순</string>
     <string name="sort_order_desc">내림차순</string>
     <string name="track_row_more_options">트랙 옵션</string>
-    <string name="track_context_menu_title">트랙 옵션</string>
     <string name="track_context_play_next">다음 재생</string>
     <string name="track_context_add_to_queue">대기열에 추가</string>
     <string name="track_context_start_mood_radio">무드 라디오 시작</string>
@@ -275,7 +260,6 @@
     <string name="track_info_codec">코덱</string>
     <string name="track_info_bpm">BPM</string>
     <string name="track_info_file_size">파일 크기</string>
-    <string name="tracks_count">트랙 %1$d개</string>
     <string name="tracks_empty_title">라이브러리에 트랙이 없습니다</string>
     <string name="tracks_empty_description">모바일 동기화가 완료되면 동기화된 트랙이 여기에 표시됩니다.</string>
     <string name="tracks_no_match_title">일치하는 트랙이 없습니다</string>
@@ -344,8 +328,6 @@
     <string name="composers_empty_description">모바일 동기화가 완료되면 동기화된 작곡가가 여기에 표시됩니다.</string>
     <string name="composers_no_match_title">일치하는 작곡가가 없습니다</string>
     <string name="lyrics_title">가사</string>
-    <string name="lyrics_data_sources">데이터 소스</string>
-    <string name="lyrics_preferred_source">우선 소스</string>
     <string name="lyrics_glow">가사 빛 효과</string>
     <string name="lyrics_plugin_providers">제공자</string>
     <string name="lyrics_plugin_bundled">기본 제공</string>
@@ -360,15 +342,9 @@
     <string name="lyrics_plugins_retry">다시 시도</string>
     <string name="lyrics_plugins_install">플러그인 설치</string>
     <string name="lyrics_plugins_install_error">가사 플러그인을 설치할 수 없습니다. ZIP 파일을 확인하세요.</string>
-    <string name="lyrics_source_auto_fetch">자동 가져오기</string>
     <string name="lyrics_info_action">가사 정보</string>
     <string name="lyrics_info_title">가사 데이터 소스</string>
     <string name="lyrics_info_description">로컬 가사를 우선할지 가사 제공자에서 자동으로 가져올지 선택할 수 있습니다.</string>
-    <string name="player_layout_square">Square player layout</string>
-    <string name="player_layout_wide">Wide player layout</string>
-    <string name="player_posture_normal">Normal</string>
-    <string name="player_posture_tabletop">Tabletop</string>
-    <string name="player_posture_book">Book</string>
     <string name="playback_fullscreen_background">전체 화면 배경</string>
     <string name="playback_background_solid">단색</string>
     <string name="playback_background_living">리빙 아트워크</string>
@@ -394,7 +370,6 @@
     <string name="library_analysis_worker_count_desc">작업자 수를 늘리면 분석 속도는 빨라지지만 CPU 사용량이 늘고 컴퓨터가 더 뜨거워질 수 있습니다.</string>
     <string name="library_analysis_error">분석 오류</string>
     <string name="library_analysis_requires_enable">음량 정규화를 사용하려면 라이브러리 분석을 활성화하세요</string>
-    <string name="normalization_title">음량 정규화</string>
     <string name="normalization_enable">음량 정규화 사용</string>
     <string name="normalization_enable_desc">재생 음량을 목표 음량 수준으로 조정합니다</string>
     <string name="normalization_mode">모드</string>
@@ -435,7 +410,6 @@
     <string name="library_search_error_description">로컬 색인을 읽을 수 없습니다. 다시 시도하세요.</string>
     <string name="library_search_loading_title">검색 중…</string>
     <string name="library_search_loading_description">로컬 검색 색인을 읽는 중입니다.</string>
-    <string name="playlists_no_match_title">일치하는 재생목록이 없습니다</string>
     <string name="playlist_new_smart">새 스마트 플레이리스트</string>
     <string name="playlist_edit_rules">스마트 플레이리스트 편집</string>
     <string name="playlist_smart_filters">필터</string>
@@ -479,7 +453,6 @@
     <string name="lyrics_settings_failed">가사 설정을 불러오거나 저장할 수 없습니다</string>
     <string name="lyrics_selected_folder">선택한 폴더</string>
     <string name="artist_artwork_title">아티스트 이미지</string>
-    <string name="artist_artwork_description">온라인 아티스트 이미지를 위한 Lua 제공자</string>
     <string name="artist_artwork_edit">아티스트 이미지 편집</string>
     <string name="artist_artwork_query">아티스트 이름</string>
     <string name="artist_artwork_search">검색</string>
@@ -609,11 +582,6 @@
     <string name="track_table_actions">트랙 작업</string>
     <string name="track_table_columns">열</string>
     <string name="track_table_compact">컴팩트 모드</string>
-    <string name="home_welcome">다시 오신 것을 환영합니다</string>
-    <string name="home_ready">음악을 들을 준비가 되셨나요?</string>
-    <string name="home_discover">새로운 것을 발견해 보세요</string>
-    <string name="home_empty_title">라이브러리가 비어 있습니다</string>
-    <string name="home_empty_description">음악 폴더를 추가하여 감상을 시작해 보세요.</string>
     <string name="home_empty_action">설정으로 이동</string>
     <string name="home_tab_overview">개요</string>
     <string name="album_unknown_title">알 수 없는 앨범</string>

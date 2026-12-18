@@ -16,7 +16,6 @@
     <string name="insight_range_7d">7天</string>
     <string name="insight_range_30d">30天</string>
     <string name="insight_range_all">全部</string>
-    <string name="insight_other_devices">其他已同步设备</string>
     <string name="insight_library_growth">媒体库增长</string>
     <string name="insight_audio_quality">音质分布</string>
     <string name="insight_library_size">媒体库大小</string>
@@ -79,7 +78,6 @@
     <string name="player_more">更多选项</string>
     <string name="player_shuffle">随机播放</string>
     <string name="player_shuffle_on">开启随机播放</string>
-    <string name="player_repeat">重复</string>
     <string name="player_repeat_off">关闭重复</string>
     <string name="player_repeat_all">列表循环</string>
     <string name="player_repeat_one">单曲循环</string>
@@ -165,7 +163,6 @@
     <string name="equalizer_bands">频段</string>
     <string name="equalizer_frequency_hz">%1$d Hz</string>
     <string name="equalizer_frequency_khz">%1$d kHz</string>
-    <string name="equalizer_band_value">%1$s · %2$.1f dB</string>
     <string name="equalizer_gain_value">%1$.1f dB</string>
     <string name="equalizer_profile_options">均衡器选项</string>
     <string name="equalizer_profile_menu">均衡器选项</string>
@@ -174,18 +171,7 @@
     <string name="equalizer_profile_reset">重置为默认</string>
     <string name="equalizer_profile_delete">删除</string>
     <string name="equalizer_profile_delete_title">删除此配置文件？</string>
-    <string name="equalizer_profile_delete_description">此操作将永久删除选定的均衡器配置文件。</string>
     <string name="playback_volume_normalization">音量标准化</string>
-    <string name="playback_normalization_track">模式：单曲</string>
-    <string name="playback_normalization_album">模式：专辑</string>
-    <string name="playback_normalization_prevent_clip">防止削波</string>
-    <string name="playback_normalization_target">目标响度</string>
-    <string name="playback_normalization_target_value">%1$d LUFS</string>
-    <string name="playback_normalization_mode">模式</string>
-    <string name="playback_normalization_mode_track">单曲</string>
-    <string name="playback_normalization_mode_album">专辑</string>
-    <string name="playback_normalization_target_minimum">-30 LUFS</string>
-    <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">服务集成</string>
     <string name="integration_title">服务集成</string>
     <string name="settings_about">关于</string>
@@ -219,7 +205,6 @@
     <string name="sort_order_asc">升序</string>
     <string name="sort_order_desc">降序</string>
     <string name="track_row_more_options">曲目选项</string>
-    <string name="track_context_menu_title">曲目选项</string>
     <string name="track_context_play_next">下一首播放</string>
     <string name="track_context_add_to_queue">添加到队列</string>
     <string name="track_context_start_mood_radio">开始心情电台</string>
@@ -275,7 +260,6 @@
     <string name="track_info_codec">编解码器</string>
     <string name="track_info_bpm">BPM</string>
     <string name="track_info_file_size">文件大小</string>
-    <string name="tracks_count">%1$d 首曲目</string>
     <string name="tracks_empty_title">媒体库中暂无曲目</string>
     <string name="tracks_empty_description">移动端同步完成后，已同步的曲目将在此显示。</string>
     <string name="tracks_no_match_title">无匹配的曲目</string>
@@ -344,8 +328,6 @@
     <string name="composers_empty_description">移动端同步完成后，已同步的作曲家将在此显示。</string>
     <string name="composers_no_match_title">无匹配的作曲家</string>
     <string name="lyrics_title">歌词</string>
-    <string name="lyrics_data_sources">数据源</string>
-    <string name="lyrics_preferred_source">首选来源</string>
     <string name="lyrics_glow">歌词辉光</string>
     <string name="lyrics_plugin_providers">提供方</string>
     <string name="lyrics_plugin_bundled">内置</string>
@@ -360,15 +342,9 @@
     <string name="lyrics_plugins_retry">重试</string>
     <string name="lyrics_plugins_install">安装插件</string>
     <string name="lyrics_plugins_install_error">无法安装歌词插件。请检查 ZIP 文件。</string>
-    <string name="lyrics_source_auto_fetch">自动获取</string>
     <string name="lyrics_info_action">歌词信息</string>
     <string name="lyrics_info_title">歌词数据源</string>
     <string name="lyrics_info_description">你可以选择优先使用本地歌词，或从歌词提供方自动获取歌词。</string>
-    <string name="player_layout_square">Square player layout</string>
-    <string name="player_layout_wide">Wide player layout</string>
-    <string name="player_posture_normal">Normal</string>
-    <string name="player_posture_tabletop">Tabletop</string>
-    <string name="player_posture_book">Book</string>
     <string name="playback_fullscreen_background">全屏背景</string>
     <string name="playback_background_solid">纯色</string>
     <string name="playback_background_living">动态封面</string>
@@ -394,7 +370,6 @@
     <string name="library_analysis_worker_count_desc">更多工作线程可以加快分析速度，但会占用更多 CPU，也可能让电脑更热。</string>
     <string name="library_analysis_error">分析错误</string>
     <string name="library_analysis_requires_enable">请先启用媒体库分析以使用音量均衡</string>
-    <string name="normalization_title">音量标准化</string>
     <string name="normalization_enable">启用音量标准化</string>
     <string name="normalization_enable_desc">将播放音量调整到目标响度水平</string>
     <string name="normalization_mode">模式</string>
@@ -435,7 +410,6 @@
     <string name="library_search_error_description">无法读取本地索引。请重试。</string>
     <string name="library_search_loading_title">正在搜索…</string>
     <string name="library_search_loading_description">正在读取本地搜索索引。</string>
-    <string name="playlists_no_match_title">没有匹配的播放列表</string>
     <string name="playlist_new_smart">新建智能播放列表</string>
     <string name="playlist_edit_rules">编辑智能播放列表</string>
     <string name="playlist_smart_filters">筛选条件</string>
@@ -479,7 +453,6 @@
     <string name="lyrics_settings_failed">无法加载或保存歌词设置</string>
     <string name="lyrics_selected_folder">已选文件夹</string>
     <string name="artist_artwork_title">艺人图片</string>
-    <string name="artist_artwork_description">用于在线艺人图片的 Lua 提供方</string>
     <string name="artist_artwork_edit">编辑艺人图片</string>
     <string name="artist_artwork_query">艺人姓名</string>
     <string name="artist_artwork_search">搜索</string>
@@ -609,11 +582,6 @@
     <string name="track_table_actions">曲目操作</string>
     <string name="track_table_columns">列</string>
     <string name="track_table_compact">紧凑模式</string>
-    <string name="home_welcome">欢迎回来</string>
-    <string name="home_ready">准备好听音乐了吗？</string>
-    <string name="home_discover">发现新音乐</string>
-    <string name="home_empty_title">您的音乐库为空</string>
-    <string name="home_empty_description">添加音乐文件夹以开始收听。</string>
     <string name="home_empty_action">前往设置</string>
     <string name="home_tab_overview">概览</string>
     <string name="album_unknown_title">未知专辑</string>

@@ -95,8 +95,6 @@ internal class SistrumStorage(
     override val status: StateFlow<StorageStatus> = _status.asStateFlow()
     override val database: SistrumDatabase get() = databaseInstance
 
-    internal val isReady: Boolean get() = _status.value is StorageStatus.Ready
-
     override suspend fun start() {
         startMutex.withLock {
             if (_status.value is StorageStatus.Ready) return

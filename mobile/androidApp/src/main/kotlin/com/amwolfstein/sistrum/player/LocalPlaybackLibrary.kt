@@ -71,9 +71,6 @@ internal class LocalPlaybackLibrary(
         )
     }
 
-    suspend fun contentUri(path: String): String? =
-        contentUriForPath(path, runCatching { repository.folderGrants() }.getOrDefault(emptyList()))
-
     /**
      * The stock external-storage provider maps a tree document ID plus relative
      * segments to the canonical file path. Reads are still performed through the

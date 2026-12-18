@@ -2934,7 +2934,6 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         internal const val EnabledExtra = "enabled"
         internal const val RepeatModeExtra = "repeat_mode"
         private const val PreviousRestartThresholdMs = 3_000L
-        private const val DuckedFocusGain = 0.2f
         internal const val ChannelId = "playback"
         private const val LegacyTrackAdvanceChannelId = "track-advance"
         private const val TrackAdvanceSilentChannelId = "track-advance-silent"

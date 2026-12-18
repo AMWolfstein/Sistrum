@@ -16,7 +16,6 @@
     <string name="insight_range_7d">7 Days</string>
     <string name="insight_range_30d">30 Days</string>
     <string name="insight_range_all">All</string>
-    <string name="insight_other_devices">Other synced devices</string>
     <string name="insight_library_growth">Library growth</string>
     <string name="insight_audio_quality">Audio quality</string>
     <string name="insight_library_size">Library size</string>
@@ -79,7 +78,6 @@
     <string name="player_more">More options</string>
     <string name="player_shuffle">Shuffle</string>
     <string name="player_shuffle_on">Shuffle on</string>
-    <string name="player_repeat">Repeat</string>
     <string name="player_repeat_off">Repeat off</string>
     <string name="player_repeat_all">Repeat all</string>
     <string name="player_repeat_one">Repeat one</string>
@@ -166,7 +164,6 @@
     <string name="equalizer_bands">Bands</string>
     <string name="equalizer_frequency_hz">%1$d Hz</string>
     <string name="equalizer_frequency_khz">%1$d kHz</string>
-    <string name="equalizer_band_value">%1$s · %2$.1f dB</string>
     <string name="equalizer_gain_value">%1$.1f dB</string>
     <string name="equalizer_profile_options">Equalizer options</string>
     <string name="equalizer_profile_menu">Equalizer options</string>
@@ -175,18 +172,7 @@
     <string name="equalizer_profile_reset">Reset to default</string>
     <string name="equalizer_profile_delete">Delete</string>
     <string name="equalizer_profile_delete_title">Delete this profile?</string>
-    <string name="equalizer_profile_delete_description">This permanently removes the selected equalizer profile.</string>
     <string name="playback_volume_normalization">Volume normalization</string>
-    <string name="playback_normalization_track">Mode: Track</string>
-    <string name="playback_normalization_album">Mode: Album</string>
-    <string name="playback_normalization_prevent_clip">Prevent clipping</string>
-    <string name="playback_normalization_target">Target loudness</string>
-    <string name="playback_normalization_target_value">%1$d LUFS</string>
-    <string name="playback_normalization_mode">Mode</string>
-    <string name="playback_normalization_mode_track">Track</string>
-    <string name="playback_normalization_mode_album">Album</string>
-    <string name="playback_normalization_target_minimum">-30 LUFS</string>
-    <string name="playback_normalization_target_maximum">-5 LUFS</string>
     <string name="settings_integration">Integration</string>
     <string name="integration_title">Integration</string>
     <string name="settings_about">About</string>
@@ -220,7 +206,6 @@
     <string name="sort_order_asc">Ascending</string>
     <string name="sort_order_desc">Descending</string>
     <string name="track_row_more_options">Track options</string>
-    <string name="track_context_menu_title">Track options</string>
     <string name="track_context_play_next">Play next</string>
     <string name="track_context_add_to_queue">Add to queue</string>
     <string name="track_context_start_mood_radio">Start Mood Radio</string>
@@ -276,7 +261,6 @@
     <string name="track_info_codec">Codec</string>
     <string name="track_info_bpm">BPM</string>
     <string name="track_info_file_size">File size</string>
-    <string name="tracks_count">%1$d tracks</string>
     <string name="tracks_empty_title">No tracks in library</string>
     <string name="tracks_empty_description">Add a music folder in Settings > Library to scan tracks on this phone.</string>
     <string name="tracks_no_match_title">No matching tracks</string>
@@ -352,8 +336,6 @@
     <string name="composers_empty_description">Add a music folder in Settings > Library to see composers here.</string>
     <string name="composers_no_match_title">No matching composers</string>
     <string name="lyrics_title">Lyrics</string>
-    <string name="lyrics_data_sources">Data sources</string>
-    <string name="lyrics_preferred_source">Preferred source</string>
     <string name="lyrics_glow">Lyrics glow</string>
     <string name="lyrics_plugin_providers">Providers</string>
     <string name="lyrics_plugin_bundled">Built-in</string>
@@ -368,15 +350,9 @@
     <string name="lyrics_plugins_retry">Retry</string>
     <string name="lyrics_plugins_install">Install plugin</string>
     <string name="lyrics_plugins_install_error">Could not install the lyrics plugin. Check the ZIP file.</string>
-    <string name="lyrics_source_auto_fetch">Auto fetch</string>
     <string name="lyrics_info_action">Lyrics information</string>
     <string name="lyrics_info_title">Lyrics sources</string>
     <string name="lyrics_info_description">You can choose to prefer local lyrics or fetch them automatically from lyrics providers.</string>
-    <string name="player_layout_square">Square player layout</string>
-    <string name="player_layout_wide">Wide player layout</string>
-    <string name="player_posture_normal">Normal</string>
-    <string name="player_posture_tabletop">Tabletop</string>
-    <string name="player_posture_book">Book</string>
     <string name="playback_fullscreen_background">Fullscreen background</string>
     <string name="playback_background_solid">Solid</string>
     <string name="playback_background_living">Living artwork</string>
@@ -402,7 +378,6 @@
     <string name="library_analysis_worker_count_desc">More workers speed up analysis, but use more CPU and can make your computer run hotter.</string>
     <string name="library_analysis_error">Analysis error</string>
     <string name="library_analysis_requires_enable">Enable Library Analysis to use Volume Normalization</string>
-    <string name="normalization_title">Volume Normalization</string>
     <string name="normalization_enable">Enable Volume Normalization</string>
     <string name="normalization_enable_desc">Adjust playback volume to a target loudness level</string>
     <string name="normalization_mode">Mode</string>
@@ -423,11 +398,6 @@
     <string name="track_table_actions">Track Actions</string>
     <string name="track_table_columns">Columns</string>
     <string name="track_table_compact">Compact Mode</string>
-    <string name="home_welcome">Welcome back</string>
-    <string name="home_ready">Ready for some music?</string>
-    <string name="home_discover">Discover something new</string>
-    <string name="home_empty_title">Your library is empty</string>
-    <string name="home_empty_description">Add some music folders to start listening.</string>
     <string name="home_empty_action">Go to Settings</string>
     <string name="home_tab_overview">Overview</string>
     <string name="album_unknown_title">Unknown Album</string>

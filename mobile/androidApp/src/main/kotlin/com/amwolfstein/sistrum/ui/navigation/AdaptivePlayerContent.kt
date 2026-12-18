@@ -11,7 +11,6 @@ internal data class PlayerFoldingFeature(
     val orientation: PlayerFoldOrientation,
     val halfOpened: Boolean,
     val isSeparating: Boolean,
-    val fullyOccluding: Boolean,
 )
 
 internal fun resolvePlayerLayout(widthDp: Float, heightDp: Float): PlayerLayoutMode {

@@ -136,11 +136,6 @@ internal object LegacySyncConversion {
         }
 
         if (tableExists(db, "local_playlists")) {
-            val localNames = mutableMapOf<String, String>()
-            if (tableExists(db, "sync_playlists") || tableExists(db, "playlist_mutations")) {
-                // local_playlists rows created before a desktop replacement are
-                // still authoritative user data; keep them if no snapshot has them.
-            }
             db.query("SELECT playlistId, name, artworkSha256 FROM local_playlists").use { cursor ->
                 while (cursor.moveToNext()) {
                     val id = cursor.string(0)

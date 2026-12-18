@@ -63,13 +63,6 @@ internal object LibraryScanNotifications {
             .build()
     }
 
-    fun foregroundInfo(context: Context, snapshot: LibrarySnapshot): ForegroundInfo =
-        ForegroundInfo(
-            NotificationId,
-            notification(context, snapshot),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC,
-        )
-
     /** Cancel action of one worker run; [runId] is -1 for a run that owns no scan. */
     fun workerCancelIntent(context: Context, runId: Long): PendingIntent = PendingIntent.getBroadcast(
         context,

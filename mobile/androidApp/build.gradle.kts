@@ -127,14 +127,12 @@ dependencies {
 
     implementation(libs.androidx.window)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.graphics.shapes)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.lifecycle.runtimeCompose)
     implementation(libs.androidx.lifecycle.viewmodelKtx)
     implementation(libs.androidx.work.runtime)
 
     implementation(libs.compose.material3)
-    implementation(libs.compose.lucideIcons)
     implementation(libs.compose.uiToolingPreview)
     implementation(libs.haze.core)
     implementation(libs.haze.blur)

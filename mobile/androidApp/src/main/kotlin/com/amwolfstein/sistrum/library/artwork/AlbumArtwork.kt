@@ -1,8 +1,6 @@
 package com.amwolfstein.sistrum.library.artwork
 
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /**
@@ -12,7 +10,6 @@ import kotlinx.coroutines.flow.update
  */
 internal class AlbumArtworkRevisions {
     private val _revisions = MutableStateFlow<Map<String, Long>>(emptyMap())
-    val revisions: StateFlow<Map<String, Long>> = _revisions.asStateFlow()
 
     fun revision(albumID: String): Long = _revisions.value[albumID] ?: 0L
 

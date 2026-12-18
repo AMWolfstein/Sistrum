@@ -50,8 +50,6 @@ data class LibraryTrack(
         ?: releaseYear(albumReleaseDate)
 }
 
-internal data class LibraryPlaylistRow(val id: String, val name: String, val trackIdsJson: String, val rawJson: String)
-
 data class LibraryPlaylist(
     val id: String,
     val name: String,
@@ -127,8 +125,6 @@ data class LibraryComposer(
     val sortName: String = "",
 )
 
-data class LibraryAnalysisProgress(val analyzedTracks: Int = 0, val totalTracks: Int = 0)
-
 internal data class LibraryTrackRow(
     val id: String,
     val title: String,
@@ -144,11 +140,6 @@ internal data class LibraryTrackRow(
     val artworkPath: String?,
     val audioPath: String?,
     val rawJson: String,
-)
-
-internal data class ArtworkAssetRow(
-    val assetId: String,
-    val relativePath: String,
 )
 
 internal fun trackDisplayTitle(value: String): String = value.ifBlank { "Unknown song" }

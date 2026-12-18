@@ -142,20 +142,6 @@ internal class LocalLibraryRepository(
         publishCoverChanges(before, after)
     }
 
-    /** Rebuilds relationships from the raw fields using the saved settings. */
-    suspend fun reloadRelationships() {
-        var before = emptyMap<String, String?>()
-        var after = emptyMap<String, String?>()
-        database.withTransaction {
-            val albumIDs = dao.albumIDs()
-            before = effectiveAlbumCovers(albumIDs)
-            rebuildRelationships(settings())
-            search.rebuildInTransaction(database.openHelper.writableDatabase)
-            after = effectiveAlbumCovers(albumIDs + dao.albumIDs())
-        }
-        publishCoverChanges(before, after)
-    }
-
     suspend fun addFolder(
         folder: WatchedFolder,
         bookmark: ByteArray,
@@ -565,10 +551,6 @@ internal class LocalLibraryRepository(
         val providers = json.encodeToString(ListSerializer(com.amwolfstein.sistrum.lyrics.LyricsProviderPreference.serializer()), preferences.providers)
         val formats = json.encodeToString(ListSerializer(com.amwolfstein.sistrum.lyrics.LyricsFormat.serializer()), preferences.formats)
         check(dao.updateLyricsPluginSettings(providers, formats) == 1) { "The settings row is missing" }
-    }
-
-    suspend fun completeLyricsPluginsMigration() {
-        check(dao.markLyricsPluginsMigrated() == 1) { "The settings row is missing" }
     }
 
     suspend fun saveLyricsPluginPreferencesAndComplete(
