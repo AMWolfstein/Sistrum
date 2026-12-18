@@ -130,8 +130,10 @@ class ShellMediaResumptionParityTest {
         await { (PlaybackService.state.value as? PlaybackState.Playing)?.item?.trackId == "a" }
         first.get().onStartCommand(PlaybackService.intent(app, PlaybackService.ActionPause), 0, ++startId)
         await { PlaybackService.state.value is PlaybackState.Paused }
+        val ended = first.get()
         first.destroy()
         controllers.remove(first)
+        runBlocking { ended.awaitDestroyCleanupForTest() }
         PlaybackService.state.value = PlaybackState.Idle
         PlaybackService.queueState.value = PlaybackQueueSnapshot()
         saveSessionOn("a", savedPositionMs)

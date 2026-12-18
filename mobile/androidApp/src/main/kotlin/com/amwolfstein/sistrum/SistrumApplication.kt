@@ -1,6 +1,10 @@
 package com.amwolfstein.sistrum
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import com.amwolfstein.sistrum.library.listening.ListeningRuntime
 import com.amwolfstein.sistrum.musicbrainz.LocalMusicBrainzCache
@@ -26,6 +30,22 @@ internal open class SistrumApplication : Application(), LibraryRuntimeHost,
         com.amwolfstein.sistrum.artistartwork.createArtistArtworkPluginService(this)
     }
 
+    /** Application-owned cleanup and session persistence for playback teardown. */
+    internal val playbackCleanupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile private var playbackCleanupJob: Job? = null
+    internal val playbackDependencies = com.amwolfstein.sistrum.player.PlaybackServiceDependencies()
+    @Volatile internal var activeMetadataPlayback: com.amwolfstein.sistrum.library.metadata.MetadataPlayback? = null
+
+    internal fun launchPlaybackCleanup(block: suspend () -> Unit): Job {
+        val job = playbackCleanupScope.launch { block() }
+        playbackCleanupJob = job
+        return job
+    }
+
+    internal suspend fun awaitPlaybackCleanup() {
+        playbackCleanupJob?.join()
+    }
+
     internal val libraryFiles by lazy { com.amwolfstein.sistrum.library.scan.SafFolderFiles(this) }
 
     /** One metadata edit path shared by the track-info editor, playback and startup recovery. */
@@ -36,30 +56,31 @@ internal open class SistrumApplication : Application(), LibraryRuntimeHost,
         )
     }
 
+    /** The one app-scoped library repository, shared by every feature graph. */
+    override val libraryRepository by lazy {
+        com.amwolfstein.sistrum.library.storage.LocalLibraryRepository(storage.database)
+    }
+
     internal val metadataEdits by lazy {
-        val repository = com.amwolfstein.sistrum.library.storage.LocalLibraryRepository(storage.database)
-        val files = libraryFiles
         com.amwolfstein.sistrum.library.metadata.MetadataEditService(
-            repository = repository,
-            files = files,
+            repository = libraryRepository,
+            files = libraryFiles,
             artwork = libraryRuntime.artworkCache,
-            writer = com.amwolfstein.sistrum.library.metadata.TagLibMetadataWriter(files, metadataEditTransaction),
+            writer = com.amwolfstein.sistrum.library.metadata.TagLibMetadataWriter(libraryFiles, metadataEditTransaction),
             playback = object : com.amwolfstein.sistrum.library.metadata.MetadataPlayback {
                 override suspend fun prepareMetadataEdit(trackId: String): Any =
-                    com.amwolfstein.sistrum.player.PlaybackService.metadataPlayback()
-                        ?.prepareMetadataEdit(trackId) ?: Unit
+                    activeMetadataPlayback?.prepareMetadataEdit(trackId) ?: Unit
 
                 override suspend fun finishMetadataEdit(trackId: String, session: Any) {
-                    com.amwolfstein.sistrum.player.PlaybackService.metadataPlayback()
-                        ?.finishMetadataEdit(trackId, session)
+                    activeMetadataPlayback?.finishMetadataEdit(trackId, session)
                 }
 
                 override suspend fun refreshMetadataEdit(trackId: String) {
-                    com.amwolfstein.sistrum.player.PlaybackService.metadataPlayback()
-                        ?.refreshMetadataEdit(trackId)
+                    activeMetadataPlayback?.refreshMetadataEdit(trackId)
                 }
             },
             onChanged = { libraryRuntime.notifyMetadataChanged() },
+            registry = libraryRuntime.metadataEditRegistry,
         )
     }
 
@@ -84,7 +105,7 @@ internal open class SistrumApplication : Application(), LibraryRuntimeHost,
     }
 
     internal open val bootstrap: LibraryBootstrap by lazy {
-        LibraryBootstrap(storage, onReady = { graph ->
+        LibraryBootstrap(storage, repository = libraryRepository, onReady = { graph ->
             libraryRuntime.attach(graph)
             listening.start()
         })
@@ -92,7 +113,7 @@ internal open class SistrumApplication : Application(), LibraryRuntimeHost,
 
     /** Listening history, playback tracker and analytics share one writer. */
     internal val listening by lazy {
-        ListeningRuntime(this, storage.database)
+        ListeningRuntime(this, storage.database, libraryRepository = libraryRepository)
     }
 
     /** One app-scoped MusicBrainz service and response cache. */

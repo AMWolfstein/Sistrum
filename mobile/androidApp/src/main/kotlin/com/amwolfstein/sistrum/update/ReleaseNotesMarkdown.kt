@@ -116,9 +116,10 @@ internal fun ReleaseNotesMarkdown(markdown: String, version: String, onOpenUrl: 
 
 /** Bounded network waits; closing Markwon's decode stream also releases the connection. */
 private class ReleaseImageHandler : SchemeHandler() {
-    override fun supportedSchemes() = listOf("http", "https")
+    override fun supportedSchemes() = listOf("https")
 
     override fun handle(raw: String, uri: Uri): ImageItem {
+        check(uri.scheme == "https") { "Release image must use HTTPS" }
         val connection = (URL(raw).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 10_000

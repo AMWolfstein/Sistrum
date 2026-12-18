@@ -37,33 +37,68 @@ internal class MetadataSaveFailure(
     enum class Stage { Write, Refresh, Playback }
 }
 
-/** Process-wide scan/edit generations: a scan may not publish a read older than an edit. */
-internal object MetadataEditRegistry {
-    private val editing = ConcurrentHashMap.newKeySet<String>()
-    private val epochs = ConcurrentHashMap<String, Long>()
+/** Scan/edit generations owned by one library graph: a scan may not publish a read older than an edit. */
+internal class MetadataEditRegistry(private val maxEntries: Int = 1024) {
+    private val editing = HashSet<String>()
+    private val epochs = LinkedHashMap<String, Long>(16, 0.75f, true)
+    private val activeReads = HashMap<String, Int>()
     private val mutex = Mutex()
 
-    fun beginRead(path: String): Long = epochs[path] ?: 0L
+    fun beginRead(path: String): Long = synchronized(this) {
+        activeReads[path] = (activeReads[path] ?: 0) + 1
+        epochs[path] ?: 0L
+    }
+
+    fun endRead(path: String) = synchronized(this) {
+        val remaining = (activeReads[path] ?: 0) - 1
+        if (remaining > 0) activeReads[path] = remaining else activeReads.remove(path)
+        evictIfNeeded()
+    }
 
     suspend fun startEdit(path: String) = mutex.withLock {
-        editing += path
+        synchronized(this) {
+            editing += path
+            epochs[path] = epochs[path] ?: 0L
+        }
     }
 
     suspend fun finishEdit(path: String) = mutex.withLock {
-        editing -= path
-        epochs.merge(path, 1L, Long::plus)
+        synchronized(this) {
+            editing -= path
+            epochs[path] = (epochs[path] ?: 0L) + 1
+            evictIfNeeded()
+        }
     }
 
     /**
      * The epoch check and the database publish are one critical section. A scan that started
      * before an edit therefore cannot begin its transaction after the edit has committed.
      */
-    suspend fun <T> publish(path: String, epoch: Long, block: suspend () -> T): T? =
-        mutex.withLock {
-            if (path in editing || (epochs[path] ?: 0L) != epoch) return@withLock null
-            block()
+    suspend fun <T> publish(path: String, epoch: Long, block: suspend () -> T): T? {
+        try {
+            return mutex.withLock {
+                val allowed = synchronized(this) {
+                    path !in editing && (epochs[path] ?: 0L) == epoch
+                }
+                if (!allowed) return@withLock null
+                block()
+            }
+        } finally {
+            endRead(path)
         }
+    }
+
+    private fun evictIfNeeded() {
+        if (epochs.size <= maxEntries) return
+        val iterator = epochs.entries.iterator()
+        while (epochs.size > maxEntries && iterator.hasNext()) {
+            val entry = iterator.next()
+            if (entry.key !in editing && activeReads[entry.key].orZero() == 0) iterator.remove()
+        }
+    }
 }
+
+private fun Int?.orZero(): Int = this ?: 0
 
 /**
  * Port of the pinned `LibraryService.metadataForEditing/saveMetadata`, with Android's durable
@@ -78,6 +113,7 @@ internal class MetadataEditService(
     private val playback: MetadataPlayback? = null,
     private val onChanged: suspend () -> Unit = {},
     private val ioDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.IO,
+    private val registry: MetadataEditRegistry = MetadataEditRegistry(),
 ) {
     private data class Pending(
         val path: String,
@@ -124,7 +160,7 @@ internal class MetadataEditService(
         try {
             val (locatedPath, folder) = location(trackId)
             path = locatedPath
-            MetadataEditRegistry.startEdit(locatedPath)
+            registry.startEdit(locatedPath)
             editStarted = true
             fields.validate()
             val retry = pending[trackId]
@@ -210,7 +246,7 @@ internal class MetadataEditService(
         } finally {
             try {
                 if (editStarted && path != null) {
-                    withContext(NonCancellable) { MetadataEditRegistry.finishEdit(path) }
+                    withContext(NonCancellable) { registry.finishEdit(path) }
                 }
             } finally {
                 busy.unlock()

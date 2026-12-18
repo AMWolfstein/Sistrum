@@ -10,6 +10,7 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
@@ -101,8 +102,13 @@ class PlaybackCrossfadeTest {
     @After
     fun teardown() {
         release.countDown()
+        val stopped = service?.get()
         service?.destroy()
-        PlaybackService.moodRadioBackendOverride = null
+        service = null
+        app.playbackDependencies.moodRadioBackend = null
+        if (stopped != null) {
+            runBlocking { withTimeout(5_000) { stopped.awaitDestroyCleanupForTest() } }
+        }
         app.storage.close()
         PlaybackService.queueState.value = PlaybackQueueSnapshot()
     }
@@ -633,7 +639,7 @@ class PlaybackCrossfadeTest {
 
     @Test
     fun G_17_D_TST_07_mood_radio_starts_with_the_seed_and_survives_queue_edits() {
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>) = emptyList<MoodRadioTrack>()
@@ -660,7 +666,7 @@ class PlaybackCrossfadeTest {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
         val rankCalls = java.util.concurrent.atomic.AtomicInteger()
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -692,7 +698,7 @@ class PlaybackCrossfadeTest {
     fun G_17_D_TST_07_mood_radio_refill_error_does_not_fail_playback() {
         val attempted = CountDownLatch(1)
         val rankCalls = java.util.concurrent.atomic.AtomicInteger()
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -722,7 +728,7 @@ class PlaybackCrossfadeTest {
     fun G_17_D_TST_07_mood_radio_cancel_drops_a_late_refill() {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -753,7 +759,7 @@ class PlaybackCrossfadeTest {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
         var analysisOff = false
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = !analysisOff
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -779,7 +785,7 @@ class PlaybackCrossfadeTest {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
         val rankCalls = java.util.concurrent.atomic.AtomicInteger()
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -808,7 +814,7 @@ class PlaybackCrossfadeTest {
     fun G_17_mood_radio_start_searches_outside_the_command_lock_and_a_newer_play_wins() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -835,7 +841,7 @@ class PlaybackCrossfadeTest {
 
     @Test
     fun G_17_mood_radio_start_failure_leaves_the_queue_and_station_alone() {
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> =
@@ -857,7 +863,7 @@ class PlaybackCrossfadeTest {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
         var analysisOff = false
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = !analysisOff
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -885,7 +891,7 @@ class PlaybackCrossfadeTest {
     fun G_17_mood_radio_start_is_dropped_when_the_library_changes_during_the_search() {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -914,7 +920,7 @@ class PlaybackCrossfadeTest {
         val entered = CountDownLatch(1)
         val release = CountDownLatch(1)
         val calls = java.util.concurrent.atomic.AtomicInteger()
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled(): Boolean {
                 // Start reads the switch before and after its search; the refill
                 // check is the third call and blocks here.
@@ -959,7 +965,7 @@ class PlaybackCrossfadeTest {
 
     @Test
     fun G_17_mood_radio_does_not_keep_current_while_a_crossfade_is_running() {
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> =
@@ -991,7 +997,7 @@ class PlaybackCrossfadeTest {
         val committed = CountDownLatch(1)
         val hookRan = java.util.concurrent.atomic.AtomicBoolean()
         val rankCalls = java.util.concurrent.atomic.AtomicInteger()
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -1035,7 +1041,7 @@ class PlaybackCrossfadeTest {
         analysisSwitchOn()
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -1063,7 +1069,7 @@ class PlaybackCrossfadeTest {
     @Test
     fun G_17_mood_radio_seed_that_fails_to_load_never_becomes_a_station() {
         tracks["g"] = PlaybackItem("g", "g", "g", File(app.filesDir, "missing.wav").absolutePath)
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>) =
@@ -1081,7 +1087,7 @@ class PlaybackCrossfadeTest {
     fun G_17_mood_radio_queue_titles_are_read_outside_the_command_lock() {
         val entered = CountDownLatch(1)
         val releaseRank = CountDownLatch(1)
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -1111,7 +1117,7 @@ class PlaybackCrossfadeTest {
         val laterSeeds = java.util.concurrent.CopyOnWriteArrayList<String>()
         val rankCalls = java.util.concurrent.atomic.AtomicInteger()
         val hookRan = java.util.concurrent.atomic.AtomicBoolean()
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>): List<MoodRadioTrack> {
@@ -1148,7 +1154,7 @@ class PlaybackCrossfadeTest {
         analysisSwitchOn()
         val entered = CountDownLatch(1)
         val releaseSeed = CountDownLatch(1)
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String): Boolean {
                 entered.countDown()
@@ -1185,7 +1191,7 @@ class PlaybackCrossfadeTest {
 
     @Test
     fun G_17_mood_radio_from_a_finished_queue_reopens_the_seed_file() {
-        PlaybackService.moodRadioBackendOverride = object : PlaybackService.MoodRadioBackend {
+        app.playbackDependencies.moodRadioBackend = object : PlaybackService.MoodRadioBackend {
             override suspend fun analysisEnabled() = true
             override suspend fun seedExists(trackId: String) = true
             override suspend fun similarTracks(seedId: String, excluding: List<String>) = emptyList<MoodRadioTrack>()

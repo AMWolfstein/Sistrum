@@ -566,9 +566,7 @@ class MainActivity : ComponentActivity() {
             val equalizerPreferences = remember { com.amwolfstein.sistrum.player.EqualizerPreferences(applicationContext) }
             val lyricsPreferences = remember { LyricsPreferences(applicationContext) }
             val lyricsLibrary = remember {
-                com.amwolfstein.sistrum.library.storage.LocalLibraryRepository(
-                    (application as SistrumApplication).storage.database,
-                )
+                (application as SistrumApplication).libraryRepository
             }
             val lyricsService = remember(lyricsLibrary) {
                 AndroidLyricsService(
@@ -1098,7 +1096,7 @@ class MainActivity : ComponentActivity() {
         val path = track.audioPath ?: return
         lifecycleScope.launch {
             val app = application as SistrumApplication
-            val repository = com.amwolfstein.sistrum.library.storage.LocalLibraryRepository(app.storage.database)
+            val repository = app.libraryRepository
             val folder = repository.folderForPath(path)
             val uri = folder?.let { app.libraryFiles.fileUri(it, path) }
             if (uri == null) {

@@ -441,6 +441,26 @@ class AnalysisServiceParityTest {
     }
 
     @Test
+    fun D_16_request_cancel_run_is_owned_by_the_analysis_service() = runBlocking {
+        h.folder("/Music")
+        val id = h.track("/Music/one.wav")
+        val analyzer = ScriptedAnalyzer()
+        val gate = analyzer.gate("/Music/one.wav")
+        val service = h.service(analyzer)
+        service.start()
+        service.setEnabled(true)
+        eventually { analyzer.started.isNotEmpty() }
+        val cancel = service.requestCancelRun()
+        kotlinx.coroutines.withTimeout(5_000) { cancel.join() }
+        assertTrue(service.isPaused())
+        assertEquals(1, analyzer.cancelled.get())
+        assertEquals(3, h.pending(id))
+        analyzer.gates.clear()
+        gate.complete(Unit)
+        Unit
+    }
+
+    @Test
     fun D_16_disable_or_cancel_while_waiting_for_admission_starts_no_workers() = runBlocking {
         h.folder("/Music")
         val id = h.track("/Music/one.wav")

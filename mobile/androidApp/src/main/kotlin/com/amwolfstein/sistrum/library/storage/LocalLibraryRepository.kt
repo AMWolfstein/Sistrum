@@ -77,7 +77,8 @@ internal class LocalLibraryRepository(
     /** Per-album artwork revisions; only albums whose cover changed are invalidated. */
     val artworkRevisions = AlbumArtworkRevisions()
     private val dao = database.localLibraryDao()
-    private val search = LocalSearchIndex(database)
+    internal val searchIndex = LocalSearchIndex(database)
+    private val search get() = searchIndex
     private val json = Json
 
     /** Favorite flag of every local track. */

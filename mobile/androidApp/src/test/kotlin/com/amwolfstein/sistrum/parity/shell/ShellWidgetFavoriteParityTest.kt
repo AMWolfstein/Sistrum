@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.domain.Album
 import com.amwolfstein.sistrum.domain.Track
@@ -84,11 +85,15 @@ class ShellWidgetFavoriteParityTest {
 
     @After
     fun tearDown() {
+        val stopped = service?.get()
         runCatching { service?.destroy() }
         service = null
         runBlocking { runCatching { PlayerWidget.setEnabled(app, false) } }
         PlaybackService.state.value = PlaybackState.Idle
         PlaybackService.queueState.value = PlaybackQueueSnapshot()
+        if (stopped != null) {
+            runBlocking { withTimeout(5_000) { stopped.awaitDestroyCleanupForTest() } }
+        }
         app.storage.close()
     }
 

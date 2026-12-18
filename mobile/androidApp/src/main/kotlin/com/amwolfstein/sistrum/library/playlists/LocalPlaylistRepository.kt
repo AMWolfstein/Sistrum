@@ -23,9 +23,9 @@ internal class LocalPlaylistRepository(
     private val library: LocalLibraryRepository,
     private val clock: () -> String = { LocalLibraryTimestamp.format() },
     private val now: () -> Instant = Instant::now,
+    private val search: LocalSearchIndex = LocalSearchIndex(database),
 ) {
     private val dao = database.localPlaylistDao()
-    private val search = LocalSearchIndex(database)
 
     suspend fun playlists(): List<Playlist> = dao.playlists().map(::playlist)
 

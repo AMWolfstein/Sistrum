@@ -331,6 +331,70 @@ class LyricsPluginsParityTest {
     }
 
     @Test
+    fun D_LPL_19_plain_transport_uses_a_bounded_blocking_pool_under_repeated_timeouts() {
+        val release = java.util.concurrent.CountDownLatch(1)
+        val failures = java.util.concurrent.atomic.AtomicInteger()
+        val client = com.amwolfstein.sistrum.lyrics.PlainHttpPluginClient(
+            resolveHost = {
+                release.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                java.net.InetAddress.getByName("127.0.0.1")
+            },
+        )
+        val threads = (1..12).map { index ->
+            Thread {
+                runCatching {
+                    val control = PluginCallControl(200)
+                    client.send(
+                        PluginHttpMethod.GET, URI("http://slow$index.example/"), null, emptyMap(),
+                        control.deadline, 1 shl 20, control,
+                    )
+                }.onFailure { failures.incrementAndGet() }
+            }.apply { isDaemon = true; start() }
+        }
+        try {
+            threads.forEach { it.join(3_000) }
+            assertTrue("expected timeouts/rejections, got ${failures.get()}", failures.get() >= 8)
+            val workers = Thread.getAllStackTraces().keys.count {
+                it.isAlive && it.name == "sistrum-plain-http"
+            }
+            assertTrue("blocking pool exceeded its bound: $workers", workers <= 4)
+        } finally {
+            release.countDown()
+        }
+    }
+
+    @Test
+    fun D_LPL_19_plain_transport_accumulates_a_megabyte_body_incrementally_and_enforces_the_limit() {
+        val size = 1 shl 20
+        val server = LoopbackHttpServer { request ->
+            if (request.startsWith("GET /large ")) {
+                "HTTP/1.1 200 OK\r\nContent-Length: $size\r\n\r\n" + "x".repeat(size)
+            } else {
+                null
+            }
+        }
+        try {
+            val client = com.amwolfstein.sistrum.lyrics.PlainHttpPluginClient(server.port)
+            val control = PluginCallControl(10_000)
+            val response = client.send(
+                PluginHttpMethod.GET, URI("http://127.0.0.1/large"), null, emptyMap(),
+                control.deadline, size, control,
+            )
+            assertEquals(size, response.body.size)
+            assertTrue(response.body.all { it == 'x'.code.toByte() })
+            val limited = PluginCallControl(5_000)
+            assertThrows(IllegalArgumentException::class.java) {
+                client.send(
+                    PluginHttpMethod.GET, URI("http://127.0.0.1/large"), null, emptyMap(),
+                    limited.deadline, size - 1, limited,
+                )
+            }
+        } finally {
+            server.close()
+        }
+    }
+
+    @Test
     fun D_LPL_19_plain_transport_cancels_a_blocked_connect() {
         val connecting = java.util.concurrent.CountDownLatch(1)
         val closed = java.util.concurrent.CountDownLatch(1)

@@ -28,7 +28,7 @@ import kotlinx.serialization.json.JsonPrimitive
 internal fun createLyricsPluginService(context: Context): LyricsPluginService {
     val root = context.filesDir.toPath().resolve("plugins").resolve("lyrics")
     val application = context.applicationContext as com.amwolfstein.sistrum.SistrumApplication
-    val repository = com.amwolfstein.sistrum.library.storage.LocalLibraryRepository(application.storage.database)
+    val repository = application.libraryRepository
     return LyricsPluginService(
         AndroidLyricsPluginStore(root, { path -> context.assets.open("lyrics-plugins/$path") }, LuaPluginRuntime()),
         AndroidLyricsPluginSettings(context, repository),

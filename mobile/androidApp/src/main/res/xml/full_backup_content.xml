@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and below backup policy: same explicit scope as data_extraction_rules.xml. -->
+<full-backup-content>
+    <include domain="file" path="amwolfstein.sistrum/"/>
+    <include domain="file" path="amwolfstein.sistrum-dev/"/>
+    <include domain="file" path="datastore/"/>
+    <include domain="sharedpref" path="."/>
+    <exclude domain="file" path="logs/"/>
+    <exclude domain="file" path="metadata-edits/"/>
+    <exclude domain="file" path="plugins/"/>
+    <exclude domain="file" path="lastfm/"/>
+    <exclude domain="file" path="amwolfstein.sistrum/artwork/"/>
+    <exclude domain="file" path="amwolfstein.sistrum-dev/artwork/"/>
+</full-backup-content>

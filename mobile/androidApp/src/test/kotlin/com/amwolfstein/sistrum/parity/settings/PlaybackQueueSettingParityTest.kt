@@ -87,12 +87,16 @@ class PlaybackQueueSettingParityTest {
 
     @After
     fun tearDown() {
+        val stopped = service?.get()
         service?.destroy()
         service = null
         PlaybackService.state.value = com.amwolfstein.sistrum.player.PlaybackState.Idle
         PlaybackService.queueState.value = com.amwolfstein.sistrum.player.PlaybackQueueSnapshot()
         PlaybackService.maxQueueSize.value = com.amwolfstein.sistrum.player.MaxPlaybackQueueSize
         runBlocking { PlaybackPreferences(app).setMaxQueueSize(com.amwolfstein.sistrum.player.MaxPlaybackQueueSize) }
+        if (stopped != null) {
+            runBlocking { withTimeout(5_000) { stopped.awaitDestroyCleanupForTest() } }
+        }
         app.storage.close()
     }
 
@@ -184,7 +188,7 @@ class PlaybackQueueSettingParityTest {
         val restoring = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         val controller = Robolectric.buildService(PlaybackService::class.java)
-        controller.get().beforeSessionLoadForTest = {
+        app.playbackDependencies.beforeSessionLoad = {
             restoring.complete(Unit)
             release.await()
         }
@@ -228,7 +232,7 @@ class PlaybackQueueSettingParityTest {
         await { PlaybackService.state.value.trackIdOrNull() == "queue-0" &&
             (PlaybackService.state.value as? com.amwolfstein.sistrum.player.PlaybackState.Playing)?.positionMs == 29_950L }
         var promoted = false
-        service!!.get().beforeQueueResizePreloadReleaseForTest = {
+        app.playbackDependencies.beforeQueueResizePreloadRelease = {
             val decoder = service!!.get().decoderForTest()!!
             var tries = 0
             while (decoder.hasPreloaded() && tries++ < 200) {
@@ -371,7 +375,7 @@ class PlaybackQueueSettingParityTest {
         val resolved = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         val controller = Robolectric.buildService(PlaybackService::class.java)
-        controller.get().beforeSelectionCommitForTest = {
+        app.playbackDependencies.beforeSelectionCommit = {
             resolved.complete(Unit)
             release.await()
         }
@@ -408,7 +412,7 @@ class PlaybackQueueSettingParityTest {
         val validated = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         val controller = Robolectric.buildService(PlaybackService::class.java)
-        controller.get().beforeRestoredQueueAdoptForTest = {
+        app.playbackDependencies.beforeRestoredQueueAdopt = {
             validated.complete(Unit)
             release.await()
         }
@@ -425,7 +429,7 @@ class PlaybackQueueSettingParityTest {
             PlaybackSession(queue = snapshot, trackId = "queue-3", positionMs = 1_000L, maxQueueSize = 500),
         )
         val controller = Robolectric.buildService(PlaybackService::class.java)
-        controller.get().preferencesStoreForTest = BreakableStore()
+        app.playbackDependencies.preferencesStore = BreakableStore()
         service = controller.create()
         await { PlaybackService.queueState.value.activeTrackIds.size == 150 }
         repeat(20) {
@@ -484,7 +488,7 @@ class PlaybackQueueSettingParityTest {
     fun U_SET_02_T019_a_failed_save_is_reported_and_a_later_save_applies_in_the_same_service() = runBlocking {
         val store = BreakableStore()
         val controller = Robolectric.buildService(PlaybackService::class.java)
-        controller.get().preferencesStoreForTest = store
+        app.playbackDependencies.preferencesStore = store
         service = controller.create()
         repeat(20) {
             shadowOf(Looper.getMainLooper()).idle()
@@ -519,7 +523,7 @@ class PlaybackQueueSettingParityTest {
         val restoring = CompletableDeferred<Unit>()
         val release = CompletableDeferred<Unit>()
         val controller = Robolectric.buildService(PlaybackService::class.java)
-        controller.get().beforeSessionLoadForTest = {
+        app.playbackDependencies.beforeSessionLoad = {
             restoring.complete(Unit)
             release.await()
         }

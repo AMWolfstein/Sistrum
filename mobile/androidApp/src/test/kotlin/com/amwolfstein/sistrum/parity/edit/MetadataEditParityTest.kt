@@ -373,7 +373,7 @@ class MetadataEditParityTest {
     @Test
     fun D_LIB_27_D_SRC_10_an_edit_epoch_blocks_an_older_scan_read() = runBlocking {
         val path = "/tmp/epoch-track.flac"
-        val registry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry
+        val registry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry()
         val epoch = registry.beginRead(path)
         registry.startEdit(path)
         assertNull(registry.publish(path, epoch) { "published" })
@@ -386,8 +386,27 @@ class MetadataEditParityTest {
     }
 
     @Test
+    fun D_LIB_27_registry_evicts_idle_epochs_without_letting_a_stale_read_publish() = runBlocking {
+        val registry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry(maxEntries = 2)
+        val staleRead = registry.beginRead("/tmp/evict-a.flac")
+        registry.startEdit("/tmp/evict-a.flac")
+        registry.finishEdit("/tmp/evict-a.flac")
+        // The active read keeps /a from being evicted while the bound is exceeded.
+        for (path in listOf("/tmp/evict-b.flac", "/tmp/evict-c.flac", "/tmp/evict-d.flac")) {
+            registry.startEdit(path)
+            registry.finishEdit(path)
+        }
+        assertNull(registry.publish("/tmp/evict-a.flac", staleRead) { "stale" })
+        // After the stale read ends, the next edit can evict it safely; a fresh read publishes.
+        registry.startEdit("/tmp/evict-e.flac")
+        registry.finishEdit("/tmp/evict-e.flac")
+        val freshRead = registry.beginRead("/tmp/evict-a.flac")
+        assertEquals("fresh", registry.publish("/tmp/evict-a.flac", freshRead) { "fresh" })
+    }
+
+    @Test
     fun D_LIB_27_the_scan_check_and_publish_are_one_critical_section() = runBlocking {
-        val registry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry
+        val registry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry()
         val path = "/tmp/epoch-lock-track.flac"
         val epoch = registry.beginRead(path)
         val entered = CompletableDeferred<Unit>()

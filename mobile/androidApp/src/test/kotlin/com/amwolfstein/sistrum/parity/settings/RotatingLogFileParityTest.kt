@@ -11,6 +11,7 @@ import com.amwolfstein.sistrum.logging.FileLogEntry
 import com.amwolfstein.sistrum.logging.LogRedaction
 import com.amwolfstein.sistrum.logging.RotatingLogFile
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -79,6 +80,58 @@ class RotatingLogFileParityTest {
         assertFalse(redacted.contains("\"privateKey\":\"k\""))
         assertTrue(redacted.contains("[redacted]"))
         assertTrue(redacted.contains("payload=[redacted]"))
+    }
+
+    @Test
+    fun D_DB_34_redacts_authorization_bearer_cookie_and_multiline_json() {
+        val redacted = LogRedaction.redact(
+            "Authorization: Bearer secret-bearer\nCookie: sid=cookie-value; theme=dark\n" +
+                "Set-Cookie: sid2=cookie-two; Path=/\n{\"password\":\n\"hunter2\",\n\"token\": \"token-value\"}",
+        )
+        assertFalse(redacted.contains("secret-bearer"))
+        assertFalse(redacted.contains("cookie-value"))
+        assertFalse(redacted.contains("cookie-two"))
+        assertFalse(redacted.contains("hunter2"))
+        assertFalse(redacted.contains("token-value"))
+        assertTrue(redacted.contains("[redacted]"))
+        val standalone = LogRedaction.redact("request failed with Bearer abc.def-123")
+        assertFalse(standalone.contains("abc.def-123"))
+        assertTrue(standalone.contains("Bearer [redacted]"))
+    }
+
+    @Test
+    fun D_DB_34_long_messages_are_redacted_before_truncation_and_marked() {
+        val redacted = LogRedaction.redact("x".repeat(20_000) + " token=late-secret")
+        assertTrue(redacted.length <= 8 * 1024 + 1)
+        assertTrue(redacted.endsWith("…"))
+        assertFalse(redacted.contains("late-secret"))
+        // A JSON secret that straddles the cut must be redacted before the cut.
+        val jsonCut = LogRedaction.redact("x".repeat(8 * 1024 - 20) + "{\"token\":\"SECRET-CROSSES-CUT\"}")
+        assertFalse(jsonCut.contains("SECRET"))
+        assertTrue(jsonCut.endsWith("…"))
+        // A payload whose closing brace is past the cut must not leak its body.
+        val bodyCut = LogRedaction.redact("x".repeat(8 * 1024 - 31) + " body={\"lyrics\":\"SECRET-BODY-PAYLOAD\"}")
+        assertFalse(bodyCut.contains("SECRET"))
+        assertTrue(bodyCut.contains("body=[redacted]"))
+        val longBody = LogRedaction.redact(
+            "x".repeat(8 * 1024 - 31) + " body={\"lyrics\":\"" + "y ".repeat(20_000) + "SECRET\"}",
+        )
+        assertFalse(longBody.contains("SECRET"))
+        assertFalse(longBody.contains("y y y"))
+        // Even an unterminated JSON secret at the end of the input is redacted.
+        val unterminated = LogRedaction.redact("{\"token\":\"SECRET-UNTERMINATED")
+        assertFalse(unterminated.contains("SECRET-UNTERMINATED"))
+        assertTrue(unterminated.contains("[redacted]"))
+    }
+
+    @Test
+    fun D_DB_35_logging_failures_are_counted_and_diagnosed_once_per_class() = runBlocking {
+        val notDirectory = File(directory, "not-a-directory").apply { writeText("file") }
+        val log = RotatingLogFile(notDirectory)
+        assertFalse(log.append(FileLogEntry("ERROR", "app", "one")))
+        assertFalse(log.append(FileLogEntry("ERROR", "app", "two")))
+        assertEquals(2, log.failures)
+        assertEquals(setOf("IllegalStateException"), log.failureClasses)
     }
 
     @Test

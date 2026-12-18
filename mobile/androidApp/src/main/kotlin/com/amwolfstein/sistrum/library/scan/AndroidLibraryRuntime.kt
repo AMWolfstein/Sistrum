@@ -20,6 +20,7 @@ import com.amwolfstein.sistrum.library.analysis.AnalysisPowerMonitor
 import com.amwolfstein.sistrum.library.analysis.AnalysisService
 import com.amwolfstein.sistrum.library.metadata.MetadataRecoveryGate
 import com.amwolfstein.sistrum.library.storage.LocalAnalysisRepository
+import com.amwolfstein.sistrum.library.storage.LocalLibraryRepository
 import com.amwolfstein.sistrum.library.analysis.NativeAudioAnalyzer
 import com.amwolfstein.sistrum.library.artwork.ArtworkPalettePublisher
 import com.amwolfstein.sistrum.library.artwork.ArtworkPaletteReader
@@ -38,6 +39,8 @@ import com.amwolfstein.sistrum.player.PlaybackAnalysisEvents
 /** Application surface used by scan services; test hosts can supply a fixed runtime. */
 internal interface LibraryRuntimeHost {
     val libraryRuntime: AndroidLibraryRuntime
+    /** The one library repository owned by the application graph. */
+    val libraryRepository: LocalLibraryRepository
 }
 
 internal open class AndroidLibraryRuntime(
@@ -60,6 +63,7 @@ internal open class AndroidLibraryRuntime(
     internal val palettePublisher: ArtworkPalettePublisher =
         ArtworkPalettePublisher(artworkPalette, scope) { artworkPalette.paletteForFile(it) }
 
+    internal val metadataEditRegistry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry()
     @Volatile private var instance: LibraryService? = null
     @Volatile private var analysisInstance: AnalysisService? = null
     private val analysisEnabledState = MutableStateFlow<Boolean?>(null)
@@ -139,6 +143,7 @@ internal open class AndroidLibraryRuntime(
             onTracksDeleted = onTracksDeleted,
             onFavoriteChanged = onFavoriteChanged,
             onChanged = { analysis.libraryChanged() },
+            editRegistry = metadataEditRegistry,
         )
         instance = scan
         // D-16 Android form: battery saver or severe thermal status pauses analysis.

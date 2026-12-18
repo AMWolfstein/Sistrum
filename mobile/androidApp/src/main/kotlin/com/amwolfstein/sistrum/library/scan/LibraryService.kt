@@ -104,6 +104,8 @@ internal class LibraryService(
     private val onChanged: suspend () -> Unit = {},
     private val onTracksDeleted: suspend (Set<String>) -> Unit = {},
     private val onFavoriteChanged: suspend (FavoriteChange) -> Unit = {},
+    private val editRegistry: com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry =
+        com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry(),
 ) {
     private val workers = maxOf(1, minOf(workers, 8))
     private val _snapshot = MutableStateFlow(LibrarySnapshot())
@@ -857,6 +859,11 @@ internal class LibraryService(
             extractor = extractor,
             reportArtworkError = { file, error -> report(error, file.path) },
         )
+        val pendingReads = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+        fun releaseRead(path: String) {
+            if (pendingReads.remove(path)) editRegistry.endRead(path)
+        }
+        try {
         coroutineScope {
             val queue = Channel<ScanFile>(capacity = workers)
             val results = Channel<Parsed>(capacity = workers)
@@ -865,19 +872,27 @@ internal class LibraryService(
                     repeat(this@LibraryService.workers) {
                         launch {
                             for (file in queue) {
-                                val epoch = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry.beginRead(file.path)
+                                val epoch = editRegistry.beginRead(file.path)
+                                pendingReads += file.path
                                 val parsed = try {
                                     Parsed.Metadata(files.open(file) { importer.read(it) }, epoch)
                                 } catch (cancelled: CancellationException) {
+                                    releaseRead(file.path)
                                     throw cancelled
                                 } catch (error: Throwable) {
+                                    releaseRead(file.path)
                                     Parsed.Failure(
                                         file.path,
                                         error.message?.takeIf { it.isNotBlank() }
                                             ?: error::class.java.simpleName,
                                     )
                                 }
-                                results.send(parsed)
+                                try {
+                                    results.send(parsed)
+                                } catch (cancelled: CancellationException) {
+                                    releaseRead(file.path)
+                                    throw cancelled
+                                }
                             }
                         }
                     }
@@ -903,13 +918,16 @@ internal class LibraryService(
                     }
                     is Parsed.Metadata -> {
                         val metadata = parsed.value
-                        _snapshot.update { it.copy(path = metadata.track.path, revision = it.revision + 1) }
+                        val path = metadata.track.path
+                        _snapshot.update { it.copy(path = path, revision = it.revision + 1) }
+                        var publishOwned = false
                         try {
                             currentCoroutineContext().ensureActive()
+                            publishOwned = true
                             // The epoch check and the database write share one critical section,
                             // so a read taken before an edit can never commit after that edit.
-                            com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry.publish(
-                                metadata.track.path,
+                            editRegistry.publish(
+                                path,
                                 parsed.epoch,
                             ) {
                                 repository.persist(LibraryPolicy.build(metadata, settings, identity))
@@ -917,7 +935,14 @@ internal class LibraryService(
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (error: Throwable) {
-                            report(error, metadata.track.path)
+                            report(error, path)
+                        } finally {
+                            if (publishOwned) {
+                                // publish() always ends the read in its own finally.
+                                pendingReads.remove(path)
+                            } else {
+                                releaseRead(path)
+                            }
                         }
                     }
                 }
@@ -935,6 +960,11 @@ internal class LibraryService(
             }
             producerJob.join()
             workersJob.join()
+        }
+        } finally {
+            // A cancelled scan may abandon parsed results before publish; release
+            // their active-read reservations so idle paths can still be evicted.
+            pendingReads.toList().forEach(::releaseRead)
         }
 
         currentCoroutineContext().ensureActive()

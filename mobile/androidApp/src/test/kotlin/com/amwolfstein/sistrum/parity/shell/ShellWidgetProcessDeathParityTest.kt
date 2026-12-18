@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.parity.audio.wav
 import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
@@ -74,9 +75,13 @@ class ShellWidgetProcessDeathParityTest {
 
     @After
     fun tearDown() {
+        val stopped = controllers.map { it.get() }
         controllers.forEach { runCatching { it.destroy() } }
         controllers.clear()
         runBlocking { runCatching { PlayerWidget.setEnabled(app, false) } }
+        stopped.forEach { service ->
+            runBlocking { withTimeout(5_000) { service.awaitDestroyCleanupForTest() } }
+        }
         app.storage.close()
         PlaybackService.state.value = PlaybackState.Idle
         PlaybackService.queueState.value = PlaybackQueueSnapshot()

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import com.amwolfstein.sistrum.library.storage.BootstrapStatus
 import com.amwolfstein.sistrum.parity.audio.render
 import com.amwolfstein.sistrum.parity.audio.wav
@@ -70,7 +71,12 @@ class MetadataPlaybackParityTest {
     @After
     fun teardown() {
         gate?.complete(Unit)
+        val stopped = service?.get()
         service?.destroy()
+        service = null
+        if (stopped != null) {
+            runBlocking { withTimeout(5_000) { stopped.awaitDestroyCleanupForTest() } }
+        }
         app.storage.close()
     }
 
@@ -422,7 +428,7 @@ class MetadataPlaybackParityTest {
         playing("short", "incoming")
         await { service!!.get().decoderForTest()?.hasPreloaded() == true }
         var promoted = false
-        service!!.get().beforePreloadReleaseForTest = {
+        app.playbackDependencies.beforePreloadRelease = {
             // Drain the outgoing deck until the render side promotes the incoming one.
             val open = service!!.get().decoderForTest()!!
             var tries = 0

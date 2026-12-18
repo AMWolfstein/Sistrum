@@ -32,7 +32,7 @@ internal data class LyricsSettingsUiState(
 /** Desktop `LocalLyricsSettingsSection` state over the local database. */
 internal class LyricsLibraryViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as SistrumApplication
-    private val repository by lazy { LocalLibraryRepository(app.storage.database) }
+    private val repository by lazy { app.libraryRepository }
     val service: LyricsLibraryService by lazy {
         LyricsLibraryService(
             repository = repository,

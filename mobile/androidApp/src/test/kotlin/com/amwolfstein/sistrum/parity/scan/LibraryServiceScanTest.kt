@@ -54,6 +54,7 @@ class LibraryServiceScanTest {
     private lateinit var root: File
     private lateinit var storage: SistrumStorage
     private lateinit var repository: LocalLibraryRepository
+    private val editRegistry = com.amwolfstein.sistrum.library.metadata.MetadataEditRegistry()
     private val services = mutableListOf<LibraryService>()
 
     @Before
@@ -109,6 +110,7 @@ class LibraryServiceScanTest {
             scanDispatcher = scanDispatcher,
             onTracksDeleted = onTracksDeleted,
             onFavoriteChanged = onFavoriteChanged,
+            editRegistry = editRegistry,
         )
         services.add(service)
         runBlocking { service.start() }
@@ -891,6 +893,7 @@ class LibraryServiceScanTest {
             files = f.files,
             artwork = com.amwolfstein.sistrum.library.metadata.DiskArtworkCache(File(root, "edit-artwork")),
             writer = StaticEditWriter("Edited title"),
+            registry = editRegistry,
         )
         edit.saveMetadata(id, com.amwolfstein.sistrum.domain.MetadataUpdate().apply { title = "Edited title" })
 

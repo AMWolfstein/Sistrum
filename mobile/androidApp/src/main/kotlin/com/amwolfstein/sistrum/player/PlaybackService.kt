@@ -59,7 +59,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
@@ -90,7 +89,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     private data class MetadataSession(val trackId: String)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val localLibrary by lazy {
-        LocalLibraryRepository((application as SistrumApplication).storage.database)
+        (application as SistrumApplication).libraryRepository
     }
     private val localAnalysis by lazy {
         LocalAnalysisRepository((application as SistrumApplication).storage.database)
@@ -130,16 +129,14 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     private var recoveringTrackId: String? = null
     private var recoveryRefusedTrackId: String? = null
     private var recoveryWait: Job? = null
-    internal var beforePreloadReleaseForTest: () -> Unit = {}
-    internal var beforeQueueResizePreloadReleaseForTest: () -> Unit = {}
-    internal var beforeSessionLoadForTest: suspend () -> Unit = {}
-    internal var beforeRestorePrepareForTest: suspend () -> Unit = {}
-    internal var beforeRestoredQueueAdoptForTest: suspend () -> Unit = {}
-    internal var beforeSelectionCommitForTest: suspend () -> Unit = {}
-    internal var preferencesStoreForTest: androidx.datastore.core.DataStore<androidx.datastore.preferences.core.Preferences>? = null
+    /** Application-scoped DI and lifecycle hooks; production uses the defaults. */
+    private val dependencies get() =
+        (application as? SistrumApplication)?.playbackDependencies ?: PlaybackServiceDependencies()
     /** Every preload still running, including cancelled ones that may hold a file open. */
     private val preloadJobs = java.util.concurrent.ConcurrentHashMap.newKeySet<Job>()
     private lateinit var sessionStore: PlaybackSessionStore
+    private lateinit var sessionWriter: ConflatedWriter<PlaybackSession>
+    @Volatile internal var destroyCleanupJob: Job? = null
     private lateinit var playbackPreferences: PlaybackPreferences
     private lateinit var equalizerPreferences: EqualizerPreferences
     private lateinit var normalizationPreferences: NormalizationPreferences
@@ -220,7 +217,8 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         }
     }
 
-    private fun moodRadioBackend(): MoodRadioBackend = moodRadioBackendOverride ?: realMoodRadioBackend
+    private fun moodRadioBackend(): MoodRadioBackend =
+        dependencies.moodRadioBackend ?: realMoodRadioBackend
 
     internal fun libraryRevisionForTest(): Int = libraryRevision
     private var resumeOnFocusGain = false
@@ -245,29 +243,43 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
 
     override fun onCreate() {
         super.onCreate()
+        resetRuntimeStateForService()
         // The player is running, so the offer left by a refused resume is stale.
         getSystemService(NotificationManager::class.java).cancel(MediaResumptionService.ResumeNotificationId)
-        metadataPlayback = this
+        (application as SistrumApplication).activeMetadataPlayback = this
         AndroidPlaybackRuntime.initialize(applicationContext, application as SistrumApplication)
         listeningTracker = listeningRuntime.tracker
         sessionStore = PlaybackSessionStore(applicationContext)
+        sessionWriter = ConflatedWriter(
+            scope = scope,
+            save = { sessionStore.save(it) },
+            onError = { Log.w(PlaybackLogTag, "Unable to save playback session", it) },
+        )
         scope.launch {
-            combine(state.map { it.trackIdOrNull() }, lyricsPlay, ::Pair).distinctUntilChanged()
-                .collectLatest { (trackId, _) ->
-                    if (trackId == null) {
-                        lyricsState.value = PlaybackLyricsState()
-                        return@collectLatest
+            try {
+                combine(state.map { it.trackIdOrNull() }, lyricsPlay, ::Pair).distinctUntilChanged()
+                    .collectLatest { (trackId, _) ->
+                        if (trackId == null) {
+                            lyricsState.value = PlaybackLyricsState()
+                            return@collectLatest
+                        }
+                        // Taken now so a selection made before the first value invalidates that load.
+                        var generation: Int? = lyricsGeneration.get()
+                        lyricsLibrary.updates(trackId).collectLatest {
+                            val current = generation ?: lyricsGeneration.get()
+                            generation = null
+                            loadLyrics(trackId, current, force = lyricsForceRefresh.getAndSet(false))
+                        }
                     }
-                    // Taken now so a selection made before the first value invalidates that load.
-                    var generation: Int? = lyricsGeneration.get()
-                    lyricsLibrary.updates(trackId).collectLatest {
-                        val current = generation ?: lyricsGeneration.get()
-                        generation = null
-                        loadLyrics(trackId, current, force = lyricsForceRefresh.getAndSet(false))
-                    }
-                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                // A closed or failed library read must not escape this
+                // fire-and-forget observer as an uncaught thread exception.
+                Log.w(PlaybackLogTag, "Unable to observe library lyrics", error)
+            }
         }
-        playbackPreferences = preferencesStoreForTest?.let { PlaybackPreferences(applicationContext, it) }
+        playbackPreferences = dependencies.preferencesStore?.let { PlaybackPreferences(applicationContext, it) }
             ?: PlaybackPreferences(applicationContext)
         equalizerPreferences = EqualizerPreferences(applicationContext)
         normalizationPreferences = NormalizationPreferences(applicationContext)
@@ -353,7 +365,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
                     preventSleep = preferred
                     updateWakeLock()
                     // An empty queue may still be restoring; it must not overwrite the saved session.
-                    if (storageReady() && restored.isCompleted) sessionStore.save(currentSession())
+                    if (storageReady() && restored.isCompleted) sessionWriter.submit(currentSession())
                 }
             }
         }
@@ -448,7 +460,8 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
             try {
                 // Waits through a failed open, so Retry restores the session.
                 awaitStorageReady()
-                beforeSessionLoadForTest()
+                (application as SistrumApplication).awaitPlaybackCleanup()
+                dependencies.beforeSessionLoad()
                 // The saved limit applies with or without a session, before
                 // any selection waiting on settingsRestored builds its queue.
                 commandMutex.withLock { useSavedQueueLimit() }
@@ -476,7 +489,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
                     // Validate without the lock so a selection can commit
                     // meanwhile; it then cancels this restore.
                     val availableTrackIds = AndroidPlaybackRuntime.availableTrackIds(saved.originalTrackIds)
-                    beforeRestoredQueueAdoptForTest()
+                    dependencies.beforeRestoredQueueAdopt()
                     commandMutex.withLock {
                         ensureActive()
                         // The limit can change during validation; adopt with
@@ -778,27 +791,48 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
-        if (metadataPlayback === this) metadataPlayback = null
+        val app = application as SistrumApplication
+        if (app.activeMetadataPlayback === this) app.activeMetadataPlayback = null
         requestGeneration.incrementAndGet()
         preloadJob?.cancel()
-        runBlocking {
-            finishListeningCrossfade()
-            enqueueListening(listeningTracker?.finish(ListeningEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
-        }
-        runBlocking {
-            commandMutex.withLock {
-                // An unfinished restore has nothing newer than the saved session.
-                val saved = if (storageReady() && restored.isCompleted) currentSession() else null
-                scope.cancel()
-                decoder?.close()
-                decoder = null
-                if (saved != null) sessionStore.save(saved)
-            }
-        }
         preferencesJob?.cancel()
         moodRadioJob?.cancel()
         playbackPalette?.close()
         playbackPalette = null
+        // Snapshot on the calling thread without waiting for a command that may
+        // hold commandMutex; cleanup and persistence run on the app-owned IO scope.
+        // Only published immutable state is read, never the mutable queue or
+        // the native decoder another command may be closing.
+        val saved = if (storageReady() && restored.isCompleted) {
+            runCatching { teardownSession() }.getOrNull()
+        } else {
+            null
+        }
+        scope.cancel()
+        destroyCleanupJob = app.launchPlaybackCleanup {
+            try {
+                finishListeningCrossfade()
+                enqueueListening(listeningTracker?.finish(ListeningEndReason.STOPPED, System.currentTimeMillis(), SystemClock.elapsedRealtime()))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Log.w(PlaybackLogTag, "Unable to finish listening on teardown", error)
+            }
+            sessionWriter.job.join()
+            commandMutex.withLock {
+                decoder?.close()
+                decoder = null
+            }
+            if (saved != null) {
+                try {
+                    sessionStore.save(saved)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Log.w(PlaybackLogTag, "Unable to save playback session on teardown", error)
+                }
+            }
+        }
         unregisterReceiver(noisyAudioReceiver)
         state.value = PlaybackState.Idle
         PlayerWidget.publishStopped(applicationContext)
@@ -808,8 +842,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         AndroidPlaybackSession.clear()
         mediaSession.release()
         audioManager.abandonAudioFocusRequest(focusRequest)
-        scope.cancel()
-        clearArtworkCrossfade()
+        resetRuntimeStateForService()
         super.onDestroy()
     }
 
@@ -847,7 +880,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
                 settingsRestored.await()
                 selection = resolveSelection(action, trackIds, startIndex, enabled, collectionKind, selectedTrackId)
                     ?: return@launch
-                beforeSelectionCommitForTest()
+                dependencies.beforeSelectionCommit()
                 if (request != requestGeneration.get()) return@launch
             } else {
                 restored.await()
@@ -1577,7 +1610,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
             publishQueue()
             return
         }
-        beforeRestorePrepareForTest()
+        dependencies.beforeRestorePrepare()
         try {
             decoder?.close()
             decoder = FfmpegDecoder(applicationContext.contentResolver)
@@ -2007,7 +2040,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     private suspend fun applyMaxQueueSize(size: Int) {
         val output = decoder
         if (output != null && size < queue.maxSize && !output.isCrossfading()) {
-            beforeQueueResizePreloadReleaseForTest()
+            dependencies.beforeQueueResizePreloadRelease()
         }
         consumeNativeTransition()
         val target = preloadTarget
@@ -2053,8 +2086,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         // Never persist a queue while the database has not opened: an empty
         // snapshot would erase the saved session a retry could restore.
         if (storageReady()) {
-            val session = currentSession(snapshot)
-            scope.launch { sessionStore.save(session) }
+            sessionWriter.submit(currentSession(snapshot))
         }
         requestMoodRadioRefill()
     }
@@ -2108,6 +2140,31 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     }
 
     /**
+     * Teardown snapshot built only from published immutable state. onDestroy
+     * runs without commandMutex, while a command may be mutating the queue or
+     * closing the native decoder; reading decoder.positionMs() or queue.snapshot()
+     * there would race those operations.
+     */
+    private fun teardownSession(): PlaybackSession {
+        val current = state.value
+        val snapshot = queueState.value
+        val rawPositionMs = when (current) {
+            is PlaybackState.Playing -> current.positionMs
+            is PlaybackState.Paused -> current.positionMs
+            else -> 0L
+        }
+        return PlaybackSession(
+            queue = snapshot,
+            positionMs = savedPositionFor(snapshot, current.trackIdOrNull(), rawPositionMs),
+            trackId = snapshot.currentTrackId,
+            maxQueueSize = maxQueueSize.value,
+            volume = volume,
+            muted = muted,
+            preventSleep = preventSleep,
+        )
+    }
+
+    /**
      * Resets the live queue without deleting the saved controls. `queue.clear()`
      * would reset repeat and shuffle; restore an empty queue with the settings
      * that were loaded from the session instead.
@@ -2132,7 +2189,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
         mediaSession.isActive = false
         foreground.remove()
         updateWakeLock()
-        if (storageReady()) sessionStore.save(currentSession())
+        if (storageReady()) sessionWriter.submit(currentSession())
     }
 
     private fun playbackSource(item: PlaybackItem): PlaybackSource =
@@ -2594,7 +2651,7 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
             consumeNativeTransition()
             metadataEditTrackId = trackId
             if (preloadTarget?.first == trackId) {
-                beforePreloadReleaseForTest()
+                dependencies.beforePreloadRelease()
                 // The render thread may promote the deck at any moment. Once cleared it
                 // cannot; if it already did, the transition is visible here.
                 decoder?.let { it.clearPreloaded(it.preloadedDeckId) }
@@ -2806,11 +2863,32 @@ class PlaybackService : Service(), com.amwolfstein.sistrum.library.metadata.Meta
     internal fun isCrossfadingForTest(): Boolean =
         decoder?.isCrossfading() == true || listeningFadeOutgoing != null
 
+    internal suspend fun awaitDestroyCleanupForTest() {
+        destroyCleanupJob?.join()
+        // Room reads on the cancelled service scope may still be returning;
+        // tests await them before closing the database or replacing the app.
+        scope.coroutineContext[Job]?.join()
+    }
+
     companion object {
-        /** Host tests replace the local analysis query without touching the app database. */
-        @Volatile internal var metadataPlayback: com.amwolfstein.sistrum.library.metadata.MetadataPlayback? = null
-        internal fun metadataPlayback(): com.amwolfstein.sistrum.library.metadata.MetadataPlayback? = metadataPlayback
-        internal var moodRadioBackendOverride: MoodRadioBackend? = null
+        /** Starts a recreated service with clean companion state instead of the previous instance's. */
+        private fun resetRuntimeStateForService() {
+            state.value = PlaybackState.Idle
+            queueState.value = PlaybackQueueSnapshot()
+            maxQueueSize.value = MaxPlaybackQueueSize
+            mutedState.value = false
+            synchronized(lyricsLock) {
+                lyricsState.value = PlaybackLyricsState()
+                lyricsPlay.value = 0
+                lyricsGeneration.set(0)
+            }
+            crossfadeSeconds.value = CrossfadeDisabledSeconds
+            blendArtworkDuringCrossfade.value = true
+            artworkCrossfade.value = null
+            moodRadioActive.value = false
+            nextArtworkCrossfadeId = 0L
+            nowPlayingArtworkCache.evictAll()
+        }
         internal const val ActionPlay = "com.amwolfstein.sistrum.player.PLAY"
         internal const val ActionShuffle = "com.amwolfstein.sistrum.player.SHUFFLE"
         internal const val ActionPause = "com.amwolfstein.sistrum.player.PAUSE"

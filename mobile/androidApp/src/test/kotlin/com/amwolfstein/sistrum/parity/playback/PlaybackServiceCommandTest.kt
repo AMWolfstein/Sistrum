@@ -28,11 +28,15 @@ import com.amwolfstein.sistrum.parity.scan.FakeScheduling
 import com.amwolfstein.sistrum.parity.scan.TestLibraryClock
 import com.amwolfstein.sistrum.parity.storage.StartupGateApplication
 import com.amwolfstein.sistrum.parity.scan.scanFile
+import com.amwolfstein.sistrum.player.ArtworkCrossfadeTransition
 import com.amwolfstein.sistrum.player.AndroidPlaybackRuntime
+import com.amwolfstein.sistrum.player.CrossfadeDisabledSeconds
 import com.amwolfstein.sistrum.player.LocalPlaybackLibrary
+import com.amwolfstein.sistrum.player.MaxPlaybackQueueSize
 import com.amwolfstein.sistrum.player.PlaybackItem
 import com.amwolfstein.sistrum.player.PlaybackLibrary
 import com.amwolfstein.sistrum.player.PlaybackLibraryEvents
+import com.amwolfstein.sistrum.player.PlaybackLyricsState
 import com.amwolfstein.sistrum.player.PlaybackQueueSnapshot
 import com.amwolfstein.sistrum.player.PlaybackService
 import com.amwolfstein.sistrum.player.PlaybackSession
@@ -45,6 +49,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -769,13 +774,13 @@ class PlaybackServiceCommandTest {
         stopPlayback()
 
         startPlayback()
-        awaitCondition { keepsEmptyControls() }
+        awaitCondition { keepsEmptyControls() && queue().repeatMode == RepeatMode.All && queue().shuffle }
         assertEquals(RepeatMode.All, queue().repeatMode)
         assertTrue(queue().shuffle)
         stopPlayback()
 
         startPlayback()
-        awaitCondition { keepsEmptyControls() }
+        awaitCondition { keepsEmptyControls() && queue().repeatMode == RepeatMode.All && queue().shuffle }
         assertEquals(RepeatMode.All, queue().repeatMode)
         assertTrue(queue().shuffle)
     }
@@ -902,6 +907,124 @@ class PlaybackServiceCommandTest {
         val saved = session()
         assertEquals(0L, saved?.positionMs)
         assertEquals("b", saved?.trackId)
+    }
+
+    @Test
+    fun D_APP_02_destroy_does_not_wait_for_a_blocked_command_and_persists_the_snapshot() {
+        startApp()
+        useFakeLibrary("a")
+        val service = startPlayback()
+        command(service, PlaybackService.ActionAppend) {
+            putExtra(PlaybackService.TrackIdsExtra, arrayOf("a"))
+        }
+        awaitCondition {
+            queue().originalTrackIds == listOf("a") &&
+                session()?.queue?.originalTrackIds == listOf("a")
+        }
+        val lock = PlaybackService::class.java.getDeclaredField("commandMutex")
+            .apply { isAccessible = true }.get(service) as Mutex
+        runBlocking { withTimeout(5_000) { lock.lock() } }
+        // Only the teardown save can satisfy the final assertion now.
+        runBlocking { store.clear() }
+        val previousPolicy = android.os.StrictMode.getThreadPolicy()
+        android.os.StrictMode.setThreadPolicy(
+            android.os.StrictMode.ThreadPolicy.Builder()
+                .detectDiskReads().detectDiskWrites().detectNetwork().penaltyDeath().build(),
+        )
+        try {
+            command(service, PlaybackService.ActionSetVolume) {
+                putExtra(PlaybackService.VolumeExtra, 0.2f)
+            }
+            val started = System.nanoTime()
+            playback?.destroy()
+            playback = null
+            val elapsed = System.nanoTime() - started
+            assertTrue("onDestroy blocked for $elapsed ns", elapsed < TimeUnit.SECONDS.toNanos(2))
+        } finally {
+            android.os.StrictMode.setThreadPolicy(previousPolicy)
+            lock.unlock()
+        }
+        runBlocking { withTimeout(5_000) { service.awaitDestroyCleanupForTest() } }
+        awaitCondition { session()?.queue?.originalTrackIds == listOf("a") }
+    }
+
+    @Test
+    fun D_APP_02_destroy_saves_the_published_position_without_reading_the_decoder() {
+        startApp()
+        useFakeLibrary("a", realAudio = true)
+        val service = startPlayback()
+        command(service, PlaybackService.ActionPlay) {
+            putExtra(PlaybackService.TrackIdsExtra, arrayOf("a"))
+        }
+        awaitCondition {
+            PlaybackService.state.value is PlaybackState.Playing &&
+                service.decoderPositionForTest() != null
+        }
+        val lock = PlaybackService::class.java.getDeclaredField("commandMutex")
+            .apply { isAccessible = true }.get(service) as Mutex
+        runBlocking { withTimeout(5_000) { lock.lock() } }
+        try {
+            // The decoder is really open and near 0 ms; the published position
+            // is what teardown must save without touching the native handle.
+            PlaybackService.state.value = PlaybackState.Paused(item("a"), 7_500L, 120_000L)
+            runBlocking { store.clear() }
+            playback?.destroy()
+            playback = null
+        } finally {
+            lock.unlock()
+        }
+        runBlocking { withTimeout(5_000) { service.awaitDestroyCleanupForTest() } }
+        awaitCondition { session()?.trackId == "a" && session()?.positionMs == 7_500L }
+    }
+
+    @Test
+    fun D_APP_02_recreated_service_starts_with_clean_companion_state() {
+        startApp()
+        useFakeLibrary()
+        val first = startPlayback()
+        fun pollute() {
+            PlaybackService.state.value = PlaybackState.Playing(item("a"), 1_000L, 10_000L)
+            PlaybackService.queueState.value = PlaybackQueueSnapshot(
+                originalTrackIds = listOf("a"),
+                activeTrackIds = listOf("a"),
+                currentIndex = 0,
+            )
+            PlaybackService.maxQueueSize.value = 100
+            PlaybackService.mutedState.value = true
+            PlaybackService.lyricsState.value = PlaybackLyricsState(
+                "a",
+                com.amwolfstein.sistrum.lyrics.Lyric("line", "test"),
+            )
+            PlaybackService.lyricsPlay.value = 3
+            PlaybackService.lyricsGeneration.set(7)
+            PlaybackService.crossfadeSeconds.value = 8
+            PlaybackService.blendArtworkDuringCrossfade.value = false
+            PlaybackService.artworkCrossfade.value = ArtworkCrossfadeTransition(
+                id = 1,
+                fromArtworkPath = "/a",
+                toArtworkPath = "/b",
+                startedAtElapsedMs = 0,
+            )
+            PlaybackService.moodRadioActive.value = true
+        }
+        pollute()
+        stopPlayback()
+        runBlocking { withTimeout(5_000) { first.awaitDestroyCleanupForTest() } }
+        runBlocking { store.clear() }
+        // Stale values left after a teardown must not reach the next service.
+        pollute()
+        startPlayback()
+        assertEquals(PlaybackState.Idle, PlaybackService.state.value)
+        assertEquals(PlaybackQueueSnapshot(), PlaybackService.queueState.value)
+        assertEquals(MaxPlaybackQueueSize, PlaybackService.maxQueueSize.value)
+        assertFalse(PlaybackService.mutedState.value)
+        assertEquals(PlaybackLyricsState(), PlaybackService.lyricsState.value)
+        assertEquals(0, PlaybackService.lyricsPlay.value)
+        assertEquals(0, PlaybackService.lyricsGeneration.get())
+        assertEquals(CrossfadeDisabledSeconds, PlaybackService.crossfadeSeconds.value)
+        assertTrue(PlaybackService.blendArtworkDuringCrossfade.value)
+        assertNull(PlaybackService.artworkCrossfade.value)
+        assertFalse(PlaybackService.moodRadioActive.value)
     }
 
     @Test

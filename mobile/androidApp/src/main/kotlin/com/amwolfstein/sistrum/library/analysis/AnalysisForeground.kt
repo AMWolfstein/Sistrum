@@ -14,8 +14,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withTimeoutOrNull
 import com.amwolfstein.sistrum.R
 import com.amwolfstein.sistrum.library.scan.LibraryRuntimeHost
@@ -194,6 +193,7 @@ internal fun formattedAnalysisPercent(progress: AnalysisProgress, locale: java.u
 
 internal class LibraryAnalysisService : Service() {
     private var request = 0L
+    private var cancelJob: Job? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val progress = AnalysisForeground.latest
@@ -230,7 +230,7 @@ internal class LibraryAnalysisService : Service() {
 
     private fun cancelRun() {
         val analysis = (application as? LibraryRuntimeHost)?.libraryRuntime?.analysis ?: return
-        CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch { analysis.cancelRun() }
+        cancelJob = analysis.requestCancelRun()
     }
 
     /** `stopSelf(startId)` keeps the service for a newer start that is still queued. */

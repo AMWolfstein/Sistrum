@@ -40,6 +40,7 @@ internal class LibraryBootstrap(
     private val storage: LibraryStorage,
     private val onReady: suspend (LibraryGraph) -> Unit = {},
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val repository: LocalLibraryRepository? = null,
 ) {
     private val _status = MutableStateFlow<BootstrapStatus>(BootstrapStatus.Loading)
     private val startMutex = Mutex()
@@ -70,7 +71,7 @@ internal class LibraryBootstrap(
                         graph = LibraryGraph(
                             storage = storage,
                             database = database,
-                            library = LocalLibraryRepository(database),
+                            library = repository ?: LocalLibraryRepository(database),
                         )
                         // Runtimes that need the database are constructed before
                         // Ready is published, so no UI or service can observe a

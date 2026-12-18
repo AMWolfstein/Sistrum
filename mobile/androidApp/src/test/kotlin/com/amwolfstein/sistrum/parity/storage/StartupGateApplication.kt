@@ -16,7 +16,7 @@ internal class StartupGateApplication : SistrumApplication() {
     private val gate = CompletableDeferred<Unit>()
 
     override val bootstrap: LibraryBootstrap by lazy {
-        LibraryBootstrap(GatedStorage(storage, gate))
+        LibraryBootstrap(GatedStorage(storage, gate), repository = libraryRepository)
     }
 
     /** Stands in for journal recovery, to hold back one file's decoder. */

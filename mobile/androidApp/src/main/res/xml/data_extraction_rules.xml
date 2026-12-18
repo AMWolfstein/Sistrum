@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Sistrum keeps its local library database and preferences in app-private
+  storage. Cloud backup and device transfer may carry those user-owned files
+  (encrypted by the platform for cloud backup), but never logs, metadata-edit
+  recovery journals, installed executable plugins, legacy Last.fm files, or
+  regenerable artwork caches.
+-->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="amwolfstein.sistrum/"/>
+        <include domain="file" path="amwolfstein.sistrum-dev/"/>
+        <include domain="file" path="datastore/"/>
+        <include domain="sharedpref" path="."/>
+        <exclude domain="file" path="logs/"/>
+        <exclude domain="file" path="metadata-edits/"/>
+        <exclude domain="file" path="plugins/"/>
+        <exclude domain="file" path="lastfm/"/>
+        <exclude domain="file" path="amwolfstein.sistrum/artwork/"/>
+        <exclude domain="file" path="amwolfstein.sistrum-dev/artwork/"/>
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="amwolfstein.sistrum/"/>
+        <include domain="file" path="amwolfstein.sistrum-dev/"/>
+        <include domain="file" path="datastore/"/>
+        <include domain="sharedpref" path="."/>
+        <exclude domain="file" path="logs/"/>
+        <exclude domain="file" path="metadata-edits/"/>
+        <exclude domain="file" path="plugins/"/>
+        <exclude domain="file" path="lastfm/"/>
+        <exclude domain="file" path="amwolfstein.sistrum/artwork/"/>
+        <exclude domain="file" path="amwolfstein.sistrum-dev/artwork/"/>
+    </device-transfer>
+</data-extraction-rules>

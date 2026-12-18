@@ -27,13 +27,14 @@ fi
 
 # The Gradle font-subset task needs fontTools and brotli. Keep that interpreter
 # inside this checkout so a clean copy never borrows one from another checkout.
+# Versions and wheel hashes are pinned in tools/requirements-font.txt.
 FONT_PYTHON="${MOBILE}/build/provision-python/bin/python3"
 if [[ ! -x "${FONT_PYTHON}" ]] || ! "${FONT_PYTHON}" -c 'import fontTools, brotli' 2>/dev/null; then
     echo "==> Creating the font-subset Python environment"
     rm -rf "${MOBILE}/build/provision-python"
     python3 -m venv "${MOBILE}/build/provision-python"
-    "${FONT_PYTHON}" -m pip install --quiet --upgrade pip
-    "${FONT_PYTHON}" -m pip install --quiet fonttools brotli
+    "${FONT_PYTHON}" -m pip install --quiet --disable-pip-version-check --require-hashes --only-binary=:all: \
+        -r "${MOBILE}/tools/requirements-font.txt"
 fi
 
 # build.gradle.kts reads python3 from mobile/local.properties and passes it to

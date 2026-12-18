@@ -21,8 +21,12 @@ internal object AndroidPlaylistRuntime {
         // Share the scanner's cache instance so cleanup sees this service's
         // registrations. A second instance over the same directory cannot.
         val cache = application.libraryRuntime.artworkCache
-        val localLibrary = LocalLibraryRepository(application.storage.database)
-        val repository = LocalPlaylistRepository(application.storage.database, localLibrary)
+        val localLibrary = application.libraryRepository
+        val repository = LocalPlaylistRepository(
+            application.storage.database,
+            localLibrary,
+            search = localLibrary.searchIndex,
+        )
         this.appContext = appContext
         this.library = localLibrary
         this.repository = repository

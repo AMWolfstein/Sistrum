@@ -12,6 +12,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import com.amwolfstein.sistrum.R
@@ -79,8 +80,12 @@ class ShellPlayerServiceParityTest {
     fun tearDown() {
         pendingRestoreRelease?.complete(Unit)
         pendingRestoreRelease = null
+        val stopped = service?.get()
         service?.destroy()
         service = null
+        if (stopped != null) {
+            runBlocking { withTimeout(5_000) { stopped.awaitDestroyCleanupForTest() } }
+        }
         app.storage.close()
         PlaybackService.state.value = PlaybackState.Idle
         PlaybackService.queueState.value = PlaybackQueueSnapshot()
@@ -236,7 +241,7 @@ class ShellPlayerServiceParityTest {
         val release = CompletableDeferred<Unit>()
         pendingRestoreRelease = release
         val controller = Robolectric.buildService(PlaybackService::class.java)
-        controller.get().beforeRestorePrepareForTest = {
+        app.playbackDependencies.beforeRestorePrepare = {
             pausedPublished.complete(Unit)
             release.await()
         }
@@ -267,7 +272,7 @@ class ShellPlayerServiceParityTest {
         val release = CompletableDeferred<Unit>()
         pendingRestoreRelease = release
         val controller = Robolectric.buildService(PlaybackService::class.java)
-        controller.get().beforeRestorePrepareForTest = {
+        app.playbackDependencies.beforeRestorePrepare = {
             pausedPublished.complete(Unit)
             release.await()
         }

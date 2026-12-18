@@ -4,12 +4,11 @@ import android.content.Context
 import android.content.Intent
 import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.launch
 
 /**
  * Android-only command boundary for the future UI. It deliberately does not
@@ -18,7 +17,14 @@ import kotlinx.coroutines.launch
 internal class PlaybackController(
     private val context: Context,
     private val resolver: PlaybackItemResolver,
+    internal val preferenceWriter: PlaybackPreferenceWriter,
 ) {
+    constructor(context: Context, resolver: PlaybackItemResolver) : this(
+        context,
+        resolver,
+        AndroidPlaybackRuntime.sharedPreferenceWriter(context),
+    )
+
     val state: StateFlow<PlaybackState> get() = PlaybackService.state
     val queue: StateFlow<PlaybackQueueSnapshot> get() = PlaybackService.queueState
     val lyrics: Flow<PlaybackLyricsState> =
@@ -133,23 +139,16 @@ internal class PlaybackController(
      * value and resyncs its preload itself.
      */
     fun setCrossfadeSeconds(seconds: Int) {
-        val clamped = clampCrossfadeSeconds(seconds)
-        CoroutineScope(Dispatchers.IO).launch {
-            PlaybackPreferences(context).setCrossfadeSeconds(clamped)
-        }
+        preferenceWriter.setCrossfadeSeconds(clampCrossfadeSeconds(seconds))
     }
 
     fun setBlendArtworkDuringCrossfade(enabled: Boolean) {
-        CoroutineScope(Dispatchers.IO).launch {
-            PlaybackPreferences(context).setBlendArtworkDuringCrossfade(enabled)
-        }
+        preferenceWriter.setBlendArtworkDuringCrossfade(enabled)
     }
 
     /** Persisted like the desktop session; a running service applies it without a foreground start. */
     fun setMaxQueueSize(size: Int) {
-        CoroutineScope(Dispatchers.IO).launch {
-            PlaybackPreferences(context).setMaxQueueSize(size)
-        }
+        preferenceWriter.setMaxQueueSize(size)
     }
 
     internal suspend fun resolve(trackId: String): PlaybackItem? = resolver.resolve(trackId)
@@ -167,4 +166,36 @@ internal class PlaybackController(
         PlaybackService.intent(context, action)
             .putExtra(PlaybackService.TrackIdsExtra, trackIds.take(MaxCommandTracks).toTypedArray()),
     )
+}
+
+/** Serializes and conflates preference writes on the application-owned scope. */
+internal class PlaybackPreferenceWriter(
+    scope: CoroutineScope,
+    private val saveCrossfade: suspend (Int) -> Unit,
+    private val saveBlendArtwork: suspend (Boolean) -> Unit,
+    private val saveMaxQueueSize: suspend (Int) -> Unit,
+) {
+    constructor(scope: CoroutineScope, preferences: PlaybackPreferences) : this(
+        scope,
+        preferences::setCrossfadeSeconds,
+        preferences::setBlendArtworkDuringCrossfade,
+        preferences::setMaxQueueSize,
+    )
+
+    private val crossfade = ConflatedWriter(scope, saveCrossfade)
+    private val blendArtwork = ConflatedWriter(scope, saveBlendArtwork)
+    private val maxQueueSize = ConflatedWriter(scope, saveMaxQueueSize)
+
+    fun setCrossfadeSeconds(seconds: Int) = crossfade.submit(seconds)
+
+    fun setBlendArtworkDuringCrossfade(enabled: Boolean) = blendArtwork.submit(enabled)
+
+    fun setMaxQueueSize(size: Int) = maxQueueSize.submit(size)
+
+    /** Stops the three writer coroutines; used when a test application is replaced. */
+    internal fun cancel() {
+        crossfade.job.cancel()
+        blendArtwork.job.cancel()
+        maxQueueSize.job.cancel()
+    }
 }

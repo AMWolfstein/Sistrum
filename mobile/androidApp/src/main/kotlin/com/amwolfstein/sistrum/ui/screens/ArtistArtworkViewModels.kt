@@ -70,7 +70,7 @@ internal data class ArtistArtworkEditorUiState(
 internal class ArtistArtworkSettingsViewModel(application: Application) : AndroidViewModel(application) {
     private val app = application as SistrumApplication
     val service by lazy { app.artistArtworkPlugins }
-    private val repository by lazy { LocalLibraryRepository(app.storage.database) }
+    private val repository by lazy { app.libraryRepository }
     private val cache by lazy { app.libraryRuntime.artworkCache }
     private val autoFetcher by lazy {
         com.amwolfstein.sistrum.artistartwork.ArtistArtworkAutoFetcher(repository, service, cache)
@@ -169,7 +169,7 @@ internal class ArtistArtworkEditorViewModel(
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = ArtistArtworkEditorViewModel(
             application.artistArtworkPlugins,
-            LocalLibraryRepository(application.storage.database),
+            application.libraryRepository,
             application.libraryRuntime.artworkCache,
         ) as T
     }

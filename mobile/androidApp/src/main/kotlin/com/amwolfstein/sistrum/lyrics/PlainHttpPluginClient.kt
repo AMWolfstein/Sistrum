@@ -6,6 +6,12 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.net.SocketTimeoutException
 import java.net.URI
+import java.util.concurrent.Callable
+import java.util.concurrent.Future
+import java.util.concurrent.FutureTask
+import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.SynchronousQueue
+import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
 
 /**
@@ -52,15 +58,11 @@ internal class PlainHttpPluginClient(
                 socket.soTimeout = remainingMillis.coerceIn(1, 100).toInt()
                 writeWithDeadline(socket, request, deadlineNanos, control)
                 val input = socket.getInputStream()
-                val raw = ByteArrayOutputStream()
+                val parser = ResponseParser(limit)
                 val buffer = ByteArray(8192)
-                var atEnd = false
                 while (true) {
                     if (control.shouldStop()) throw LyricsPluginException("HTTP request timed out")
-                    val remaining = deadlineNanos - System.nanoTime()
-                    if (remaining <= 0) throw LyricsPluginException("HTTP request timed out")
-                    val parsed = parse(raw.toByteArray(), atEnd = false, limit = limit)
-                    if (parsed != null) return parsed
+                    if (deadlineNanos - System.nanoTime() <= 0) throw LyricsPluginException("HTTP request timed out")
                     val count = try {
                         input.read(buffer)
                     } catch (timeout: SocketTimeoutException) {
@@ -69,19 +71,17 @@ internal class PlainHttpPluginClient(
                         }
                         continue
                     } catch (failure: java.io.IOException) {
-                        if (control.shouldStop()) throw LyricsPluginException("HTTP request timed out")
+                        if (control.shouldStop()) throw LyricsPluginException("HTTP request timed out", failure)
                         throw failure
                     }
                     if (count < 0) {
-                        atEnd = true
+                        val finished = parser.result(atEnd = true)
+                        if (finished != null) return finished
                     } else {
-                        raw.write(buffer, 0, count)
-                        require(raw.size() <= limit + MaxHeaderBytes * 2) { "HTTP response too large" }
+                        parser.append(buffer, 0, count)
+                        val finished = parser.result(atEnd = false)
+                        if (finished != null) return finished
                     }
-                    // Only EOF means the peer closed; a short read is not the end of a framed body.
-                    val finished = parse(raw.toByteArray(), atEnd = atEnd, limit = limit)
-                    if (finished != null) return finished
-                    if (atEnd) throw LyricsPluginException("HTTP response truncated")
                 }
             } finally {
                 control.detachSocket(socket)
@@ -91,7 +91,7 @@ internal class PlainHttpPluginClient(
 
     /** The system resolver cannot be interrupted, so it is waited for, never called, on this thread. */
     private fun resolve(host: String, deadlineNanos: Long, control: PluginCallControl): InetAddress =
-        await(BlockingExecutor.submit<InetAddress> { resolveHost(host) }, deadlineNanos, control) {}
+        await(submitBlocking { resolveHost(host) }, deadlineNanos, control) {}
 
     private fun writeWithDeadline(
         socket: Socket,
@@ -99,13 +99,23 @@ internal class PlainHttpPluginClient(
         deadlineNanos: Long,
         control: PluginCallControl,
     ) {
-        val task = BlockingExecutor.submit {
+        val task = submitBlocking {
             socket.getOutputStream().apply {
                 write(request)
                 flush()
             }
         }
         await(task, deadlineNanos, control) { runCatching { socket.close() } }
+    }
+
+    private fun <T> submitBlocking(task: Callable<T>): Future<T> {
+        val future = FutureTask(task)
+        return try {
+            BlockingExecutor.execute(future)
+            future
+        } catch (rejected: RejectedExecutionException) {
+            throw LyricsPluginException("HTTP request timed out", rejected)
+        }
     }
 
     private fun <T> await(
@@ -135,11 +145,220 @@ internal class PlainHttpPluginClient(
         }
     }
 
+    /**
+     * Incremental response parser: headers are scanned once, framed bodies accumulate directly in
+     * a bounded buffer, and only the final body is copied out.
+     */
+    private class ResponseParser(private val limit: Int) {
+        private enum class State { Headers, ContentLength, ChunkSize, ChunkData, ChunkCrlf, ChunkEnd, CloseBody, Done }
+
+        private var buffer = ByteArray(8192)
+        private var start = 0
+        private var end = 0
+        private var state = State.Headers
+        private var status = 0
+        private var location: String? = null
+        private var contentLength = 0
+        private var chunkRemaining = 0
+        private val body = ByteArrayOutputStream()
+        private var result: Response? = null
+
+        fun append(data: ByteArray, offset: Int, length: Int) {
+            if (length <= 0) return
+            if (end + length > buffer.size) {
+                compact()
+                if (end + length > buffer.size) {
+                    buffer = buffer.copyOf(maxOf(buffer.size * 2, end + length))
+                }
+            }
+            System.arraycopy(data, offset, buffer, end, length)
+            end += length
+        }
+
+        fun result(atEnd: Boolean): Response? {
+            result?.let { return it }
+            parseAvailable(atEnd)
+            result?.let { return it }
+            if (atEnd) {
+                if (state == State.CloseBody) {
+                    result = Response(status, location, body.toByteArray())
+                    return result
+                }
+                throw LyricsPluginException("HTTP response truncated")
+            }
+            return null
+        }
+
+        private fun parseAvailable(atEnd: Boolean) {
+            while (result == null) {
+                when (state) {
+                    State.Done -> return
+                    State.Headers -> if (!parseHeaders()) return
+                    State.ContentLength -> {
+                        val available = end - start
+                        if (available <= 0) return
+                        val take = minOf(available, contentLength - body.size())
+                        body.write(buffer, start, take)
+                        start += take
+                        if (body.size() == contentLength) {
+                            result = Response(status, location, body.toByteArray())
+                            state = State.Done
+                        }
+                        compact()
+                        if (result == null) return
+                    }
+                    State.ChunkSize -> if (!parseChunkSize()) return
+                    State.ChunkData -> {
+                        val available = end - start
+                        if (available <= 0) return
+                        val take = minOf(available, chunkRemaining)
+                        body.write(buffer, start, take)
+                        start += take
+                        chunkRemaining -= take
+                        if (chunkRemaining == 0) state = State.ChunkCrlf
+                        compact()
+                        if (chunkRemaining > 0) return
+                    }
+                    State.ChunkCrlf -> {
+                        if (end - start < 2) return
+                        require(buffer[start] == 13.toByte() && buffer[start + 1] == 10.toByte()) {
+                            "invalid HTTP chunk"
+                        }
+                        start += 2
+                        state = State.ChunkSize
+                        compact()
+                    }
+                    State.ChunkEnd -> if (!parseChunkEnd()) return
+                    State.CloseBody -> {
+                        val available = end - start
+                        if (available > 0) {
+                            require(body.size() + available <= limit) { "HTTP response too large" }
+                            body.write(buffer, start, available)
+                            start = end
+                            compact()
+                        }
+                        return
+                    }
+                }
+            }
+        }
+
+        private fun parseHeaders(): Boolean {
+            val headerEnd = find(buffer, CRLFCRLF, start, end) ?: run {
+                if (end - start > MaxHeaderBytes) throw LyricsPluginException("HTTP headers too large")
+                return false
+            }
+            if (headerEnd - start > MaxHeaderBytes) throw LyricsPluginException("HTTP headers too large")
+            val lines = buffer.copyOfRange(start, headerEnd).decodeToString().split("\r\n")
+            val parts = lines.firstOrNull()?.split(' ', limit = 3).orEmpty()
+            val code = parts.getOrNull(1)?.toIntOrNull()
+            require(
+                parts.size >= 2 && parts[0].startsWith("HTTP/1.") && parts[1].length == 3 &&
+                    code != null && code in 100..599 && code != 101,
+            ) { "invalid HTTP response" }
+            status = code
+            val fields = mutableMapOf<String, String>()
+            for (line in lines.drop(1)) {
+                val colon = line.indexOf(':')
+                require(colon > 0) { "invalid HTTP header" }
+                val name = line.substring(0, colon).lowercase()
+                val value = line.substring(colon + 1).trim()
+                fields[name] = fields[name]?.let { "$it, $value" } ?: value
+            }
+            start = headerEnd + 4
+            if (status < 200) {
+                compact()
+                return true
+            }
+            location = fields["location"]
+            when {
+                status == 204 || status == 304 -> {
+                    result = Response(status, location, ByteArray(0))
+                    state = State.Done
+                }
+                fields["transfer-encoding"] != null -> {
+                    require(fields.getValue("transfer-encoding").lowercase() == "chunked") {
+                        "unsupported HTTP transfer encoding"
+                    }
+                    state = State.ChunkSize
+                }
+                fields["content-length"] != null -> {
+                    val length = fields.getValue("content-length").toIntOrNull()
+                    require(length != null && length >= 0) { "invalid HTTP content length" }
+                    require(length <= limit) { "HTTP response too large" }
+                    contentLength = length
+                    if (length == 0) {
+                        result = Response(status, location, ByteArray(0))
+                        state = State.Done
+                    } else {
+                        state = State.ContentLength
+                    }
+                }
+                else -> state = State.CloseBody
+            }
+            compact()
+            return true
+        }
+
+        private fun parseChunkSize(): Boolean {
+            val lineEnd = find(buffer, CRLF, start, end) ?: run {
+                if (end - start > 64) throw LyricsPluginException("invalid HTTP chunk")
+                return false
+            }
+            val sizeText = buffer.copyOfRange(start, lineEnd).decodeToString()
+                .substringBefore(';').trim()
+            require(sizeText.isNotEmpty() && sizeText.length <= 8) { "invalid HTTP chunk" }
+            val size = sizeText.toIntOrNull(16)
+            require(size != null && size >= 0) { "invalid HTTP chunk" }
+            start = lineEnd + 2
+            if (size == 0) {
+                state = State.ChunkEnd
+            } else {
+                require(body.size() + size <= limit) { "HTTP response too large" }
+                chunkRemaining = size
+                state = State.ChunkData
+            }
+            compact()
+            return true
+        }
+
+        private fun parseChunkEnd(): Boolean {
+            if (end - start >= 2 && buffer[start] == 13.toByte() && buffer[start + 1] == 10.toByte()) {
+                result = Response(status, location, body.toByteArray())
+                state = State.Done
+                return true
+            }
+            if (find(buffer, CRLFCRLF, start, end) != null) {
+                result = Response(status, location, body.toByteArray())
+                state = State.Done
+                return true
+            }
+            return false
+        }
+
+        private fun compact() {
+            if (start == 0) return
+            val remaining = end - start
+            if (remaining > 0) System.arraycopy(buffer, start, buffer, 0, remaining)
+            end = remaining
+            start = 0
+        }
+    }
+
     companion object {
         const val MaxHeaderBytes = 64 shl 10
-        private val BlockingExecutor = java.util.concurrent.Executors.newCachedThreadPool { work ->
+        private const val MaxBlockingThreads = 4
+        private val CRLF = byteArrayOf(13, 10)
+        private val CRLFCRLF = byteArrayOf(13, 10, 13, 10)
+        private val BlockingExecutor = ThreadPoolExecutor(
+            MaxBlockingThreads,
+            MaxBlockingThreads,
+            30L,
+            TimeUnit.SECONDS,
+            SynchronousQueue(),
+        ) { work ->
             Thread(work, "sistrum-plain-http").apply { isDaemon = true }
-        }
+        }.apply { allowCoreThreadTimeOut(true) }
 
         fun request(
             uri: URI,
@@ -172,84 +391,14 @@ internal class PlainHttpPluginClient(
 
         /** Parses one complete response, or null while more bytes are needed. */
         fun parse(raw: ByteArray, atEnd: Boolean, limit: Int): Response? {
-            var bodyStart = 0
-            var status: Int
-            var lines: List<String>
-            do {
-                val headerEnd = find(raw, byteArrayOf(13, 10, 13, 10), bodyStart)
-                if (headerEnd == null) {
-                    if (raw.size > MaxHeaderBytes) throw LyricsPluginException("HTTP headers too large")
-                    if (atEnd) throw LyricsPluginException("HTTP response truncated")
-                    return null
-                }
-                if (headerEnd > MaxHeaderBytes) throw LyricsPluginException("HTTP headers too large")
-                lines = raw.copyOfRange(bodyStart, headerEnd).decodeToString().split("\r\n")
-                val parts = lines.firstOrNull()?.split(' ', limit = 3).orEmpty()
-                val code = parts.getOrNull(1)?.toIntOrNull()
-                require(parts.size >= 2 && parts[0].startsWith("HTTP/1.") && parts[1].length == 3 &&
-                    code != null && code in 100..599 && code != 101
-                ) { "invalid HTTP response" }
-                status = code
-                bodyStart = headerEnd + 4
-            } while (status < 200)
-
-            val fields = mutableMapOf<String, String>()
-            for (line in lines.drop(1)) {
-                val colon = line.indexOf(':')
-                require(colon > 0) { "invalid HTTP header" }
-                val name = line.substring(0, colon).lowercase()
-                val value = line.substring(colon + 1).trim()
-                fields[name] = fields[name]?.let { "$it, $value" } ?: value
-            }
-            fun response(body: ByteArray) = Response(status, fields["location"], body)
-            if (status == 204 || status == 304) return response(ByteArray(0))
-            fields["transfer-encoding"]?.let { encoding ->
-                require(encoding.lowercase() == "chunked") { "unsupported HTTP transfer encoding" }
-                val body = ByteArrayOutputStream()
-                var offset = bodyStart
-                while (true) {
-                    val lineEnd = find(raw, byteArrayOf(13, 10), offset)
-                        ?: return if (atEnd) throw LyricsPluginException("HTTP response truncated") else null
-                    val sizeText = raw.copyOfRange(offset, lineEnd).decodeToString()
-                        .substringBefore(';').trim()
-                    require(sizeText.isNotEmpty() && sizeText.length <= 8) { "invalid HTTP chunk" }
-                    val size = sizeText.toIntOrNull(16)
-                    require(size != null && size >= 0) { "invalid HTTP chunk" }
-                    offset = lineEnd + 2
-                    if (size == 0) {
-                        if (raw.size >= offset + 2 && raw[offset] == 13.toByte() && raw[offset + 1] == 10.toByte()) {
-                            return response(body.toByteArray())
-                        }
-                        if (find(raw, byteArrayOf(13, 10, 13, 10), offset) != null) return response(body.toByteArray())
-                        return if (atEnd) throw LyricsPluginException("HTTP response truncated") else null
-                    }
-                    require(body.size() + size <= limit) { "HTTP response too large" }
-                    if (raw.size < offset + size + 2) {
-                        return if (atEnd) throw LyricsPluginException("HTTP response truncated") else null
-                    }
-                    require(raw[offset + size] == 13.toByte() && raw[offset + size + 1] == 10.toByte()) {
-                        "invalid HTTP chunk"
-                    }
-                    body.write(raw, offset, size)
-                    offset += size + 2
-                }
-            }
-            fields["content-length"]?.let { lengthText ->
-                val length = lengthText.toIntOrNull()
-                require(length != null && length >= 0) { "invalid HTTP content length" }
-                require(length <= limit) { "HTTP response too large" }
-                if (raw.size - bodyStart < length) {
-                    return if (atEnd) throw LyricsPluginException("HTTP response truncated") else null
-                }
-                return response(raw.copyOfRange(bodyStart, bodyStart + length))
-            }
-            require(raw.size - bodyStart <= limit) { "HTTP response too large" }
-            return if (atEnd) response(raw.copyOfRange(bodyStart, raw.size)) else null
+            val parser = ResponseParser(limit)
+            parser.append(raw, 0, raw.size)
+            return parser.result(atEnd)
         }
 
-        private fun find(haystack: ByteArray, needle: ByteArray, from: Int): Int? {
-            if (haystack.size < needle.size || from > haystack.size - needle.size) return null
-            for (index in from..haystack.size - needle.size) {
+        private fun find(haystack: ByteArray, needle: ByteArray, from: Int, to: Int): Int? {
+            if (to - from < needle.size) return null
+            for (index in from..to - needle.size) {
                 if (haystack[index] != needle[0]) continue
                 if (needle.indices.all { haystack[index + it] == needle[it] }) return index
             }

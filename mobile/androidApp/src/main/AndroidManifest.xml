@@ -18,13 +18,13 @@
          only unconstrained local scans, so it does not need the permission. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
-    <!-- Retained because release-note images are fetched with HttpURLConnection from
-         both http and https URLs. Artist artwork, MusicBrainz, update checks,
-         and the bundled plugins use HTTPS only. -->
+    <!-- Release-note images and all other network clients use HTTPS only. -->
     <application
         android:name=".SistrumApplication"
         android:allowBackup="true"
-        android:usesCleartextTraffic="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/full_backup_content"
+        android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"

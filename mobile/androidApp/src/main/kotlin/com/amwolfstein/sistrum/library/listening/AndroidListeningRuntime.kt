@@ -24,6 +24,7 @@ internal class ListeningRuntime(
     private val context: Context,
     database: SistrumDatabase,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+    private val libraryRepository: LocalLibraryRepository = LocalLibraryRepository(database),
 ) {
     private val appContext = context.applicationContext
     private val sourceReady = CompletableDeferred<String>()
@@ -38,7 +39,7 @@ internal class ListeningRuntime(
         scope = scope,
     )
     val analytics = AnalyticsService(
-        LocalAnalyticsRepository(database, LocalLibraryRepository(database)),
+        LocalAnalyticsRepository(database, libraryRepository),
     )
     val sourceDeviceId: StateFlow<String?> = _sourceDeviceId.asStateFlow()
 

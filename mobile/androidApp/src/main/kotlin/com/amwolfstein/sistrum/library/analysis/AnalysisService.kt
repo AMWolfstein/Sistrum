@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.amwolfstein.sistrum.domain.LibraryError
 import com.amwolfstein.sistrum.domain.LibraryException
+import com.amwolfstein.sistrum.logging.SistrumLog as Log
 import com.amwolfstein.sistrum.library.scan.LibraryFiles
 
 /**
@@ -209,8 +210,21 @@ internal class AnalysisService(
     }
 
     /** Platform form: Cancel in the foreground notification. Settings and results stay as they are. */
-    suspend fun cancelRun() = withContext(actor) {
-        if (stopped || paused) return@withContext
+    suspend fun cancelRun() = withContext(actor) { cancelRunOnActor() }
+
+    /** Fire-and-forget cancel owned by the service scope, with non-cancellation failures logged. */
+    internal fun requestCancelRun(): Job = scope.launch {
+        try {
+            cancelRunOnActor()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Log.w("SistrumAnalysis", "analysis_cancel_failed", error)
+        }
+    }
+
+    private suspend fun cancelRunOnActor() {
+        if (stopped || paused) return
         paused = true
         stopWorkers()
         refresh()
